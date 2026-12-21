@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { SceneProps } from "@/components/effects/SceneSlot";
+import { median, nextPace, type Pace } from "@/lib/pace";
 import { Title3D } from "./Title3D";
 import { BEAM_FRAG, HUSH_FRAG, NEBULA_FRAG, NEBULA_VERT, PORTAL_FRAG, UV_VERT } from "@/shaders/nebula";
 
@@ -95,11 +96,26 @@ function Hush({ color }: { color: string }) {
   useFrame(({ camera }) => { if (mat.current) mat.current.uniforms.uAlpha!.value = 0.72 * THREE.MathUtils.clamp((camera.position.z - 1) / 6, 0, 1); });
   return <mesh position={[0, 0, -0.9]} renderOrder={5}><circleGeometry args={[3.8, 64]} /><shaderMaterial ref={mat} vertexShader={UV_VERT} fragmentShader={HUSH_FRAG} uniforms={uniforms} transparent depthWrite={false} /></mesh>;
 }
+/** Times real frames once loading has settled and asks for a lighter picture when this device cannot keep up. */
+function PaceKeeper({ pace, onPace }: { pace: Pace; onPace: (p: Pace) => void }) {
+  const seen = useRef({ from: 0, last: 0, frames: [] as number[] });
+  useEffect(() => { seen.current = { from: performance.now() + (pace ? 700 : 2500), last: 0, frames: [] }; }, [pace]);
+  useFrame(() => {
+    const s = seen.current, now = performance.now(), gap = now - s.last; s.last = now;
+    if (now < s.from || gap > 5000) return; // still loading, or back from another tab
+    s.frames.push(gap); if (now - s.from < 1200 || s.frames.length < 5) return;
+    const next = nextPace(pace, median(s.frames)); s.frames = []; s.from = now; if (next !== pace) onPace(next);
+  });
+  return null;
+}
 export default function Scene({ quality, colors }: SceneProps) {
+  const [pace, setPace] = useState<Pace>(0);
+  useEffect(() => { const d = document.documentElement.dataset; d.pace = String(pace); if (pace >= 2) d.calm = "on"; return () => { delete d.calm; delete d.pace; }; }, [pace]);
+  if (pace === 3) return null; // the drawn heading and the painted sky underneath take over
   const high = quality.tier === "high" && !quality.small, stone = "#8f7ad6", gold = colors[1]!;
-  return <Canvas dpr={quality.dpr} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
+  return <Canvas dpr={pace === 0 ? quality.dpr : pace === 1 ? 0.75 : 0.5} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
     <fog attach="fog" args={[colors[0]!, 14, 52]} /><ambientLight intensity={0.85} color="#a99cff" /><directionalLight position={[6, 9, 8]} intensity={2.4} color="#ffdf9e" /><directionalLight position={[-8, -4, -6]} intensity={1.4} color={colors[3]} />
-    <Rig motion={quality.motion} /><Title3D high={high} motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
+    <PaceKeeper pace={pace} onPace={setPace} /><Rig motion={quality.motion} /><Title3D high={high} motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
     {quality.on("particles") && <Sparkles count={Math.round(90 * quality.particles)} scale={[16, 9, 60]} position={[0, 0, -20]} size={high ? 4 : 2.5} speed={0.35 * quality.motion} color={gold} opacity={0.75} />}
     <Portal z={-1} r={3.9} colors={colors} turn={0.05} /><Hush color={colors[0]!} /><Portal z={-15} r={3.4} colors={colors} turn={-0.07} /><Portal z={-30} r={3.8} colors={colors} turn={0.06} /><Portal z={-51} r={4.6} colors={colors} turn={-0.04} />
     <Gopuram position={[-12.2, -4.4, -12]} rotation={[0.06, 0.5, 0.12]} scale={1.2} stone={stone} gold={gold} /><Gopuram position={[12.2, -3, -12]} rotation={[-0.05, -0.6, -0.16]} scale={0.98} stone={stone} gold={gold} />

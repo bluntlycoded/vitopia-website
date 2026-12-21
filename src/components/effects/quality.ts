@@ -16,7 +16,7 @@ function hasWebgl(): boolean {
   }
   return webgl;
 }
-/** Dashboard previews are small and there can be three at once, so they render at a fraction of the size. */
+/** Dashboard previews are small and there are three at once in one page, so they stand still. */
 const isThumb = () => window.name === "theme-thumb";
 const noop = () => () => {};
 function deviceTier(): "high" | "low" {
@@ -38,8 +38,8 @@ export function useQuality(): Quality {
   const gl = useSyncExternalStore(noop, hasWebgl, () => false);
   const device = useSyncExternalStore(noop, deviceTier, () => "low" as const);
   const thumb = useSyncExternalStore(noop, isThumb, () => false);
-  const tier = thumb ? "low" : config.performanceMode === "auto" ? device : config.performanceMode;
-  const reduced = prefersReduced || config.animationIntensity === 0;
+  const tier = config.performanceMode === "auto" ? device : config.performanceMode;
+  const reduced = prefersReduced || config.animationIntensity === 0 || thumb; // three live scenes at once froze the Themes page
   const on = (e: Effect) => {
     if (!ready || !config.effects[e]) return false;
     if (e === "texture") return true;
@@ -48,5 +48,5 @@ export function useQuality(): Quality {
     if (e === "cursor") return !coarse && tier === "high";
     return true;
   };
-  return { ready, reduced, webgl: gl, tier, coarse, small, on, dpr: thumb ? [0.35, 0.35] : tier === "high" && !small ? [1, 1.5] : [0.6, 1], particles: config.particleDensity * (tier === "low" ? 0.35 : small ? 0.5 : 1), motion: config.animationIntensity };
+  return { ready, reduced, webgl: gl, tier, coarse, small, on, dpr: tier === "high" && !small ? [1, 1.5] : [0.6, 1], particles: config.particleDensity * (tier === "low" ? 0.35 : small ? 0.5 : 1), motion: config.animationIntensity };
 }

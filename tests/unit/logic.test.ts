@@ -6,6 +6,7 @@ import { filterEvents, groupByDay, nowAndNext, readFilters } from "@/lib/content
 import { resolveRegistration, type RegistrationRow } from "@/lib/registration";
 import { contrast, defaultThemeConfig, readThemeConfig, resolveColors, themeTokens } from "@/lib/theme/config";
 import { THEME_SLUGS } from "@/lib/theme/definitions";
+import { median, nextPace } from "@/lib/pace";
 import { formatRange, istDay, istToUtc, utcToIst } from "@/lib/time";
 import { isSafeLink, parsePortalUrl } from "@/lib/validation/portal-url";
 import { loaderFor, SPORTS } from "@/themes/maya/sports";
@@ -63,4 +64,10 @@ describe("roles", () => {
 describe("sport loaders", () => {
   it.each([["Cricket (Men)", "cricket"], ["Football (Men)", "football"], ["Kho-Kho (Women)", "khokho"], ["Table Tennis Doubles (Men)", "tabletennis"], ["Lawn Tennis Singles (Men)", "tennis"], ["Throwball (Women)", "throwball"], ["100 Metres (Men)", "sprint"], ["4 x 100 m Relay (Men)", "relay"], ["Triple Jump (Men)", "triplejump"], ["Long Jump (Men)", "longjump"], ["Shot Put (Men)", "shotput"], ["Discus Throw (Men)", "discus"], ["Power Lifting 59-64 kg (Men)", "lifting"], ["Archery", "torch"]])("%s opens with %s", (title, want) => { expect(loaderFor(title, "sports")).toBe(want); expect(SPORTS).toContain(want); });
   it("leaves cultural events alone", () => expect(loaderFor("Battle of Bands", "cultural_prime")).toBeUndefined());
+});
+describe("keeping the 3D scene smooth", () => {
+  it("leaves a fast device alone at every step", () => { for (const p of [0, 1, 2, 3] as const) for (const ms of [7, 16.7, 25]) expect(nextPace(p, ms)).toBe(p); });
+  it("lightens a slow device one step at a time, and skips one when it is far too slow", () => { expect(nextPace(0, 40)).toBe(1); expect(nextPace(1, 40)).toBe(2); expect(nextPace(0, 200)).toBe(2); });
+  it("drops the 3D only when the lightened scene still stutters", () => { expect(nextPace(2, 40)).toBe(2); expect(nextPace(2, 90)).toBe(3); expect(nextPace(3, 7)).toBe(3); });
+  it("ignores a single long frame", () => expect(median([16, 16, 900, 17, 16])).toBe(16));
 });

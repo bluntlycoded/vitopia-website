@@ -103,7 +103,7 @@
 @keyframes intro-rise { from { transform: translateY(110%); } } @keyframes intro-logo { from { opacity: 0; transform: scale(.3) rotate(-8deg); } } @keyframes intro-out { to { transform: translateY(-101%); visibility: hidden; } }
 @media (max-width: 700px) { .intro-cast .person:nth-child(1), .intro-cast .person:nth-child(6) { display: none; } .intro-logo { margin-top: 18vh; } }
 
-@media (prefers-reduced-motion: reduce) { .site *, .site *::before, .site *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .intro { display: none; } }
+@media (prefers-reduced-motion: reduce) { .site *, .site *::before, .site *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .intro { display: none; } }
 @media (forced-colors: active) { .btn { border: 2px solid ButtonText; } }
 .motes { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* headings that slide in need room to slide; phones and tablets have none */

@@ -33,7 +33,8 @@ for (const theme of THEMES) test(`${theme} cleans up after itself while moving a
   const count = () => page.evaluate(() => ({ canvases: document.querySelectorAll("canvas").length, triggers: document.documentElement.dataset.triggers }));
   await page.waitForTimeout(700); const before = await count();
   for (let i = 0; i < 6; i++) { await page.evaluate(() => scrollTo(0, 0)); await page.locator("header a[href$='/sports']:visible, .my-orbit a[href$='/sports']:visible").first().click(); await page.waitForURL("**/sports"); await page.goBack(); await page.waitForURL(`**/preview/${theme}`); }
-  await page.waitForTimeout(1200); expect(await count()).toEqual(before); expect(problems).toEqual([]);
+  await page.waitForTimeout(1200); const lightened = (await page.locator("html").getAttribute("data-pace")) === "3" ? 1 : 0; // Maya drops its 3D canvas on a device that cannot keep up
+  expect(await count()).toEqual({ ...before, canvases: before.canvases - lightened }); expect(problems).toEqual([]);
 });
 
 test("maya opens a sport with its own animation, then the event", async ({ page }) => {
@@ -41,7 +42,7 @@ test("maya opens a sport with its own animation, then the event", async ({ page 
   await expect(page.locator(".my-loader")).toBeVisible(); await expect(page.locator(".my-loader")).toContainText("Cricket"); await page.waitForURL(/events\/cricket/); await expect(page.locator(".my-loader")).toBeHidden({ timeout: 12_000 }); await expect(page.locator("h1")).toContainText("Cricket"); expect(problems).toEqual([]);
 });
 test("maya's home names the festival and keeps places for guests, merchandise and partners", async ({ page }) => {
-  await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toContainText("Who is the guest?"); await expect(page.locator(".my-merch")).toContainText("still sealed"); await expect(page.locator(".my-partners")).toContainText("partners will be announced here"); await expect(page.locator(".hs .person")).toHaveCount(5);
+  await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toContainText("Who is the guest?"); await expect(page.locator(".my-merch")).toContainText("still sealed"); await expect(page.locator(".my-partners")).toContainText("partners will be announced here"); await expect(page.locator(".hs .person")).toHaveCount(5); await expect(page.locator("#main")).not.toContainText("The voices of"); await expect(page.locator(".my-title .tl")).toHaveCount(9);
 });
 test.describe("visitors", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
