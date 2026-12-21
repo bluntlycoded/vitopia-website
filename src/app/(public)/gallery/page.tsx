@@ -7,8 +7,8 @@ export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);
   const years = site.editions.map((e) => ({ e, items: site.gallery.filter((g) => g.edition_id === e.id) })).filter((y) => y.items.length);
-  return <><kit.PageHead site={site} title="Gallery" rasa="bibhatsa" lead="Mud, sweat, stage lights and smudged make-up." /><div className="page">
+  return <><kit.PageHead site={site} title="Gallery" rasa="bibhatsa" /><div className="page">
     {years.length ? years.map(({ e, items }) => <section key={e.id} className="year-block"><h2>{e.name}</h2><kit.Gallery site={site} items={items} /></section>)
-      : <kit.Notice title="Photographs are on their way" body="We only publish pictures we have permission to use. Until then, look back through the years." action={<SiteLink className="btn" href="/editions">Previous editions</SiteLink>} />}
+      : <kit.Notice title="Photos coming soon" body="Pictures from the festival will be added here." action={<SiteLink className="btn" href="/editions">Previous editions</SiteLink>} />}
   </div></>;
 }

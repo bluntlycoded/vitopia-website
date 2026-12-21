@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Person } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
-import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
+import { CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { Figure, figureFor } from "@/components/shared/Figures";
@@ -78,7 +78,7 @@ const Home: ThemeKit["Home"] = ({ site }) => {
         <RasaWheel links={links} />
         {site.config.heroAssets.length > 0 && <div className="nr-hero-photos">{site.config.heroAssets.map((a) => <Photo key={a.url} media={{ id: a.url, url: a.url, alt: a.alt, credit: "", width: 900, height: 1200 }} sizes="30vw" />)}</div>}
       </section>
-      <Act id="shringara" wide><h3>{h.aboutTitle}</h3><p>{h.aboutBody}</p>{h.showCulturals && cat("v-glam").length > 0 && <><ArchiveNote site={site} /><Names events={cat("v-glam")} /></>}<div className="nr-couple" aria-hidden><Person name="kanchipuram" /><Person name="pancha" /><Person name="kasavu" /><Person name="halfsaree" /></div></Act>
+      <Act id="shringara" wide><h3>{h.aboutTitle}</h3><p>{h.aboutBody}</p>{h.showCulturals && cat("v-glam").length > 0 && <><Names events={cat("v-glam")} /></>}<div className="nr-couple" aria-hidden><Person name="kanchipuram" /><Person name="pancha" /><Person name="kasavu" /><Person name="halfsaree" /></div></Act>
       <Act id="hasya" flip><p>Stand-up has one rule: be funny. The informal, on-the-spot events run on the same energy.</p>{h.showCulturals && <Names events={cat("v-stand-up")} />}<div className="actions"><SiteLink className="btn" href="/non-prime">Non-prime events</SiteLink></div></Act>
       <Act id="karuna"><p>Street plays with something to say, and people whose job is to help you find your room, your bus and your team.</p>{h.showCulturals && <Names events={cat("v-nukkad-natak")} />}<div className="actions"><SiteLink className="btn" href="/accommodation">Accommodation</SiteLink><SiteLink className="btn btn-quiet" href="/transportation">Transportation</SiteLink></div></Act>
       <Act id="raudra" flip><p>Dance battles and the lifting platform. Bring the fury, leave it on the floor.</p>{h.showCulturals && <Names events={by("raudra")} />}</Act>

@@ -6,5 +6,5 @@ export const metadata: Metadata = { title: "Previous editions", description: "VI
 export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);
-  return <><kit.PageHead site={site} title="Previous editions" rasa="raudra" lead="VITopia through the years." /><div className="page"><kit.Editions site={site} editions={site.editions.filter((e) => e.id !== site.current?.id)} /></div></>;
+  return <><kit.PageHead site={site} title="Previous editions" rasa="raudra" /><div className="page"><kit.Editions site={site} editions={site.editions.filter((e) => e.id !== site.current?.id)} /></div></>;
 }

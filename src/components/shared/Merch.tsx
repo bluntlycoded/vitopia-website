@@ -27,5 +27,5 @@ export function MerchShelf({ site, items }: { site: Site; items: MerchItem[] }) 
 /** Shown until something is released: a box that rattles and leaks light, and says nothing it does not know. */
 export function MerchTeaser({ edition, link = false }: { edition?: string; link?: boolean }) {
   return <div className="merch-teaser"><div className="mbox" aria-hidden><div className="mbox-turn"><i className="mbox-glow" />{["f", "r", "b", "l"].map((s) => <i key={s} className={`mbox-s mbox-${s}`}><b>?</b></i>)}<div className="mbox-lid">{["t", "f", "r", "b", "l"].map((s) => <i key={s} className={`mbox-l mbox-l${s}`} />)}</div></div><i className="mbox-floor" /></div>
-    <div><p className="lead">The {edition ? `${edition} ` : ""}merchandise is still sealed.</p><p>When the first piece is released, the lid comes off here.</p>{link && <SiteLink className="btn" href="/merchandise">Merchandise</SiteLink>}</div></div>;
+    <div><p className="lead">{edition ? `${edition} merchandise` : "Merchandise"} is coming soon.</p>{link && <SiteLink className="btn" href="/merchandise">Merchandise</SiteLink>}</div></div>;
 }

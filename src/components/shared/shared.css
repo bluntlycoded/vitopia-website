@@ -56,7 +56,7 @@
 @media (max-width: 860px) { .filters:not(.filters-chips) { grid-template-columns: 1fr 1fr; } .filter-search { grid-column: 1 / -1; } }
 
 /* countdown, banners */
-.countdown { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; } .countdown div { display: grid; justify-items: start; } .countdown b { font-family: var(--font-heading); font-size: calc(clamp(2rem, 5vw, 3.6rem) * var(--heading-scale)); line-height: 1; font-weight: 400; font-variant-numeric: tabular-nums; min-width: 1.5ch; } .countdown span { font-size: .85em; }
+.countdown { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; } .countdown div { display: grid; justify-items: start; } .countdown b { font-family: var(--font-heading); font-size: calc(clamp(2rem, 5vw, 3.6rem) * var(--heading-scale)); line-height: 1; font-weight: 400; font-variant-numeric: tabular-nums; min-width: 1.5ch; } .countdown span { font-size: .85em; } .countdown i { display: none; }
 .announce p { max-width: none; padding: .6rem var(--pad); background: var(--secondary); color: var(--on-secondary); } .announce p[data-tone="highlight"] { background: var(--highlight); color: var(--on-highlight); } .announce p[data-tone="urgent"] { background: #b00020; color: #fff; }
 .live { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; align-items: center; padding: .6rem var(--pad); background: var(--highlight); color: var(--on-highlight); } .live div span + span::before { content: ", "; } .live a { margin-left: auto; }
 .live-dot::before { content: ""; display: inline-block; width: .65em; height: .65em; border-radius: 50%; background: #d0021b; margin-right: .5em; }

@@ -9,9 +9,9 @@ export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);
   const { edition, rows } = latestWith(site.team, site.editions);
-  return <><kit.PageHead site={site} title="Organising team" rasa="hasya" lead="The people who make it happen." /><div className="page">
+  return <><kit.PageHead site={site} title="Organising team" rasa="hasya" /><div className="page">
     {edition && edition.id !== site.current?.id && <p className="archive-note">This is the {edition.name} team. The {site.current?.name} team has not been announced yet.</p>}
     {groupBy(rows, (r) => r.group_name).map(([g, list]) => <section key={g} className="sheet"><h2>{g}</h2><ul className="team">{list.map((m) => { const img = mediaOf(site, m.image_id); return <li key={m.id}>{img && <Photo media={img} sizes="200px" />}<b>{m.name}</b><span>{m.role}</span>{m.bio && <p>{m.bio}</p>}</li>; })}</ul></section>)}
-    {!rows.length && <kit.Notice title="The team will be listed soon" body="Names are being confirmed." />}
+    {!rows.length && <kit.Notice title="Team coming soon" body="Names will be listed here." />}
   </div></>;
 }

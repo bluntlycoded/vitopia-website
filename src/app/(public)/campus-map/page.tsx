@@ -8,9 +8,9 @@ export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);
   const { mapUrl, campusMapImage } = site.general;
-  return <><kit.PageHead site={site} title="Campus map" rasa="shanta" lead="VIT-AP University, Amaravati, Andhra Pradesh." /><div className="page">
+  return <><kit.PageHead site={site} title="Campus map" rasa="shanta" /><div className="page">
     {campusMapImage ? <section className="sheet"><Photo media={{ id: "map", url: campusMapImage, alt: "Map of the VIT-AP campus showing festival venues", credit: "", width: 1600, height: 1100 }} sizes="90vw" /></section>
-      : <kit.Notice title="The venue map is being drawn" body="It will show every stage, court and food stall. Until then, Google Maps takes you to the gate." />}
+      : <kit.Notice title="Venue map coming soon" body="Use Google Maps to reach the campus gate." />}
     <div className="actions">{mapUrl && <a className="btn" href={mapUrl} target="_blank" rel="noopener">Open in Google Maps</a>}<SiteLink className="btn btn-quiet" href="/transportation">How to get here</SiteLink></div>
   </div></>;
 }

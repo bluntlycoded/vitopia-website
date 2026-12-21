@@ -10,9 +10,9 @@ export default async function Page() {
   const { current } = site;
   const upcoming = site.artists.filter((a) => a.edition_id === current?.id);
   const last = site.editions.find((e) => e.id !== current?.id && site.artists.some((a) => a.edition_id === e.id));
-  return <><PageHead site={site} title="Pro shows" rasa="adbhuta" lead="Headline nights on the main stage." /><div className="page">
+  return <><PageHead site={site} title="Pro shows" rasa="adbhuta" /><div className="page">
     {upcoming.length ? <section className="year-block"><h2>{current!.name}</h2><Lineup site={site} artists={upcoming} /><RegisterLink site={site} /></section>
-      : <Notice title={`${current?.name ?? "The next"} line-up is not out yet`} body="Artists are revealed here one at a time." action={<SiteLink className="btn btn-quiet" href="/artists">See past artists</SiteLink>} />}
+      : <Notice title={`${current?.name ?? "The next"} line-up coming soon`} body="Artists will be announced here." action={<SiteLink className="btn btn-quiet" href="/artists">See past artists</SiteLink>} />}
     {last && <section className="year-block"><h2>Last time, at {last.name}</h2><Lineup site={site} artists={site.artists.filter((a) => a.edition_id === last.id)} /></section>}
   </div></>;
 }

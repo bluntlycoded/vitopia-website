@@ -42,7 +42,13 @@ test("maya opens a sport with its own animation, then the event", async ({ page 
   await expect(page.locator(".my-loader")).toBeVisible(); await expect(page.locator(".my-loader")).toContainText("Cricket"); await page.waitForURL(/events\/cricket/); await expect(page.locator(".my-loader")).toBeHidden({ timeout: 12_000 }); await expect(page.locator("h1")).toContainText("Cricket"); expect(problems).toEqual([]);
 });
 test("maya's home names the festival and keeps places for guests, merchandise and partners", async ({ page }) => {
-  await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toContainText("Who is the guest?"); await expect(page.locator(".my-merch")).toContainText("still sealed"); await expect(page.locator(".my-partners")).toContainText("partners will be announced here"); await expect(page.locator(".hs .person")).toHaveCount(5); await expect(page.locator("#main")).not.toContainText("The voices of"); await expect(page.locator(".my-title .tl")).toHaveCount(9);
+  await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toContainText("Who is the guest?"); await expect(page.locator(".my-merch")).toContainText("coming soon"); await expect(page.locator(".my-partners")).toContainText("partners will be announced here"); await expect(page.locator(".hs .person")).toHaveCount(5); await expect(page.locator("#main")).not.toContainText("The voices of"); await expect(page.locator(".my-title .tl")).toHaveCount(9);
+});
+test("maya's opening keeps moving after visiting another page, even when lightened", async ({ page }) => {
+  const moving = () => page.evaluate(() => document.querySelector(".hs")!.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
+  await quietIntro(page); await page.goto("/preview/maya"); await expect.poll(moving).toBeGreaterThan(40);
+  await page.locator(".my-foot a[href$='/sponsors']").first().click(); await page.waitForURL("**/sponsors"); await page.goBack(); await page.waitForURL("**/preview/maya"); await expect.poll(moving).toBeGreaterThan(40);
+  await page.evaluate(() => { document.documentElement.dataset.calm = "on"; }); await expect.poll(moving).toBeGreaterThan(40);
 });
 test.describe("visitors", () => {
   test.use({ storageState: { cookies: [], origins: [] } });

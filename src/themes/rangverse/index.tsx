@@ -1,7 +1,7 @@
 import { SceneSlot } from "@/components/effects/SceneSlot";
 import { Person, type PersonName } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
-import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
+import { CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { FIGURE_FOR, Figure, figureFor } from "@/components/shared/Figures";
@@ -82,7 +82,7 @@ const Home: ThemeKit["Home"] = ({ site }) => {
       {h.showSports && sports.length > 0 && <section className="rv-sports" aria-labelledby="sports-h">
         <PaintEdge className="top" />
         <div className="rv-sports-art" aria-hidden><Figure name="batter" /><Figure name="racquet" /><Figure name="lifter" /></div>
-        <h2 id="sports-h" data-slide="12">Pick a side</h2><ArchiveNote site={site} />
+        <h2 id="sports-h" data-slide="12">Pick a side</h2>
         {sports.map(({ c, events: list }) => <div key={c.id} className="rv-wall"><h3><SiteLink href={`/sports?category=${c.slug}`}>{c.name}</SiteLink></h3>
           <p>{[...new Map(list.map((e) => [e.title.replace(/ \((Wo)?[Mm]en\)$/, ""), e])).entries()].map(([t, e]) => <SiteLink key={e.id} href={`/events/${e.slug}`}>{t}</SiteLink>)}</p></div>)}
       </section>}

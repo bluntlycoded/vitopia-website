@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { Countdown } from "@/components/shared/Countdown";
 import { Figure, type FigureName } from "@/components/shared/Figures";
 import { SiteLink } from "@/components/shared/SiteContext";
 
@@ -9,7 +8,7 @@ const GUESSES: [FigureName, string][] = [["singer", "A voice you know by heart?"
  * A walk through five gates towards a figure in the light. Scrolling moves the visitor and the figure keeps changing shape.
  * Everything reads one number, --p from 0 to 1. Without motion or JavaScript the last frame is simply on the page.
  */
-export function GuestReveal({ edition, opens, guests }: { edition: string; opens: { at: string; text: string } | null; guests: string[] }) {
+export function GuestReveal({ guests }: { guests: string[] }) {
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = root.current; if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -26,8 +25,7 @@ export function GuestReveal({ edition, opens, guests }: { edition: string; opens
     <div className="mg-who" aria-hidden>{GUESSES.map(([f], i) => <Figure key={f} name={f} className={`mg-f${i}`} />)}<b>?</b></div>
     <div className="mg-guess" aria-hidden>{GUESSES.map(([, t], i) => <p key={t} className={`mg-f${i}`}>{t}</p>)}</div>
     <div className="mg-end"><h2 id="guest-title">{title}</h2>
-      {guests.length ? <ul>{guests.map((g) => <li key={g}>{g}</li>)}</ul> : <p>Nobody on the team will say. The name appears here first.</p>}
-      {opens && <><p className="mg-when">{edition} opens {opens.text}</p><Countdown to={opens.at} label={edition} /></>}
+      {guests.length ? <ul>{guests.map((g) => <li key={g}>{g}</li>)}</ul> : <p>The name will be revealed here.</p>}
       <SiteLink className="btn" href="/artists">{guests.length ? "Meet the artists" : "See who played before"}</SiteLink></div>
   </div></section>;
 }

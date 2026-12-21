@@ -52,7 +52,7 @@ test("an admin adds the 2027 dates, a secret artist and an event", async ({ brow
   // event with a validation error first
   await p.goto("/admin/events/new"); await p.getByRole("button", { name: "Add event" }).click(); await expect(p.getByText("Title is needed")).toBeVisible();
   await p.getByLabel("Title (required)").fill("Test Relay"); await p.getByLabel(/^Category/).selectOption({ label: "Track and field" }); await p.getByLabel("Visibility").selectOption("published"); await p.getByRole("button", { name: "Add event" }).click(); await toast(p, "Added the event");
-  await v.goto("/events"); await expect(v.getByRole("link", { name: "Test Relay" })).toBeVisible(); await expect(v.locator("body")).not.toContainText("The VITopia 2027 programme has not been announced yet");
+  await v.goto("/events"); await expect(v.getByRole("link", { name: "Test Relay" })).toBeVisible();
   // planned dates: worded as tentative in every theme, with no countdown or search listing
   await p.goto("/admin/editions"); await p.getByRole("link", { name: "VITopia 2027" }).click(); await p.getByLabel("First day").fill("2027-03-04T09:00"); await p.getByLabel("Last day").fill("2027-03-06T22:00"); await p.getByLabel("Show the dates as tentative").check(); await p.getByRole("button", { name: "Save changes" }).click(); await toast(p, "Saved");
   await v.goto("/"); await expect(v.locator("body")).toContainText(/tentatively 4 to 6 March 2027/i); await expect(v.locator(".countdown")).toHaveCount(0); expect(await v.content()).not.toContain('"startDate"');
@@ -62,6 +62,7 @@ test("an admin adds the 2027 dates, a secret artist and an event", async ({ brow
   // confirmed dates win
   await p.goto("/admin/editions"); await p.getByRole("link", { name: "VITopia 2027" }).click(); await p.getByLabel("First day").fill("2027-03-04T09:00"); await p.getByLabel("Last day").fill("2027-03-06T22:00"); await p.getByLabel("The dates are confirmed").check(); await p.getByRole("button", { name: "Save changes" }).click(); await toast(p, "Saved");
   await v.goto("/"); await expect(v.locator("body")).toContainText("4 to 6 March 2027"); await expect(v.locator(".countdown").first()).toBeVisible();
+  await p.goto("/preview/maya"); await expect(p.locator(".my-when .countdown i")).toHaveCount(4); await expect(p.locator(".my-when .countdown b").first()).toHaveText(/^\d+$/); // four drums, counting
   await p.goto("/admin"); await expect(p.locator(".checklist li").filter({ hasText: "Confirm the dates" })).toHaveAttribute("data-done", "true");
 });
 test("registration opens, counts the click and only ever leads to the portal", async ({ browser }) => {
@@ -108,7 +109,7 @@ test("invited people get exactly the role they were given", async ({ browser }) 
 });
 test("an admin releases merchandise and every theme shows it", async ({ browser }) => {
   const p = await (await browser.newContext({ storageState: state("super") })).newPage(), v = await (await browser.newContext()).newPage(); await quietIntro(v);
-  await v.goto("/merchandise"); await expect(v.locator("#main")).toContainText("still sealed");
+  await v.goto("/merchandise"); await expect(v.locator("#main")).toContainText("coming soon");
   await p.goto("/admin/merchandise/new"); await p.getByLabel("Name (required)").fill("Test Tee"); await p.getByLabel("Price").fill("₹1"); await p.getByLabel("Availability").selectOption("available"); await p.getByLabel("Where to order").fill("https://example.com/tee"); await p.getByRole("button", { name: "Add item" }).click(); await toast(p, "Added the item");
   await v.reload(); await expect(v.locator("#main")).not.toContainText("Test Tee");
   await p.getByLabel("Visibility").selectOption("published"); await p.getByRole("button", { name: "Save changes" }).click(); await toast(p, "Saved");

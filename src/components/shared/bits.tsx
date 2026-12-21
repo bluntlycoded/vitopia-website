@@ -37,18 +37,12 @@ export function EventFacts({ site, event }: { site: Site; event: FestEvent }) {
 export function Paragraphs({ text }: { text: string }) {
   return <>{text.split(/\n{2,}/).filter(Boolean).map((p, i) => <p key={i}>{p.split("\n").map((l, j) => <span key={j}>{j > 0 && <br />}{l}</span>)}</p>)}</>;
 }
-export function ArchiveNote({ site }: { site: Site }) {
-  if (!site.programme || site.programme.id === site.current?.id) return null;
-  return <p className="archive-note">You are looking at the {site.programme.name} programme. The {site.current?.name ?? "next"} programme has not been announced yet.</p>;
-}
 export function EventBody({ site, event }: { site: Site; event: FestEvent }) {
-  const ed = editionOf(site, event.edition_id);
   return <>
     {event.summary && <p className="lead">{event.summary}</p>}
     <Paragraphs text={event.description} />
     {event.rules && <><h2>Rules</h2><Paragraphs text={event.rules} /></>}
     {site.general.rulebookUrl && <p><a href={site.general.rulebookUrl} target="_blank" rel="noopener">Open the official rule book (PDF)</a></p>}
-    {ed && ed.id !== site.current?.id && <p className="archive-note">This event ran at {ed.name}. Details for {site.current?.name} may change.</p>}
   </>;
 }
 export const related = (site: Site, event: FestEvent) => site.events.filter((e) => e.category_id === event.category_id && e.edition_id === event.edition_id && e.id !== event.id).slice(0, 3);

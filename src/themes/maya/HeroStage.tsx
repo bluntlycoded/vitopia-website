@@ -34,15 +34,11 @@ function Crowd({ row }: { row: number }) {
   });
   return <svg className={`hs-crowd hs-row${row}`} viewBox={`0 0 ${n * 40} 120`} preserveAspectRatio="xMidYMax slice" focusable="false">{people}</svg>;
 }
-const Garland = () => <svg className="hs-garland" viewBox="0 0 1600 90" preserveAspectRatio="xMidYMin slice" focusable="false">{Array.from({ length: 8 }, (_, k) => <g key={k} transform={`translate(${k * 200} 0)`}>
-  {Array.from({ length: 13 }, (_, i) => { const u = i / 12, x = u * 200, y = 4 + 4 * 34 * u * (1 - u); return <g key={i}>{i % 3 === 0 && <path d={`M${x} ${y}q9 14 0 26q-9 -12 0 -26Z`} fill="#1D8A4C" />}<circle cx={x} cy={y} r="8.5" fill={i % 2 ? "#FFCF24" : "#FF7A12"} /><circle cx={x} cy={y} r="4" fill={i % 2 ? "#F59E00" : "#DB4B00"} /></g>; })}
-  <path d="M0 6V44" stroke="#FF7A12" strokeWidth="9" strokeDasharray="1 11" strokeLinecap="round" /><path d="M0 46q10 14 0 26q-10 -12 0 -26Z" fill="#D946EF" /></g>)}</svg>;
 const LANTERNS = [[4, 0, 30], [15, 5, 20], [27, 9, 24], [70, 3, 22], [79, 8, 32], [88, 1, 24], [96, 6, 18]] as const;
 
 /** The home page's opening scene: a night festival on a stage in front of the gate. Sport stands on one side, dance and drums on the other, and the crowd is already here. */
 export function HeroStage() {
   return <div className="hs" aria-hidden>
-    <Garland />
     <div className="hs-beams">{[-38, -17, 15, 36].map((a, i) => <i key={a} style={vars({ "--a": `${a}deg`, "--x": `${18 + i * 21}%`, "--w": `${7 + i * 1.7}s` })} />)}</div>
     {LANTERNS.map(([x, d, s]) => <i key={x} className="hs-lantern" style={vars({ "--x": `${x}%`, "--d": `${-d * 1.6}s`, "--s": `${s}px` })} />)}
     <div className="hs-deck" data-depth="8"><i /></div>
