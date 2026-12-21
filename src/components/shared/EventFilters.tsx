@@ -1,0 +1,45 @@
+"use client";
+import { Search, X } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+
+interface Option { value: string; label: string }
+/** Filters live in the URL, so any filtered view can be shared or bookmarked. Results render on the server. */
+export function EventFilters({ categories, divisions = true, children, count, noun = "event" }: { categories: Option[]; divisions?: boolean; children: ReactNode; count: number; noun?: string }) {
+  const router = useRouter(), path = usePathname(), params = useSearchParams();
+  const [pending, start] = useTransition();
+  const [q, setQ] = useState(params.get("q") ?? "");
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function set(key: string, value: string) {
+    const next = new URLSearchParams(window.location.search);
+    if (value) next.set(key, value); else next.delete(key);
+    start(() => router.replace(next.size ? `${path}?${next}` : path, { scroll: false }));
+  }
+  const current = (k: string) => params.get(k) ?? "";
+  const any = ["q", "category", "division", "type"].some((k) => params.get(k));
+  const select = (key: string, label: string, options: Option[]) => (
+    <label className="filter-select"><span>{label}</span>
+      <select value={current(key)} onChange={(e) => set(key, e.target.value)}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+    </label>
+  );
+  return (
+    <>
+      <form className="filters" role="search" onSubmit={(e) => { e.preventDefault(); clearTimeout(timer.current); set("q", q.trim()); }}>
+        <label className="filter-search"><span>Search</span>
+          <span className="field"><Search size={18} aria-hidden />
+            <input type="search" value={q} placeholder={`Find an ${noun}`} maxLength={80} onChange={(e) => { const v = e.target.value; setQ(v); clearTimeout(timer.current); timer.current = window.setTimeout(() => set("q", v.trim()), 300); }} />
+          </span>
+        </label>
+        {categories.length > 1 && select("category", "Category", [{ value: "", label: "All categories" }, ...categories])}
+        {divisions && select("division", "Division", [{ value: "", label: "Everyone" }, { value: "men", label: "Men" }, { value: "women", label: "Women" }])}
+        {select("type", "Entry", [{ value: "", label: "Solo and team" }, { value: "solo", label: "Solo" }, { value: "team", label: "Team" }])}
+        <p className="filter-count" aria-live="polite">{count} {count === 1 ? noun : `${noun}s`}
+          {any && <button type="button" onClick={() => { setQ(""); start(() => router.replace(path, { scroll: false })); }}><X size={16} aria-hidden /> Clear filters</button>}
+        </p>
+      </form>
+      <div className="results" data-pending={pending || undefined} aria-busy={pending}>{children}</div>
+    </>
+  );
+}

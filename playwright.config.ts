@@ -1,0 +1,13 @@
+import { defineConfig } from "@playwright/test";
+const port = 3100;
+// Tests run against the production build with their own throwaway database, never the one in .data.
+export default defineConfig({
+  testDir: "tests/e2e", timeout: 60_000, workers: 4, fullyParallel: true, reporter: [["list"]],
+  use: { actionTimeout: 15_000, baseURL: `http://localhost:${port}`, channel: process.env.PW_CHANNEL ?? "msedge", trace: "retain-on-failure" },
+  projects: [
+    { name: "setup", testMatch: "setup.ts" },
+    { name: "public", testMatch: "public.spec.ts", dependencies: ["setup"] },
+    { name: "live", testMatch: "live.spec.ts", dependencies: ["setup"], fullyParallel: false },
+  ],
+  webServer: { command: "node scripts/e2e-server.mjs", port, reuseExistingServer: false, timeout: 60_000 },
+});

@@ -1,0 +1,11 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import { redirect } from "next/navigation";
+import { getUser } from "@/lib/auth/session";
+import { PasswordForm } from "@/components/admin/GateForms";
+export const metadata: Metadata = { title: "Choose a password" };
+
+export default async function Page() {
+  if (!(await getUser())) redirect("/admin/login");
+  return <main className="gate"><div className="gate-brand"><Image src="/brand/vitopia-logo.webp" alt="VITopia" width={485} height={191} preload /><Image src="/brand/vitap-university.webp" alt="VIT-AP University" width={300} height={80} /></div><section><h1>Choose a password</h1><PasswordForm /></section></main>;
+}

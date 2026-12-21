@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { slugify, schemaFor, registrationSchema, emptyValues } from "@/lib/admin/schema";
+import { RESOURCES, REGISTRATION_FIELDS, resource } from "@/lib/admin/resources";
+import { AREAS, can } from "@/lib/auth/permissions";
+import { filterEvents, groupByDay, nowAndNext, readFilters } from "@/lib/content/queries";
+import { resolveRegistration, type RegistrationRow } from "@/lib/registration";
+import { contrast, defaultThemeConfig, readThemeConfig, resolveColors, themeTokens } from "@/lib/theme/config";
+import { THEME_SLUGS } from "@/lib/theme/definitions";
+import { formatRange, istDay, istToUtc, utcToIst } from "@/lib/time";
+import { isSafeLink, parsePortalUrl } from "@/lib/validation/portal-url";
+import type { Category, FestEvent, ScheduleItem } from "@/types/content";
+
+describe("Events Portal links", () => {
+  it.each(["https://events.vitap.ac.in/", "https://events.vitap.ac.in/e/cricket?x=1"])("accepts %s", (u) => expect(parsePortalUrl(u)).toBe(u));
+  it.each(["http://events.vitap.ac.in/", "https://events.vitap.ac.in.evil.com/", "https://evil.com/events.vitap.ac.in", "https://events.vitap.ac.in@evil.com/", "https://user:pw@events.vitap.ac.in/", "https://events.vitap.ac.in:8443/", "javascript:alert(1)", "//events.vitap.ac.in", "https://events.vitap.ac.in\\@evil.com", "", null])("rejects %s", (u) => expect(parsePortalUrl(u)).toBeNull());
+  it("allows only https and same-site links in content", () => { expect(isSafeLink("/faqs")).toBe(true); for (const bad of ["javascript:alert(1)", "//evil.com", "/\\evil.com", "http://a.com", "data:text/html,x"]) expect(isSafeLink(bad)).toBe(false); });
+});
+describe("Indian Standard Time", () => {
+  it("converts both ways", () => { expect(istToUtc("2027-02-25T04:00")).toBe("2027-02-24T22:30:00.000Z"); expect(utcToIst("2027-02-24T22:30:00.000Z")).toBe("2027-02-25T04:00"); expect(istDay("2027-02-24T22:30:00.000Z")).toBe("2027-02-25"); });
+  it("rejects dates that do not exist", () => { expect(istToUtc("2027-02-31T10:00")).toBeNull(); expect(istToUtc("soon")).toBeNull(); });
+  it("shortens ranges", () => { expect(formatRange("2026-02-22T04:00:00Z", "2026-02-24T10:00:00Z")).toBe("22 to 24 February 2026"); expect(formatRange("2026-02-27T04:00:00Z", "2026-03-01T10:00:00Z")).toBe("27 February to 1 March 2026"); });
+});
+describe("registration state", () => {
+  const row = (o: Partial<RegistrationRow> = {}): RegistrationRow => ({ status: "open", opens_at: null, closes_at: null, url: "https://events.vitap.ac.in/", note: "", ...o });
+  const now = new Date("2027-01-10T00:00:00Z");
+  it("opens only when both the festival and the event are open", () => { expect(resolveRegistration({ global: row(), event: row(), now }).state).toBe("open"); expect(resolveRegistration({ global: row({ status: "coming_soon" }), event: row(), now }).state).toBe("coming_soon"); expect(resolveRegistration({ global: row(), event: null, now }).state).toBe("coming_soon"); });
+  it("keeps sold out and closed", () => { expect(resolveRegistration({ global: row(), event: row({ status: "sold_out" }), now }).state).toBe("sold_out"); expect(resolveRegistration({ global: row({ status: "closed" }), event: row(), now }).state).toBe("closed"); });
+  it("follows the scheduled window", () => { const s = row({ status: "scheduled", opens_at: "2027-01-10T00:00:00Z", closes_at: "2027-01-11T00:00:00Z" }); const at = (t: string) => resolveRegistration({ global: s, now: new Date(t) }).state; expect([at("2027-01-09T23:59:59Z"), at("2027-01-10T00:00:00Z"), at("2027-01-11T00:00:00Z")]).toEqual(["coming_soon", "open", "closed"]); });
+  it("uses the festival link when the event has none, and never an untrusted one", () => { expect(resolveRegistration({ global: row(), event: row({ url: "" }), now }).url).toBe("https://events.vitap.ac.in/"); expect(resolveRegistration({ global: row({ url: "" }), event: row({ url: "https://evil.com/" }), now }).state).toBe("coming_soon"); });
+  it("closes past editions", () => expect(resolveRegistration({ global: row(), event: row(), past: true, now }).state).toBe("closed"));
+});
+describe("theme settings", () => {
+  it.each(THEME_SLUGS)("%s keeps text readable", (s) => { const c = resolveColors(s, defaultThemeConfig()); expect(contrast(c.ink, c.bg)).toBeGreaterThan(7); expect(contrast(c.muted, c.bg)).toBeGreaterThan(4.5); });
+  it("falls back when stored settings are damaged", () => { expect(readThemeConfig({ animationIntensity: "fast" })).toEqual(defaultThemeConfig()); expect(readThemeConfig(null)).toEqual(defaultThemeConfig()); });
+  it("never lets a colour carry CSS", () => { expect(readThemeConfig({ colors: { bg: "red;}body{display:none" } }).colors).toEqual({}); });
+  it("exposes overrides as tokens", () => { const t = themeTokens("maya", { ...defaultThemeConfig(), colors: { primary: "#112233" } }); expect(t["--primary"]).toBe("#112233"); expect(t["--on-primary"]).toBe("#FFFFFF"); });
+});
+describe("programme queries", () => {
+  const cat = (id: string, grouping: string) => ({ id, slug: id, name: id, grouping }) as unknown as Category;
+  const ev = (o: Partial<FestEvent>) => ({ id: o.title, title: "", summary: "", venue: "", participation: "team", division: "open", category_id: "team", ...o }) as FestEvent;
+  const cats = [cat("team", "sports"), cat("dance", "cultural_prime")], list = [ev({ title: "Cricket (Men)", division: "men" }), ev({ title: "Kabaddi (Women)", division: "women" }), ev({ title: "Classical Dance", category_id: "dance", participation: "solo" })];
+  const titles = (g: Parameters<typeof filterEvents>[2], f: Record<string, string>) => filterEvents(list, cats, g, readFilters(f)).map((e) => e.title);
+  it("searches and filters", () => { expect(titles(null, { q: "KABADDI wom" })).toEqual(["Kabaddi (Women)"]); expect(titles("sports", {})).toHaveLength(2); expect(titles(null, { division: "men" })).toEqual(["Cricket (Men)", "Classical Dance"]); expect(titles(null, { type: "solo" })).toEqual(["Classical Dance"]); expect(titles(null, { category: "nope" })).toEqual([]); });
+  const item = (title: string, starts_at: string, more: Partial<ScheduleItem> = {}) => ({ title, starts_at, ends_at: null, time_tba: false, ...more }) as ScheduleItem;
+  it("groups by Indian calendar day", () => expect(groupByDay([item("late", "2026-02-22T18:00:00Z"), item("after midnight", "2026-02-22T19:00:00Z")]).map((d) => d.day)).toEqual(["2026-02-22", "2026-02-23"]));
+  it("knows what is on now and next", () => { const r = nowAndNext([item("a", "2026-02-22T10:00:00Z"), item("b", "2026-02-22T12:00:00Z"), item("tba", "2026-02-22T10:00:00Z", { time_tba: true })], new Date("2026-02-22T10:30:00Z")); expect(r.now.map((x) => x.title)).toEqual(["a"]); expect(r.next.map((x) => x.title)).toEqual(["b"]); });
+});
+describe("admin forms", () => {
+  const uid = "3f1c2b7a-0f57-4a62-9d0f-2f3f0f1d2c3b", events = resource("events")!.fields;
+  const ok = (over = {}) => schemaFor(events).safeParse(emptyValues(events, { title: "Cricket", slug: "cricket", edition_id: uid, category_id: uid, ...over }));
+  it("starts every new record as a draft", () => { for (const r of RESOURCES) expect(emptyValues(r.fields).status).toBe("draft"); });
+  it("turns blanks into nulls and IST into UTC", () => { const r = ok({ starts_at: "2027-02-25T09:00" }); expect(r.success && r.data).toMatchObject({ image_id: null, ends_at: null, starts_at: "2027-02-25T03:30:00.000Z", sort: 0 }); });
+  it("reports missing and impossible values", () => { expect(ok({ title: "" }).success).toBe(false); expect(ok({ slug: "Bad Slug" }).success).toBe(false); expect(ok({ starts_at: "2027-02-25T09:00", ends_at: "2027-02-24T09:00" }).success).toBe(false); expect(ok({ status: "live" }).success).toBe(false); });
+  it("needs a date before dates can be confirmed", () => { const f = resource("editions")!.fields; expect(schemaFor(f).safeParse(emptyValues(f, { name: "VITopia 2028", year: "2028", slug: "2028", dates_confirmed: true })).success).toBe(false); });
+  it("only takes portal links for registration", () => { const r = (url: string) => registrationSchema.safeParse(emptyValues(REGISTRATION_FIELDS, { url })).success; expect(r("https://events.vitap.ac.in/x")).toBe(true); expect(r("https://example.com/")).toBe(false); });
+  it("makes tidy addresses", () => expect(slugify("  V-Glam: Boys & Gîrls! ")).toBe("v-glam-boys-girls"));
+});
+describe("roles", () => {
+  it("keeps themes, users, settings and activity with Super Admins", () => { for (const a of ["themes", "users", "settings", "activity"] as const) { expect(AREAS[a]).toEqual([]); expect(can("super_admin", a)).toBe(true); expect(can("event_admin", a)).toBe(false); } expect(can(null, "events")).toBe(false); });
+});

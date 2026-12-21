@@ -1,0 +1,24 @@
+import { z } from "zod";
+import { isSafeLink } from "@/lib/validation/portal-url";
+
+const link = z.string().trim().max(500).refine(isSafeLink, "Use an https:// link or a path on this site");
+export const homepageSchema = z.object({
+  heroTitle: z.string().trim().min(1).max(40).default("VITopia"),
+  heroLead: z.string().trim().max(300).default(""),
+  primaryLabel: z.string().trim().min(1).max(40).default("See the events"),
+  aboutTitle: z.string().trim().max(120).default("About VITopia"),
+  aboutBody: z.string().trim().max(2000).default(""),
+  showCountdown: z.boolean().default(true), showSports: z.boolean().default(true), showCulturals: z.boolean().default(true),
+  showArtists: z.boolean().default(true), showEditions: z.boolean().default(true), showGallery: z.boolean().default(true), showSponsors: z.boolean().default(true),
+});
+export const generalSchema = z.object({
+  siteName: z.string().trim().min(1).max(60).default("VITopia"),
+  seoDescription: z.string().trim().max(300).default("The annual international sports and cultural festival of VIT-AP University, Amaravati."),
+  liveMode: z.enum(["auto", "on", "off"]).default("auto"),
+  smoothScroll: z.boolean().default(true),
+  instagram: link.default(""), facebook: link.default(""), linkedin: link.default(""), x: link.default(""), youtube: link.default(""),
+  universityUrl: link.default("https://vitap.ac.in/"), mapUrl: link.default(""), rulebookUrl: link.default(""), campusMapImage: link.default(""),
+});
+export type Homepage = z.infer<typeof homepageSchema>;
+export type General = z.infer<typeof generalSchema>;
+export const SETTINGS = { homepage: homepageSchema, general: generalSchema } as const;
