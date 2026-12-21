@@ -1,7 +1,7 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
 
 /** Original illustrations of people in Indian dress. Flat shapes, woven-pattern fills, no photographs. */
-interface Cloth { main: string; blouse: string; border: string; weave: "ikat" | "buta" | "temple" | "bandhani" | "plain" }
+interface Cloth { main: string; blouse: string; border: string; weave: "ikat" | "buta" | "peaks" | "bandhani" | "plain" }
 export const SKIN = ["#8D5535", "#A9683F", "#74432A", "#B97A4E"];
 export const HAIR = "#1D1016";
 const GOLD = "#F2B632";
@@ -10,18 +10,18 @@ function Weave({ id, c }: { id: string; c: Cloth }) {
   const marks: Record<Cloth["weave"], ReactNode> = {
     ikat: <><path d="M0 10 L10 0 L20 10 L10 20Z" fill={c.border} opacity=".85" /><path d="M6 10 L10 6 L14 10 L10 14Z" fill={c.blouse} /></>,
     buta: <path d="M10 4 q6 5 0 12 q-6 -7 0 -12Z" fill={c.border} />,
-    temple: <path d="M0 20 L10 6 L20 20Z" fill={c.border} opacity=".6" />,
+    peaks: <path d="M0 20 L10 6 L20 20Z" fill={c.border} opacity=".6" />,
     bandhani: <><circle cx="5" cy="5" r="1.8" fill={c.border} /><circle cx="15" cy="15" r="1.8" fill={c.border} /><circle cx="15" cy="5" r="1" fill="#fff" /><circle cx="5" cy="15" r="1" fill="#fff" /></>,
     plain: null,
   };
   return <pattern id={id} width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill={c.main} />{marks[c.weave]}</pattern>;
 }
-export const Face = ({ x = 112, y = 72, bindi = true, skin, moustache = false }: { x?: number; y?: number; bindi?: boolean; skin: string; moustache?: boolean }) => (
+export const Face = ({ x = 112, y = 72, skin, moustache = false }: { x?: number; y?: number; skin: string; moustache?: boolean }) => (
   <g transform={`translate(${x - 112} ${y - 72})`}>
     <rect x="103" y="92" width="18" height="28" rx="8" fill={skin} /><ellipse cx="112" cy="72" rx="23" ry="28" fill={skin} />
     <g fill="none" stroke={HAIR} strokeWidth="2.2" strokeLinecap="round"><path d="M98 72 q5 4 10 0 M116 72 q5 4 10 0" /><path d="M97 63 q6 -4 11 -1 M116 62 q6 -3 11 1" strokeWidth="1.8" /></g>
     <path d="M106 87 q6 5 12 0" fill="none" stroke="#A3222E" strokeWidth="2.6" strokeLinecap="round" />
-    {bindi && <circle cx="112" cy="58" r="2.6" fill="#C4122B" />}{moustache && <path d="M101 82 q5 -5 11 -1 q6 -4 11 1" fill="none" stroke={HAIR} strokeWidth="3.4" strokeLinecap="round" />}
+    {moustache && <path d="M101 82 q5 -5 11 -1 q6 -4 11 1" fill="none" stroke={HAIR} strokeWidth="3.4" strokeLinecap="round" />}
   </g>
 );
 export const Limb = ({ d, c, w: sw = 14 }: { d: string; c: string; w?: number }) => <path d={d} fill="none" stroke={c} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />;
@@ -37,7 +37,7 @@ function Saree({ id, c, skin, raise }: { id: string; c: Cloth; skin: string; rai
     <g stroke="#000" strokeOpacity=".2" strokeWidth="3" fill="none"><path d="M106 204 C100 300 92 380 84 456 M114 204 C112 300 110 380 108 456 M122 204 C126 300 130 380 134 456" /></g>
     <path d="M47 451 L183 451" stroke={c.border} strokeWidth="15" /><path d="M47 442 L183 442" stroke={c.blouse} strokeWidth="3" />
     <path d="M84 224 C112 206 132 172 140 114 C152 110 160 120 158 136 C152 180 124 226 84 246Z" fill={f} /><path d="M84 246 C124 226 152 180 158 136" fill="none" stroke={c.border} strokeWidth="6" />
-    {raise ? <><Limb d="M144 126 L174 104 L170 58" c={skin} /><path d="M160 74 L180 74 M161 81 L179 81" stroke={GOLD} strokeWidth="4" /><ellipse cx="170" cy="46" rx="16" ry="5" fill={GOLD} /><path d="M170 42 q-7 -10 0 -20 q7 10 0 20Z" fill="#FF8C00" /></>
+    {raise ? <><Limb d="M144 126 L174 104 L170 58" c={skin} /><path d="M160 74 L180 74 M161 81 L179 81" stroke={GOLD} strokeWidth="4" /><g transform="translate(170 54) rotate(10)"><path d="M0 0 L-31 -30 A43 43 0 0 1 31 -30Z" fill={c.blouse} stroke={GOLD} strokeWidth="3" strokeLinejoin="round" /><path d="M0 0 L-19 -38 M0 0 L-7 -42 M0 0 L7 -42 M0 0 L19 -38" stroke={GOLD} strokeWidth="2" /><path d="M0 -4 L0 10" stroke={GOLD} strokeWidth="5" strokeLinecap="round" /></g></>
       : <><Limb d="M144 126 C166 146 172 168 152 196" c={skin} /><path d="M151 178 L168 186 M148 185 L163 193" stroke={GOLD} strokeWidth="4" /></>}
     <path d="M68 172 L84 178 M70 164 L85 170" stroke={GOLD} strokeWidth="4" />
     <Face skin={skin} /><path d="M86 74 C84 32 140 30 138 72 C130 54 120 48 112 46 C102 48 92 56 86 74Z" fill={HAIR} /><path d="M112 46 L112 56" stroke={GOLD} strokeWidth="3" />
@@ -67,7 +67,7 @@ function Drummer({ id, c, skin }: { id: string; c: Cloth; skin: string }) {
     <path d="M84 122 L112 240 M140 122 L112 240" stroke={c.blouse} strokeWidth="9" fill="none" />
     <g><rect x="38" y="212" width="148" height="72" rx="30" fill="#B4532A" /><ellipse cx="46" cy="248" rx="14" ry="36" fill="#FFE9C9" /><ellipse cx="178" cy="248" rx="14" ry="36" fill="#FFE9C9" /><path d="M60 214 L84 282 L108 214 L132 282 L156 214 L168 280" fill="none" stroke={GOLD} strokeWidth="4" /></g>
     <Limb d="M82 132 L44 176 L26 226" c={c.main} w={20} /><Limb d="M28 218 L24 240" c={skin} w={13} /><Limb d="M142 132 L184 164 L200 208" c={c.main} w={20} /><Limb d="M198 204 L202 222" c={skin} w={13} /><path d="M206 200 L186 252" stroke="#5B2A12" strokeWidth="5" strokeLinecap="round" />
-    <Face skin={skin} bindi={false} moustache /><path d="M84 64 C80 24 146 20 142 62 C128 52 98 52 84 64Z" fill={c.blouse} /><path d="M84 60 C96 34 122 30 142 48 M88 44 C104 28 128 26 140 38" fill="none" stroke={c.border} strokeWidth="5" /><path d="M138 32 q20 -16 14 -30 q-16 6 -20 26" fill={c.border} />
+    <Face skin={skin} moustache /><path d="M84 64 C80 24 146 20 142 62 C128 52 98 52 84 64Z" fill={c.blouse} /><path d="M84 60 C96 34 122 30 142 48 M88 44 C104 28 128 26 140 38" fill="none" stroke={c.border} strokeWidth="5" /><path d="M138 32 q20 -16 14 -30 q-16 6 -20 26" fill={c.border} />
   </>;
 }
 function Pancha({ id, c, skin }: { id: string; c: Cloth; skin: string }) {
@@ -79,7 +79,7 @@ function Pancha({ id, c, skin }: { id: string; c: Cloth; skin: string }) {
     <path d="M56 440 L108 440 M118 440 L170 440" stroke={c.border} strokeWidth="10" /><path d="M112 244 L104 446 M112 244 L122 446" stroke={c.border} strokeWidth="6" />
     <path d="M94 118 C86 180 84 230 82 320 L104 320 C104 230 106 180 112 122Z" fill={f} /><path d="M82 314 L104 314" stroke={c.border} strokeWidth="8" /><path d="M90 116 C104 128 126 128 140 118" fill="none" stroke={f} strokeWidth="15" />
     <Limb d="M80 452 L62 456" c={skin} w={11} /><Limb d="M144 452 L162 456" c={skin} w={11} />
-    <Face skin={skin} bindi={false} moustache /><path d="M86 66 C84 32 142 30 138 66 C130 52 96 50 86 66Z" fill={HAIR} /><path d="M106 54 L118 54" stroke="#C4122B" strokeWidth="3.5" strokeLinecap="round" />
+    <Face skin={skin} moustache /><path d="M86 66 C84 32 142 30 138 66 C130 52 96 50 86 66Z" fill={HAIR} />
   </>;
 }
 function HalfSaree({ id, c, skin }: { id: string; c: Cloth; skin: string }) {
@@ -100,9 +100,9 @@ const PEOPLE = {
   pochampally: { Art: Saree, raise: false, skin: 0, c: { main: "#C2185B", blouse: "#1C3FA8", border: "#F2B632", weave: "ikat" } },
   kasavu: { Art: Saree, raise: true, skin: 2, c: { main: "#FFF1D6", blouse: "#0E7C5A", border: "#E0A526", weave: "plain" } },
   kanchipuram: { Art: Saree, raise: true, skin: 1, c: { main: "#6A1B9A", blouse: "#E65100", border: "#F2B632", weave: "buta" } },
-  dancer: { Art: Dancer, raise: false, skin: 1, c: { main: "#E65100", blouse: "#B3121D", border: "#0E7C5A", weave: "temple" } },
+  dancer: { Art: Dancer, raise: false, skin: 1, c: { main: "#E65100", blouse: "#B3121D", border: "#0E7C5A", weave: "peaks" } },
   drummer: { Art: Drummer, raise: false, skin: 0, c: { main: "#FF8C00", blouse: "#C2185B", border: "#FFE08A", weave: "bandhani" } },
-  pancha: { Art: Pancha, raise: false, skin: 2, c: { main: "#1C6E8C", blouse: "#B3121D", border: "#C62828", weave: "temple" } },
+  pancha: { Art: Pancha, raise: false, skin: 2, c: { main: "#1C6E8C", blouse: "#B3121D", border: "#C62828", weave: "peaks" } },
   halfsaree: { Art: HalfSaree, raise: false, skin: 3, c: { main: "#0E7C5A", blouse: "#C2185B", border: "#FF8C00", weave: "bandhani" } },
 } as const satisfies Record<string, { Art: (p: { id: string; c: Cloth; skin: string; raise?: boolean }) => ReactNode; raise: boolean; skin: number; c: Cloth }>;
 export type PersonName = keyof typeof PEOPLE;

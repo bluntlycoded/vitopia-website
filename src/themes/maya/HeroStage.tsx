@@ -10,7 +10,7 @@ const Cricketer = () => { const s = SKIN[0]!; return <>
   <path d="M88 240 L66 430 H96 L112 290 L132 430 H162 L138 240Z" fill="#F4F6FF" /><path d="M64 330 H104 L98 432 H60 Z M122 330 H162 L170 432 H130Z" fill="#fff" stroke="#9AA3D4" strokeWidth="3" /><path d="M64 352H102M62 376H101M61 400H99M124 352H164M126 376H167M128 400H169" stroke="#9AA3D4" strokeWidth="3" /><Shoes d="M54 446H92M136 446H176" />
   <path d="M82 122 C98 111 128 111 142 122 L142 250 L84 250Z" fill="#1F4FE0" /><path d="M83 200 L142 168 V190 L84 224Z" fill="#FFB703" /><text x="112" y="162" textAnchor="middle" fontSize="38" fontWeight="700" fill="#fff" fontFamily="var(--font-body)">27</text>
   <Limb d="M142 132 L188 160 L192 124" c="#1F4FE0" w={21} /><Limb d="M191 134 L188 114" c="#fff" w={18} /><Limb d="M84 132 L58 176" c="#1F4FE0" w={21} /><Limb d="M58 176 L78 216" c={s} /><Limb d="M78 214 L82 222" c="#fff" w={18} />
-  <Face skin={s} bindi={false} /><path d="M82 66 C80 22 144 20 142 64 L152 70 H84Z" fill="#14297F" /><path d="M118 74 H150 M118 84 H146 M150 68 V88" stroke="#C9CDE6" strokeWidth="3.5" fill="none" />
+  <Face skin={s} /><path d="M82 66 C80 22 144 20 142 64 L152 70 H84Z" fill="#14297F" /><path d="M118 74 H150 M118 84 H146 M150 68 V88" stroke="#C9CDE6" strokeWidth="3.5" fill="none" />
 </>; };
 /** One finger, one spinning ball. */
 const Hooper = () => { const s = SKIN[2]!; return <>
@@ -19,7 +19,7 @@ const Hooper = () => { const s = SKIN[2]!; return <>
   <path d="M82 232 L64 334 H108 L114 284 L120 334 H164 L142 232Z" fill="#FF3D68" /><path d="M68 322H109M121 322H161" stroke="#FFD23F" strokeWidth="7" />
   <path d="M88 118 Q112 142 136 118 L142 246 H82Z" fill="#FF3D68" /><path d="M88 118 Q112 146 136 118" fill="none" stroke="#FFD23F" strokeWidth="6" /><text x="112" y="204" textAnchor="middle" fontSize="42" fontWeight="700" fill="#fff" fontFamily="var(--font-body)">7</text>
   <Limb d="M138 130 L178 108 L174 48" c={s} w={15} /><Limb d="M86 130 L52 168 L82 212" c={s} w={15} /><path d="M174 62V74" stroke="#FFD23F" strokeWidth="17" />
-  <Face skin={s} bindi={false} /><circle cx="86" cy="40" r="17" fill={HAIR} /><path d="M86 72 C84 30 140 28 138 70 C128 52 98 50 86 72Z" fill={HAIR} /><path d="M87 58 Q112 40 137 58" fill="none" stroke="#FFD23F" strokeWidth="7" />
+  <Face skin={s} /><circle cx="86" cy="40" r="17" fill={HAIR} /><path d="M86 72 C84 30 140 28 138 70 C128 52 98 50 86 72Z" fill={HAIR} /><path d="M87 58 Q112 40 137 58" fill="none" stroke="#FFD23F" strokeWidth="7" />
 </>; };
 const ATHLETES = { cricketer: Cricketer, hooper: Hooper };
 const Athlete = ({ name, className }: { name: keyof typeof ATHLETES; className: string }) => { const Art = ATHLETES[name]; return <svg viewBox="0 -4 224 468" className={`person ${className}`} aria-hidden focusable="false"><Art /></svg>; };
