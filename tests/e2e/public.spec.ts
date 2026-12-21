@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { quietIntro, state, THEMES, watch } from "./helpers";
-const PAGES = ["/", "/about", "/events", "/sports", "/culturals", "/non-prime", "/events/kabaddi-women-2026", "/artists", "/pro-shows", "/schedule", "/gallery", "/editions", "/editions/2025", "/sponsors", "/team", "/accommodation", "/transportation", "/campus-map", "/faqs", "/contact", "/registration", "/itinerary"];
+const PAGES = ["/", "/about", "/events", "/sports", "/culturals", "/non-prime", "/events/kabaddi-women-2026", "/artists", "/pro-shows", "/schedule", "/gallery", "/editions", "/editions/2025", "/sponsors", "/merchandise", "/team", "/accommodation", "/transportation", "/campus-map", "/faqs", "/contact", "/registration", "/itinerary"];
 const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920];
 test.use({ storageState: state("super") }); // staff previews show every theme without changing the live one
 
@@ -36,6 +36,13 @@ for (const theme of THEMES) test(`${theme} cleans up after itself while moving a
   await page.waitForTimeout(1200); expect(await count()).toEqual(before); expect(problems).toEqual([]);
 });
 
+test("maya opens a sport with its own animation, then the event", async ({ page }) => {
+  const problems = watch(page); await quietIntro(page); await page.goto("/preview/maya/sports"); await page.locator('a[data-loader="cricket"]').first().click();
+  await expect(page.locator(".my-loader")).toBeVisible(); await expect(page.locator(".my-loader")).toContainText("Cricket"); await page.waitForURL(/events\/cricket/); await expect(page.locator(".my-loader")).toBeHidden({ timeout: 12_000 }); await expect(page.locator("h1")).toContainText("Cricket"); expect(problems).toEqual([]);
+});
+test("maya's home names the festival and keeps places for guests, merchandise and partners", async ({ page }) => {
+  await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toContainText("Who is the guest?"); await expect(page.locator(".my-merch")).toContainText("still sealed"); await expect(page.locator(".my-partners")).toContainText("partners will be announced here"); await expect(page.locator(".hs .person")).toHaveCount(5);
+});
 test.describe("visitors", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test("the opening shows the university, then the people, then VITopia, and can be skipped", async ({ page }) => {

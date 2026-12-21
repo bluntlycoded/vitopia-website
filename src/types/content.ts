@@ -26,13 +26,14 @@ export interface Sponsor { id: string; edition_id: string; name: string; tier: "
 export interface GalleryItem { id: string; edition_id: string; media_id: string; caption: string }
 export interface TeamMember { id: string; edition_id: string; name: string; role: string; group_name: string; bio: string; image_id: string | null }
 export interface Contact { id: string; edition_id: string; name: string; role: string; group_name: string; email: string; phone: string }
+export interface MerchItem { id: string; edition_id: string; name: string; kind: "tshirt" | "hoodie" | "cap" | "bag" | "badge" | "poster" | "other"; description: string; price_label: string; sizes: string; buy_url: string; availability: "coming" | "available" | "sold_out"; image_id: string | null }
 export interface Announcement { id: string; title: string; body: string; link_url: string; link_label: string; tone: "info" | "highlight" | "urgent"; starts_at: string | null; ends_at: string | null }
 export interface Faq { id: string; question: string; answer: string; topic: string }
 export interface Stay { id: string; title: string; description: string; audience: string; price_label: string; contact_id: string | null; image_id: string | null }
 export interface Transport { id: string; title: string; mode: "air" | "rail" | "road" | "shuttle" | "local"; description: string; distance_label: string; duration_label: string; map_url: string; contact_id: string | null }
 export interface ContentBundle {
   media: Media[]; editions: Edition[]; categories: Category[]; events: FestEvent[]; artists: Artist[]; schedule: ScheduleItem[];
-  sponsors: Sponsor[]; gallery: GalleryItem[]; team: TeamMember[]; contacts: Contact[]; announcements: Announcement[]; faqs: Faq[];
+  sponsors: Sponsor[]; merch: MerchItem[]; gallery: GalleryItem[]; team: TeamMember[]; contacts: Contact[]; announcements: Announcement[]; faqs: Faq[];
   stays: Stay[]; transport: Transport[]; registration: (RegistrationRow & { event_id: string | null })[];
   settings: { key: string; value: unknown }[];
 }

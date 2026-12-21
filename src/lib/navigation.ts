@@ -15,7 +15,7 @@ export const NAV_MORE: { title: string; items: NavItem[] }[] = [
   { title: "Getting here", items: [
     { href: "/accommodation", label: "Accommodation", rasa: "karuna" }, { href: "/transportation", label: "Transportation", rasa: "karuna" }, { href: "/campus-map", label: "Campus map", rasa: "shanta" } ] },
   { title: "VITopia", items: [
-    { href: "/editions", label: "Previous editions", rasa: "raudra" }, { href: "/sponsors", label: "Sponsors", rasa: "shringara" }, { href: "/team", label: "Organising team", rasa: "hasya" },
+    { href: "/merchandise", label: "Merchandise", rasa: "hasya" }, { href: "/sponsors", label: "Sponsors", rasa: "shringara" }, { href: "/editions", label: "Previous editions", rasa: "raudra" }, { href: "/team", label: "Organising team", rasa: "hasya" },
     { href: "/faqs", label: "FAQs", rasa: "karuna" }, { href: "/contact", label: "Contact", rasa: "karuna" } ] },
 ];
 export const NAV_ALL = [...NAV_MAIN, ...NAV_MORE.flatMap((g) => g.items)];

@@ -5,6 +5,7 @@ import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, 
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { Figure, figureFor } from "@/components/shared/Figures";
+import { MerchShelf } from "@/components/shared/Merch";
 import { MenuDialog } from "@/components/shared/MenuDialog";
 import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
@@ -85,7 +86,7 @@ const Home: ThemeKit["Home"] = ({ site }) => {
       {h.showCountdown && <Act id="bhayanaka" flip>{dates && current?.starts_at ? <><p>{current.name} opens on {dates}.</p><Countdown to={current.starts_at} label={current.name} /></> : planned ? <p>{current?.name} is tentatively planned for {planned}. The clock starts here once that is confirmed.</p> : <p>{current?.name} has no date yet. The clock starts here the moment it does.</p>}<div className="actions"><SiteLink className="btn" href="/schedule">Open the schedule</SiteLink></div></Act>}
       <Act id="bibhatsa"><p>Scraped knees, melted eyeliner and one unforgettable canteen queue. Somebody photographed it.</p><div className="actions"><SiteLink className="btn" href="/gallery">Open the gallery</SiteLink></div></Act>
       {h.showArtists && artists.length > 0 && <Act id="adbhuta" flip wide><h3>{own.length ? `On stage at ${current?.name}` : `On stage in ${site.programme?.year}`}</h3><Lineup site={site} artists={artists} /></Act>}
-      <Act id="shanta" wide><p>Every edition ends the same way. Here is how the last few went.</p>{h.showEditions && <Editions site={site} editions={site.editions.filter((e) => e.id !== current?.id)} />}{h.showSponsors && site.sponsors.length > 0 && <Sponsors site={site} sponsors={site.sponsors} />}<div className="actions"><SiteLink className="btn" href="/registration">How to register</SiteLink></div></Act>
+      <Act id="shanta" wide><p>Every edition ends the same way. Here is how the last few went.</p>{h.showEditions && <Editions site={site} editions={site.editions.filter((e) => e.id !== current?.id)} />}{h.showMerch && site.merch.length > 0 && <MerchShelf site={site} items={site.merch.slice(0, 4)} />}{h.showSponsors && site.sponsors.length > 0 && <Sponsors site={site} sponsors={site.sponsors} />}<div className="actions"><SiteLink className="btn" href="/registration">How to register</SiteLink></div></Act>
     </>
   );
 };

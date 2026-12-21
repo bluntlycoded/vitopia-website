@@ -4,7 +4,8 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { SceneProps } from "@/components/effects/SceneSlot";
-import { BEAM_FRAG, NEBULA_FRAG, NEBULA_VERT, PORTAL_FRAG, UV_VERT } from "@/shaders/nebula";
+import { Title3D } from "./Title3D";
+import { BEAM_FRAG, HUSH_FRAG, NEBULA_FRAG, NEBULA_VERT, PORTAL_FRAG, UV_VERT } from "@/shaders/nebula";
 
 const END = -46; // the camera flies from z = 9 to here as the page scrolls
 /** Small seeded generator, so the sky is the same on every visit. */
@@ -89,16 +90,21 @@ function Beam({ position, rot, color }: { position: [number, number, number]; ro
   const uniforms = useMemo(() => ({ uA: { value: new THREE.Color(color) } }), [color]);
   return <mesh position={position} rotation={[0, 0, rot]}><planeGeometry args={[4.5, 26]} /><shaderMaterial vertexShader={UV_VERT} fragmentShader={BEAM_FRAG} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh>;
 }
+function Hush({ color }: { color: string }) {
+  const mat = useRef<THREE.ShaderMaterial>(null), uniforms = useMemo(() => ({ uA: { value: new THREE.Color(color).convertLinearToSRGB() }, uAlpha: { value: 0.72 } }), [color]);
+  useFrame(({ camera }) => { if (mat.current) mat.current.uniforms.uAlpha!.value = 0.72 * THREE.MathUtils.clamp((camera.position.z - 1) / 6, 0, 1); });
+  return <mesh position={[0, 0, -0.9]} renderOrder={5}><circleGeometry args={[3.8, 64]} /><shaderMaterial ref={mat} vertexShader={UV_VERT} fragmentShader={HUSH_FRAG} uniforms={uniforms} transparent depthWrite={false} /></mesh>;
+}
 export default function Scene({ quality, colors }: SceneProps) {
   const high = quality.tier === "high" && !quality.small, stone = "#8f7ad6", gold = colors[1]!;
   return <Canvas dpr={quality.dpr} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
     <fog attach="fog" args={[colors[0]!, 14, 52]} /><ambientLight intensity={0.85} color="#a99cff" /><directionalLight position={[6, 9, 8]} intensity={2.4} color="#ffdf9e" /><directionalLight position={[-8, -4, -6]} intensity={1.4} color={colors[3]} />
-    <Rig motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
+    <Rig motion={quality.motion} /><Title3D high={high} motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
     {quality.on("particles") && <Sparkles count={Math.round(90 * quality.particles)} scale={[16, 9, 60]} position={[0, 0, -20]} size={high ? 4 : 2.5} speed={0.35 * quality.motion} color={gold} opacity={0.75} />}
-    <Portal z={-1} r={3.9} colors={colors} turn={0.05} /><Portal z={-15} r={3.4} colors={colors} turn={-0.07} /><Portal z={-30} r={3.8} colors={colors} turn={0.06} /><Portal z={-51} r={4.6} colors={colors} turn={-0.04} />
-    <Gopuram position={[-8.6, -2.8, -4]} rotation={[0.06, 0.5, 0.12]} scale={1.12} stone={stone} gold={gold} /><Gopuram position={[9, -1.4, -9]} rotation={[-0.05, -0.6, -0.16]} scale={0.98} stone={stone} gold={gold} />
+    <Portal z={-1} r={3.9} colors={colors} turn={0.05} /><Hush color={colors[0]!} /><Portal z={-15} r={3.4} colors={colors} turn={-0.07} /><Portal z={-30} r={3.8} colors={colors} turn={0.06} /><Portal z={-51} r={4.6} colors={colors} turn={-0.04} />
+    <Gopuram position={[-12.2, -4.4, -12]} rotation={[0.06, 0.5, 0.12]} scale={1.2} stone={stone} gold={gold} /><Gopuram position={[12.2, -3, -12]} rotation={[-0.05, -0.6, -0.16]} scale={0.98} stone={stone} gold={gold} />
     <Gopuram position={[-7, -1, -23]} rotation={[0.1, 0.7, 0.3]} scale={0.8} stone={stone} gold={gold} />{high && <><Gopuram position={[7.4, -3, -33]} rotation={[0, -0.4, -0.08]} scale={1.05} stone={stone} gold={gold} /><Gopuram position={[-9, -3, -43]} rotation={[0, 0.5, 0.1]} scale={1.2} stone={stone} gold={gold} /></>}
-    <Artefact kind="kalasha" position={[4.7, 2.2, 0.5]} scale={0.6} colors={colors} /><Artefact kind="lotus" position={[-3.8, -1.7, -8]} scale={1} colors={colors} /><Artefact kind="chakra" position={[3.6, 1, -20]} scale={1.1} colors={colors} /><Artefact kind="kalasha" position={[-3.4, 0.6, -36]} colors={colors} /><Artefact kind="lotus" position={[3, -1.4, -44]} scale={1.2} colors={colors} />
+    <Artefact kind="kalasha" position={[7.2, 3.4, -13]} scale={0.6} colors={colors} /><Artefact kind="lotus" position={[-3.8, -1.7, -8]} scale={1} colors={colors} /><Artefact kind="chakra" position={[3.6, 1, -20]} scale={1.1} colors={colors} /><Artefact kind="kalasha" position={[-3.4, 0.6, -36]} colors={colors} /><Artefact kind="lotus" position={[3, -1.4, -44]} scale={1.2} colors={colors} />
     <Beam position={[-5, 5, -13]} rot={0.35} color={gold} /><Beam position={[5.5, 5, -26]} rot={-0.3} color={colors[2]!} /><Beam position={[-4, 6, -40]} rot={0.25} color={colors[3]!} />
   </Canvas>;
 }

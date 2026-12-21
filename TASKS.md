@@ -14,6 +14,13 @@
 - [x] Documentation
 - [x] Opening video, landscape and vertical, in `media/`
 
+- [x] Maya: 3D object lettering, festival-stage opening, guest reveal, an animation for each sport
+- [x] Merchandise section with its own dashboard page, larger sponsors section
+
+## Waiting for material
+
+- [ ] Walkable 3D campus: needs a campus map or site plan, then a place for each event
+
 ## Before launch
 
 - [x] Create the Supabase project and put the test site live
@@ -22,4 +29,5 @@
 - [ ] Test on real phones, Safari and Firefox
 - [ ] Add approved photographs (docs/ASSET_REQUIREMENTS.md)
 - [ ] Confirm the 2026 coordinators may be listed
-- [ ] Enter VITopia 2027 dates, artists, events and contacts when confirmed
+- [x] Confirm the dates: 19 to 21 February 2027, from 9 am
+- [ ] Enter VITopia 2027 artists, events, sponsors, merchandise and contacts when confirmed

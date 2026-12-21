@@ -2,8 +2,8 @@ import { useId, type CSSProperties, type ReactNode } from "react";
 
 /** Original illustrations of people in Indian dress. Flat shapes, woven-pattern fills, no photographs. */
 interface Cloth { main: string; blouse: string; border: string; weave: "ikat" | "buta" | "temple" | "bandhani" | "plain" }
-const SKIN = ["#8D5535", "#A9683F", "#74432A", "#B97A4E"];
-const HAIR = "#1D1016";
+export const SKIN = ["#8D5535", "#A9683F", "#74432A", "#B97A4E"];
+export const HAIR = "#1D1016";
 const GOLD = "#F2B632";
 
 function Weave({ id, c }: { id: string; c: Cloth }) {
@@ -16,7 +16,7 @@ function Weave({ id, c }: { id: string; c: Cloth }) {
   };
   return <pattern id={id} width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill={c.main} />{marks[c.weave]}</pattern>;
 }
-const Face = ({ x = 112, y = 72, bindi = true, skin, moustache = false }: { x?: number; y?: number; bindi?: boolean; skin: string; moustache?: boolean }) => (
+export const Face = ({ x = 112, y = 72, bindi = true, skin, moustache = false }: { x?: number; y?: number; bindi?: boolean; skin: string; moustache?: boolean }) => (
   <g transform={`translate(${x - 112} ${y - 72})`}>
     <rect x="103" y="92" width="18" height="28" rx="8" fill={skin} /><ellipse cx="112" cy="72" rx="23" ry="28" fill={skin} />
     <g fill="none" stroke={HAIR} strokeWidth="2.2" strokeLinecap="round"><path d="M98 72 q5 4 10 0 M116 72 q5 4 10 0" /><path d="M97 63 q6 -4 11 -1 M116 62 q6 -3 11 1" strokeWidth="1.8" /></g>
@@ -24,7 +24,7 @@ const Face = ({ x = 112, y = 72, bindi = true, skin, moustache = false }: { x?: 
     {bindi && <circle cx="112" cy="58" r="2.6" fill="#C4122B" />}{moustache && <path d="M101 82 q5 -5 11 -1 q6 -4 11 1" fill="none" stroke={HAIR} strokeWidth="3.4" strokeLinecap="round" />}
   </g>
 );
-const Limb = ({ d, c, w: sw = 14 }: { d: string; c: string; w?: number }) => <path d={d} fill="none" stroke={c} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />;
+export const Limb = ({ d, c, w: sw = 14 }: { d: string; c: string; w?: number }) => <path d={d} fill="none" stroke={c} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />;
 
 function Saree({ id, c, skin, raise }: { id: string; c: Cloth; skin: string; raise?: boolean }) {
   const f = `url(#${id})`;

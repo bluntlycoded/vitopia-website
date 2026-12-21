@@ -5,6 +5,7 @@ import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, 
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { FIGURE_FOR, Figure, figureFor } from "@/components/shared/Figures";
+import { MerchShelf } from "@/components/shared/Merch";
 import { MenuDialog } from "@/components/shared/MenuDialog";
 import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, editionOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
@@ -100,6 +101,7 @@ const Home: ThemeKit["Home"] = ({ site }) => {
 
       {h.showEditions && <section className="rv-years" aria-labelledby="years-h"><h2 id="years-h">Every year has a story</h2><Editions site={site} editions={site.editions.filter((e) => e.id !== current?.id)} /></section>}
       {h.showGallery && site.gallery.length > 0 && <section className="rv-years"><h2>From the pit</h2><Gallery site={site} items={site.gallery.slice(0, 6)} /></section>}
+      {h.showMerch && site.merch.length > 0 && <section className="rv-years"><h2>Wear it home</h2><MerchShelf site={site} items={site.merch.slice(0, 4)} /><SiteLink className="btn" href="/merchandise">All merchandise</SiteLink></section>}
       {h.showSponsors && site.sponsors.length > 0 && <section className="rv-years"><h2>Backed by</h2><Sponsors site={site} sponsors={site.sponsors} /></section>}
     </>
   );

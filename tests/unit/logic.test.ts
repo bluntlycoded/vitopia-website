@@ -8,6 +8,7 @@ import { contrast, defaultThemeConfig, readThemeConfig, resolveColors, themeToke
 import { THEME_SLUGS } from "@/lib/theme/definitions";
 import { formatRange, istDay, istToUtc, utcToIst } from "@/lib/time";
 import { isSafeLink, parsePortalUrl } from "@/lib/validation/portal-url";
+import { loaderFor, SPORTS } from "@/themes/maya/sports";
 import type { Category, FestEvent, ScheduleItem } from "@/types/content";
 
 describe("Events Portal links", () => {
@@ -58,4 +59,8 @@ describe("admin forms", () => {
 });
 describe("roles", () => {
   it("keeps themes, users, settings and activity with Super Admins", () => { for (const a of ["themes", "users", "settings", "activity"] as const) { expect(AREAS[a]).toEqual([]); expect(can("super_admin", a)).toBe(true); expect(can("event_admin", a)).toBe(false); } expect(can(null, "events")).toBe(false); });
+});
+describe("sport loaders", () => {
+  it.each([["Cricket (Men)", "cricket"], ["Football (Men)", "football"], ["Kho-Kho (Women)", "khokho"], ["Table Tennis Doubles (Men)", "tabletennis"], ["Lawn Tennis Singles (Men)", "tennis"], ["Throwball (Women)", "throwball"], ["100 Metres (Men)", "sprint"], ["4 x 100 m Relay (Men)", "relay"], ["Triple Jump (Men)", "triplejump"], ["Long Jump (Men)", "longjump"], ["Shot Put (Men)", "shotput"], ["Discus Throw (Men)", "discus"], ["Power Lifting 59-64 kg (Men)", "lifting"], ["Archery", "torch"]])("%s opens with %s", (title, want) => { expect(loaderFor(title, "sports")).toBe(want); expect(SPORTS).toContain(want); });
+  it("leaves cultural events alone", () => expect(loaderFor("Battle of Bands", "cultural_prime")).toBeUndefined());
 });

@@ -1,0 +1,9 @@
+/** Which opening animation an event gets. Only sports have one; an unlisted sport gets the torch run. */
+export const SPORTS = ["cricket", "football", "volleyball", "basketball", "khokho", "kabaddi", "throwball", "badminton", "tabletennis", "tennis", "chess", "relay", "sprint", "longjump", "triplejump", "shotput", "discus", "lifting", "torch"] as const;
+export type Sport = (typeof SPORTS)[number];
+const BY_TITLE: [RegExp, Sport][] = [
+  [/cricket/i, "cricket"], [/foot ?ball|futsal|soccer/i, "football"], [/volley/i, "volleyball"], [/basket/i, "basketball"], [/kho/i, "khokho"], [/kabaddi/i, "kabaddi"], [/throw ?ball/i, "throwball"],
+  [/badminton/i, "badminton"], [/table tennis|ping/i, "tabletennis"], [/tennis/i, "tennis"], [/chess/i, "chess"], [/relay/i, "relay"], [/triple jump/i, "triplejump"], [/jump/i, "longjump"],
+  [/shot ?put/i, "shotput"], [/discus|javelin|hammer/i, "discus"], [/lift|strength|weight/i, "lifting"], [/met(re|er)|sprint|\brun|marathon|\d ?m\b/i, "sprint"],
+];
+export const loaderFor = (title: string, grouping: string): Sport | undefined => (grouping === "sports" ? BY_TITLE.find(([r]) => r.test(title))?.[1] ?? "torch" : undefined);

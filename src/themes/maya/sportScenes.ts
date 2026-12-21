@@ -1,0 +1,212 @@
+import type { Sport } from "./sports";
+
+/** Colours come from the theme, so an admin's palette reaches the animations too. */
+export interface Ink { ink: string; gold: string; violet: string; teal: string; pink: string; bg: string }
+type C = CanvasRenderingContext2D;
+type P = [number, number];
+/** torso lean, then upper arm, forearm (near, far), then thigh, shin (near, far). Degrees from straight down, forward is positive. */
+type Pose = [number, number, number, number, number, number, number, number, number];
+type Scene = (c: C, t: number, k: Ink) => void;
+
+const GROUND = 168, TAU = Math.PI * 2, RAD = Math.PI / 180;
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const part = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+const ease = (v: number) => v * v * (3 - 2 * v);
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const polar = (p: P, len: number, deg: number, f = 1): P => [p[0] + f * len * Math.sin(deg * RAD), p[1] + len * Math.cos(deg * RAD)];
+/** Where a ball is on a throw from a to b that rises h above the straight line. */
+const arc = (a: P, b: P, h: number, k: number): P => [mix(a[0], b[0], k), mix(a[1], b[1], k) - 4 * h * k * (1 - k)];
+/** The pair of keyframes around a moment, and how far between them it is. */
+function between<T>(t: number, frames: [number, T][]): [T, T, number] {
+  const found = frames.findIndex(([at]) => at >= t), i = found < 0 ? frames.length - 1 : Math.max(1, found), a = frames[i - 1]!, b = frames[i]!;
+  return [a[1], b[1], ease(part(t, a[0], b[0]))];
+}
+const keys = (t: number, frames: [number, Pose][]): Pose => { const [a, b, k] = between(t, frames); return a.map((v, n) => mix(v, b[n]!, k)) as Pose; };
+const num = (t: number, frames: [number, number][]): number => mix(...between(t, frames));
+
+function line(c: C, pts: P[], w: number, color: string | CanvasGradient) {
+  c.strokeStyle = color; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.stroke();
+}
+function dot(c: C, p: P, r: number, color: string | CanvasGradient) { c.fillStyle = color; c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fill(); }
+
+interface Body { near: P; far: P; head: P }
+/** Stands a figure on the ground, or `up` above it, facing right (1) or left (-1). */
+function body(c: C, k: Ink, x: number, pose: Pose, { up = 0, face = 1, kit = k.pink, size = 1, ground = GROUND }: { up?: number; face?: 1 | -1; kit?: string; size?: number; ground?: number } = {}): Body {
+  const torso = 33 * size, arm = 17 * size, thigh = 23 * size, [lean, a1, a2, b1, b2, t1, s1, t2, s2] = pose;
+  const reach = (a: number, b: number) => thigh * (Math.cos(a * RAD) + Math.cos(b * RAD)), drop = Math.max(reach(t1, s1), reach(t2, s2)) + 4 * size;
+  const hip: P = [x, ground - drop - up], neck: P = [hip[0] + face * torso * Math.sin(lean * RAD), hip[1] - torso * Math.cos(lean * RAD)];
+  const limb = (from: P, len: number, d1: number, d2: number): [P, P, P] => { const m = polar(from, len, d1, face); return [from, m, polar(m, len, d2, face)]; };
+  const near = limb(neck, arm, a1, a2), far = limb(neck, arm, b1, b2), leg = limb(hip, thigh, t1, s1), legFar = limb(hip, thigh, t2, s2), head = polar(neck, 14 * size, 180 - lean * 0.6, face);
+  const shade = "#a99bd8", shoe = (p: P): P[] => [p, [p[0] + face * 7 * size, p[1] + 0.5]];
+  c.fillStyle = "#0005"; c.beginPath(); c.ellipse(x, ground + 3, 26 * size * (1 - Math.min(up, 60) / 110), 4 * size, 0, 0, TAU); c.fill();
+  line(c, far, 7 * size, shade); line(c, legFar, 9 * size, shade); line(c, shoe(legFar[2]), 6 * size, k.gold);
+  line(c, leg, 10 * size, k.ink); line(c, shoe(leg[2]), 6.5 * size, k.gold); line(c, [hip, polar(hip, thigh * 0.5, t1, face)], 12 * size, k.violet);
+  const g = c.createLinearGradient(neck[0] - 10, neck[1], neck[0] + 12, hip[1]); g.addColorStop(0, kit); g.addColorStop(1, k.violet); line(c, [[neck[0], neck[1] + 3 * size], hip], 17 * size, g);
+  dot(c, head, 9.5 * size, k.ink); c.strokeStyle = kit; c.lineWidth = 3 * size; c.beginPath(); c.arc(head[0], head[1], 8.6 * size, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+  line(c, near, 7.5 * size, k.ink);
+  return { near: near[2], far: far[2], head };
+}
+/** One moment of a running stride: the knee folds while its leg swings forward. */
+const run = (phase: number, lean = 14): Pose => {
+  const s = Math.sin(phase), d = Math.cos(phase), leg = (a: number, b: number): [number, number] => { const th = 38 * a + 6; return [th, th - 18 - 62 * Math.max(0, b)]; };
+  return [lean, -46 * s, -46 * s + 82, 46 * s, 46 * s + 82, ...leg(s, d), ...leg(-s, -d)];
+};
+
+const SKINS = { leather: ["#ff7568", "#a30f16"], foot: ["#ffffff", "#aab0d6"], basket: ["#ffb055", "#c4500f"], volley: ["#fff7d6", "#f0b429"], tennis: ["#f2ff8a", "#a9c71b"], white: ["#ffffff", "#ffd9a8"], iron: ["#d5d9ec", "#4d527a"] } as const;
+function ball(c: C, p: P, r: number, kind: keyof typeof SKINS, spin = 0) {
+  const g = c.createRadialGradient(p[0] - r * 0.35, p[1] - r * 0.4, r * 0.1, p[0], p[1], r); g.addColorStop(0, SKINS[kind][0]); g.addColorStop(1, SKINS[kind][1]); dot(c, p, r, g);
+  if (kind === "iron" || kind === "white") return;
+  c.save(); c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.clip(); c.translate(...p); c.rotate(spin); c.strokeStyle = kind === "leather" || kind === "tennis" ? "#fff" : "#1a1233"; c.lineWidth = r * 0.14; c.beginPath();
+  if (kind === "leather") { c.moveTo(0, -r); c.lineTo(0, r); c.stroke(); }
+  else if (kind === "tennis") { c.arc(-r * 1.1, 0, r * 0.9, 0, TAU); c.moveTo(r * 2, 0); c.arc(r * 1.1, 0, r * 0.9, 0, TAU); c.stroke(); }
+  else if (kind === "foot") { c.fillStyle = "#1a1c44"; for (let i = 0; i < 6; i++) { const a = (i / 5) * TAU, d = i === 5 ? 0 : r * 0.88; c.beginPath(); c.arc(Math.cos(a) * d, Math.sin(a) * d, r * 0.3, 0, TAU); c.fill(); } }
+  else { c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); c.moveTo(-r, -r); c.quadraticCurveTo(0, 0, -r, r); c.moveTo(r, -r); c.quadraticCurveTo(0, 0, r, r); c.stroke(); }
+  c.restore();
+}
+/** Fading ghosts of a moving thing: `at` gives its position at any time. */
+function trail(c: C, t: number, from: number, at: (t: number) => P, r: number, color: string) {
+  for (let i = 9; i > 0; i--) { const s = t - i * 0.014; if (s < from) continue; c.globalAlpha = 0.34 * (1 - i / 10); dot(c, at(s), r * (1 - i / 14), color); }
+  c.globalAlpha = 1;
+}
+function burst(c: C, p: P, t: number, at: number, color: string, size = 30) {
+  const k = (t - at) / 0.16; if (k < 0 || k > 1) return; c.globalAlpha = 1 - k;
+  for (let i = 0; i < 11; i++) { const a = (i / 11) * TAU + 0.2, q = size * k * 0.45, r = size * ease(k); line(c, [[p[0] + Math.cos(a) * q, p[1] + Math.sin(a) * q], [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r]], 2.6, i % 2 ? color : "#fff"); }
+  c.globalAlpha = 1;
+}
+function floor(c: C, k: Ink, color = k.gold) { const g = c.createLinearGradient(-30, 0, 350, 0); g.addColorStop(0, "transparent"); g.addColorStop(0.2, color); g.addColorStop(0.8, color); g.addColorStop(1, "transparent"); line(c, [[-30, GROUND + 4], [350, GROUND + 4]], 2.5, g); }
+function net(c: C, k: Ink, x: number, top: number, bottom = GROUND) {
+  line(c, [[x, top - 4], [x, GROUND + 3]], 4, k.gold); c.globalAlpha = 0.6; for (let y = top; y < bottom; y += 8) line(c, [[x - 5, y], [x + 5, y + 5]], 1.2, k.ink); c.globalAlpha = 1; line(c, [[x - 6, top], [x + 6, top]], 4, k.ink);
+}
+type Racquet = "badminton" | "tabletennis" | "tennis";
+function racquet(c: C, k: Ink, hand: P, deg: number, face: number, kind: Racquet) {
+  const paddle = kind === "tabletennis", len = paddle ? 9 : 22, head = polar(hand, len + (paddle ? 6 : 10), deg, face); line(c, [hand, polar(hand, len, deg, face)], 3, k.gold);
+  if (paddle) return dot(c, head, 9, "#e0263f");
+  c.strokeStyle = kind === "tennis" ? k.teal : k.pink; c.lineWidth = 2.6; c.fillStyle = "#ffffff2e"; c.beginPath(); c.ellipse(head[0], head[1], 9, 12, -face * deg * RAD, 0, TAU); c.fill(); c.stroke();
+}
+const TARTAN = "#c94a2c";
+function lanes(c: C, k: Ink, speed: number, t: number) {
+  c.fillStyle = TARTAN; c.beginPath(); c.roundRect(-40, GROUND - 6, 400, 30, 6); c.fill(); for (const y of [GROUND + 3, GROUND + 13]) line(c, [[-40, y], [360, y]], 1.4, "#fff");
+  c.globalAlpha = 0.5; for (let i = 0; i < 9; i++) { const x = ((((i * 52 - t * speed) % 440) + 440) % 440) - 60, y = 60 + ((i * 37) % 70); line(c, [[x, y], [x + 34, y]], 1.8, i % 2 ? k.gold : k.teal); } c.globalAlpha = 1;
+}
+
+/** Two players and a net. The ball crosses both ways in one loop, so the scene has no seam. */
+const rally = (kind: Racquet): Scene => (c, t, k) => {
+  const table = kind === "tabletennis", xs: P = table ? [58, 262] : [66, 254], high = kind === "badminton" ? 62 : kind === "tennis" ? 34 : 14, y = table ? 108 : 92, a: P = [xs[0] + 34, y], b: P = [xs[1] - 34, y];
+  floor(c, k);
+  if (table) { for (const [p, q] of [[112, 106], [208, 214]] as const) line(c, [[p, 131], [q, 170]], 4, k.ink); line(c, [[96, 128], [224, 128]], 7, "#1c5fd6"); line(c, [[96, 125], [224, 125]], 1.6, "#fff"); line(c, [[160, 124], [160, 112]], 2.4, k.ink); }
+  else net(c, k, 160, kind === "tennis" ? 132 : 104, kind === "tennis" ? GROUND : 134);
+  const at = (s: number): P => {
+    const u = ((s % 1) + 1) % 1, right = u < 0.5, v = right ? u * 2 : u * 2 - 1, [p, q] = right ? [a, b] : [b, a]; if (kind === "badminton") return arc(p, q, high, v);
+    const land: P = [mix(p[0], q[0], 0.72), table ? 121 : 162]; return v < 0.72 ? arc(p, land, high, v / 0.72) : arc(land, q, table ? 8 : 10, (v - 0.72) / 0.28);
+  };
+  xs.forEach((x, i) => {
+    const u = (t + (i ? 0.5 : 0) + 0.12) % 1, w = u < 0.24 ? Math.sin((u / 0.24) * Math.PI) : 0, face = i ? -1 : 1;
+    const f = body(c, k, x, [mix(8, 16, w), mix(-40, 92, w), mix(30, 100, w), 34, 74, 26, 2, -22, -34], { face, kit: i ? k.teal : k.pink, up: w * 3 }); racquet(c, k, f.near, mix(150, 96, w), face, kind);
+  });
+  const p = at(t), q = at(t + 0.01); trail(c, t, -9, at, table ? 4 : 5, k.gold); burst(c, a, t, 0, k.gold, 18); burst(c, b, t, 0.5, k.gold, 18);
+  if (kind !== "badminton") return ball(c, p, table ? 4 : 5, table ? "white" : "tennis", t * 20);
+  c.save(); c.translate(...p); c.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); c.fillStyle = "#fff"; c.beginPath(); c.moveTo(2, -2.5); c.lineTo(-14, -8); c.lineTo(-14, 8); c.lineTo(2, 2.5); c.fill(); for (const f of [-4, 0, 4]) line(c, [[2, f / 3], [-13, f * 1.6]], 1, "#8a8fc0"); dot(c, [3, 0], 4, k.pink); c.restore();
+};
+const jump = (hops: number): Scene => (c, t, k) => {
+  const start = 0.3, end = 0.86, from = 96, to = 268, pit = hops > 1 ? 224 : 176; floor(c, k);
+  const g = c.createLinearGradient(0, GROUND, 0, GROUND + 16); g.addColorStop(0, "#f2cf8a"); g.addColorStop(1, "#a3713a"); c.fillStyle = g; c.beginPath(); c.roundRect(pit, GROUND, 324 - pit, 14, 4); c.fill(); line(c, [[from - 4, GROUND + 4], [from + 12, GROUND + 4]], 5, "#fff");
+  const u = part(t, start, end), n = Math.min(hops - 1, Math.floor(u * hops)), v = u * hops - n, flying = u > 0 && u < 1, x = t < start ? mix(-20, from, t / start) : mix(from, to, u), up = flying ? 4 * (hops > 1 ? [22, 20, 40][n]! : 54) * v * (1 - v) : 0;
+  const air = keys(v, [[0, [6, 60, 90, -60, -20, 60, 10, -40, -70]], [0.5, [-6, 150, 170, 140, 160, 40, -30, 10, -50]], [1, [34, 70, 80, 60, 70, 84, 66, 72, 56]]]);
+  if (flying) { for (let i = 5; i > 0; i--) { c.globalAlpha = 0.07 * (6 - i); dot(c, [x - i * 9, GROUND - 40 - up + i * 3], 13, k.teal); } c.globalAlpha = 1; }
+  body(c, k, x, t < start ? run(t * 46) : u >= 1 ? [46, 80, 90, 60, 70, 96, 8, 88, 0] : air, { up });
+  if (t <= end) return;
+  const s = part(t, end, 1); c.globalAlpha = 1 - s; for (let i = 0; i < 16; i++) { const a = Math.PI * (0.12 + 0.76 * (i / 15)); dot(c, [to + Math.cos(a) * 46 * s, GROUND - Math.sin(a) * (24 + (i % 4) * 9) * s + 26 * s * s], 2.4, "#f2cf8a"); } c.globalAlpha = 1;
+};
+const overNet = (spike: boolean): Scene => (c, t, k) => {
+  floor(c, k); net(c, k, 178, 78, 112); const hit = 0.44, hand: P = spike ? [150, 52] : [122, 78], land: P = [286, GROUND - 6], from: P = spike ? [84, 120] : [250, 70];
+  const at = (s: number): P => (s < hit ? arc(from, hand, spike ? 46 : 34, clamp(s / hit)) : s < 0.74 ? arc(hand, land, spike ? 2 : 34, part(s, hit, 0.74)) : arc(land, [340, 96], 14, part(s, 0.74, 1)));
+  if (spike) body(c, k, num(t, [[0, 98], [0.44, 134], [1, 140]]), keys(t, [[0, [22, -40, -20, -50, -30, 50, -20, 20, -40]], [0.3, [-10, -160, -120, 130, 150, 10, -50, -20, -80]], [0.44, [8, 162, 168, 60, 40, 0, -30, -10, -50]], [0.62, [24, 60, 40, -30, 0, 20, -20, 0, -30]], [1, [10, 30, 60, -10, 30, 30, -10, -10, -34]]]), { up: 46 * Math.sin(Math.PI * part(t, 0.18, 0.72)) });
+  else body(c, k, 104, keys(t, [[0, [2, 110, 150, 120, 160, 16, 4, -16, -24]], [0.3, [-10, 140, 200, 130, 190, 20, 0, -20, -30]], [0.44, [12, 140, 140, 130, 132, 24, 4, -24, -30]], [0.6, [18, 80, 70, 70, 60, 26, 4, -30, -40]], [1, [2, 110, 150, 120, 160, 16, 4, -16, -24]]]), { up: 8 * Math.sin(Math.PI * part(t, 0.4, 0.6)) });
+  body(c, k, 262, [12, 60, 70, 40, 50, 40, -10, -6, -30], { face: -1, kit: k.teal }); trail(c, t, 0, at, 9, k.gold); ball(c, at(t), 9, "volley", t * 12); burst(c, hand, t, hit, k.gold); burst(c, land, t, 0.74, k.teal, 22);
+};
+const field = (disc: boolean): Scene => (c, t, k) => {
+  const go = 0.48, from: P = [138, 82], at = (s: number): P => arc(from, [340, disc ? 96 : 150], disc ? 60 : 44, part(s, go, 1)); floor(c, k); c.strokeStyle = k.ink; c.lineWidth = 2; c.beginPath(); c.ellipse(100, GROUND + 5, 48, 8, 0, 0, TAU); c.stroke();
+  c.globalAlpha = 0.35; for (let i = 1; i < 5; i++) { c.beginPath(); c.ellipse(100, GROUND + 5, 48 + i * 48, 8 + i * 5, 0, -0.5, 0.5); c.stroke(); } c.globalAlpha = 1;
+  const face = disc && Math.cos(part(t, 0.05, 0.42) * TAU * 2) < 0 ? -1 : 1;
+  const p = body(c, k, num(t, [[0, 78], [0.45, 108], [1, 112]]), disc ? keys(t, [[0, [16, -80, -80, 60, 80, 40, -6, 0, -30]], [0.3, [14, -84, -86, 80, 90, 44, -4, 0, -34]], [0.48, [4, 104, 112, -60, -40, 24, 4, -30, -40]], [1, [16, 30, 10, -40, -30, 30, 0, -34, -44]]]) : keys(t, [[0, [30, 60, 190, 40, 60, 56, -20, 40, -40]], [0.28, [-14, 40, 180, 80, 110, 44, -20, 10, -30]], [0.48, [16, 128, 130, -30, 0, 14, 2, -30, -36]], [1, [24, 60, 40, -40, -10, 34, 0, -34, -50]]]), { face });
+  const held = t < go, o: P = held ? [p.near[0], p.near[1] - (disc ? 0 : 6)] : at(t); if (!held) trail(c, t, go, at, 8, k.gold);
+  if (disc) { c.save(); c.translate(...o); c.rotate(-0.25); const g = c.createLinearGradient(0, -5, 0, 5); g.addColorStop(0, "#fff0c4"); g.addColorStop(1, k.gold); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 12, 4.5, 0, 0, TAU); c.fill(); c.restore(); } else ball(c, o, 9, "iron");
+  burst(c, from, t, go, k.gold, 26);
+};
+const KNIGHT = "M58 232 L148 232 L148 214 L136 204 C134 170 152 150 152 112 C152 66 122 38 92 32 L86 12 L70 36 C52 52 46 78 34 100 C28 112 38 126 52 122 L70 112 C84 112 92 106 96 98 C98 136 66 150 66 204 L58 214Z M50 238 L156 238 L156 250 L50 250Z";
+
+export const SCENES: Record<Sport, Scene> = {
+  cricket(c, t, k) {
+    const hit = 0.44, pitch: P = [120, GROUND - 5], spot: P = [190, 144], at = (s: number): P => (s < 0.24 ? arc([-16, 84], pitch, 6, s / 0.24) : s < hit ? arc(pitch, spot, 9, part(s, 0.24, hit)) : arc(spot, [-30, -46], 44, part(s, hit, 1)));
+    floor(c, k, "#e2c07a"); for (const x of [262, 269, 276]) line(c, [[x, 118], [x, GROUND + 2]], 3.6, k.gold); line(c, [[261, 116], [277, 116]], 3, k.ink);
+    const p = body(c, k, 232, keys(t, [[0, [22, 30, 20, 40, 30, 24, 0, -22, -20]], [0.3, [10, -30, -80, 0, -50, 30, 0, -24, -20]], [0.44, [24, 48, 40, 40, 44, 44, 10, -34, -40]], [0.66, [2, 130, 170, 120, 160, 34, 4, -30, -34]], [1, [-4, 140, 190, 130, 180, 24, 4, -24, -28]]]), { face: -1, kit: k.teal });
+    const deg = num(t, [[0, 10], [0.3, -150], [0.44, 30], [0.62, 170], [1, 200]]), top = polar(p.near, 10, deg, -1), toe = polar(p.near, 46, deg, -1), g = c.createLinearGradient(...top, ...toe); g.addColorStop(0, "#f8e0ac"); g.addColorStop(1, "#c98f48"); line(c, [p.near, top], 4, k.pink); line(c, [top, toe], 10, g);
+    trail(c, t, 0, at, 7, k.gold); ball(c, at(t), 7, "leather", t * 26); burst(c, spot, t, hit, k.gold, 40);
+  },
+  football(c, t, k) {
+    const kick = 0.36, from: P = [132, GROUND - 6], to: P = [288, 104], bulge = 14 * Math.sin(Math.PI * part(t, 0.68, 0.96)); floor(c, k, k.teal); c.globalAlpha = 0.55; c.strokeStyle = k.ink; c.lineWidth = 1.1;
+    for (let i = 0; i <= 6; i++) { const y = 88 + i * 13.5; c.beginPath(); c.moveTo(262, y); c.quadraticCurveTo(290 + bulge * 2, y + 2, 312, y + 6); c.stroke(); } for (let i = 0; i <= 5; i++) { const x = 264 + i * 9.6; c.beginPath(); c.moveTo(x, 86); c.quadraticCurveTo(x + bulge, 128, x + 3, GROUND + 3); c.stroke(); }
+    c.globalAlpha = 1; line(c, [[312, GROUND + 3], [312, 90], [260, 84], [260, GROUND + 3]], 5, "#fff");
+    const at = (s: number): P => (s < kick ? from : s < 0.68 ? arc(from, to, 26, part(s, kick, 0.68)) : arc(to, [276, GROUND - 6], 4, part(s, 0.68, 1)));
+    body(c, k, num(t, [[0, 60], [0.34, 110], [1, 122]]), t < 0.2 ? run(t * 40) : keys(t, [[0.2, [10, 50, 90, -50, 0, -40, -96, 20, 6]], [0.36, [-8, -60, -30, 70, 80, 46, 40, -8, -14]], [0.52, [-16, -70, -50, 84, 90, 86, 74, -4, -10]], [1, [2, 20, 50, -20, 20, 20, 4, -14, -20]]]));
+    trail(c, t, kick, at, 9, k.gold); ball(c, at(t), 9.5, "foot", t < kick ? 0 : t * 18); burst(c, from, t, kick, k.gold, 32); burst(c, to, t, 0.68, k.teal, 34);
+  },
+  volleyball: overNet(true), throwball: overNet(false),
+  basketball(c, t, k) {
+    const hoop: P = [262, 72], go = 0.34, hand: P = [112, 52], sway = Math.sin(part(t, 0.72, 0.92) * Math.PI) * 5; floor(c, k); line(c, [[300, GROUND + 3], [300, 60], [286, 60]], 6, k.violet); c.fillStyle = "#ffffffd9"; c.fillRect(282, 34, 5, 46);
+    const at = (s: number): P => (s < 0.72 ? arc(hand, hoop, 44, part(s, go, 0.72)) : [hoop[0], mix(hoop[1], GROUND - 9, part(s, 0.72, 0.96) ** 2)]);
+    const p = body(c, k, 96, keys(t, [[0, [16, 60, 130, 50, 120, 40, -14, 10, -30]], [0.2, [22, 70, 140, 60, 130, 54, -30, 24, -44]], [0.36, [0, 156, 168, 140, 160, 4, -4, -8, -20]], [0.6, [4, 150, 110, 120, 90, 8, 0, -10, -16]], [1, [16, 60, 130, 50, 120, 40, -14, 10, -30]]]), { up: 22 * Math.sin(Math.PI * part(t, 0.22, 0.6)) });
+    if (t >= go) trail(c, t, go, at, 10, k.gold); ball(c, t < go ? [p.near[0] + 5, p.near[1] - 9] : at(t), 10.5, "basket", t < go ? 0 : -t * 10);
+    c.strokeStyle = "#fff"; c.lineWidth = 1.5; for (let i = 0; i <= 4; i++) { const x = -16 + i * 8; c.beginPath(); c.moveTo(hoop[0] + x, hoop[1]); c.quadraticCurveTo(hoop[0] + x * 0.7 + sway, hoop[1] + 14, hoop[0] + x * 0.5, hoop[1] + 26 + sway); c.stroke(); } line(c, [[hoop[0] - 18, hoop[1]], [hoop[0] + 20, hoop[1]]], 4.5, "#ff5a26"); burst(c, hoop, t, 0.72, k.gold, 34);
+  },
+  khokho(c, t, k) {
+    const squat: Pose = [30, 60, 20, 50, 10, 96, -34, 84, -46], reach: Pose = [30, 92, 88, -40, -10, 50, 4, -36, -70], tag = 0.42; floor(c, k); for (const x of [18, 302]) line(c, [[x, 92], [x, GROUND + 3]], 6, k.gold);
+    [84, 132, 236].forEach((x, i) => body(c, k, x, squat, { face: i % 2 ? -1 : 1, kit: k.violet, size: 0.86 }));
+    if (t < tag + 0.12) { c.globalAlpha = 1 - part(t, tag, tag + 0.12); body(c, k, mix(-24, 158, part(t, 0, tag)), t < 0.3 ? run(t * 44) : keys(t, [[0.3, run(13.2)], [tag, reach], [0.6, reach]])); c.globalAlpha = 1; }
+    body(c, k, mix(192, 292, part(t, 0.5, 1)), t < 0.6 ? keys(t, [[0, squat], [tag, squat], [0.6, run(26, 24)]]) : run(26 + (t - 0.6) * 44, 20), { kit: t > tag ? k.pink : k.violet }); body(c, k, mix(200, 350, t), run(t * 44 + 1.6), { kit: k.teal, size: 0.94 }); burst(c, [186, 112], t, tag, k.gold, 32);
+  },
+  kabaddi(c, t, k) {
+    const touch = 0.46; floor(c, k); line(c, [[56, GROUND - 2], [40, GROUND + 14]], 5, "#fff");
+    for (const [x, i] of [[232, 0], [270, 1], [304, 2]] as const) body(c, k, x + num(t, [[0, 4], [touch, i ? 0 : 6], [0.7, -26 - i * 4], [1, -44]]), keys(t, [[0, [26, 66, 80, 60, 74, 46, -10, 14, -40]], [0.5, [6, 60, 70, 50, 60, 30, -4, -4, -30]], [0.72, [50, 92, 92, 86, 88, 60, 8, -34, -60]], [1, [56, 96, 96, 90, 90, 64, 10, -36, -62]]]), { face: -1, kit: k.teal });
+    body(c, k, num(t, [[0, 30], [0.2, 108], [touch, 158], [0.62, 128], [1, 18]]), keys(t, [[0, [18, 70, 90, -40, 0, 44, -4, -16, -50]], [0.24, [24, 80, 96, 60, 90, 40, -20, 10, -40]], [touch, [54, 98, 92, -60, -50, 78, 20, -52, -58]], [0.66, [10, 60, 60, -30, 10, 40, -10, -20, -60]], [1, [-6, 40, 60, -40, -10, 30, -6, -30, -70]]])); burst(c, [214, 122], t, touch, k.gold, 38); burst(c, [44, GROUND - 6], t, 0.84, k.pink, 30);
+  },
+  badminton: rally("badminton"), tabletennis: rally("tabletennis"), tennis: rally("tennis"),
+  chess(c, t, k) {
+    const at = (x: number, y: number): P => [160 + (x - y) * 28, 78 + (x + y) * 14], n = 5;
+    for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) {
+      const hot = (x === 1 && y === 3) || (x === 2 && y === 1); c.fillStyle = (x + y) % 2 ? k.violet : "#f3e6cf"; c.beginPath(); [at(x - 0.5, y - 0.5), at(x + 0.5, y - 0.5), at(x + 0.5, y + 0.5), at(x - 0.5, y + 0.5)].forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.closePath(); c.fill();
+      if (hot) { c.globalAlpha = 0.45 + 0.3 * Math.sin(t * TAU * 2); c.fillStyle = k.gold; c.fill(); c.globalAlpha = 1; }
+    }
+    const u = ease(part(t, 0.22, 0.56)), a = at(1, 3), b = at(2, 1), gone = part(t, 0.54, 0.86), [x, y] = arc(a, b, 48, u);
+    const pawn = (p: P, color: string, turn = 0, fade = 1) => { c.save(); c.globalAlpha = fade; c.translate(p[0], p[1] + 4); c.rotate(turn); c.fillStyle = color; c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(-3, -8, -4, -20); c.lineTo(4, -20); c.quadraticCurveTo(3, -8, 11, 0); c.fill(); dot(c, [0, -26], 7.5, color); c.restore(); };
+    pawn(at(0, 1), "#8d7be0"); if (gone < 1) pawn([b[0] + gone * 70, b[1] - Math.sin(gone * 3) * 34], "#8d7be0", gone * 5, 1 - gone); pawn(at(4, 2), k.gold);
+    c.fillStyle = "#0006"; c.beginPath(); c.ellipse(mix(a[0], b[0], u), mix(a[1], b[1], u) + 4, 17, 6, 0, 0, TAU); c.fill();
+    const squash = Math.sin(part(t, 0.56, 0.7) * Math.PI) * 0.1, path = new Path2D(KNIGHT); c.save(); c.translate(x, y + 7); c.scale(-0.3 * (1 + squash), 0.3 * (1 - squash)); c.translate(-103, -250); const g = c.createLinearGradient(40, 0, 156, 0); g.addColorStop(0, "#fff4cf"); g.addColorStop(1, k.gold); c.fillStyle = g; c.fill(path); c.lineWidth = 4; c.strokeStyle = "#7a4e14"; c.stroke(path); c.restore(); burst(c, [b[0], b[1] - 8], t, 0.55, k.gold, 44);
+  },
+  sprint(c, t, k) {
+    lanes(c, k, 620, t); c.globalAlpha = 0.5; for (let i = 0; i < 2; i++) body(c, k, num(t, [[0, 60], [0.72, 214], [1, 260]]) - 58 - i * 44 - t * 12, run(t * 44 + i * 2 + 1), { kit: i ? k.violet : k.teal, size: 0.9, ground: GROUND - 3 }); c.globalAlpha = 1; line(c, [[246, 84], [246, GROUND]], 4, k.gold);
+    const p = run(t * 44, t > 0.74 ? -4 : 18); if (t > 0.74) p.splice(1, 4, 150, 172, 146, 168); body(c, k, num(t, [[0, 60], [0.72, 214], [1, 260]]), p, { ground: GROUND + 6 });
+    const s = part(t, 0.74, 1); c.strokeStyle = k.pink; c.lineWidth = 5; c.beginPath(); c.moveTo(246, 108); c.bezierCurveTo(250 + s * 30, 108 + Math.sin(t * 30) * 10 * s, 258 + s * 44, 122 + s * 22, 258 + s * 66, 104 + Math.sin(t * 24) * 18 * s); c.stroke(); burst(c, [246, 108], t, 0.74, k.gold, 44);
+  },
+  relay(c, t, k) {
+    const pass = 0.46, reach = Math.sin(Math.PI * part(t, 0.24, 0.68)), p = run(t * 44), q = run(t * 44 + 1.4); lanes(c, k, 620, t); p[1] = mix(p[1], 88, reach); p[2] = mix(p[2], 92, reach); q[3] = mix(q[3], -72, reach); q[4] = mix(q[4], -80, reach);
+    const one = body(c, k, num(t, [[0, 40], [pass, 142], [1, 60]]), p, { ground: GROUND + 4 }), two = body(c, k, num(t, [[0, 220], [pass, 198], [1, 290]]), q, { kit: k.teal, ground: GROUND + 4 }), h = t < pass ? one.near : two.far; line(c, [[h[0] - 11, h[1] + 3], [h[0] + 11, h[1] - 3]], 6.5, k.gold); line(c, [[h[0] - 2, h[1]], [h[0] + 3, h[1] - 1]], 6.5, k.pink); burst(c, h, t, pass, k.gold, 32);
+  },
+  longjump: jump(1), triplejump: jump(3), shotput: field(false), discus: field(true),
+  lifting(c, t, k) {
+    const floorPose: Pose = [58, 6, 4, 2, 0, 84, -36, 78, -42], top: Pose = [0, 172, 178, 168, 176, 14, 6, -14, -8], x = 164; floor(c, k);
+    const p = body(c, k, 160, keys(t, [[0, floorPose], [0.14, floorPose], [0.34, [6, 36, 150, 30, 146, 40, -26, 30, -34]], [0.46, [0, 40, 160, 34, 156, 26, -14, 14, -20]], [0.6, top], [1, top]])), y = Math.min((p.near[1] + p.far[1]) / 2, GROUND - 20) + (t > 0.6 ? Math.sin(t * 90) * 0.8 : 0);
+    line(c, [[x - 92, y + 2], [x, y - 1], [x + 92, y + 2]], 4, "#dfe3f5"); for (const s of [-1, 1]) for (const [d, h, color] of [[62, 23, k.pink], [71, 19, k.teal], [79, 13, k.gold]] as const) { c.fillStyle = color; c.beginPath(); c.roundRect(x + s * d - 4, y - h, 8, h * 2, 3); c.fill(); } dot(c, [p.near[0], y], 4.5, k.ink); burst(c, [x, y], t, 0.6, k.gold, 70);
+  },
+  torch(c, t, k) {
+    lanes(c, k, 440, t); const p = run(t * TAU * 5); p[1] = 118; p[2] = 160; const h = body(c, k, 160, p, { ground: GROUND + 4 }).near, tip: P = [h[0] + 5, h[1] - 20]; line(c, [h, tip], 6, k.gold);
+    for (let i = 0; i < 13; i++) { const s = (t * 4 + i / 13) % 1; c.globalAlpha = 1 - s; dot(c, [tip[0] - s * 44, tip[1] - 5 - s * 15 + Math.sin(i * 2 + t * 40) * 3], 9 * (1 - s) + 1, i % 3 ? "#ff8a1c" : "#fff0a8"); } c.globalAlpha = 1;
+  },
+};
+/** The gate every scene plays in: a turning ring of petals with the night behind it. */
+export function drawGate(c: C, k: Ink, turn: number, open: number) {
+  const g = c.createRadialGradient(160, 104, 10, 160, 104, 150); g.addColorStop(0, k.violet); g.addColorStop(1, k.bg); c.save(); c.translate(160, 104); c.scale(open, open); c.translate(-160, -104); dot(c, [160, 104], 150, g); c.restore();
+  c.save(); c.translate(160, 104); c.scale(open, open); c.strokeStyle = k.gold; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 150, 0, TAU); c.stroke(); c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 176, 0, TAU); c.stroke(); c.rotate(turn); c.fillStyle = k.gold;
+  for (let i = 0; i < 32; i++) { c.rotate(TAU / 32); c.beginPath(); c.ellipse(0, -163, 4.4, 9, 0, 0, TAU); c.fill(); } c.restore();
+}

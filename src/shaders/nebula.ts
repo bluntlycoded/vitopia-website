@@ -17,5 +17,7 @@ void main(){ vec2 p = vUv*2.0-1.0; float r = length(p), a = atan(p.y,p.x);
   float s = sin(a*3.0 + r*9.0 - uTime*0.9)*0.5+0.5, s2 = sin(a*5.0 - r*14.0 + uTime*0.6)*0.5+0.5;
   float rim = smoothstep(0.55,0.98,r)*smoothstep(1.0,0.97,r); vec3 c = mix(uA,uB,s)*(0.25+s2*0.5);
   gl_FragColor = vec4(c, (rim*0.85 + 0.05*s*smoothstep(1.0,0.6,r))*uAlpha); }`;
+/** Night inside the first gate, soft at the rim, so the words in front of it are easy to read. */
+export const HUSH_FRAG = /* glsl */ `precision highp float; varying vec2 vUv; uniform vec3 uA; uniform float uAlpha; void main(){ float r = length(vUv*2.0-1.0); gl_FragColor = vec4(uA, smoothstep(1.0, 0.72, r)*uAlpha); }`;
 export const BEAM_FRAG = /* glsl */ `precision highp float; varying vec2 vUv; uniform vec3 uA; void main(){ float e = smoothstep(0.0,0.5,vUv.x)*smoothstep(1.0,0.5,vUv.x); gl_FragColor = vec4(uA, e*e*pow(vUv.y,1.6)*0.22); }`;
 export const UV_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;

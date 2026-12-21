@@ -26,19 +26,19 @@ async function loadBundle(sql: Sql, preview: boolean): Promise<ContentBundle> {
   const visible = preview ? "status in ('published','draft')" : "status = 'published'";
   const from = (table: string, order = "sort, id") => sql(`select * from public.${table} where ${visible} order by ${order}`);
   const staffArtists = `select *, (is_revealed or coalesce(reveal_at <= now(), false)) as is_revealed_now from public.artists where ${visible} order by sort`;
-  const [media, editions, categories, events, artists, schedule, sponsors, gallery, team, contacts, announcements, faqs, stays, transport, registration, settings] = [
+  const [media, editions, categories, events, artists, schedule, sponsors, merch, gallery, team, contacts, announcements, faqs, stays, transport, registration, settings] = [
     await sql("select id, url, alt, credit, width, height from public.media"),
     await from("festival_editions", "year desc"),
     await from("event_categories"),
     await from("events"),
     preview ? (await sql<Record<string, unknown>>(staffArtists)).map((a) => ({ ...a, is_revealed: a.is_revealed_now })) : await sql("select * from public.public_artists order by sort"),
     preview ? await from("schedules", "starts_at, sort") : await sql("select * from public.public_schedules order by starts_at, sort"),
-    await from("sponsors"), await from("gallery"), await from("teams"), await from("contacts"), await from("announcements"), await from("faqs"),
+    await from("sponsors"), await from("merchandise"), await from("gallery"), await from("teams"), await from("contacts"), await from("announcements"), await from("faqs"),
     await from("accommodation"), await from("transportation"),
     await sql("select event_id, status, opens_at, closes_at, url, note from public.registration_settings"),
     await sql("select key, value from public.site_settings"),
   ];
-  return { media, editions, categories, events, artists, schedule, sponsors, gallery, team, contacts, announcements, faqs, stays, transport, registration, settings } as unknown as ContentBundle;
+  return { media, editions, categories, events, artists, schedule, sponsors, merch, gallery, team, contacts, announcements, faqs, stays, transport, registration, settings } as unknown as ContentBundle;
 }
 
 // Content is cached per process and keyed by content_version, which database triggers bump on every edit.

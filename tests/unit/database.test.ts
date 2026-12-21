@@ -92,6 +92,14 @@ describe("audit and content", () => {
   it("logs who changed what, and nobody can rewrite it", async () => { expect((await pg.query("select 1 from public.activity_logs where actor_email = 'event_admin@x.test' and entity = 'events'")).rows.length).toBeGreaterThan(0); await expect(as("super_admin", (q) => q("delete from public.activity_logs"))).rejects.toThrow(/permission denied/); });
   it("bumps the content version so caches refresh", async () => { const v = async () => (await pg.query<{ v: number }>("select content_version::int as v from public.site_state")).rows[0]!.v; const a = await v(); await as("event_admin", (q) => q("update public.events set venue = 'Ground 2' where slug = 'kabaddi-women-2026'")); expect(await v()).toBe(a + 1); });
   it("has a column for every admin field", async () => { for (const r of RESOURCES) await pg.query(`select ${r.fields.map((f) => f.name).join(", ")} from public.${r.table} order by ${r.order} limit 1`); expect(resource("events")).toBeDefined(); });
-  it("ships no invented 2027 content", async () => { const { rows: [e] } = await pg.query<{ id: string; dates_confirmed: boolean; starts_at: string | null }>("select id, dates_confirmed, starts_at from public.festival_editions where year = 2027"); expect(e).toMatchObject({ dates_confirmed: false, starts_at: null }); for (const t of ["events", "sponsors", "contacts", "teams"]) expect((await pg.query(`select 1 from public.${t} where edition_id = $1`, [e!.id])).rows).toHaveLength(0); });
+  it("ships no invented 2027 content", async () => { const { rows: [e] } = await pg.query<{ id: string; dates_confirmed: boolean; starts_at: string | null }>("select id, dates_confirmed, starts_at from public.festival_editions where year = 2027"); expect(e).toMatchObject({ dates_confirmed: false, starts_at: null }); for (const t of ["events", "sponsors", "merchandise", "contacts", "teams"]) expect((await pg.query(`select 1 from public.${t} where edition_id = $1`, [e!.id])).rows).toHaveLength(0); });
+  it("lets only content and media admins manage merchandise, and hides drafts", async () => {
+    const add = (status: string) => (q: (s: string, p?: unknown[]) => Promise<unknown>) => q(`insert into public.merchandise(edition_id, name, status) select id, 'Test ${status}', '${status}' from public.festival_editions where year = 2027`);
+    for (const role of [null, "event_admin"] as const) await expect(as(role, add("published"))).rejects.toThrow();
+    await expect(as("media_admin", add("draft"))).rejects.toThrow(/row-level security/); // still disabled by the test above
+    await pg.query("update public.profiles set is_active = true where id = $1", [ids.media_admin]); await as("media_admin", add("draft")); await as("content_admin", add("published"));
+    expect(await as(null, (q) => q("select name from public.merchandise"))).toEqual([{ name: "Test published" }]);
+    await pg.query("delete from public.merchandise");
+  });
   it("turns row security on for every table", async () => expect((await pg.query("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity")).rows).toEqual([]));
 });

@@ -6,7 +6,7 @@ Sign in at `/admin`. What you see depends on your role.
 |---|---|
 | Super Admin | Everything, including themes, users, website settings and the activity log |
 | Event Admin | Events, categories, artists, schedule, registration |
-| Media Admin | Media library, gallery, sponsors |
+| Media Admin | Media library, gallery, sponsors, merchandise |
 | Content Admin | Homepage, editions, announcements, FAQs, team, contacts, accommodation, transport |
 
 ## Adding VITopia 2027
@@ -50,3 +50,22 @@ To add someone without email:
 3. Give them the password privately. They sign in with their email, then change it under **Password**.
 
 **Invite** on the Users page sends an email instead. It works only after the email setup in DEPLOYMENT.md. Turning off access takes effect on their next click. The last Super Admin cannot be removed.
+
+## Merchandise
+
+Until an item is published, the home page and `/merchandise` show a sealed gift box with no products or prices.
+
+1. Open **Merchandise** and choose **Add item**.
+2. Fill in the name, what it is, the price as you want it read, and the sizes. Add a photograph; without one the site draws the item for you.
+3. Set **Availability**. The order button appears only when the item is **Available** and **Where to order** has a link. The site never takes payment itself.
+4. Set **Visibility** to Published and save.
+
+The Homepage page has a switch that hides the section. Content Admins and Media Admins can both edit merchandise.
+
+## Sponsors
+
+Sponsors have their own section on the home page. The size of the logo follows the tier: title is largest, then platinum, gold and the rest. With no sponsors published, the Maya home page invites partners to write in.
+
+## Guests
+
+The "Who is the guest?" scene on the Maya home page ends with the real names as soon as artists for the current edition are published with **Show the name now** on, or when their reveal time passes.
