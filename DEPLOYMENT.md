@@ -45,7 +45,8 @@ Rate limits are kept in memory, so they apply per server instance. Add limits at
 
 - [x] Sign in with a username as Super Admin; all 27 dashboard pages open
 - [ ] Accept an invitation email (after the email setup above)
-- [ ] Upload a picture and see it on the site
+- [x] Upload a 5.4 MB picture, see it load, and delete it (large ones are shrunk in the browser, because Vercel refuses requests over 4.5 MB)
+- [ ] Place an uploaded picture on a public page
 - [x] Switch the theme with the site open at laptop and phone sizes: both changed in about a second without a reload
 - [ ] Repeat that on a real phone
 - [ ] Sign in as each role and confirm what it can and cannot change
