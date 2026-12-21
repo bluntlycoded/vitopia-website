@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { setPassword, signIn } from "@/app/admin/actions";
 export function LoginForm() {
   const [r, act, busy] = useActionState(signIn, null);
-  return <form action={act} className="stack"><label>Email<input name="email" type="email" autoComplete="username" required /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label>{r && <p className="note bad" role="alert">{r.message}</p>}<button className="b main" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button></form>;
+  return <form action={act} className="stack"><label>Email or username<input name="email" type="text" autoCapitalize="none" spellCheck={false} autoComplete="username" required /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label>{r && <p className="note bad" role="alert">{r.message}</p>}<button className="b main" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button></form>;
 }
 export function PasswordForm() {
   const [r, act, busy] = useActionState(setPassword, null);

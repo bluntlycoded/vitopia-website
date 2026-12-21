@@ -7,7 +7,7 @@ import { z } from "zod";
 import { authorise, ForbiddenError, getUser } from "@/lib/auth/session";
 import { ROLES } from "@/lib/auth/permissions";
 import { clientIp, rateLimit } from "@/lib/auth/rate-limit";
-import { asUser } from "@/lib/database/client";
+import { asPublic, asUser } from "@/lib/database/client";
 import { backend } from "@/lib/env";
 import { SETTINGS } from "@/lib/content/settings";
 import { contrast, resolveColors, themeConfigSchema } from "@/lib/theme/config";
@@ -40,14 +40,17 @@ const id = z.uuid();
 
 /* ---------- sign in ---------- */
 export async function signIn(_: Result | null, form: FormData): Promise<Result> {
-  const p = z.object({ email: z.email().max(200), password: z.string().min(1).max(200) }).safeParse(Object.fromEntries(form));
-  if (!p.success) return bad("Enter your email address and password.");
+  const p = z.object({ email: z.string().trim().min(3).max(200), password: z.string().min(1).max(200) }).safeParse(Object.fromEntries(form));
+  if (!p.success) return bad("Enter your email or username, and your password.");
   const ip = clientIp(await headers());
   if (!rateLimit(`login:${ip}`, 30, 10 * 60_000) || !rateLimit(`login:${p.data.email.toLowerCase()}`, 8, 10 * 60_000)) return bad("Too many attempts. Wait ten minutes, then try again.");
+  const typed = p.data.email, { password } = p.data;
+  // An unknown username still goes through a normal failed sign-in, so the answer looks the same either way.
+  const email = typed.includes("@") ? typed : (await asPublic((sql) => sql<{ email: string | null }>("select app.sign_in_email($1) as email", [typed])))[0]?.email ?? "nobody@invalid.example";
   let ok: boolean;
-  if (backend() === "local") ok = await (await import("@/lib/auth/local")).localSignIn(p.data.email, p.data.password);
-  else { const { supabaseServer } = await import("@/lib/auth/supabase"); ok = !(await (await supabaseServer()).auth.signInWithPassword(p.data)).error; }
-  if (!ok) return bad("That email and password do not match.");
+  if (backend() === "local") ok = await (await import("@/lib/auth/local")).localSignIn(email, password);
+  else { const { supabaseServer } = await import("@/lib/auth/supabase"); ok = !(await (await supabaseServer()).auth.signInWithPassword({ email, password })).error; }
+  if (!ok) return bad("Those details do not match.");
   redirect("/admin");
 }
 export async function signOut() {

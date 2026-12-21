@@ -29,10 +29,10 @@ Never run `supabase/local/00_supabase_shim.sql` there. It is for the local datab
 5. Create your own user in the Supabase dashboard, then make them the first Super Admin:
 
 ```
-node --env-file=.env.local scripts/bootstrap-admin.mjs you@example.com
+node --env-file=.env.local scripts/bootstrap-admin.mjs you@example.com yourusername
 ```
 
-This refuses to run once a Super Admin exists. Everyone else is invited from `/admin/users`.
+The username is optional; with one, you can sign in with either. This refuses to run once a Super Admin exists. Everyone else is invited from `/admin/users`.
 
 ## 2. Host
 

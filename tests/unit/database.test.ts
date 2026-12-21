@@ -51,6 +51,19 @@ describe("sign-up", () => {
   it("does not let anyone promote themselves", async () => { for (const who of ["none", "event_admin"]) { await expect(as(who, (q) => q("update public.profiles set role_id = (select id from public.roles where slug = 'super_admin') where id = auth.uid()"))).rejects.toThrow(/permission denied/); await expect(as(who, (q) => q("select app.set_user_access(auth.uid(), 'super_admin', true)"))).rejects.toThrow(/Super Admin/); } });
   it("gives people without a role nothing beyond public content", async () => { expect(await as("none", (q) => q("select 1 from public.faqs where status = 'draft'"))).toHaveLength(0); expect(await as("none", (q) => q("select 1 from public.artists"))).toHaveLength(0); });
 });
+describe("usernames", () => {
+  it("find the right account, whatever the capitals, and nothing for a disabled or unknown one", async () => {
+    await pg.query("update public.profiles set username = 'festlead' where id = $1", [ids.content_admin]);
+    const find = async (u: string) => (await as(null, (q) => q<{ e: string | null }>("select app.sign_in_email($1) as e", [u])))[0]!.e;
+    expect(await find("FestLead")).toBe("content_admin@x.test"); expect(await find("nobody")).toBeNull();
+    await pg.query("update public.profiles set is_active = false where id = $1", [ids.content_admin]); expect(await find("festlead")).toBeNull();
+    await pg.query("update public.profiles set is_active = true where id = $1", [ids.content_admin]);
+  });
+  it("cannot be read by visitors or claimed by staff", async () => {
+    await expect(as(null, (q) => q("select username from public.profiles"))).rejects.toThrow(/permission denied/);
+    await expect(as("event_admin", (q) => q("update public.profiles set username = 'boss' where id = auth.uid()"))).rejects.toThrow(/permission denied/);
+  });
+});
 describe("roles", () => {
   const add = (who: string, table: string, cols: string, vals: string) => as(who, (q) => q(`insert into public.${table}(${cols}) values (${vals})`));
   it("event admins edit events but not FAQs", async () => { expect(await as("event_admin", (q) => q("update public.events set venue = 'Ground 1' where slug = 'kabaddi-women-2026' returning id"))).toHaveLength(1); await expect(add("event_admin", "faqs", "question, answer", "'a','b'")).rejects.toThrow(/row-level security/); });
