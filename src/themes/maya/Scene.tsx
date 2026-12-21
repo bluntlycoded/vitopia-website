@@ -42,10 +42,10 @@ function Stars({ count }: { count: number }) {
   return <points geometry={geo}><pointsMaterial size={0.09} sizeAttenuation vertexColors transparent depthWrite={false} blending={THREE.AdditiveBlending} /></points>;
 }
 /** Many small parts, one draw call. */
-function Parts({ matrices, children, gold, flat }: { matrices: THREE.Matrix4[]; children: React.ReactNode; gold: string; flat?: boolean }) {
+function Parts({ matrices, children, gold, flat, glow = 0.16 }: { matrices: THREE.Matrix4[]; children: React.ReactNode; gold: string; flat?: boolean; glow?: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => { matrices.forEach((m, i) => ref.current!.setMatrixAt(i, m)); ref.current!.instanceMatrix.needsUpdate = true; ref.current!.computeBoundingSphere(); }, [matrices]);
-  return <instancedMesh ref={ref} args={[undefined, undefined, matrices.length]}>{children}<meshStandardMaterial color={gold} roughness={0.38} metalness={0.35} emissive={gold} emissiveIntensity={0.16} flatShading={flat} /></instancedMesh>;
+  return <instancedMesh ref={ref} args={[undefined, undefined, matrices.length]}>{children}<meshStandardMaterial color={gold} roughness={0.38} metalness={0.35} emissive={gold} emissiveIntensity={glow} flatShading={flat} /></instancedMesh>;
 }
 const at = (x: number, y: number, z: number, s: [number, number, number] = [1, 1, 1], rz = 0, ry = 0, rx = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(...s));
 
@@ -61,31 +61,49 @@ function Portal({ z, r, map, turn }: { z: number; r: number; map: THREE.Texture;
   useFrame((s, dt) => { const open = THREE.MathUtils.smoothstep(8.4 - s.camera.position.z, 0, 4); if (g.current) { g.current.visible = open > 0; g.current.scale.setScalar(Math.max(open, 0.001)); g.current.rotation.z += dt * turn; } if (mat.current) mat.current.opacity = THREE.MathUtils.clamp((s.camera.position.z - z) / 5, 0, 1); });
   return <mesh ref={g} position={[0, 0, z]} visible={false}><planeGeometry args={[size, size]} /><meshBasicMaterial ref={mat} map={map} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>;
 }
-/** A gopuram broken off its foundations: tiers of niches under a barrel roof and a row of kalashas. */
-function Gopuram({ position, rotation, scale, stone, gold }: { position: [number, number, number]; rotation: [number, number, number]; scale: number; stone: string; gold: string }) {
-  const { slabs, niches, finials, rubble } = useMemo(() => {
-    const slabs: THREE.Matrix4[] = [], niches: THREE.Matrix4[] = [], finials: THREE.Matrix4[] = [], r = seeded(Math.round(scale * 991) + 5);
-    for (let t = 0; t < 7; t++) { const w = 3.1 - t * 0.33, y = t * 0.72; slabs.push(at(0, y, 0, [w, 0.5, w * 0.56]), at(0, y + 0.31, 0, [w + 0.26, 0.13, w * 0.56 + 0.26])); const n = 7 - Math.floor(t / 2); for (let k = 0; k < n; k++) { const x = ((k + 0.5) / n - 0.5) * w * 0.94; niches.push(at(x, y + 0.02, w * 0.28 + 0.02, [w / n * 0.5, 0.36, 0.09]), at(x, y + 0.02, -w * 0.28 - 0.02, [w / n * 0.5, 0.36, 0.09])); } }
-    for (let k = 0; k < 5; k++) finials.push(at((k - 2) * 0.24, 5.55, 0, [0.075, 0.24, 0.075]));
-    const rubble = Array.from({ length: 7 }, () => at((r() - 0.5) * 3.4, -0.6 - r() * 1.9, (r() - 0.5) * 2, [0.12 + r() * 0.42, 0.12 + r() * 0.36, 0.12 + r() * 0.4], r() * 3, r() * 3));
-    return { slabs, niches, finials, rubble };
-  }, [scale]);
-  return <Float speed={1.1} rotationIntensity={0.14} floatIntensity={0.7}><group position={position} rotation={rotation} scale={scale}>
-    <Parts matrices={slabs} gold={stone} flat><boxGeometry /></Parts><Parts matrices={rubble} gold={stone} flat><dodecahedronGeometry args={[0.6]} /></Parts><Parts matrices={niches} gold={gold}><boxGeometry /></Parts><Parts matrices={finials} gold={gold}><sphereGeometry args={[1, 10, 8]} /></Parts>
-    <mesh position={[0, 5.08, 0]} rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.32, 0.72, 6, 18]} /><meshStandardMaterial color={stone} flatShading /></mesh></group></Float>;
+const lathe = (points: [number, number][]) => points.map(([x, y]) => new THREE.Vector2(x, y));
+const CUP = lathe([[0, 0], [0.62, 0], [0.62, 0.22], [0.42, 0.3], [0.14, 0.5], [0.12, 0.95], [0.3, 1.1], [0.72, 1.5], [0.86, 2.1], [0.9, 2.6], [0.82, 2.6], [0.76, 2.1], [0.6, 1.6], [0, 1.3]]);
+const BARREL = lathe([[0.72, -1.1], [0.9, -0.6], [0.97, 0], [0.9, 0.6], [0.72, 1.1]]);
+const Metal = ({ color, glow = 0.14 }: { color: string; glow?: number }) => <meshStandardMaterial color={color} metalness={0.4} roughness={0.32} emissive={color} emissiveIntensity={glow} side={THREE.DoubleSide} />;
+
+/** A stadium floodlight: a braced mast and a bank of lamps. */
+function Floodlight({ steel }: { steel: string }) {
+  const { mast, lamps } = useMemo(() => {
+    const mast: THREE.Matrix4[] = [at(-0.42, 2.2, 0, [0.12, 4.6, 0.12], -0.05), at(0.42, 2.2, 0, [0.12, 4.6, 0.12], 0.05), at(0, 5.35, 0, [3, 1.9, 0.22])], lamps: THREE.Matrix4[] = [];
+    for (let k = 0; k < 6; k++) mast.push(at(0, 0.3 + k * 0.72, 0, [0.07, 1.05, 0.07], k % 2 ? 0.85 : -0.85), at(0, k * 0.72, 0, [0.9, 0.07, 0.07]));
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 3; y++) lamps.push(at((x - 2) * 0.56, 4.78 + y * 0.57, 0.16, [0.21, 0.21, 0.1]));
+    return { mast, lamps };
+  }, []);
+  return <><Parts matrices={mast} gold={steel} flat><boxGeometry /></Parts><Parts matrices={lamps} gold="#fff1c9" glow={0.95}><sphereGeometry args={[1, 12, 10]} /></Parts></>;
+}
+/** A singer's microphone on its stand. */
+function StageMic({ steel, gold }: { steel: string; gold: string }) {
+  return <><mesh position={[0, 0.08, 0]}><cylinderGeometry args={[0.95, 1.05, 0.16, 32]} /><Metal color={steel} /></mesh><mesh position={[0, 1.9, 0]}><cylinderGeometry args={[0.07, 0.07, 3.6, 12]} /><Metal color={steel} /></mesh>
+    <group position={[0, 3.6, 0]} rotation={[0, 0, -0.32]}><mesh position={[0, 0.55, 0]}><cylinderGeometry args={[0.44, 0.24, 1.7, 24]} /><Metal color={steel} /></mesh><mesh position={[0, 1.45, 0]}><cylinderGeometry args={[0.56, 0.5, 0.2, 28]} /><Metal color={gold} glow={0.3} /></mesh><mesh position={[0, 1.95, 0]}><sphereGeometry args={[0.66, 24, 18]} /><Metal color="#4a3d86" /></mesh><mesh position={[0, 1.95, 0]}><sphereGeometry args={[0.675, 18, 12]} /><meshBasicMaterial color="#d9ccff" wireframe transparent opacity={0.45} /></mesh></group></>;
+}
+function Trophy({ gold }: { gold: string }) {
+  return <><mesh><latheGeometry args={[CUP, 36]} /><Metal color={gold} glow={0.2} /></mesh>{[-1, 1].map((s) => <mesh key={s} position={[s * 0.92, 1.95, 0]}><torusGeometry args={[0.36, 0.07, 10, 28]} /><Metal color={gold} glow={0.2} /></mesh>)}</>;
+}
+/** A dhol on its side, laced from skin to skin. */
+function Dhol({ gold }: { gold: string }) {
+  const laces = useMemo(() => Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return at(Math.cos(a) * 0.93, 0, Math.sin(a) * 0.93, [0.03, 2.15, 0.03], 0, -a, i % 2 ? 0.15 : -0.15); }), []);
+  return <group rotation={[0, 0, Math.PI / 2 - 0.2]}><mesh><latheGeometry args={[BARREL, 32]} /><Metal color="#a2452a" /></mesh><Parts matrices={laces} gold="#f0dcae"><boxGeometry /></Parts>{[-1, 1].map((s) => <group key={s} position={[0, s * 1.1, 0]}><mesh><cylinderGeometry args={[0.72, 0.72, 0.05, 32]} /><Metal color="#f1e2c3" /></mesh><mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.74, 0.07, 8, 32]} /><Metal color={gold} /></mesh></group>)}</group>;
+}
+/** Large pieces of the festival drifting past: sport on one side, stage and music on the other. */
+function Landmark({ kind, position, rotation, scale, steel, gold }: { kind: "floodlight" | "mic" | "trophy" | "dhol"; position: [number, number, number]; rotation: [number, number, number]; scale: number; steel: string; gold: string }) {
+  return <Float speed={1.1} rotationIntensity={0.1} floatIntensity={0.6}><group position={position} rotation={rotation} scale={scale}>
+    {kind === "floodlight" && <Floodlight steel={steel} />}{kind === "mic" && <StageMic steel={steel} gold={gold} />}{kind === "trophy" && <Trophy gold={gold} />}{kind === "dhol" && <Dhol gold={gold} />}</group></Float>;
 }
 /** Artefacts answer the pointer: hover brightens, a click sets them spinning. */
-function Artefact({ kind, position, scale = 1, colors, map }: { kind: "lotus" | "chakra" | "kalasha"; position: [number, number, number]; scale?: number; colors: string[]; map?: THREE.Texture }) {
+function Artefact({ kind, position, scale = 1, colors, map }: { kind: "ball" | "chakra" | "trophy"; position: [number, number, number]; scale?: number; colors: string[]; map?: THREE.Texture }) {
   const g = useRef<THREE.Group>(null), spin = useRef(0.25), [hot, setHot] = useState(false), gold = colors[1]!;
   useFrame((_, dt) => { if (!g.current) return; spin.current = THREE.MathUtils.damp(spin.current, hot ? 1.2 : 0.25, 1.2, dt); if (kind === "chakra") g.current.rotation.z += dt * spin.current; else g.current.rotation.y += dt * spin.current; const s = THREE.MathUtils.damp(g.current.scale.x, scale * (hot ? 1.12 : 1), 6, dt); g.current.scale.setScalar(s); });
-  const petals = useMemo(() => [0, 1, 2].flatMap((k) => Array.from({ length: 8 + k * 4 }, (_, i) => { const n = 8 + k * 4, a = (i / n) * Math.PI * 2 + k * 0.3; return new THREE.Matrix4().makeRotationY(-a).multiply(new THREE.Matrix4().makeTranslation(0.22 + k * 0.3, 0.42 - k * 0.2, 0)).multiply(new THREE.Matrix4().makeRotationZ(-0.25 - k * 0.42)).multiply(new THREE.Matrix4().makeScale(0.06, 0.5, 0.2)); })), []);
-  const pot = useMemo(() => [[0, 0], [0.34, 0], [0.38, 0.06], [0.24, 0.14], [0.52, 0.36], [0.62, 0.62], [0.5, 0.88], [0.24, 1.02], [0.22, 1.12], [0.36, 1.2], [0.3, 1.25], [0, 1.25]].map(([x, y]) => new THREE.Vector2(x, y! - 0.6)), []);
   const over = (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); setHot(true); };
   return <Float speed={1.6} rotationIntensity={0.25} floatIntensity={0.9}><group position={position}><group ref={g} scale={scale} onPointerOver={over} onPointerOut={() => setHot(false)} onClick={() => { spin.current = 14; }}>
     <mesh visible={false}><sphereGeometry args={[1.25, 8, 8]} /></mesh>
-    {kind === "lotus" && <><Parts matrices={petals} gold={colors[4]!}><sphereGeometry args={[1, 14, 10]} /></Parts><mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.2, 0.12, 0.26, 18]} /><meshStandardMaterial color={gold} emissive={gold} emissiveIntensity={0.5} /></mesh></>}
+    {kind === "ball" && <><mesh><sphereGeometry args={[0.8, 32, 24]} /><meshStandardMaterial color="#d8641c" roughness={0.7} emissive="#d8641c" emissiveIntensity={0.12} /></mesh>{([[0, 0, 0], [Math.PI / 2, 0, 0], [0, Math.PI / 2, 0]] as const).map((a, i) => <mesh key={i} rotation={[...a]}><torusGeometry args={[0.8, 0.018, 8, 48]} /><meshBasicMaterial color="#2a0f05" /></mesh>)}</>}
     {kind === "chakra" && <mesh><planeGeometry args={[2.1, 2.1]} /><meshBasicMaterial map={map} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>}
-    {kind === "kalasha" && <><mesh><latheGeometry args={[pot, 36]} /><meshStandardMaterial color={gold} metalness={0.4} roughness={0.28} emissive={gold} emissiveIntensity={0.18} side={THREE.DoubleSide} /></mesh><mesh position={[0, 0.9, 0]}><sphereGeometry args={[0.29, 18, 14]} /><meshStandardMaterial color="#6b3a1e" /></mesh>{[0, 1, 2, 3, 4].map((i) => <mesh key={i} rotation={[0, (i / 5) * Math.PI * 2, 0.95]} position={[Math.cos((i / 5) * 6.283) * -0.3, 0.74, Math.sin((i / 5) * 6.283) * 0.3]} scale={[0.1, 0.36, 0.03]}><sphereGeometry args={[1, 10, 8]} /><meshStandardMaterial color="#1d9c6e" /></mesh>)}</>}
+    {kind === "trophy" && <group position={[0, -0.9, 0]} scale={0.72}><Trophy gold={gold} /></group>}
   </group></group></Float>;
 }
 function Beam({ position, rot, color }: { position: [number, number, number]; rot: number; color: string }) {
@@ -113,15 +131,15 @@ export default function Scene({ quality, colors }: SceneProps) {
   const [pace, setPace] = useState<Pace>(0), page = usePathname(), chakra = useChakra();
   useEffect(() => { const d = document.documentElement.dataset; d.pace = String(pace); if (pace >= 2) d.calm = "on"; return () => { delete d.calm; delete d.pace; }; }, [pace]);
   if (pace === 3) return null; // the painted sky underneath takes over
-  const high = quality.tier === "high" && !quality.small, stone = "#8f7ad6", far = "#5b4a9c", farGold = "#a9803a", gold = colors[1]!;
+  const high = quality.tier === "high" && !quality.small, steel = "#8f7ad6", far = "#5b4a9c", farGold = "#a9803a", gold = colors[1]!;
   return <Canvas dpr={pace === 0 ? quality.dpr : pace === 1 ? 0.75 : 0.5} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
     <fog attach="fog" args={[colors[0]!, 14, 52]} /><ambientLight intensity={0.85} color="#a99cff" /><directionalLight position={[6, 9, 8]} intensity={2.4} color="#ffdf9e" /><directionalLight position={[-8, -4, -6]} intensity={1.4} color={colors[3]} />
     <PaceKeeper pace={pace} page={page} onPace={setPace} /><Rig motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
     {quality.on("particles") && <Sparkles count={Math.round(90 * quality.particles)} scale={[16, 9, 60]} position={[0, 0, -20]} size={high ? 4 : 2.5} speed={0.35 * quality.motion} color={gold} opacity={0.75} />}
     <Hush color={colors[0]!} /><Portal z={-15} r={3.4} map={chakra} turn={-0.07} /><Portal z={-30} r={3.8} map={chakra} turn={0.06} /><Portal z={-51} r={4.6} map={chakra} turn={-0.04} />
-    <Gopuram position={[-13.4, -4.6, -16]} rotation={[0.06, 0.5, 0.08]} scale={1.24} stone={far} gold={farGold} /><Gopuram position={[13.8, -4, -16]} rotation={[-0.05, -0.6, -0.08]} scale={1.12} stone={far} gold={farGold} />
-    <Gopuram position={[-7, -1, -23]} rotation={[0.1, 0.7, 0.3]} scale={0.8} stone={stone} gold={gold} />{high && <><Gopuram position={[7.4, -3, -33]} rotation={[0, -0.4, -0.08]} scale={1.05} stone={stone} gold={gold} /><Gopuram position={[-9, -3, -43]} rotation={[0, 0.5, 0.1]} scale={1.2} stone={stone} gold={gold} /></>}
-    <Artefact kind="kalasha" position={[7.2, 3.4, -13]} scale={0.6} colors={colors} /><Artefact kind="lotus" position={[-3.8, -1.7, -8]} scale={1} colors={colors} /><Artefact kind="chakra" position={[3.6, 1, -20]} scale={1.1} colors={colors} map={chakra} /><Artefact kind="kalasha" position={[-3.4, 0.6, -36]} colors={colors} /><Artefact kind="lotus" position={[3, -1.4, -44]} scale={1.2} colors={colors} />
+    <Landmark kind="floodlight" position={[-13.2, -4.6, -16]} rotation={[0.04, 0.45, 0.05]} scale={1.3} steel={far} gold={farGold} /><Landmark kind="mic" position={[13.4, -4.4, -16]} rotation={[0, -0.4, 0]} scale={1.4} steel={far} gold={farGold} />
+    <Landmark kind="dhol" position={[-7, 0, -23]} rotation={[0.2, 0.6, 0.2]} scale={1.5} steel={steel} gold={gold} />{high && <><Landmark kind="trophy" position={[7.4, -2.6, -33]} rotation={[0, -0.4, -0.06]} scale={1.9} steel={steel} gold={gold} /><Landmark kind="floodlight" position={[-9, -3, -43]} rotation={[0, 0.5, 0.06]} scale={1.2} steel={steel} gold={gold} /></>}
+    <Artefact kind="trophy" position={[7.2, 3.4, -13]} scale={0.6} colors={colors} /><Artefact kind="ball" position={[-3.8, -1.7, -8]} scale={1} colors={colors} /><Artefact kind="chakra" position={[3.6, 1, -20]} scale={1.1} colors={colors} map={chakra} /><Artefact kind="trophy" position={[-3.4, 0.6, -36]} colors={colors} /><Artefact kind="ball" position={[3, -1.4, -44]} scale={1.2} colors={colors} />
     <Beam position={[-5, 5, -13]} rot={0.35} color={gold} /><Beam position={[5.5, 5, -26]} rot={-0.3} color={colors[2]!} /><Beam position={[-4, 6, -40]} rot={0.25} color={colors[3]!} />
   </Canvas>;
 }
