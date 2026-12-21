@@ -2,7 +2,7 @@ import { CalendarDays, Drama, Mic2, Ticket, Trophy } from "lucide-react";
 import { SceneSlot } from "@/components/effects/SceneSlot";
 import { Person } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
-import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
+import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { FIGURE_FOR, Figure, figureFor } from "@/components/shared/Figures";
@@ -31,7 +31,7 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColo
       <footer className="my-foot"><Mandala spin={30} /><div className="my-foot-in"><div className="my-foot-brand"><VitopiaLogo /><UniversityLogo site={site} /><p>Amaravati, Andhra Pradesh, India</p></div>{NAV_MORE.map((g) => <nav key={g.title} aria-label={g.title}><h2>{g.title}</h2>{g.items.map((n) => <SiteLink key={n.href} href={n.href}>{n.label}</SiteLink>)}</nav>)}<Socials site={site} /><Copyright site={site} /></div></footer></div></>); };
 
 const Home: ThemeKit["Home"] = ({ site }) => {
-  const { homepage: h, current } = site, events = programmeEvents(site), dates = editionDates(site);
+  const { homepage: h, current } = site, events = programmeEvents(site), dates = editionDates(site), planned = tentativeDates(site.current);
   const cats = (g: string) => site.categories.filter((c) => c.grouping === g && events.some((e) => e.category_id === c.id));
   const own = site.artists.filter((a) => a.edition_id === current?.id), artists = own.length ? own : site.artists.filter((a) => a.edition_id === site.programme?.id);
   const photos = site.gallery.slice(0, 6);
@@ -39,7 +39,7 @@ const Home: ThemeKit["Home"] = ({ site }) => {
     <section className="my-hero"><div><h1>{h.heroTitle}</h1><p>{h.heroLead}</p><div className="actions"><SiteLink className="btn" href="/events">{h.primaryLabel}</SiteLink><SiteLink className="btn btn-quiet" href="/artists">Meet the artists</SiteLink></div></div>
       {site.config.heroAssets.length > 0 && <div className="my-hero-photos">{site.config.heroAssets.map((a) => <Photo key={a.url} media={{ id: a.url, url: a.url, alt: a.alt, credit: "", width: 900, height: 1200 }} sizes="30vw" />)}</div>}</section>
     <section className="my-about"><div className="my-court" aria-hidden><i /><Person name="kasavu" /><Person name="dancer" /><Person name="pochampally" /></div><div><h2>{h.aboutTitle}</h2><p>{h.aboutBody}</p><SiteLink href="/about">More about VITopia</SiteLink>
-      {h.showCountdown && <div className="my-date"><h3>{current?.name}</h3><p>{dates ?? "The portal has no date yet. It opens here first."}</p>{dates && current?.starts_at && <Countdown to={current.starts_at} label={current.name} />}</div>}</div></section>
+      {h.showCountdown && <div className="my-date"><h3>{current?.name}</h3><p>{dates ?? (planned && `Tentatively ${planned}. The countdown starts once the dates are confirmed.`) ?? "The portal has no date yet. It opens here first."}</p>{dates && current?.starts_at && <Countdown to={current.starts_at} label={current.name} />}</div>}</div></section>
     {h.showSports && <section className="my-chart"><h2>Find your constellation</h2><ArchiveNote site={site} /><div className="my-stars">{cats("sports").map((c) => <div key={c.id}><h3>{c.name}</h3><ul>{[...new Map(events.filter((e) => e.category_id === c.id).map((e) => [e.title.replace(/ \((Wo)?[Mm]en\)$/, ""), e])).entries()].map(([t, e]) => <li key={e.id}><Star /><SiteLink href={`/events/${e.slug}`}>{t}</SiteLink></li>)}</ul></div>)}</div><SiteLink className="btn" href="/sports">All sports</SiteLink></section>}
     {h.showCulturals && <section className="my-doors"><h2>Choose a doorway</h2><ul>{cats("cultural_prime").map((c) => <li key={c.id}><SiteLink href={`/culturals?category=${c.slug}`}><span className="my-door" aria-hidden><i /><Figure name={FIGURE_FOR[c.slug] ?? "actor"} /></span><h3>{c.name}</h3><p>{c.description}</p></SiteLink></li>)}</ul><SiteLink className="btn" href="/culturals">All cultural events</SiteLink></section>}
     {h.showArtists && artists.length > 0 && <section className="my-line"><h2>{own.length ? `The voices of ${current?.name}` : `The voices of ${site.programme?.year}`}</h2><Lineup site={site} artists={artists} /><SiteLink className="btn btn-quiet" href="/artists">All artists, every year</SiteLink></section>}

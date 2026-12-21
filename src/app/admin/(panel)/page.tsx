@@ -16,7 +16,7 @@ export default async function Overview() {
   const [reg] = await asUser(user.id, (sql) => sql<{ status: string; url: string }>("select status, url from public.registration_settings where event_id is null"));
   const line = (t: string, one: string) => (n[t] || n[`${t}_draft`] ? `${n[t]} published, ${n[`${t}_draft`]} in draft` : `No ${one} yet`);
   const steps: { area: Area; done: boolean; title: string; note: string; href: string }[] = ed ? [
-    { area: "editions", done: ed.dates_confirmed, title: "Confirm the dates", note: ed.dates_confirmed && ed.starts_at ? formatRange(ed.starts_at, ed.ends_at) : "The site says they are to be announced", href: `/admin/editions/${ed.id}` },
+    { area: "editions", done: ed.dates_confirmed, title: "Confirm the dates", note: ed.dates_confirmed && ed.starts_at ? formatRange(ed.starts_at, ed.ends_at) : ed.dates_tentative && ed.starts_at ? `Shown as tentative: ${formatRange(ed.starts_at, ed.ends_at)}` : "The site says they are to be announced", href: `/admin/editions/${ed.id}` },
     { area: "events", done: n.events! > 0, title: "Add the events", note: line("events", "events"), href: "/admin/events" },
     { area: "artists", done: n.artists! > 0, title: "Add the artists", note: line("artists", "artists") + (n.hidden ? `, ${n.hidden} still secret` : ""), href: "/admin/artists" },
     { area: "schedule", done: n.schedules! > 0, title: "Publish the schedule", note: line("schedules", "schedule"), href: "/admin/schedule" },

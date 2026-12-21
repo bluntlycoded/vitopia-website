@@ -53,7 +53,13 @@ test("an admin adds the 2027 dates, a secret artist and an event", async ({ brow
   await p.goto("/admin/events/new"); await p.getByRole("button", { name: "Add event" }).click(); await expect(p.getByText("Title is needed")).toBeVisible();
   await p.getByLabel("Title (required)").fill("Test Relay"); await p.getByLabel(/^Category/).selectOption({ label: "Track and field" }); await p.getByLabel("Visibility").selectOption("published"); await p.getByRole("button", { name: "Add event" }).click(); await toast(p, "Added the event");
   await v.goto("/events"); await expect(v.getByRole("link", { name: "Test Relay" })).toBeVisible(); await expect(v.locator("body")).not.toContainText("The VITopia 2027 programme has not been announced yet");
-  // dates
+  // planned dates: worded as tentative in every theme, with no countdown or search listing
+  await p.goto("/admin/editions"); await p.getByRole("link", { name: "VITopia 2027" }).click(); await p.getByLabel("First day").fill("2027-03-04T09:00"); await p.getByLabel("Last day").fill("2027-03-06T22:00"); await p.getByLabel("Show the dates as tentative").check(); await p.getByRole("button", { name: "Save changes" }).click(); await toast(p, "Saved");
+  await v.goto("/"); await expect(v.locator("body")).toContainText(/tentatively 4 to 6 March 2027/i); await expect(v.locator(".countdown")).toHaveCount(0); expect(await v.content()).not.toContain('"startDate"');
+  await v.goto("/editions/2027"); await expect(v.locator("body")).toContainText("Tentative dates: 4 to 6 March 2027");
+  for (const t of THEMES) { await p.goto(`/preview/${t}`); await expect(p.locator("#main")).toContainText(/tentatively (planned for )?4 to 6 March 2027/i); await expect(p.locator("#main .countdown")).toHaveCount(0); }
+  await p.goto("/admin"); await expect(p.locator(".checklist li").filter({ hasText: "Confirm the dates" })).toHaveAttribute("data-done", "false");
+  // confirmed dates win
   await p.goto("/admin/editions"); await p.getByRole("link", { name: "VITopia 2027" }).click(); await p.getByLabel("First day").fill("2027-03-04T09:00"); await p.getByLabel("Last day").fill("2027-03-06T22:00"); await p.getByLabel("The dates are confirmed").check(); await p.getByRole("button", { name: "Save changes" }).click(); await toast(p, "Saved");
   await v.goto("/"); await expect(v.locator("body")).toContainText("4 to 6 March 2027"); await expect(v.locator(".countdown").first()).toBeVisible();
   await p.goto("/admin"); await expect(p.locator(".checklist li").filter({ hasText: "Confirm the dates" })).toHaveAttribute("data-done", "true");

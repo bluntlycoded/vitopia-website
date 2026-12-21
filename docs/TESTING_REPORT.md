@@ -6,9 +6,9 @@ Run on 21 December 2026, Windows 11, Node 26, Microsoft Edge with software graph
 |---|---|
 | `npm run typecheck` | Pass |
 | `npm run lint` | Pass, no warnings |
-| `npm test` | 62 of 62 |
+| `npm test` | 63 of 63 |
 | `npm run build` | Pass |
-| `npm run test:e2e` | 112 of 115 in the full run. One dialog click timed out under load and stopped the last 2 from running; all 3 passed when that group was rerun alone |
+| `npm run test:e2e` | 115 of 115 |
 | `npm audit --omit=dev` | No known vulnerabilities |
 | Search for local secrets in browser code, source and docs | None found |
 

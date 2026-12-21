@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Person } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
-import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
+import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { Figure, figureFor } from "@/components/shared/Figures";
@@ -58,7 +58,7 @@ const Names = ({ events }: { events: FestEvent[] }) => <ul className="nr-names">
 
 const Home: ThemeKit["Home"] = ({ site }) => {
   const { homepage: h, current } = site;
-  const events = programmeEvents(site), dates = editionDates(site);
+  const events = programmeEvents(site), dates = editionDates(site), planned = tentativeDates(site.current);
   const by = (...ids: Rasa[]) => events.filter((e) => ids.includes(categoryOf(site, e).rasa ?? "shanta"));
   const cat = (slug: string) => events.filter((e) => categoryOf(site, e).slug === slug);
   const sports = events.filter((e) => categoryOf(site, e).grouping === "sports" && categoryOf(site, e).rasa !== "raudra");
@@ -73,7 +73,7 @@ const Home: ThemeKit["Home"] = ({ site }) => {
     <>
       <section className="nr-hero">
         <Toran />
-        <div className="nr-hero-title"><h1>{h.heroTitle}</h1><p>{h.heroLead}</p><p className="nr-date">{current?.name}: {dates ?? "dates to be announced"}</p></div>
+        <div className="nr-hero-title"><h1>{h.heroTitle}</h1><p>{h.heroLead}</p><p className="nr-date">{current?.name}: {dates ?? (planned && `tentatively ${planned}`) ?? "dates to be announced"}</p></div>
         <RasaWheel links={links} />
         {site.config.heroAssets.length > 0 && <div className="nr-hero-photos">{site.config.heroAssets.map((a) => <Photo key={a.url} media={{ id: a.url, url: a.url, alt: a.alt, credit: "", width: 900, height: 1200 }} sizes="30vw" />)}</div>}
       </section>
@@ -82,7 +82,7 @@ const Home: ThemeKit["Home"] = ({ site }) => {
       <Act id="karuna"><p>Street plays with something to say, and people whose job is to help you find your room, your bus and your team.</p>{h.showCulturals && <Names events={cat("v-nukkad-natak")} />}<div className="actions"><SiteLink className="btn" href="/accommodation">Accommodation</SiteLink><SiteLink className="btn btn-quiet" href="/transportation">Transportation</SiteLink></div></Act>
       <Act id="raudra" flip><p>Dance battles and the lifting platform. Bring the fury, leave it on the floor.</p>{h.showCulturals && <Names events={by("raudra")} />}</Act>
       {h.showSports && <Act id="veera" wide><Names events={sports} /><div className="actions"><SiteLink className="btn" href="/sports">All sports</SiteLink></div></Act>}
-      {h.showCountdown && <Act id="bhayanaka" flip>{dates && current?.starts_at ? <><p>{current.name} opens on {dates}.</p><Countdown to={current.starts_at} label={current.name} /></> : <p>{current?.name} has no date yet. The clock starts here the moment it does.</p>}<div className="actions"><SiteLink className="btn" href="/schedule">Open the schedule</SiteLink></div></Act>}
+      {h.showCountdown && <Act id="bhayanaka" flip>{dates && current?.starts_at ? <><p>{current.name} opens on {dates}.</p><Countdown to={current.starts_at} label={current.name} /></> : planned ? <p>{current?.name} is tentatively planned for {planned}. The clock starts here once that is confirmed.</p> : <p>{current?.name} has no date yet. The clock starts here the moment it does.</p>}<div className="actions"><SiteLink className="btn" href="/schedule">Open the schedule</SiteLink></div></Act>}
       <Act id="bibhatsa"><p>Scraped knees, melted eyeliner and one unforgettable canteen queue. Somebody photographed it.</p><div className="actions"><SiteLink className="btn" href="/gallery">Open the gallery</SiteLink></div></Act>
       {h.showArtists && artists.length > 0 && <Act id="adbhuta" flip wide><h3>{own.length ? `On stage at ${current?.name}` : `On stage in ${site.programme?.year}`}</h3><Lineup site={site} artists={artists} /></Act>}
       <Act id="shanta" wide><p>Every edition ends the same way. Here is how the last few went.</p>{h.showEditions && <Editions site={site} editions={site.editions.filter((e) => e.id !== current?.id)} />}{h.showSponsors && site.sponsors.length > 0 && <Sponsors site={site} sponsors={site.sponsors} />}<div className="actions"><SiteLink className="btn" href="/registration">How to register</SiteLink></div></Act>

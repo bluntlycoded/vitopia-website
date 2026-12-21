@@ -30,6 +30,7 @@ export function schemaFor(fields: Field[]) {
     const x = v as Record<string, unknown>;
     if (has("ends_at") && x.starts_at && x.ends_at && String(x.ends_at) < String(x.starts_at)) ctx.addIssue({ code: "custom", path: ["ends_at"], message: "This is before the start" });
     if (has("dates_confirmed") && x.dates_confirmed && !x.starts_at) ctx.addIssue({ code: "custom", path: ["starts_at"], message: "Add the first day before confirming the dates" });
+    if (has("dates_tentative") && x.dates_tentative && !x.dates_confirmed && !x.starts_at) ctx.addIssue({ code: "custom", path: ["starts_at"], message: "Add the first day before showing the dates" });
   });
 }
 export const registrationSchema = schemaFor(REGISTRATION_FIELDS).superRefine((v, ctx) => {

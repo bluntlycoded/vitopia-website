@@ -1,7 +1,7 @@
 import { SceneSlot } from "@/components/effects/SceneSlot";
 import { Person, type PersonName } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
-import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
+import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { FIGURE_FOR, Figure, figureFor } from "@/components/shared/Figures";
@@ -47,7 +47,7 @@ export function Socials({ site }: { site: Site }) {
 
 const Home: ThemeKit["Home"] = ({ site }) => {
   const { homepage: h, current } = site;
-  const events = programmeEvents(site), dates = editionDates(site);
+  const events = programmeEvents(site), dates = editionDates(site), planned = tentativeDates(site.current);
   const group = (g: string) => site.categories.filter((c) => c.grouping === g).map((c) => ({ c, events: events.filter((e) => e.category_id === c.id) })).filter((x) => x.events.length);
   const sports = group("sports"), culturals = group("cultural_prime");
   const artists = site.artists.filter((a) => a.edition_id === (site.artists.some((x) => x.edition_id === current?.id) ? current?.id : site.programme?.id));
@@ -74,7 +74,7 @@ const Home: ThemeKit["Home"] = ({ site }) => {
       <section className="rv-ticket-sec" aria-labelledby="about-h">
         <div className="rv-about"><h2 id="about-h">{h.aboutTitle}</h2><p>{h.aboutBody}</p><SiteLink href="/about">More about VITopia</SiteLink></div>
         {h.showCountdown && current && <div className="rv-ticket"><div><span>Admit everyone</span><strong>{current.name}</strong>
-          {dates ? <><p>{dates}</p><Countdown to={current.starts_at!} label={current.name} /></> : <p>Dates to be announced. This ticket fills itself in when they are.</p>}</div><i aria-hidden /></div>}
+          {dates ? <><p>{dates}</p><Countdown to={current.starts_at!} label={current.name} /></> : planned ? <p>Tentatively {planned}. This ticket fills itself in once the dates are confirmed.</p> : <p>Dates to be announced. This ticket fills itself in when they are.</p>}</div><i aria-hidden /></div>}
         <div className="rv-parade" aria-hidden>{people.map((p) => <Person key={p} name={p} />)}</div>
       </section>
 

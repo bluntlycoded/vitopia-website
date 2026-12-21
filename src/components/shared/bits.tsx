@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { MapPin, Users, CalendarDays, IndianRupee, Trophy } from "lucide-react";
-import type { FestEvent, Media } from "@/types/content";
+import type { Edition, FestEvent, Media } from "@/types/content";
 import type { Registration } from "@/lib/registration";
 import { categoryOf, editionOf, registrationFor, type Site } from "@/lib/content/site";
 import { formatIst, formatRange } from "@/lib/time";
@@ -9,6 +9,8 @@ import { SiteLink } from "./SiteContext";
 
 export const entryLabel = (e: FestEvent) => (e.participation === "solo" ? "Solo" : e.participation === "team" ? (e.team_size && !/team/i.test(e.team_size) ? `Team, ${e.team_size}` : e.team_size || "Team") : "Solo or team");
 export const whenLabel = (e: FestEvent) => e.date_label || (e.starts_at ? `${formatIst(e.starts_at, "day")}, ${formatIst(e.starts_at, "time")}` : "Date to be announced");
+/** Planned dates, for wording only: no countdown, search listing or live mode follows from them. */
+export const tentativeDates = (e: Edition | null | undefined) => (e?.dates_tentative && !e.dates_confirmed && e.starts_at ? formatRange(e.starts_at, e.ends_at) : null);
 export const editionDates = (site: Site) => (site.current?.dates_confirmed && site.current.starts_at ? formatRange(site.current.starts_at, site.current.ends_at) : null);
 
 export function Photo({ media, sizes, priority = false, className }: { media: Media; sizes: string; priority?: boolean; className?: string }) {

@@ -6,7 +6,7 @@ export type PublishStatus = "draft" | "published" | "archived";
 export interface Media { id: string; url: string; alt: string; credit: string; width: number | null; height: number | null }
 export interface Edition {
   id: string; year: number; slug: string; name: string; tagline: string; summary: string; highlights: string;
-  starts_at: string | null; ends_at: string | null; dates_confirmed: boolean; source_url: string; cover_id: string | null; status: PublishStatus;
+  starts_at: string | null; ends_at: string | null; dates_confirmed: boolean; dates_tentative: boolean; source_url: string; cover_id: string | null; status: PublishStatus;
 }
 export interface Category { id: string; slug: string; name: string; grouping: Grouping; rasa: Rasa | null; description: string }
 export interface FestEvent {
