@@ -49,14 +49,15 @@ function Parts({ matrices, children, gold, flat }: { matrices: THREE.Matrix4[]; 
 const at = (x: number, y: number, z: number, s: [number, number, number] = [1, 1, 1], rz = 0, ry = 0, rx = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(...s));
 const ring = (n: number, r: number, f: (a: number, i: number) => THREE.Matrix4) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2, i)).map((m) => m.setPosition(new THREE.Vector3().setFromMatrixPosition(m).multiplyScalar(r)));
 
-function Portal({ z, r, colors, turn }: { z: number; r: number; colors: string[]; turn: number }) {
-  const g = useRef<THREE.Group>(null), mat = useRef<THREE.ShaderMaterial>(null), gold = colors[1]!;
+/** The great ring. The front one is `soft`: darker gold, because the festival's name sits on it. */
+function Portal({ z, r, colors, turn, soft }: { z: number; r: number; colors: string[]; turn: number; soft?: boolean }) {
+  const g = useRef<THREE.Group>(null), mat = useRef<THREE.ShaderMaterial>(null), gold = useMemo(() => `#${new THREE.Color(colors[1]).multiplyScalar(soft ? 0.5 : 1).getHexString()}`, [colors, soft]), glow = soft ? 0.12 : 0.3;
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uAlpha: { value: 1 }, uA: { value: new THREE.Color(colors[2]) }, uB: { value: new THREE.Color(colors[3]) } }), [colors]);
   const petals = useMemo(() => ring(28, r + 0.42, (a) => at(Math.cos(a), Math.sin(a), 0, [0.13, 0.36, 0.06], a - Math.PI / 2)), [r]);
   const beads = useMemo(() => ring(56, r - 0.26, (a) => at(Math.cos(a), Math.sin(a), 0.04, [0.045, 0.045, 0.045])), [r]);
   useFrame((s, dt) => { if (g.current) g.current.rotation.z += dt * turn; const u = mat.current?.uniforms; if (u) { u.uTime!.value += dt; u.uAlpha!.value = THREE.MathUtils.clamp((s.camera.position.z - z) / 5, 0, 1); } });
-  return <group position={[0, 0, z]}><group ref={g}><mesh><torusGeometry args={[r, 0.13, 14, 90]} /><meshStandardMaterial color={gold} roughness={0.3} metalness={0.4} emissive={gold} emissiveIntensity={0.3} /></mesh><mesh><torusGeometry args={[r + 0.86, 0.035, 8, 90]} /><meshStandardMaterial color={gold} emissive={gold} emissiveIntensity={0.4} /></mesh>
-    <Parts matrices={petals} gold={gold}><sphereGeometry args={[1, 10, 8]} /></Parts><Parts matrices={beads} gold="#fff1c9"><sphereGeometry args={[1, 8, 6]} /></Parts></group>
+  return <group position={[0, 0, z]}><group ref={g}><mesh><torusGeometry args={[r, 0.13, 14, 90]} /><meshStandardMaterial color={gold} roughness={0.3} metalness={0.4} emissive={gold} emissiveIntensity={glow} /></mesh><mesh><torusGeometry args={[r + 0.86, 0.035, 8, 90]} /><meshStandardMaterial color={gold} emissive={gold} emissiveIntensity={0.4} /></mesh>
+    <Parts matrices={petals} gold={gold}><sphereGeometry args={[1, 10, 8]} /></Parts><Parts matrices={beads} gold={soft ? "#b39c6c" : "#fff1c9"}><sphereGeometry args={[1, 8, 6]} /></Parts></group>
     <mesh><circleGeometry args={[r, 64]} /><shaderMaterial ref={mat} vertexShader={UV_VERT} fragmentShader={PORTAL_FRAG} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh></group>;
 }
 /** A gopuram broken off its foundations: tiers of niches under a barrel roof and a row of kalashas. */
@@ -65,7 +66,7 @@ function Gopuram({ position, rotation, scale, stone, gold }: { position: [number
     const slabs: THREE.Matrix4[] = [], niches: THREE.Matrix4[] = [], finials: THREE.Matrix4[] = [], r = seeded(Math.round(scale * 991) + 5);
     for (let t = 0; t < 7; t++) { const w = 3.1 - t * 0.33, y = t * 0.72; slabs.push(at(0, y, 0, [w, 0.5, w * 0.56]), at(0, y + 0.31, 0, [w + 0.26, 0.13, w * 0.56 + 0.26])); const n = 7 - Math.floor(t / 2); for (let k = 0; k < n; k++) { const x = ((k + 0.5) / n - 0.5) * w * 0.94; niches.push(at(x, y + 0.02, w * 0.28 + 0.02, [w / n * 0.5, 0.36, 0.09]), at(x, y + 0.02, -w * 0.28 - 0.02, [w / n * 0.5, 0.36, 0.09])); } }
     for (let k = 0; k < 5; k++) finials.push(at((k - 2) * 0.24, 5.55, 0, [0.075, 0.24, 0.075]));
-    const rubble = Array.from({ length: 16 }, () => at((r() - 0.5) * 3.4, -0.6 - r() * 1.9, (r() - 0.5) * 2, [0.12 + r() * 0.42, 0.12 + r() * 0.36, 0.12 + r() * 0.4], r() * 3, r() * 3));
+    const rubble = Array.from({ length: 7 }, () => at((r() - 0.5) * 3.4, -0.6 - r() * 1.9, (r() - 0.5) * 2, [0.12 + r() * 0.42, 0.12 + r() * 0.36, 0.12 + r() * 0.4], r() * 3, r() * 3));
     return { slabs, niches, finials, rubble };
   }, [scale]);
   return <Float speed={1.1} rotationIntensity={0.14} floatIntensity={0.7}><group position={position} rotation={rotation} scale={scale}>
@@ -92,9 +93,9 @@ function Beam({ position, rot, color }: { position: [number, number, number]; ro
   return <mesh position={position} rotation={[0, 0, rot]}><planeGeometry args={[4.5, 26]} /><shaderMaterial vertexShader={UV_VERT} fragmentShader={BEAM_FRAG} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh>;
 }
 function Hush({ color }: { color: string }) {
-  const mat = useRef<THREE.ShaderMaterial>(null), uniforms = useMemo(() => ({ uA: { value: new THREE.Color(color).convertLinearToSRGB() }, uAlpha: { value: 0.72 } }), [color]);
-  useFrame(({ camera }) => { if (mat.current) mat.current.uniforms.uAlpha!.value = 0.72 * THREE.MathUtils.clamp((camera.position.z - 1) / 6, 0, 1); });
-  return <mesh position={[0, 0, -0.9]} renderOrder={5}><circleGeometry args={[3.8, 64]} /><shaderMaterial ref={mat} vertexShader={UV_VERT} fragmentShader={HUSH_FRAG} uniforms={uniforms} transparent depthWrite={false} /></mesh>;
+  const mat = useRef<THREE.ShaderMaterial>(null), uniforms = useMemo(() => ({ uA: { value: new THREE.Color(color).convertLinearToSRGB() }, uAlpha: { value: 0.84 } }), [color]);
+  useFrame(({ camera }) => { if (mat.current) mat.current.uniforms.uAlpha!.value = 0.84 * THREE.MathUtils.clamp((camera.position.z - 1) / 6, 0, 1); });
+  return <mesh position={[0, 0, -0.9]} renderOrder={5}><circleGeometry args={[3.2, 64]} /><shaderMaterial ref={mat} vertexShader={UV_VERT} fragmentShader={HUSH_FRAG} uniforms={uniforms} transparent depthWrite={false} /></mesh>;
 }
 /** Times real frames once loading has settled and asks for a lighter picture when this device cannot keep up. */
 function PaceKeeper({ pace, page, onPace }: { pace: Pace; page: string; onPace: (p: Pace) => void }) {
@@ -112,13 +113,13 @@ export default function Scene({ quality, colors }: SceneProps) {
   const [pace, setPace] = useState<Pace>(0), page = usePathname();
   useEffect(() => { const d = document.documentElement.dataset; d.pace = String(pace); if (pace >= 2) d.calm = "on"; return () => { delete d.calm; delete d.pace; }; }, [pace]);
   if (pace === 3) return null; // the painted sky underneath takes over
-  const high = quality.tier === "high" && !quality.small, stone = "#8f7ad6", gold = colors[1]!;
+  const high = quality.tier === "high" && !quality.small, stone = "#8f7ad6", far = "#5b4a9c", farGold = "#a9803a", gold = colors[1]!;
   return <Canvas dpr={pace === 0 ? quality.dpr : pace === 1 ? 0.75 : 0.5} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
     <fog attach="fog" args={[colors[0]!, 14, 52]} /><ambientLight intensity={0.85} color="#a99cff" /><directionalLight position={[6, 9, 8]} intensity={2.4} color="#ffdf9e" /><directionalLight position={[-8, -4, -6]} intensity={1.4} color={colors[3]} />
     <PaceKeeper pace={pace} page={page} onPace={setPace} /><Rig motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
     {quality.on("particles") && <Sparkles count={Math.round(90 * quality.particles)} scale={[16, 9, 60]} position={[0, 0, -20]} size={high ? 4 : 2.5} speed={0.35 * quality.motion} color={gold} opacity={0.75} />}
-    <Portal z={-1} r={3.9} colors={colors} turn={0.05} /><Hush color={colors[0]!} /><Portal z={-15} r={3.4} colors={colors} turn={-0.07} /><Portal z={-30} r={3.8} colors={colors} turn={0.06} /><Portal z={-51} r={4.6} colors={colors} turn={-0.04} />
-    <Gopuram position={[-12.2, -4.4, -12]} rotation={[0.06, 0.5, 0.12]} scale={1.2} stone={stone} gold={gold} /><Gopuram position={[12.2, -3, -12]} rotation={[-0.05, -0.6, -0.16]} scale={0.98} stone={stone} gold={gold} />
+    <Portal z={-1} r={3.25} colors={colors} turn={0.025} soft /><Hush color={colors[0]!} /><Portal z={-15} r={3.4} colors={colors} turn={-0.07} /><Portal z={-30} r={3.8} colors={colors} turn={0.06} /><Portal z={-51} r={4.6} colors={colors} turn={-0.04} />
+    <Gopuram position={[-13.4, -4.6, -16]} rotation={[0.06, 0.5, 0.08]} scale={1.24} stone={far} gold={farGold} /><Gopuram position={[13.8, -4, -16]} rotation={[-0.05, -0.6, -0.08]} scale={1.12} stone={far} gold={farGold} />
     <Gopuram position={[-7, -1, -23]} rotation={[0.1, 0.7, 0.3]} scale={0.8} stone={stone} gold={gold} />{high && <><Gopuram position={[7.4, -3, -33]} rotation={[0, -0.4, -0.08]} scale={1.05} stone={stone} gold={gold} /><Gopuram position={[-9, -3, -43]} rotation={[0, 0.5, 0.1]} scale={1.2} stone={stone} gold={gold} /></>}
     <Artefact kind="kalasha" position={[7.2, 3.4, -13]} scale={0.6} colors={colors} /><Artefact kind="lotus" position={[-3.8, -1.7, -8]} scale={1} colors={colors} /><Artefact kind="chakra" position={[3.6, 1, -20]} scale={1.1} colors={colors} /><Artefact kind="kalasha" position={[-3.4, 0.6, -36]} colors={colors} /><Artefact kind="lotus" position={[3, -1.4, -44]} scale={1.2} colors={colors} />
     <Beam position={[-5, 5, -13]} rot={0.35} color={gold} /><Beam position={[5.5, 5, -26]} rot={-0.3} color={colors[2]!} /><Beam position={[-4, 6, -40]} rot={0.25} color={colors[3]!} />

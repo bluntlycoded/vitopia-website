@@ -30,11 +30,11 @@ function Crowd({ row }: { row: number }) {
     const x = i * 40 + 20, r = 11 + ((i * 7 + row * 3) % 4), y = 74 - ((i * 13 + row * 5) % 17), kind = (i * 5 + row * 2) % 7;
     return <g key={i} className={`hs-fan hs-fan${(i + row) % 3}`}><circle cx={x} cy={y} r={r} /><path d={`M${x - 24} 140 Q${x - 24} ${y + 14} ${x} ${y + 12} T${x + 24} 140Z`} />
       {(kind === 0 || kind === 3) && <path className="hs-arm" d={`M${x - 14} ${y + 26} L${x - 20} ${y - 14} M${x + 14} ${y + 26} L${x + 22} ${y - 18}`} />}
-      {kind === 5 && <><path className="hs-arm" d={`M${x + 12} ${y + 26} L${x + 12} ${y - 16}`} /><rect className="hs-phone" x={x + 5} y={y - 34} width="14" height="20" rx="2" /></>}</g>;
+      {kind === 5 && (i < 4 || i > 20) && <><path className="hs-arm" d={`M${x + 12} ${y + 26} L${x + 12} ${y - 16}`} /><rect className="hs-phone" x={x + 5} y={y - 34} width="14" height="20" rx="2" /></>}</g>;
   });
   return <svg className={`hs-crowd hs-row${row}`} viewBox={`0 0 ${n * 40} 120`} preserveAspectRatio="xMidYMax slice" focusable="false">{people}</svg>;
 }
-const LANTERNS = [[4, 0, 30], [15, 5, 20], [27, 9, 24], [70, 3, 22], [79, 8, 32], [88, 1, 24], [96, 6, 18]] as const;
+const LANTERNS = [[3, 0, 22], [17, 5, 16], [22, 9, 20], [79, 3, 18], [86, 8, 24], [96, 6, 16]] as const;
 
 /** The home page's opening scene: a night festival on a stage in front of the gate. Sport stands on one side, dance and drums on the other, and the crowd is already here. */
 export function HeroStage() {
