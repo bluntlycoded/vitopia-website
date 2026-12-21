@@ -49,15 +49,16 @@ function Parts({ matrices, children, gold, flat }: { matrices: THREE.Matrix4[]; 
 const at = (x: number, y: number, z: number, s: [number, number, number] = [1, 1, 1], rz = 0, ry = 0, rx = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(...s));
 const ring = (n: number, r: number, f: (a: number, i: number) => THREE.Matrix4) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2, i)).map((m) => m.setPosition(new THREE.Vector3().setFromMatrixPosition(m).multiplyScalar(r)));
 
-/** The great ring. The front one is `soft`: darker gold, because the festival's name sits on it. */
-function Portal({ z, r, colors, turn, soft }: { z: number; r: number; colors: string[]; turn: number; soft?: boolean }) {
-  const g = useRef<THREE.Group>(null), mat = useRef<THREE.ShaderMaterial>(null), gold = useMemo(() => `#${new THREE.Color(colors[1]).multiplyScalar(soft ? 0.5 : 1).getHexString()}`, [colors, soft]), glow = soft ? 0.12 : 0.3;
+/** Rings the camera flies through. They open only once the page scrolls, so the hero shows its one carved chakra alone. */
+function Portal({ z, r, colors, turn }: { z: number; r: number; colors: string[]; turn: number }) {
+  const all = useRef<THREE.Group>(null);
+  const g = useRef<THREE.Group>(null), mat = useRef<THREE.ShaderMaterial>(null), gold = colors[1]!;
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uAlpha: { value: 1 }, uA: { value: new THREE.Color(colors[2]) }, uB: { value: new THREE.Color(colors[3]) } }), [colors]);
   const petals = useMemo(() => ring(28, r + 0.42, (a) => at(Math.cos(a), Math.sin(a), 0, [0.13, 0.36, 0.06], a - Math.PI / 2)), [r]);
   const beads = useMemo(() => ring(56, r - 0.26, (a) => at(Math.cos(a), Math.sin(a), 0.04, [0.045, 0.045, 0.045])), [r]);
-  useFrame((s, dt) => { if (g.current) g.current.rotation.z += dt * turn; const u = mat.current?.uniforms; if (u) { u.uTime!.value += dt; u.uAlpha!.value = THREE.MathUtils.clamp((s.camera.position.z - z) / 5, 0, 1); } });
-  return <group position={[0, 0, z]}><group ref={g}><mesh><torusGeometry args={[r, 0.13, 14, 90]} /><meshStandardMaterial color={gold} roughness={0.3} metalness={0.4} emissive={gold} emissiveIntensity={glow} /></mesh><mesh><torusGeometry args={[r + 0.86, 0.035, 8, 90]} /><meshStandardMaterial color={gold} emissive={gold} emissiveIntensity={0.4} /></mesh>
-    <Parts matrices={petals} gold={gold}><sphereGeometry args={[1, 10, 8]} /></Parts><Parts matrices={beads} gold={soft ? "#b39c6c" : "#fff1c9"}><sphereGeometry args={[1, 8, 6]} /></Parts></group>
+  useFrame((s, dt) => { const open = THREE.MathUtils.smoothstep(8.4 - s.camera.position.z, 0, 4); if (all.current) { all.current.visible = open > 0; all.current.scale.setScalar(Math.max(open, 0.001)); } if (g.current) g.current.rotation.z += dt * turn; const u = mat.current?.uniforms; if (u) { u.uTime!.value += dt; u.uAlpha!.value = THREE.MathUtils.clamp((s.camera.position.z - z) / 5, 0, 1); } });
+  return <group ref={all} position={[0, 0, z]} visible={false}><group ref={g}><mesh><torusGeometry args={[r, 0.13, 14, 90]} /><meshStandardMaterial color={gold} roughness={0.3} metalness={0.4} emissive={gold} emissiveIntensity={0.3} /></mesh><mesh><torusGeometry args={[r + 0.86, 0.035, 8, 90]} /><meshStandardMaterial color={gold} emissive={gold} emissiveIntensity={0.4} /></mesh>
+    <Parts matrices={petals} gold={gold}><sphereGeometry args={[1, 10, 8]} /></Parts><Parts matrices={beads} gold="#fff1c9"><sphereGeometry args={[1, 8, 6]} /></Parts></group>
     <mesh><circleGeometry args={[r, 64]} /><shaderMaterial ref={mat} vertexShader={UV_VERT} fragmentShader={PORTAL_FRAG} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh></group>;
 }
 /** A gopuram broken off its foundations: tiers of niches under a barrel roof and a row of kalashas. */
@@ -118,7 +119,7 @@ export default function Scene({ quality, colors }: SceneProps) {
     <fog attach="fog" args={[colors[0]!, 14, 52]} /><ambientLight intensity={0.85} color="#a99cff" /><directionalLight position={[6, 9, 8]} intensity={2.4} color="#ffdf9e" /><directionalLight position={[-8, -4, -6]} intensity={1.4} color={colors[3]} />
     <PaceKeeper pace={pace} page={page} onPace={setPace} /><Rig motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
     {quality.on("particles") && <Sparkles count={Math.round(90 * quality.particles)} scale={[16, 9, 60]} position={[0, 0, -20]} size={high ? 4 : 2.5} speed={0.35 * quality.motion} color={gold} opacity={0.75} />}
-    <Portal z={-1} r={3.25} colors={colors} turn={0.025} soft /><Hush color={colors[0]!} /><Portal z={-15} r={3.4} colors={colors} turn={-0.07} /><Portal z={-30} r={3.8} colors={colors} turn={0.06} /><Portal z={-51} r={4.6} colors={colors} turn={-0.04} />
+    <Hush color={colors[0]!} /><Portal z={-15} r={3.4} colors={colors} turn={-0.07} /><Portal z={-30} r={3.8} colors={colors} turn={0.06} /><Portal z={-51} r={4.6} colors={colors} turn={-0.04} />
     <Gopuram position={[-13.4, -4.6, -16]} rotation={[0.06, 0.5, 0.08]} scale={1.24} stone={far} gold={farGold} /><Gopuram position={[13.8, -4, -16]} rotation={[-0.05, -0.6, -0.08]} scale={1.12} stone={far} gold={farGold} />
     <Gopuram position={[-7, -1, -23]} rotation={[0.1, 0.7, 0.3]} scale={0.8} stone={stone} gold={gold} />{high && <><Gopuram position={[7.4, -3, -33]} rotation={[0, -0.4, -0.08]} scale={1.05} stone={stone} gold={gold} /><Gopuram position={[-9, -3, -43]} rotation={[0, 0.5, 0.1]} scale={1.2} stone={stone} gold={gold} /></>}
     <Artefact kind="kalasha" position={[7.2, 3.4, -13]} scale={0.6} colors={colors} /><Artefact kind="lotus" position={[-3.8, -1.7, -8]} scale={1} colors={colors} /><Artefact kind="chakra" position={[3.6, 1, -20]} scale={1.1} colors={colors} /><Artefact kind="kalasha" position={[-3.4, 0.6, -36]} colors={colors} /><Artefact kind="lotus" position={[3, -1.4, -44]} scale={1.2} colors={colors} />
