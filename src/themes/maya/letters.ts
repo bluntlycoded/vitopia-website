@@ -1,11 +1,10 @@
 /**
- * "VITopia 27" as ordinary rounded bold letters, and what each one is made of. The drawing (Title.tsx) and the 3D version (Title3D.tsx) both read this.
+ * "VITopia 27" as ordinary rounded bold letters, and what each one is made of. Title.tsx draws them.
  * Units: a capital is 1.7 tall and y goes up from the baseline.
  */
 export const BOX = { word: { w: 7.42, x: -0.06 }, year: { w: 2.68, x: -0.06 }, top: 1.86, bottom: -0.66 } as const;
 export type P = readonly [number, number];
-export const KINDS = ["bat", "ball", "lamp", "drum", "foot", "flute", "plume", "mic", "disco", "basket", "stick", "flower"] as const;
-export type Kind = (typeof KINDS)[number];
+export type Kind = "bat" | "ball" | "lamp" | "drum" | "foot" | "flute" | "plume" | "mic" | "disco" | "basket" | "stick" | "flower";
 /** One object: where its middle sits, how far it is turned (anticlockwise, radians) and its size. */
 export interface Put { k: Kind; x: number; y: number; r?: number; s?: number }
 export interface Glyph { name: string; x: number; w: number; fill: string; lines: P[][]; put: Put[] }

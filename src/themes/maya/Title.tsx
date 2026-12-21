@@ -5,12 +5,12 @@ const path = (p: readonly P[]) => `M${p.map(([x, y]) => `${s(x)} ${s(-y)}`).join
 const penta = (r: number) => Array.from({ length: 5 }, (_, i) => { const a = (i * 72 - 90) * Math.PI / 180; return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`; }).join(" ");
 /** A normal letter: gold edge, coloured face, and its objects packed along the strokes. */
 const Letter = ({ g, children }: { g: Glyph; children?: React.ReactNode }) => { const d = g.lines.map(path).join(""); return <g transform={`translate(${s(g.x)} 0)`}><g className={`tl tl-${g.name}`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-  <path d={d} stroke="#6d3f12" strokeWidth={s(W) + 5} transform="translate(0 5)" /><path d={d} stroke="#ffdc82" strokeWidth={s(W) + 5} /><path d={d} stroke={g.fill} strokeWidth={s(W) - 1.5} />{children}
+  <path d={d} stroke="#0b0824" strokeWidth={s(W) + 10} /><path d={d} stroke="#ffdc82" strokeWidth={s(W) + 5} /><path d={d} stroke={g.fill} strokeWidth={s(W) - 1.5} />{children}
   {g.put.map((o, i) => <use key={i} href={`#mk-${o.k}`} transform={`translate(${s(o.x)} ${s(-o.y)}) rotate(${Math.round(-(o.r ?? 0) * 573) / 10}) scale(${o.s ?? 1})`} />)}
 </g></g>; };
 const HOME = path([[W / 2, W / 2], [1.24 - W / 2, W / 2]]), BEND = path(TRACK);
 
-/** VITopia written in ordinary letters built out of sport and culture. The 3D scene finds these two drawings on the page and stands its own letters exactly over them. */
+/** VITopia written in ordinary letters built out of sport and culture. Flat vector drawings, so they stay sharp at every size. */
 export function MayaTitle({ year }: { year: string }) {
   const h = s(BOX.top - BOX.bottom), top = s(-BOX.top);
   return <h1 className="my-title"><span className="sr-only">VITopia {year}</span>
