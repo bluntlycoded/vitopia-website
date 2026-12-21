@@ -1,7 +1,7 @@
 import { SceneSlot } from "@/components/effects/SceneSlot";
 import { Person, type PersonName } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
-import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, UniversityLogo, VitopiaLogo, editionDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
+import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { FIGURE_FOR, Figure, figureFor } from "@/components/shared/Figures";
@@ -35,7 +35,7 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => (
       <div className="rv-foot-in">
         <div className="rv-foot-brand"><VitopiaLogo /><UniversityLogo site={site} /><p>Amaravati, Andhra Pradesh, India</p></div>
         {NAV_MORE.map((g) => <nav key={g.title} aria-label={g.title}><h2>{g.title}</h2>{g.items.map((n) => <SiteLink key={n.href} href={n.href}>{n.label}</SiteLink>)}</nav>)}
-        <Socials site={site} />
+        <Socials site={site} /><Copyright site={site} />
       </div>
     </footer>
   </>

@@ -4,6 +4,6 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 if (!existsSync(".next/BUILD_ID")) { console.error("Run npm run build first."); process.exit(1); }
 rmSync(resolve(".data-e2e"), { recursive: true, force: true });
-const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3100"], { stdio: "inherit", env: { ...process.env, VITOPIA_BACKEND: "local", LOCAL_DATA_DIR: ".data-e2e", NEXT_PUBLIC_SITE_URL: "http://localhost:3100" } });
+const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3100"], { stdio: "inherit", env: { ...process.env, VITOPIA_BACKEND: "local", LOCAL_DATA_DIR: ".data-e2e", SITE_URL: "http://localhost:3100" } });
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => child.kill(s));
 child.on("exit", (c) => process.exit(c ?? 0));

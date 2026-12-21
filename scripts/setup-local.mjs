@@ -7,7 +7,7 @@ if (existsSync(".env.local")) {
 } else {
   writeFileSync(".env.local", [
     "VITOPIA_BACKEND=local",
-    "NEXT_PUBLIC_SITE_URL=http://localhost:3000",
+    "SITE_URL=http://localhost:3000",
     "LOCAL_DATA_DIR=.data",
     `LOCAL_AUTH_SECRET=${randomBytes(32).toString("hex")}`,
     `LOCAL_ADMIN_PASSWORD=${randomBytes(9).toString("base64url")}`,

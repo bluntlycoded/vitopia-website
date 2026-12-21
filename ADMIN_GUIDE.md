@@ -43,4 +43,10 @@ Deleting asks first. **Preview and publishing** keeps earlier versions of every 
 
 ## People
 
-**Users** invites someone and gives them a role. Turning off access takes effect on their next click. The last Super Admin cannot be removed.
+To add someone without email:
+
+1. In the Supabase dashboard open Authentication, Users, Add user, Create new user. Enter their email and a starting password of at least 12 characters, and keep "Auto confirm user" ticked.
+2. In the site's dashboard open **Users**, find them, choose a role and save.
+3. Give them the password privately. They sign in with their email, then change it under **Password**.
+
+**Invite** on the Users page sends an email instead. It works only after the email setup in DEPLOYMENT.md. Turning off access takes effect on their next click. The last Super Admin cannot be removed.

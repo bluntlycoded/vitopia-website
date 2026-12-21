@@ -8,6 +8,23 @@ import type { MediaRow } from "@/lib/admin/data";
 import type { FormValues } from "@/lib/admin/schema";
 import { useToast } from "./Chrome";
 
+/** Vercel refuses requests over 4.5 MB, so the browser shrinks bigger pictures first. The server still checks and converts them. */
+const SEND_LIMIT = 4 * 1024 * 1024;
+async function shrink(file: File): Promise<File> {
+  if (file.size <= SEND_LIMIT || file.size > 8 * 1024 * 1024) return file;
+  const bitmap = await createImageBitmap(file);
+  for (const [side, quality] of [[2560, 0.92], [2560, 0.8], [1920, 0.8]] as const) {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    // Browsers that cannot write WebP answer with PNG, which keeps transparency too.
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/webp", quality));
+    if (blob && blob.size <= SEND_LIMIT) { bitmap.close(); return new File([blob], file.name, { type: blob.type }); }
+  }
+  bitmap.close();
+  throw new Error("too large");
+}
+
 /** Not a <form>: it is also used inside other forms, where nesting is invalid. */
 export function Uploader({ onDone }: { onDone?: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -17,7 +34,11 @@ export function Uploader({ onDone }: { onDone?: (id: string) => void }) {
     const data = new FormData();
     box.current!.querySelectorAll<HTMLInputElement>("input").forEach((i) => { if (i.type === "file") { if (i.files?.[0]) data.set("file", i.files[0]); } else if (i.type === "checkbox") { if (i.checked) data.set(i.dataset.n!, "on"); } else data.set(i.dataset.n!, i.value); });
     setBusy(true);
-    let r: Result; try { r = await uploadMedia(data); } catch { r = { ok: false, message: "The upload did not finish. Pictures can be up to 8 MB." }; }
+    const file = data.get("file");
+    let r: Result;
+    if (file instanceof File && file.size > 8 * 1024 * 1024) r = { ok: false, message: "Pictures can be up to 8 MB.", fields: { file: "Pictures can be up to 8 MB" } };
+    else try { if (file instanceof File) data.set("file", await shrink(file)); r = await uploadMedia(data); }
+    catch { r = { ok: false, message: "The upload did not finish. Try a smaller picture, or save it as a JPEG first." }; }
     setBusy(false); setErrors(r.fields ?? {}); toast(r);
     if (r.ok) { box.current?.querySelectorAll<HTMLInputElement>("input").forEach((i) => { if (i.type === "checkbox") i.checked = false; else i.value = ""; }); router.refresh(); onDone?.(r.id!); }
   };

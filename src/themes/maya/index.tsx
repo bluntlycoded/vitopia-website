@@ -2,7 +2,7 @@ import { CalendarDays, Drama, Mic2, Ticket, Trophy } from "lucide-react";
 import { SceneSlot } from "@/components/effects/SceneSlot";
 import { Person } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
-import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, UniversityLogo, VitopiaLogo, editionDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
+import { ArchiveNote, CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { FIGURE_FOR, Figure, figureFor } from "@/components/shared/Figures";
@@ -28,7 +28,7 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColo
     <nav className="my-orbit" aria-label="Main">{NAV_MAIN.map((n, i) => <NavLink key={n.href} href={n.href} className={`o${i}`}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>
     <nav className="my-dock" aria-label="Quick links">{([["/sports", "Sports", Trophy], ["/culturals", "Culturals", Drama], ["/pro-shows", "Shows", Mic2], ["/schedule", "Schedule", CalendarDays], ["/registration", "Register", Ticket]] as const).map(([h, l, I]) => <NavLink key={h} href={h}><I size={20} aria-hidden /><span>{l}</span></NavLink>)}</nav>
     <div className="my-main"><Announcements site={site} /><LiveStrip site={site} /><main id="main">{children}</main>
-      <footer className="my-foot"><Mandala spin={30} /><div className="my-foot-in"><div className="my-foot-brand"><VitopiaLogo /><UniversityLogo site={site} /><p>Amaravati, Andhra Pradesh, India</p></div>{NAV_MORE.map((g) => <nav key={g.title} aria-label={g.title}><h2>{g.title}</h2>{g.items.map((n) => <SiteLink key={n.href} href={n.href}>{n.label}</SiteLink>)}</nav>)}<Socials site={site} /></div></footer></div></>); };
+      <footer className="my-foot"><Mandala spin={30} /><div className="my-foot-in"><div className="my-foot-brand"><VitopiaLogo /><UniversityLogo site={site} /><p>Amaravati, Andhra Pradesh, India</p></div>{NAV_MORE.map((g) => <nav key={g.title} aria-label={g.title}><h2>{g.title}</h2>{g.items.map((n) => <SiteLink key={n.href} href={n.href}>{n.label}</SiteLink>)}</nav>)}<Socials site={site} /><Copyright site={site} /></div></footer></div></>); };
 
 const Home: ThemeKit["Home"] = ({ site }) => {
   const { homepage: h, current } = site, events = programmeEvents(site), dates = editionDates(site);

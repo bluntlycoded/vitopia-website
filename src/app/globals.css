@@ -8,3 +8,6 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: clip; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Last row of every theme's footer grid. */
+.copyright { grid-column: 1 / -1; margin-top: 1rem; padding-top: 1.25rem; border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent); font-size: .95rem; }

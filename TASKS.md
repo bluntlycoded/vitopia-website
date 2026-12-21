@@ -16,7 +16,9 @@
 
 ## Before launch
 
-- [ ] Create a Supabase project and work through DEPLOYMENT.md
+- [x] Create the Supabase project and put the test site live
+- [ ] Finish the open items in DEPLOYMENT.md's checklist
+- [ ] Change the database password once more, then update it in Vercel
 - [ ] Test on real phones, Safari and Firefox
 - [ ] Add approved photographs (docs/ASSET_REQUIREMENTS.md)
 - [ ] Confirm the 2026 coordinators may be listed

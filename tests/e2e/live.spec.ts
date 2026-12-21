@@ -1,5 +1,7 @@
 // These tests change the shared test site, so they run one after another.
+import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { quietIntro, state, THEMES, watch } from "./helpers";
 test.describe.configure({ mode: "serial" });
 const theme = (p: Page) => p.locator("[data-theme]");
@@ -72,6 +74,18 @@ test("pictures are checked, converted and served", async ({ browser }) => {
   await up.getByLabel("Description").fill("Test picture"); await up.getByRole("checkbox").check(); await up.locator("input[type=file]").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("<script>alert(1)</script>") }); await up.getByRole("button", { name: "Upload picture" }).click(); await toast(p, "not a picture we can read");
   await up.locator("input[type=file]").setInputFiles("public/brand/vitopia-logo.png"); await up.getByRole("button", { name: "Upload picture" }).click(); await toast(p, "Uploaded"); await expect(p.locator(".mediagrid li")).toHaveCount(1); const path = (await p.locator(".path").textContent())!; const r = await p.request.get(path); expect(r.headers()["content-type"]).toBe("image/webp");
   await p.getByRole("button", { name: "Delete" }).click(); await p.getByRole("button", { name: "Delete picture" }).click(); await toast(p, "Deleted the picture"); expect((await p.request.get(path)).status()).toBe(404);
+});
+test("a picture over the host's request limit is shrunk before it is sent", async ({ browser }) => {
+  const width = 1600, height = 1200, buffer = await sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } }).png().toBuffer();
+  expect(buffer.length).toBeGreaterThan(4_500_000); expect(buffer.length).toBeLessThan(8 * 1024 * 1024);
+  const p = await (await browser.newContext({ storageState: state("super") })).newPage();
+  // Playwright does not report upload sizes, so measure the picture as the page hands it to fetch.
+  await p.addInitScript(() => { const real = window.fetch; window.fetch = (input, init) => { if (init?.body instanceof FormData) for (const v of init.body.values()) if (v instanceof File) document.documentElement.dataset.sent = String(v.size); return real(input, init); }; });
+  await p.goto("/admin/media"); const up = p.locator(".uploader");
+  await up.getByLabel("Description").fill("Large test picture"); await up.getByRole("checkbox").check(); await up.locator("input[type=file]").setInputFiles({ name: "large.png", mimeType: "image/png", buffer }); await up.getByRole("button", { name: "Upload picture" }).click(); await toast(p, "Uploaded");
+  const sent = Number(await p.locator("html").getAttribute("data-sent"));
+  expect(sent).toBeGreaterThan(100_000); expect(sent).toBeLessThan(4_500_000);
+  await p.getByRole("button", { name: "Delete" }).click(); await p.getByRole("button", { name: "Delete picture" }).click(); await toast(p, "Deleted the picture");
 });
 test("roles are enforced by the server, not just the menu", async ({ browser }) => {
   test.setTimeout(120_000);

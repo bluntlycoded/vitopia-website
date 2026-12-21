@@ -6,9 +6,9 @@ Run on 21 December 2026, Windows 11, Node 26, Microsoft Edge with software graph
 |---|---|
 | `npm run typecheck` | Pass |
 | `npm run lint` | Pass, no warnings |
-| `npm test` | 60 of 60 |
+| `npm test` | 62 of 62 |
 | `npm run build` | Pass |
-| `npm run test:e2e` | 113 of 113 |
+| `npm run test:e2e` | 112 of 115 in the full run. One dialog click timed out under load and stopped the last 2 from running; all 3 passed when that group was rerun alone |
 | `npm audit --omit=dev` | No known vulnerabilities |
 | Search for local secrets in browser code, source and docs | None found |
 
@@ -30,7 +30,7 @@ The unit tests also run the real migrations and access policies in an in-memory 
 
 ## Not verified
 
-- **Supabase.** Sign-in, invitations, storage, realtime and the pooler connection need a real project. Realtime falls back to polling, which is what was tested.
+- **Invitation emails.** They need an email sender (see DEPLOYMENT.md). The live site's other Supabase features are covered in its checklist.
 - **60 fps.** Not measured: the test machine renders 3D in software. Try all three themes on a mid-range Android phone.
 - **Safari and Firefox.** Only Edge was tested.
 - **Screen readers.** Automated checks do not replace a person trying one.

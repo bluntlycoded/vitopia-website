@@ -11,7 +11,7 @@ The test site runs on Vercel (Mumbai, set in `vercel.json`) with a Supabase proj
 | Variable | Where it is used |
 |---|---|
 | `VITOPIA_BACKEND` | `supabase` |
-| `NEXT_PUBLIC_SITE_URL` | Links and share images |
+| `SITE_URL` | Links and share images |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Safe in the browser |
 | `DATABASE_URL` | Server only. Transaction pooler string |
 | `SUPABASE_SECRET_KEY` | Server only. Used only to invite users |
@@ -32,20 +32,24 @@ Never run `supabase/local/00_supabase_shim.sql` there. It is for the local datab
 node --env-file=.env.supabase scripts/bootstrap-admin.mjs you@example.com yourusername
 ```
 
-The username is optional; with one, you can sign in with either. This refuses to run once a Super Admin exists. Everyone else is invited from `/admin/users`.
+The username is optional; with one, you can sign in with either. This refuses to run once a Super Admin exists. Add everyone else as described under "People" in ADMIN_GUIDE.md.
+
+**Invitation emails need more setup.** On the free plan Supabase's own email service only writes to members of your Supabase team, two messages an hour, and its templates cannot be edited. To use Invite: connect your own email sender under Authentication, Emails; point the invitation template at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite`; and set `SUPABASE_SECRET_KEY` on the host.
 
 ## 2. Host
 
-On Vercel, import the GitHub repository and paste the variables; every push to `main` deploys. Point the domain at Vercel with a CNAME. Any other host that runs a Next.js Node server also works. Set the same variables, run `npm run build`, then `npm start`.
+On Vercel, import the GitHub repository and paste the variables; every push to `main` deploys. Point the domain at Vercel with a CNAME. To change the address, add it in Vercel and DNS, change `SITE_URL`, change the Site URL and redirect in Supabase, then redeploy. (An older `NEXT_PUBLIC_SITE_URL` is only a fallback.) Any other host that runs a Next.js Node server also works. Set the same variables, run `npm run build`, then `npm start`.
 Rate limits are kept in memory, so they apply per server instance. Add limits at your host or CDN for a busy launch.
 
 ## 3. Checks before going live
 
-- [ ] Sign in, sign out, and accept an invitation email
+- [x] Sign in with a username as Super Admin; all 27 dashboard pages open
+- [ ] Accept an invitation email (after the email setup above)
 - [ ] Upload a picture and see it on the site
-- [ ] Switch the theme with the site open on a phone; it should change without a reload
+- [x] Switch the theme with the site open at laptop and phone sizes: both changed in about a second without a reload
+- [ ] Repeat that on a real phone
 - [ ] Sign in as each role and confirm what it can and cannot change
-- [ ] Run Supabase's security advisor and clear its findings
+- [x] Run Supabase's security advisor. It lists two views, `public_artists` and `public_schedules`, which are meant to bypass row security: they expose only published columns and hide unrevealed artists
 - [ ] Open a registration link from the live site
 - [ ] Turn on database backups
 
