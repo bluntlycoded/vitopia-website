@@ -20,7 +20,8 @@ export function backend(): Backend {
 }
 export const env = {
   siteUrl: () => read("NEXT_PUBLIC_SITE_URL") ?? "http://localhost:3000",
-  databaseUrl: () => required("DATABASE_URL"),
+  // Hosts keep whatever was pasted, so take just the address even if a name or neighbouring lines came with it.
+  databaseUrl: () => { const v = required("DATABASE_URL"); return v.match(/postgres(?:ql)?:\/\/[^\s"']+/)?.[0] ?? v; },
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),
   supabaseKey: () => required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
   supabaseSecret: () => read("SUPABASE_SECRET_KEY"),
