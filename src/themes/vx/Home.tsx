@@ -92,9 +92,17 @@ main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px 3px r
 .nav .theme,.mode{display:none!important}
 .glance .halo{display:none!important}
 /* wide screens: the hero runs the full width under the side menu, a soft shade keeps the menu readable, and the
-   sections below start clear of it */
-@media (min-width:1180px){main#page>:not(.hero):not(.vx-ours),#foot{padding-left:220px}.vx-ours .my-merch{padding-left:calc(var(--pad) + 220px)}.hero.home .hud.map{translate:200px 0}
-.hero.home::after{content:"";position:absolute;inset:0 auto 0 0;width:300px;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 60%,transparent)}}
+   sections below sit centred between it and the matching social menu on the right, so no words run under either */
+@media (min-width:1180px){main#page>:not(.hero):not(.vx-ours):not(.marquee):not(.vx-belt),#foot{padding-inline:220px}main#page>.wrap{max-width:1760px}
+main#page>:is(.marquee,.vx-belt){margin-inline:220px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}.vx-ours .my-merch{padding-inline:calc(var(--pad) + 220px)}.hero.home .hud.map{translate:200px 0}
+.hero.home::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px),linear-gradient(270deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px)}
+/* the three sections whose words ran under the old bar are centred as well, and the story takes the full width between the bars */
+main#page :is(.legacy .lgrid>div:last-child,.cta .wrap,.touch .wrap),main#page :is(.legacy,.cta,.touch) :is(p,dd,dt,li){text-align:center}
+main#page :is(.legacy,.cta,.touch) p{margin-inline:auto}main#page .legacy .lgrid{grid-template-columns:minmax(0,1fr);max-width:1080px}main#page .legacy .emblem{height:clamp(280px,26vw,420px)}
+main#page .legacy .discs{max-width:900px;margin-inline:auto}main#page :is(.cta .btns,.touch .soc,.legacy .btns){justify-content:center}main#page .cta .pmail{justify-items:center}
+/* narrower columns: words evenly spaced instead of stretched to both edges, and the four numbers two by two */
+main#page :is(.agrid,.hgrid) p,#foot p{text-align:start;hyphens:manual}main#page .about .nums{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1180px) and (max-height:680px){.hero.home .hud.launch{right:200px}}
 /* the hero fills the screen it is on: their painting was sized by width only, so laptops got a 540px strip */
 @media (min-width:861px) and (min-aspect-ratio:1.15){:root{--hero:100svh}}
 @media (min-width:861px) and (max-width:1179px) and (min-aspect-ratio:1.15){:root{--hero:calc(100svh - 96px)}}
@@ -102,7 +110,7 @@ main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px 3px r
 @media (min-width:761px) and (max-aspect-ratio:1.15){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;padding:var(--hero) 20px 28px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:180px;object-fit:cover}.hero.home .map>p{display:none}.hero.home .launch{margin:0;height:100%;align-content:center}}
 /* the hero painting melts into the sky below it instead of ending on a hard edge */
 .hero.home{-webkit-mask-image:linear-gradient(#000 96%,transparent);mask-image:linear-gradient(#000 96%,transparent)}
-#song,.siderail{display:none!important}
+#song,.siderail,.socials{display:none!important}
 .marquee.loop{background:rgb(23 40 61 / .38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .marquee.loop span{opacity:.78}
 @media (max-width:1179px){#foot{padding-bottom:84px}}

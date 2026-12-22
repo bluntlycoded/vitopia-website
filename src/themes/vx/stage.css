@@ -35,3 +35,11 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 .vx-campus iframe { display: block; width: 100%; height: min(78svh, 760px); border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent); border-radius: 18px; background: #0b1622; }
 .vx-campus p { margin-top: .6rem; font-size: .85rem; opacity: .75; }
 @media (max-width: 700px) { .vx-campus iframe { height: 72svh; border-radius: 12px; } }
+
+/* the home page's right side: the left menu's own dial, dots and lettering, mirrored, with the social pages on it */
+.my-orbit-r { left: auto; right: 0; opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
+.my-orbit-r::before { right: auto; left: calc(100% - 92px); }
+.my-orbit-r a { flex-direction: row-reverse; translate: 9px -50%; }
+.my-orbit-r a:hover span { translate: -4px 0; }
+.my-orbit-r .o1 { left: auto; right: 79px; } .my-orbit-r .o2 { left: auto; right: 91px; } .my-orbit-r .o3 { left: auto; right: 91px; } .my-orbit-r .o4 { left: auto; right: 77px; }
+.site:has(.vx-mark) .my-orbit-r { opacity: 1; visibility: visible; }
