@@ -13,9 +13,9 @@ import { useSitePath } from "@/components/shared/SiteContext";
 const SONG = "HYbVF3T6aBM";
 type YTPlayer = { playVideo(): void; pauseVideo(): void; seekTo?(s: number, ahead: boolean): void; getCurrentTime?(): number; loadVideoById?(o: { videoId: string; startSeconds: number }): void; mute(): void; unMute(): void; setVolume(v: number): void };
 type YTWindow = Window & { YT?: { Player: new (el: HTMLElement, o: object) => YTPlayer }; onYouTubeIframeAPIReady?: () => void };
-type State = { playing: boolean; muted: boolean; failed: boolean; yt: number };
+type State = { playing: boolean; muted: boolean; failed: boolean; held: boolean; yt: number };
 
-let state: State = { playing: false, muted: false, failed: false, yt: -2 }, player: YTPlayer | null = null, made: Promise<YTPlayer> | null = null, want = false, held = false;
+let state: State = { playing: false, muted: false, failed: false, held: false, yt: -2 }, player: YTPlayer | null = null, made: Promise<YTPlayer> | null = null, want = false, held = false;
 const subs = new Set<() => void>(), emit = (p: Partial<State>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
 let api: Promise<void> | null = null;
 const loadApi = () => api ??= new Promise<void>((res, rej) => {
@@ -58,6 +58,8 @@ let resumes = 0, stopped = false, at = 0, tick: ReturnType<typeof setInterval> |
  * visitor's first tap, click or key, that first touch anywhere on the site (or in the home page's frame) starts it too.
  * Pressing Pause stops it for the rest of the visit.
  */
+const QUIET = "vx:song-off";
+const quiet = (v?: boolean) => { try { if (v === undefined) return !!sessionStorage.getItem(QUIET); if (v) sessionStorage.setItem(QUIET, "1"); else sessionStorage.removeItem(QUIET); } catch { /* storage blocked: this page only */ } return !!v; };
 const GESTURES = ["pointerdown", "keydown", "touchstart"] as const;
 /** The home page scrolls in its own frame: Maya's sky behind it follows that scroll, and the pointer, as on every other page. */
 function follow(w: Window) {
@@ -76,11 +78,11 @@ const start = (p: YTPlayer) => { want = true; if (held) return; p.setVolume(80);
 /** What the home page's own script uses in place of its song player (see song.js in vendor/vitopia-home). */
 export const song = {
   prepare: () => prepare().catch(() => undefined),
-  play() { if (player) start(player); else prepare().then(start).catch(() => undefined); },
-  hold(v: boolean) { held = v; if (!player) return; if (v) player.pauseVideo(); else if (want) start(player); },
+  play() { if (stopped) return; if (player) start(player); else prepare().then(start).catch(() => undefined); },
+  hold(v: boolean) { held = v; emit({ held: v }); if (!player) return; if (v) player.pauseVideo(); else if (want) start(player); },
   get ready() { return true; },
-  toggle() { if (!state.playing) { stopped = false; emit({ muted: false }); song.play(); } else { song.pause(); } },
-  pause() { want = false; stopped = true; player?.pauseVideo(); },
+  toggle() { if (!state.playing) { stopped = quiet(false); emit({ muted: false }); song.play(); } else { song.pause(); } },
+  pause() { want = false; stopped = quiet(true); player?.pauseVideo(); },
   isOn: () => state.playing && !state.muted,
 };
 const useSong = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state, () => state);
@@ -92,7 +94,7 @@ export function SongDock() {
   return <section className="vx-song" data-on={s.playing || undefined} data-yt={s.yt} aria-label="VITopia song">
     <div id="vx-yt" className="vx-yt" aria-hidden />
     <span className="vx-eq" aria-hidden><i /><i /><i /><i /></span><b>VITopia song</b>
-    <button type="button" aria-pressed={s.playing} onClick={() => song.toggle()}>{s.playing ? "Pause" : "Play"}</button>
+    <button type="button" aria-pressed={s.playing} disabled={s.held} onClick={() => song.toggle()}>{s.held ? "Radio on" : s.playing ? "Pause" : "Play"}</button>
   </section>;
 }
 
@@ -103,7 +105,7 @@ export function VxStage({ start: first }: { start: boolean }) {
   const path = useSitePath(), router = useRouter(), home = path === "/";
   const [shown, setShown] = useState(first), [out, setOut] = useState(false), [away, setAway] = useState(!first), [zoom, setZoom] = useState(false), frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
-    autoStart(window); song.play();
+    stopped = quiet(); autoStart(window); song.play();
     window.__vx = { song, go(href, zone) {
       if (zone) { setZoom(true); document.documentElement.dataset.vxZoom = zone; setTimeout(() => delete document.documentElement.dataset.vxZoom, 1600); }
       router.push(href);

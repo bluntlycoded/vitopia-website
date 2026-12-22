@@ -1,6 +1,7 @@
 import { SiteLink } from "@/components/shared/SiteContext";
 import { getSite } from "@/lib/content/site";
 import { themeKit } from "@/themes/registry";
+export const metadata = { title: "Page not found" };
 export default async function NotFound() {
   const site = await getSite();
   const { PageHead, Notice } = themeKit(site.theme);

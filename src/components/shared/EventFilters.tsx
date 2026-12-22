@@ -9,7 +9,9 @@ interface Option { value: string; label: string }
 export function EventFilters({ categories, divisions = true, children, count, noun = "event" }: { categories: Option[]; divisions?: boolean; children: ReactNode; count: number; noun?: string }) {
   const router = useRouter(), path = usePathname(), params = useSearchParams();
   const [pending, start] = useTransition();
-  const [q, setQ] = useState(params.get("q") ?? "");
+  const inUrl = params.get("q") ?? "", [q, setQ] = useState(inUrl), [last, setLast] = useState(inUrl), [typing, setTyping] = useState(false);
+  // a link or the Back button changed the search: the box says what the list shows (while someone types, the box leads)
+  if (inUrl !== last) { setLast(inUrl); if (!typing) setQ(inUrl); }
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   function set(key: string, value: string) {
@@ -29,7 +31,7 @@ export function EventFilters({ categories, divisions = true, children, count, no
       <form className="filters" role="search" onSubmit={(e) => { e.preventDefault(); clearTimeout(timer.current); set("q", q.trim()); }}>
         <label className="filter-search"><span>Search</span>
           <span className="field"><Search size={18} aria-hidden />
-            <input type="search" value={q} placeholder={`Find an ${noun}`} maxLength={80} onChange={(e) => { const v = e.target.value; setQ(v); clearTimeout(timer.current); timer.current = window.setTimeout(() => set("q", v.trim()), 300); }} />
+            <input type="search" value={q} placeholder={`Find an ${noun}`} maxLength={80} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onChange={(e) => { const v = e.target.value; setQ(v); clearTimeout(timer.current); timer.current = window.setTimeout(() => set("q", v.trim()), 300); }} />
           </span>
         </label>
         {categories.length > 1 && select("category", "Category", [{ value: "", label: "All categories" }, ...categories])}
@@ -39,7 +41,7 @@ export function EventFilters({ categories, divisions = true, children, count, no
           {any && <button type="button" onClick={() => { setQ(""); start(() => router.replace(path, { scroll: false })); }}><X size={16} aria-hidden /> Clear filters</button>}
         </p>
       </form>
-      <div className="results" data-pending={pending || undefined} aria-busy={pending}>{children}</div>
+      <div className="results" data-pending={pending || undefined} aria-busy={pending}><h2 className="sr-only">Results</h2>{children}</div>
     </>
   );
 }

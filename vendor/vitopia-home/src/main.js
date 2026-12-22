@@ -23,8 +23,8 @@ root.dataset.vxBoot = '1';
 const OURS = { '/stage': '/culturals', '/vasudaikam': '/culturals', '/campus': '/campus-map', '/passes': '/registration', '/travel': '/transportation' };
 const ours = p => OURS[p] ?? p;
 // inside the website this page sits in a frame: other pages open in the page around it, so the song and menus stay put
-const FRAME = (() => { try { return window.parent !== window ? window.parent.__vx ?? null : null; } catch { return null; } })();
-const leave = (href, zone) => { if (FRAME) FRAME.go(href, zone); else location.assign(href); };
+// looked up at each click, so a site that was slow to start is still found; without it the whole window goes there, never just the frame
+const leave = (href, zone) => { let site, win = window; try { if (window.parent !== window) { site = window.parent.__vx; win = window.parent; void win.location.href; } } catch { win = window; } if (site) site.go(href, zone); else win.location.assign(href); };
 const homePath = p => p === '/' || p === '/vx-home';
 const relink = (box = document) => $$('a[href^="/"]', box).forEach(a => { const u = new URL(a.href); if (u.origin === location.origin && OURS[u.pathname]) a.setAttribute('href', OURS[u.pathname] + u.search + u.hash); });
 relink();
@@ -35,7 +35,7 @@ let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.cla
 const lenis = reduced || matchMedia('(pointer: coarse)').matches ? null : new Lenis({ lerp: .11 });
 if (lenis) { const f = t => { lenis.raf(t); requestAnimationFrame(f); }; requestAnimationFrame(f); }
 const scrollTo = (y, now) => (lenis ? lenis.scrollTo(y, { immediate: now, force: true }) : typeof y === 'number' ? window.scrollTo({ top: y, behavior: now ? 'instant' : 'smooth' }) : window.scrollTo({ top: y.getBoundingClientRect().top + scrollY, behavior: 'smooth' }));
-const toHash = h => { const el = h.length > 1 && document.getElementById(h.slice(1)); if (el) scrollTo(el); return !!el; };
+const toHash = h => { const el = h.length > 1 && document.getElementById(h.slice(1)); if (el) scrollTo(Math.max(0, el.getBoundingClientRect().top + scrollY - Math.max(0, $('.nav').getBoundingClientRect().bottom + 22 - parseFloat(getComputedStyle(el).paddingTop)))); return !!el; };   // the heading lands under the bar, not behind it
 
 // ---------- how much of the page has been seen: the line under the bar and the ring round the arrow
 const line = $('.pline i'), up = $('#totop'), ring = $('.ring', up), pct = $('b', up); let shown = -1, run = 0;
@@ -110,6 +110,8 @@ const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolv
     for (const s of signs) { const [l, t, r, b] = SIGNS[s.dataset.sign], [x, y] = project(l, t), [x1, y1] = project(r, b); put(s, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${(x1 - x).toFixed(1)}px;height:${(y1 - y).toFixed(1)}px`, x1 < 40 || x > innerWidth - 40); }
     const at = who.map(w => { let [x, y] = project(...WHO[w.dataset.who], true); if (!w._w && w.offsetWidth) { w._w = w.offsetWidth * 1.05; w._h = w.offsetHeight; } const hw = (w._w || 60) / 2; if (gap) { const h = hw + 36; x = Math.max(gap[0] + h, Math.min(gap[1] - h, x)); } if (upright.matches) x = Math.max(hw + 4, Math.min(innerWidth - hw - 4, x)); return { w, x, y, hw }; });
     if (upright.matches) { const mid = at.find(a => a.w.dataset.who === 'stage'); if (mid) for (const a of at) if (a !== mid && Math.abs(a.x - mid.x) < a.hw + mid.hw + 4) mid.y = Math.max(mid.y, a.y + ((a.w._h || 30) + (mid.w._h || 30)) / 2 + 4); }   // narrow phones: Dance & Stage steps down below its neighbours
+    else for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) { const a = at[i], c = at[j], need = ((a.w._h || 40) + (c.w._h || 40)) / 2 + 6; if (Math.abs(a.x - c.x) < a.hw + c.hw + 6 && Math.abs(a.y - c.y) < need) a.y = c.y + (a.y < c.y ? -need : need); }   // small laptops: a button that would land on another one steps above or below it
+    if (!upright.matches && innerWidth < 1180) { const over = Math.max(0, ...at.map(a => a.y + (a.w._h || 40) / 2 - (innerHeight - 82))); for (const a of at) a.y -= over; }   // phones held sideways: all three move up together, clear of the bar at the bottom
     for (const { w, x, y, hw } of at) put(w, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`, x - hw < 4 || x + hw > innerWidth - 4);   // only buttons that fit whole on the screen (upright phones see the whole painting, so theirs are kept on it)
     if (hoop) { const [x, y, d] = ballAt(); put(hoop, `transform:translate(${(x - d / 2).toFixed(1)}px,${(y - d / 2).toFixed(1)}px);width:${d.toFixed(0)}px;height:${d.toFixed(0)}px`, x < (lite ? 76 : 20) || x > innerWidth - 20); }
   },
@@ -172,6 +174,8 @@ document.addEventListener('click', e => {
   if (!homePath(dest) && dest !== clean(location.pathname)) return leave(dest + to.search + to.hash);
   if (to.hash) { history.replaceState({}, '', location.pathname + to.hash); toHash(to.hash); } else scrollTo(0);
 });
+// a tap beside the open menu closes it
+addEventListener('pointerdown', e => { const b = $('.burger'); if (b.getAttribute('aria-expanded') === 'true' && !e.target.closest?.('.nav')) b.setAttribute('aria-expanded', 'false'); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!dock.hidden) openRadio(false); $('.burger').setAttribute('aria-expanded', 'false'); } });
 
 // ---------- a zone of the hero: the painting flies into it, then that zone's page carries on from there

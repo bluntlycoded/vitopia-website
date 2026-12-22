@@ -14,7 +14,7 @@ export function Announcements({ site }: { site: Site }) {
 export function LiveStrip({ site }: { site: Site }) {
   if (!site.live) return null;
   const { now, next } = nowAndNext(site.schedule.filter((s) => s.edition_id === site.current?.id));
-  return <section className="live" aria-label="Live festival">
+  return <section className="live-strip" aria-label="Live festival">
     <b className="live-dot">Live now</b>
     <div>{now.length ? now.map((i) => <span key={i.id}>{i.title}{i.venue && `, ${i.venue}`}</span>) : <span>Between sessions</span>}</div>
     {next[0] && <div className="live-next">Next at {formatIst(next[0].starts_at, "time")}: {next[0].title}</div>}

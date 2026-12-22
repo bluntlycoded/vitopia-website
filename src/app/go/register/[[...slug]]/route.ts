@@ -3,7 +3,6 @@ import { asPublic } from "@/lib/database/client";
 import { clientIp, rateLimit } from "@/lib/auth/rate-limit";
 import { getSite, registrationFor } from "@/lib/content/site";
 import { parsePortalUrl } from "@/lib/validation/portal-url";
-import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 /** The only way out to the Events Portal. State and URL are re-checked here, whatever the page showed. */
@@ -11,7 +10,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug?: s
   const slug = (await params).slug?.[0];
   const site = await getSite();
   const event = slug ? site.events.find((e) => e.slug === slug) : undefined;
-  const back = (path: string) => NextResponse.redirect(new URL(path, env.siteUrl()), 303);
+  // a path, not a full address: the visitor stays on whichever domain they came in on
+  const back = (path: string) => new NextResponse(null, { status: 303, headers: { Location: path } });
   if (slug && !event) return back("/events");
   const reg = registrationFor(site, event);
   const url = parsePortalUrl(reg.url);

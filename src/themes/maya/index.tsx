@@ -1,5 +1,4 @@
 import { CalendarDays, Drama, Mic2, Ticket, Trophy } from "lucide-react";
-import { SceneSlot } from "@/components/effects/SceneSlot";
 import { Person } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
 import { CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, entryLabel, related, whenLabel } from "@/components/shared/bits";
@@ -23,6 +22,7 @@ import { Veil } from "./Veil";
 import { loaderFor } from "./sports";
 import { MayaTitle } from "./Title";
 import { Socials } from "../rangverse";
+import { Sky } from "../vx/Sky";
 import { isVxHome } from "../vx/when";
 
 /** Sound bars standing around a ring, like a song seen from above; data-spin lets scroll turn it. */
@@ -35,7 +35,7 @@ const Star = () => <svg viewBox="0 0 20 20" className="my-star" aria-hidden focu
 const follow = (g: { instagram: string; facebook: string; linkedin: string; youtube: string }) => ([["Instagram", g.instagram], ["Facebook", g.facebook], ["LinkedIn", g.linkedin], ["YouTube", g.youtube || "https://www.youtube.com/@VITAP"]] as const).filter(([, u]) => u);
 
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
-  <><SportLoader /><Veil /><div className="my-sky"><SceneSlot colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
+  <><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
     <header className="my-top"><div className="my-brand"><SiteLink href="/" aria-label="VITopia home"><VitopiaLogo priority /></SiteLink><UniversityLogo site={site} /></div><SiteLink href="/registration" className="btn my-reg">Register</SiteLink>
       <MenuDialog decoration={<BeatRing />}><ul className="menu-main">{NAV_MAIN.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}</MenuDialog></header>
     <nav className="my-orbit" aria-label="Main">{NAV_MAIN.map((n, i) => <NavLink key={n.href} href={n.href} className={`o${i}`}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>

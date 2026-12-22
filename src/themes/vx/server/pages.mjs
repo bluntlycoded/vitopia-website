@@ -1429,7 +1429,7 @@ var home = () => `
 ].map(([k, n]) => `<a class="who" href="${Z[k].path}" data-zone="${k}" data-who="${k}" style="--ac:${Z[k].accent}"><span>${n}</span><b aria-hidden="true">→</b></a>`).join("")}
   <aside class="hud map" aria-label="Campus map">
     <h2>VIT-AP campus map</h2>
-    <a class="mapbox" href="/campus"><img src="/art/map.webp" alt="" width="760" height="388">
+    <a class="mapbox" href="/campus" aria-label="Open the campus map in 3D"><img src="/art/map.webp" alt="" width="760" height="388">
       ${[
 	[
 		"sports",

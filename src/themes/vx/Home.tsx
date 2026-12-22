@@ -15,6 +15,12 @@ const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/
 // The home page kept in vendor/vitopia-home (built by scripts/build-home.mjs). It runs at /vx-home in a frame over the site
 // (Stage.tsx), so the song and the menus stay put from page to page.
 
+/** Tells the site around the frame when the opening is on screen (data-vx-opening) and when its 3D sky may start (data-vx-ready). It runs as the page arrives. */
+const OPENING = `{const r=document.documentElement;let d;try{d=parent!==window&&parent.document.documentElement.dataset}catch{}
+if(d){const s=()=>{const on=r.classList.contains("intro-on");if(on&&!r.classList.contains("intro-out"))d.vxOpening="";else delete d.vxOpening;
+if(!on||document.getElementById("intro")?.dataset.beat==="welcome")d.vxReady="";if(!on)o.disconnect()},o=new MutationObserver(s);
+o.observe(r,{attributes:true,subtree:true,attributeFilter:["class","data-beat"]});s()}}`;
+
 /** That page's own markup, built from the dashboard's data, each top-level element straight inside <main> as its styles expect. */
 export function VxHome({ site }: { site: Site }) {
   const { homepage: h, current } = site, data = homeData(site);
@@ -36,9 +42,11 @@ export function VxHome({ site }: { site: Site }) {
   };
   return <>
     <link rel="stylesheet" href={M.css} precedence="vx" />
+    <link rel="modulepreload" href={M.js} />
     <link rel="preload" as="image" href="/art/poster.webp" imageSrcSet="/art/poster_1k.webp 1000w, /art/poster.webp 1720w" imageSizes="100vw" />
     <style>{CSS}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.before }} suppressHydrationWarning />
+    <script dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} data-ssr="" suppressHydrationWarning>
       {parts.flatMap((s, i) => {
         if (hasClass(s, "guest")) return [ours.guest];
@@ -64,7 +72,7 @@ function SponsorBelt({ site }: { site: Site }) {
     : Array.from({ length: 6 }, (_, i) => <li key={i}><a href="/sponsors"><b>Your brand here</b></a></li>);
   return <section className="vx-belt" aria-labelledby="vxbelt">
     <div className="rule"><h2 id="vxbelt">Sponsors &amp; partners</h2></div>
-    <div className="vx-belt-run">{[0, 1].map((k) => <ul key={k} aria-hidden={k === 1 || undefined}>{items}</ul>)}</div>
+    <div className="vx-belt-run">{[0, 1].map((k) => <ul key={k} aria-hidden={k === 1 || undefined} inert={k === 1}>{items}</ul>)}</div>
     <p className="vx-belt-note">{many ? <a href="/sponsors">All sponsors</a> : <>{site.current?.name ?? "VITopia"} partners will be announced here. <a href="/sponsors">Become a partner</a></>}</p>
   </section>;
 }
@@ -101,7 +109,10 @@ main#page :is(.legacy .lgrid>div:last-child,.cta .wrap,.touch .wrap),main#page :
 main#page :is(.legacy,.cta,.touch) p{margin-inline:auto}main#page .legacy .lgrid{grid-template-columns:minmax(0,1fr);max-width:1080px}main#page .legacy .emblem{height:clamp(280px,26vw,420px)}
 main#page .legacy .discs{max-width:900px;margin-inline:auto}main#page :is(.cta .btns,.touch .soc,.legacy .btns){justify-content:center}main#page .cta .pmail{justify-items:center}
 /* narrower columns: words evenly spaced instead of stretched to both edges, and the four numbers two by two */
-main#page :is(.agrid,.hgrid) p,#foot p{text-align:start;hyphens:manual}main#page .about .nums{grid-template-columns:repeat(2,1fr)}}
+main#page :is(.agrid,.hgrid,.count) p,#foot p{text-align:start;hyphens:manual}main#page .about .nums{grid-template-columns:repeat(2,1fr)}
+#foot a[href^="mailto"]{overflow-wrap:anywhere}#foot .marquee{-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}}
+/* the edition circles stay round: two by two where four in a row are too small for their words */
+@media (min-width:1180px) and (max-width:1365px){main#page :is(.hgrid,.tgrid){grid-template-columns:minmax(0,1fr)}main#page .legacy .discs{grid-template-columns:repeat(2,minmax(0,220px));justify-content:center}}
 @media (min-width:1180px) and (max-height:680px){.hero.home .hud.launch{right:200px}}
 /* the hero fills the screen it is on: their painting was sized by width only, so laptops got a 540px strip */
 @media (min-width:861px) and (min-aspect-ratio:1.15){:root{--hero:100svh}}
@@ -110,10 +121,18 @@ main#page :is(.agrid,.hgrid) p,#foot p{text-align:start;hyphens:manual}main#page
 @media (min-width:761px) and (max-aspect-ratio:1.15){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;padding:var(--hero) 20px 28px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:180px;object-fit:cover}.hero.home .map>p{display:none}.hero.home .launch{margin:0;height:100%;align-content:center}}
 /* the hero painting melts into the sky below it instead of ending on a hard edge */
 .hero.home{-webkit-mask-image:linear-gradient(#000 96%,transparent);mask-image:linear-gradient(#000 96%,transparent)}
-#song,.siderail,.socials{display:none!important}
+#song,.siderail,.socials,.mcta{display:none!important}
+.intro .skipb{color:#fff8ea}
+/* until the opening's first picture is ready: the logo, instead of an empty screen */
+.intro:not([data-beat])::before{content:"";position:absolute;inset:0;background:url(/art/mark.webp) 50% 46%/min(300px,62vw) auto no-repeat;animation:vx-wait 1.6s ease-in-out infinite alternate}
+@keyframes vx-wait{from{opacity:.55}}
+/* white words on the teal and gold bands need a darker ground to be readable */
+.cta,.touch{background:linear-gradient(100deg,#17635c,#1f7a71 60%,#8a6216)!important}
 .marquee.loop{background:rgb(23 40 61 / .38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .marquee.loop span{opacity:.78}
-@media (max-width:1179px){#foot{padding-bottom:84px}}
+@media (max-width:1179px){#foot{padding-bottom:84px}.totop{right:12px!important;bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 70px)!important}}
+/* phones: the map and the countdown end above the song card, which used to lie over "Open in 3D" */
+@media (max-width:760px) and (orientation:portrait){:root,html.nb{--dock:calc(132px + env(safe-area-inset-bottom))}html[data-view=home]{--hero:min(77.5vw,46svh,max(190px,100svh - 350px))}}
 .vx-ours{position:relative;background:transparent;color:var(--ink);font-family:var(--font-body),system-ui,sans-serif}
 .vx-ours .my-merch{padding:4rem var(--pad)}
 .vx-ours .mg{margin-left:0!important}
@@ -130,7 +149,7 @@ main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
 .vx-belt-run li img{max-height:60px;max-width:180px;object-fit:contain}
 .vx-belt-run li b{font:400 1.25rem/1 "Lilita One",sans-serif;letter-spacing:.02em;color:var(--cream)}
 .vx-belt-note{max-width:1320px;margin:18px auto 0;padding-inline:var(--gap);text-align:center!important;color:var(--dim)}
-.vx-belt-note a{color:var(--cream)}
+.vx-belt-note a{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
 @keyframes vx-belt{to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.vx-belt-run ul{animation:none}.vx-belt-run{width:auto;overflow-x:auto}}`;
 

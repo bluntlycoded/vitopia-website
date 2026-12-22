@@ -19,7 +19,7 @@ export function backend(): Backend {
   throw new Error('Set VITOPIA_BACKEND to "supabase" or "local". For local development run: npm run setup:local');
 }
 export const env = {
-  siteUrl: () => read("SITE_URL") ?? read("NEXT_PUBLIC_SITE_URL") ?? "http://localhost:3000",
+  siteUrl: () => read("SITE_URL") ?? read("NEXT_PUBLIC_SITE_URL") ?? (read("VERCEL_PROJECT_PRODUCTION_URL") ? `https://${read("VERCEL_PROJECT_PRODUCTION_URL")}` : undefined) ?? "http://localhost:3000",
   // Hosts keep whatever was pasted, so take just the address even if a name or neighbouring lines came with it.
   databaseUrl: () => { const v = required("DATABASE_URL"); return v.match(/postgres(?:ql)?:\/\/[^\s"']+/)?.[0] ?? v; },
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),

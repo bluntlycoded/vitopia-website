@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl()),
   title: { default: "VITopia", template: "%s | VITopia" },
-  icons: { icon: "/brand/favicon.png" },
+  icons: { icon: "/brand/favicon.png", apple: "/brand/favicon.png" },
 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   // The opening titles add a class to <html> before hydration, hence suppressHydrationWarning.

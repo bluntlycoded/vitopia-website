@@ -36,7 +36,7 @@ const home = () => `
   ${[['sports', 'Sports Arena'], ['stage', 'Dance &amp; Stage'], ['vasudaikam', 'Vasudaikam']].map(([k, n]) => `<a class="who" href="${Z[k].path}" data-zone="${k}" data-who="${k}" style="--ac:${Z[k].accent}"><span>${n}</span><b aria-hidden="true">→</b></a>`).join('')}
   <aside class="hud map" aria-label="Campus map">
     <h2>VIT-AP campus map</h2>
-    <a class="mapbox" href="/campus"><img src="/art/map.webp" alt="" width="760" height="388">
+    <a class="mapbox" href="/campus" aria-label="Open the campus map in 3D"><img src="/art/map.webp" alt="" width="760" height="388">
       ${[['sports', 81, 56], ['stage', 50, 49], ['vasudaikam', 45, 76]].map(([k, x, y]) => `<i data-mark="${k}" style="left:${x}%;top:${y}%"></i>`).join('')}<em></em></a>
     <a class="go3d" href="/campus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.7 8 12 11.7 5.3 8 12 4.3ZM5 9.7l6 3.3v6.7l-6-3.3V9.7Zm8 10V13l6-3.3v6.7l-6 3.3Z"/></svg>Open in 3D</a>
     <p><i>Current objective:</i>Experience VITopia // Feb 2027</p>
