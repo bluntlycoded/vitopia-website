@@ -17,7 +17,9 @@ function Rig({ motion }: { motion: number }) {
   const pointer = useRef({ x: 0, y: 0 });
   useEffect(() => { const m = (e: PointerEvent) => { pointer.current = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; }; window.addEventListener("pointermove", m, { passive: true }); return () => window.removeEventListener("pointermove", m); }, []);
   useFrame(({ camera }, dt) => {
-    const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? Math.min(scrollY / max, 1) : 0, d = Math.min(dt, 0.05);
+    // the home page scrolls inside its own frame (themes/vx/Stage.tsx), which reports how far down it is here
+    const max = document.documentElement.scrollHeight - innerHeight, own = (window as Window & { __vxScroll?: number }).__vxScroll;
+    const p = own ?? (max > 0 ? Math.min(scrollY / max, 1) : 0), d = Math.min(dt, 0.05);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, 9 + (END - 9) * p * motion, 2.6, d);
     camera.position.x = THREE.MathUtils.damp(camera.position.x, Math.sin(p * 7) * 1.1 * motion + pointer.current.x * 1.4 * motion, 2, d);
     camera.position.y = THREE.MathUtils.damp(camera.position.y, Math.cos(p * 5) * 0.4 - pointer.current.y * 0.9 * motion, 2, d);

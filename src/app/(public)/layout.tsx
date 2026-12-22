@@ -8,10 +8,14 @@ import { backend } from "@/lib/env";
 import { resolveColors, themeTokens } from "@/lib/theme/config";
 import { THEMES } from "@/lib/theme/definitions";
 import { themeKit } from "@/themes/registry";
+import { headers } from "next/headers";
+import { isVxHome } from "@/themes/vx/when";
+import { SongDock, VxStage } from "@/themes/vx/Stage";
 import "@/components/shared/shared.css";
 import "@/themes/rangverse/styles.css";
 import "@/themes/navarasa/styles.css";
 import "@/themes/maya/styles.css";
+import "@/themes/vx/stage.css";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +33,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const kit = themeKit(theme);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const info: SiteInfo = { theme, version: site.themeVersion, content: site.contentVersion, live: site.live, base: site.base, preview: site.preview, config, smoothScroll: site.general.smoothScroll, realtime: backend() === "supabase" && url && key ? { url, key } : null };
+  const vx = isVxHome(site), atHome = (await headers()).get("x-vitopia-path") === "/";
   const image = config.backgroundMode === "image" && config.backgroundImage ? `url("${encodeURI(config.backgroundImage)}")` : "none";
   return (
     <SiteProvider value={info}>
@@ -37,6 +42,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         <a className="skip" href="#main">Skip to content</a>
         {site.preview && <p className="preview-flag" role="status">Preview of {THEMES[theme].name}. Visitors do not see this.</p>}
         <kit.Shell site={site}>{children}</kit.Shell>
+        {vx && <><VxStage start={atHome} /><SongDock /></>}
         <EffectsRuntime /><ThemeWatcher /><ViewBeacon />
       </div>
     </SiteProvider>

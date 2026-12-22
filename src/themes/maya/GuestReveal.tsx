@@ -21,7 +21,9 @@ export function GuestReveal({ guests }: { guests: string[] }) {
   const title = guests.length ? (guests.length > 1 ? "The guests are here" : "The guest is here") : "Who is the guest?";
   return <section ref={root} className="mg" aria-labelledby="guest-title"><div className="mg-stage">
     <div className="mg-tunnel" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ "--i": i } as React.CSSProperties} />)}</div>
+    <div className="mg-haze" aria-hidden><i /><i /></div>
     <div className="mg-light" aria-hidden><i /><i /><i /></div>
+    <div className="mg-floor" aria-hidden />
     <div className="mg-who" aria-hidden>{GUESSES.map(([f], i) => <Figure key={f} name={f} className={`mg-f${i}`} />)}<b>?</b></div>
     <div className="mg-guess" aria-hidden>{GUESSES.map(([, t], i) => <p key={t} className={`mg-f${i}`}>{t}</p>)}</div>
     <div className="mg-end"><h2 id="guest-title">{title}</h2>

@@ -11,12 +11,14 @@ const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
 export async function proxy(req: NextRequest) {
   const headers = new Headers(req.headers);
   headers.delete("x-vitopia-preview"); // never trust one sent by the client
+  headers.delete("x-vitopia-path");
   const m = PREVIEW.exec(req.nextUrl.pathname);
   const rest = m?.[2] ?? "/";
   if (m && /^\/(admin|api|go|auth)(\/|$)/.test(rest)) return NextResponse.redirect(new URL(rest, req.url));
   if (m) headers.set("x-vitopia-preview", m[1]!);
   const target = req.nextUrl.clone();
   if (m) target.pathname = rest;
+  headers.set("x-vitopia-path", target.pathname); // which page this is, for the layout (the home page brings its own header)
   const respond = () => {
     const res = m ? NextResponse.rewrite(target, { request: { headers } }) : NextResponse.next({ request: { headers } });
     if (m) { res.headers.set("X-Robots-Tag", "noindex"); res.headers.set("Cache-Control", "no-store"); }

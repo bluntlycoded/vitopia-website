@@ -17,6 +17,12 @@ const csp = [
   "object-src 'none'",
 ].join("; ");
 
+// The site plays the VITopia song through YouTube's player on its public pages; the dashboard keeps the stricter policy.
+const homeCsp = csp
+  .replace("script-src 'self'", "script-src 'self' https://www.youtube.com https://s.ytimg.com")
+  .replace("frame-src 'self'", "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com")
+  .replace("img-src 'self'", "img-src 'self' https://i.ytimg.com");
+
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
@@ -30,17 +36,17 @@ const config: NextConfig = {
   },
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
   async headers() {
-    return [{
-      source: "/:path*",
-      headers: [
-        { key: "Content-Security-Policy", value: csp },
+    const shared = [
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "X-Frame-Options", value: "SAMEORIGIN" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
         ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
-      ],
-    }];
+    ];
+    return [
+      { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: homeCsp }, ...shared] },
+      { source: "/admin/:path*", headers: [{ key: "Content-Security-Policy", value: csp }] },
+    ];
   },
 };
 export default config;

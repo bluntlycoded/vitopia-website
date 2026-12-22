@@ -1,0 +1,77 @@
+import { categoryOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
+import { groupByDay } from "@/lib/content/queries";
+import { formatIst, istDay } from "@/lib/time";
+
+/**
+ * What the home page shows from the dashboard, in the shape its page builder (vendor/vitopia-home/src/data.js) expects.
+ * Anything the dashboard does not have yet is left out, and the page keeps its own text for it or leaves that part out.
+ * Its templates put these values into HTML as they are, so every text from the dashboard is escaped here.
+ */
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const KIND: Record<string, string> = { sports: "sports", cultural: "stage", pro_show: "stage", ceremony: "fest", other: "fest" };
+const part = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...o }).format(new Date(iso));
+const FIG: [RegExp, string][] = [[/rhythm|music|band|sing/i, "band"], [/glam|fashion|ramp/i, "glam"], [/stand|comedy|mic/i, "mic"], [/natak|street|drama|theatre/i, "natak"], [/step|dance/i, "dance"]];
+const name = (t: string) => t.replace(/\s*\((Wo)?men\)$/i, "").replace(/\s*\(Mixed\)$/i, "");
+
+export function homeData(site: Site) {
+  const { current, general, homepage: h } = site, out: Record<string, unknown> = {};
+
+  // dates, the countdown and the three day cards
+  if (current?.starts_at && (current.dates_confirmed || current.dates_tentative)) {
+    const start = current.starts_at, end = current.ends_at ?? start, days: string[] = [];
+    for (let t = new Date(istDay(start) + "T12:00:00Z"); istDay(t.toISOString()) <= istDay(end); t = new Date(t.getTime() + 864e5)) days.push(t.toISOString());
+    const same = istDay(start).slice(0, 7) === istDay(end).slice(0, 7), d1 = part(start, { day: "numeric" }), d2 = part(end, { day: "numeric" });
+    const month = part(end, { month: "long" }), mon = part(end, { month: "short" }), year = part(end, { year: "numeric" });
+    out.START = start; out.DAYS = days.length;
+    out.DATES = days.length === 1 ? `${d1} ${month} ${year}` : same ? `${d1}–${d2} ${month} ${year}` : `${part(start, { day: "numeric", month: "long" })} – ${d2} ${month} ${year}`;
+    out.DATES_SHORT = days.length === 1 ? `${d1} ${mon} ${year}` : same ? `${d1}–${d2} ${mon} ${year}` : `${part(start, { day: "numeric", month: "short" })} – ${d2} ${mon} ${year}`;
+    out.DAYLIST = days.map((d) => [part(d, { day: "numeric" }), part(d, { weekday: "short" })]);
+    out.COUNT_TITLE = `${WORDS[days.length] ?? days.length} day${days.length === 1 ? "" : "s"} in ${same ? month : part(start, { month: "long" })}`;
+  }
+
+  // the numbers and the loop of event names come from the events on this site
+  const events = programmeEvents(site).filter((e) => e.status === "published"), group = (g: string[]) => events.filter((e) => g.includes(categoryOf(site, e)?.grouping));
+  const sports = group(["sports"]), stage = group(["cultural_prime", "cultural_non_prime"]);
+  out.COUNTS = { sports: [sports.length, ""], stage: [stage.length, ""] };
+  const own = site.schedule.filter((s) => s.edition_id === current?.id);
+  out.SHOWS = groupByDay(own.filter((s) => s.kind === "pro_show"));
+  if (events.length) out.MARQUEE = [...new Set([...sports, ...stage].map((e) => esc(name(e.title))))];
+  // the at-a-glance lists: sports by category, and the cultural categories as arches
+  const cats = (g: string, list: typeof events) => site.categories.filter((c) => c.grouping === g).map((c) => ({ c, rows: [...new Set(list.filter((e) => e.category_id === c.id).map((e) => name(e.title)))] })).filter((x) => x.rows.length);
+  if (sports.length) out.SPORTS = cats("sports", sports).map(({ c, rows }) => ({ title: esc(c.name), rows: rows.map((r) => [esc(r)]) }));
+  if (stage.length) out.STAGE = cats("cultural_prime", stage).map(({ c, rows }) => ({ title: esc(c.name), blurb: esc(c.description || rows.join(", ")), fig: FIG.find(([re]) => re.test(c.name + " " + c.description))?.[1] ?? "dance", rows: rows.map((r) => [esc(r)]) }));
+
+  // the schedule: this edition's, day by day
+  out.SCHEDULE = groupByDay(own).map((d, i) => ({ day: `Day ${i + 1}`, date: formatIst(d.first, "day"),
+    slots: d.items.map((s) => [s.time_tba ? "Time to be announced" : formatIst(s.starts_at, "time"), esc(s.title), esc(s.venue), KIND[s.kind] ?? "fest"]) }));
+  out.SCHEDULE_NOTE = own.length ? "Times can change. The full schedule is on the Schedule page." : "";
+
+  // previous editions and who played at each
+  out.HISTORY = !h.showEditions ? [] : site.editions.filter((e) => e.status === "published" && current && e.year < current.year).sort((a, b) => b.year - a.year).map((e) => {
+    const acts = site.artists.filter((a) => a.edition_id === e.id), nights = new Map<string, [string, string][]>();
+    for (const a of [...acts].sort((x, y) => (x.day_number ?? 99) - (y.day_number ?? 99))) { const k = a.day_number ? `Day ${a.day_number}` : "Line-up"; nights.set(k, [...(nights.get(k) ?? []), [esc(a.name), esc(a.role)]]); }
+    const top = e.highlights || acts.filter((a) => a.is_headliner).map((a) => a.name).slice(0, 2).join(", ") || e.tagline;
+    return { year: String(e.year), top: esc(top), text: esc(e.summary || e.highlights || ""), href: e.source_url || `/editions/${e.slug}`, nights: [...nights] };
+  });
+
+  // questions and the people to write to
+  out.FAQ = site.faqs.map((f) => [esc(f.question), esc(f.answer)]);
+  const convenor = site.team.find((t) => t.edition_id === current?.id && /^convenor$/i.test(t.role.trim()));
+  const mail = site.contacts.find((c) => /convenor/i.test(c.role) && c.email)?.email;
+  if (mail) { out.CONVENOR_MAIL = mail; out.SPONSOR_MAIL = mail; }
+  out.CONVENOR = { name: convenor ? esc(convenor.name) : "", role: `Convenor, ${esc(current?.name ?? "VITopia")}`, mail: mail ?? "convenor.vitopia@vitap.ac.in", tagline: "See you on the VIT-AP campus in February." };
+
+  // the About text, when the dashboard has one
+  const about = h.aboutBody.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  if (about.length) out.ABOUT = about.map(esc);
+
+  // links: social pages, the rule book, the map and the registration portal
+  const reg = registrationFor(site), links: Record<string, string> = {};
+  for (const k of ["instagram", "facebook", "linkedin", "youtube"] as const) if (general[k]) links[k] = general[k];
+  if (general.rulebookUrl) links.rules = general.rulebookUrl;
+  if (general.mapUrl) links.map = general.mapUrl;
+  if (reg.url) links.internal = links.external = reg.url;
+  out.LINKS = links;
+  return out;
+}

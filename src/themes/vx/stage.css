@@ -1,0 +1,37 @@
+/* The home page's frame over the site, and the song card that stays on every page (src/themes/vx/Stage.tsx). */
+.vx-frame { position: fixed; top: 0; left: 0; z-index: 25; width: 100%; height: 100%; border: 0; display: block; background: transparent; color-scheme: dark; transition: opacity .7s ease; }
+.vx-frame[data-out] { opacity: 0; pointer-events: none; }
+.vx-frame[data-away] { opacity: 0; visibility: hidden; pointer-events: none; transition: none; }
+
+.vx-frame[data-out][data-zoom] { transition: opacity .9s ease .35s; }
+/* on the home page only the side menu, the phone bar, the song and the page transitions show over the frame */
+html:has(.vx-mark) { overflow: hidden; }
+/* the site's moving 3D sky stays behind it, seen through the page */
+.site:has(.vx-mark) > :is(.my-top, .my-main, .skip) { visibility: hidden; }
+/* after a zoom into a zone of the painting, that zone's page rises in under it instead of the usual wipe */
+/* after a zoom the wipe must still run to its end, unseen and at once: hidden with display:none it never ends, and played the
+   moment the zoom mark went away, over a page that had already arrived */
+html[data-vx-zoom] :is(.wipe, .wipe *) { visibility: hidden; animation-duration: 1ms !important; animation-delay: 0s !important; }
+html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes vx-rise { from { transform: translateY(16vh); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-vx-zoom] .my-main { animation: none; } .vx-frame { transition: none; } }
+
+.vx-song { position: fixed; z-index: 36; left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 99px; background: #0d2224; border: 1.5px solid #2c5a55; box-shadow: 0 8px 22px #04100f; color: #e9f6f2; font: 700 .86rem/1 var(--font-body), system-ui, sans-serif; }
+.vx-song b { white-space: nowrap; }
+.vx-song button { min-width: 74px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: linear-gradient(90deg, #6fe0d4, #ffc24d); color: #10201f; font: inherit; cursor: pointer; }
+.vx-song button:focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }
+/* YouTube stops players that are tiny or hidden, so this one is full size, sitting behind the song card, nearly clear */
+.vx-yt { position: absolute; left: 0; bottom: 0; width: 200px; height: 200px; overflow: hidden; opacity: .01; pointer-events: none; z-index: -1; }
+.vx-eq { display: flex; align-items: flex-end; gap: 2.5px; height: 16px; }
+.vx-eq i { width: 3px; height: 30%; border-radius: 2px; background: #ffc24d; }
+.vx-song[data-on] .vx-eq i { animation: vx-eq .9s ease-in-out infinite alternate; }
+.vx-song[data-on] .vx-eq i:nth-child(2) { animation-delay: -.3s; } .vx-song[data-on] .vx-eq i:nth-child(3) { animation-delay: -.6s; } .vx-song[data-on] .vx-eq i:nth-child(4) { animation-delay: -.15s; }
+@keyframes vx-eq { to { height: 100%; } }
+@media (prefers-reduced-motion: reduce) { .vx-song[data-on] .vx-eq i { animation: none; height: 70%; } }
+@media (max-width: 1179px) { .vx-song { left: .75rem; bottom: calc(max(.75rem, env(safe-area-inset-bottom)) + 66px); } }
+
+/* their 3D campus on the Campus map page */
+.vx-campus { margin-bottom: 2rem; }
+.vx-campus iframe { display: block; width: 100%; height: min(78svh, 760px); border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent); border-radius: 18px; background: #0b1622; }
+.vx-campus p { margin-top: .6rem; font-size: .85rem; opacity: .75; }
+@media (max-width: 700px) { .vx-campus iframe { height: 72svh; border-radius: 12px; } }

@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+
+/* Real people, many at once. Each avatar is drawn with instancing; its motion-captured bone
+   matrices live in a texture, so the graphics card does the skinning and the blending between frames.
+   Avatars and motion: Microsoft Rocketbox (MIT). */
+// files in campus/m are gzipped on disk; some hosts unpack them on the way, so look before unpacking
+export async function unpack(blob) {
+  const b = await (await blob).arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;
+}
+
+// the people and their clips, enough to place everyone; fillCrowd adds bodies, skins and motion later
+export function crowdModels(meta, few = false) { return { fps: meta.fps, bones: meta.bones, models: meta.people.filter((p, i) => !few || i % 2 === (i < 5 ? 0 : 1)).map(p => ({ ...p, female: p.name[0] === 'F' })) }; }
+export async function fillCrowd(data, buf, url, texLoader) {
+  const arr = (T, [o, n]) => new T(buf, o, n), W = data.bones * 3;
+  await Promise.all(data.models.map(async p => {
+    const map = await texLoader(url + p.name + '.webp'), bones = new THREE.DataTexture(arr(Uint16Array, p.anim), W, p.frames, THREE.RGBAFormat, THREE.HalfFloatType); bones.needsUpdate = true;
+    const lods = p.lod.map(l => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr(Float32Array, p.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(arr(Int8Array, p.nor), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(arr(Uint16Array, p.uv), 2, true)); g.setAttribute('ji', new THREE.BufferAttribute(arr(Uint8Array, p.ji), 4)); g.setAttribute('jw', new THREE.BufferAttribute(arr(Uint8Array, p.jw), 4, true)); g.setIndex(new THREE.BufferAttribute(arr(Uint16Array, l), 1)); return g; });
+    Object.assign(p, { map, bones, lods });
+  }));
+}
+
+const skin = /* glsl */`
+attribute vec4 ji, jw, iAnim; attribute vec3 iTint; uniform sampler2D tBones; uniform float uF;
+vec4 sk0, sk1, sk2;
+void pose(){
+  float f = mod(uF * iAnim.w + iAnim.z, iAnim.y), a = floor(f), b = mod(a + 1., iAnim.y), k = f - a; int ra = int(iAnim.x + a), rb = int(iAnim.x + b);
+  sk0 = sk1 = sk2 = vec4(0.);
+  for (int i = 0; i < 4; i++){ float w = jw[i]; if (w <= 0.) continue; int c = int(ji[i]) * 3;
+    sk0 += w * mix(texelFetch(tBones, ivec2(c, ra), 0), texelFetch(tBones, ivec2(c, rb), 0), k);
+    sk1 += w * mix(texelFetch(tBones, ivec2(c + 1, ra), 0), texelFetch(tBones, ivec2(c + 1, rb), 0), k);
+    sk2 += w * mix(texelFetch(tBones, ivec2(c + 2, ra), 0), texelFetch(tBones, ivec2(c + 2, rb), 0), k); }
+}`;
+
+export function makeCrowd(scene, { models, fps }, people, sunDir) {
+  const uF = { value: 0 }, groups = models.map(m => {
+    const list = people.filter(p => p.model === m), n = Math.max(1, list.length);
+    const mat = new THREE.MeshStandardMaterial({ map: m.map, alphaTest: .45, roughness: .82, side: THREE.DoubleSide, envMapIntensity: 1.7 }), tB = { value: m.bones };
+    mat.onBeforeCompile = s => {
+      s.uniforms.tBones = tB; s.uniforms.uF = uF;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + skin + '\nvarying vec3 vTint; varying float vH;')
+        .replace('#include <beginnormal_vertex>', 'pose(); vTint = iTint; vH = position.y; vec3 objectNormal = vec3(dot(sk0.xyz, normal), dot(sk1.xyz, normal), dot(sk2.xyz, normal));')
+        .replace('#include <begin_vertex>', 'vec4 q0 = vec4(position, 1.); vec3 transformed = vec3(dot(sk0, q0), dot(sk1, q0), dot(sk2, q0));');
+      // give tops their own colour, keeping the folds and leaving skin alone
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vH;')
+        .replace('#include <map_fragment>', `vec4 tx = texture2D(map, vMapUv); float cloth = step(.5, vMapUv.x) * step(.5, vMapUv.y) * smoothstep(.76, .97, tx.a) * smoothstep(.93, .99, vH) * step(0., vTint.x);
+          float lum = dot(tx.rgb, vec3(.3, .59, .11)); tx.rgb = mix(tx.rgb, vTint * (.28 + 1.5 * sqrt(lum)), cloth * .9); diffuseColor *= tx;`)
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * .16;');
+    };
+    // each person's true shadow, flattened on to the ground along the sun's direction
+    const sh = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
+      uniforms: { tBones: tB, uF, L: { value: sunDir } }, vertexShader: 'uniform vec3 L;' + skin + 'void main(){ pose(); vec4 q = vec4(position, 1.); vec4 w = instanceMatrix * vec4(dot(sk0, q), dot(sk1, q), dot(sk2, q), 1.); float g = instanceMatrix[3].y; float h = max(0., w.y - g); w.xz -= L.xz / L.y * h; w.y = g + .02; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'void main(){ gl_FragColor = vec4(.03, .04, .07, .5); }' });
+    const mk = (geo, mt, order) => { const g = geo.clone(), an = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), ti = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); an.setUsage(THREE.DynamicDrawUsage); ti.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iAnim', an); g.setAttribute('iTint', ti); const o = new THREE.InstancedMesh(g, mt, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.renderOrder = order; scene.add(o); return { o, an, ti, n: 0 }; };
+    const near = mk(m.lods[0], mat, 0), far = mk(m.lods[1], mat, 0), shade = mk(m.lods[1], sh, 2); near.o.receiveShadow = far.o.receiveShadow = true;
+    return { list, near, far, shade };
+  });
+  const dm = new THREE.Object3D(), put = (s, p) => { const i = s.n++; s.o.setMatrixAt(i, dm.matrix); s.an.setXYZW(i, p.clip.start, p.clip.count, p.phase, p.rate); s.ti.setXYZ(i, ...p.tint); };
+  const api = { reach: 260, detail: 60, update(t, cam) {
+    uF.value = t * fps;
+    for (const g of groups) {
+      const all = [g.near, g.far, g.shade]; all.forEach(s => { s.n = 0; });
+      for (const p of g.list) { p.move?.(t, p); dm.position.set(p.x, p.y || 0, p.z); dm.rotation.y = p.ry; dm.scale.setScalar(p.size); dm.updateMatrix(); const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z, cam.position.y); put(d < api.detail ? g.near : g.far, p); if (d < api.reach) put(g.shade, p); }
+      all.forEach(s => { s.o.count = s.n; s.o.visible = s.n > 0; s.o.instanceMatrix.needsUpdate = s.an.needsUpdate = s.ti.needsUpdate = true; });
+    }
+  } };
+  return api;
+}

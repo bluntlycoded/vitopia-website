@@ -1,0 +1,142 @@
+import { createElement, type CSSProperties, type ReactNode } from "react";
+import { MerchShelf, MerchTeaser } from "@/components/shared/Merch";
+import { SiteLink } from "@/components/shared/SiteContext";
+import { mediaOf, type Site } from "@/lib/content/site";
+import { themeTokens } from "@/lib/theme/config";
+import { GuestReveal } from "@/themes/maya/GuestReveal";
+import { Boot, Ours } from "./Boot";
+import { homeData } from "./data";
+import M from "./markup.json";
+import { PAGES, applyData } from "./server/pages.mjs";
+import { hasClass, split } from "./split";
+
+export { isVxHome } from "./when";
+const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/culturals", "/campus": "/campus-map", "/passes": "/registration", "/travel": "/transportation" };
+// The home page kept in vendor/vitopia-home (built by scripts/build-home.mjs). It runs at /vx-home in a frame over the site
+// (Stage.tsx), so the song and the menus stay put from page to page.
+
+/** That page's own markup, built from the dashboard's data, each top-level element straight inside <main> as its styles expect. */
+export function VxHome({ site }: { site: Site }) {
+  const { homepage: h, current } = site, data = homeData(site);
+  // its templates read the values set here; building the page is synchronous, so no other request comes between
+  applyData(data);
+  // that site's page names which this website calls differently (the same list as OURS in its main.js)
+  let parts = split(PAGES.home().replace(/href="(\/[a-z-]*)([?#][^"]*)?"/g, (all, p: string, rest = "") => (OURS[p] ? `href="${OURS[p]}${rest}"` : all)));
+  if (!h.showCountdown) parts = parts.filter((p) => !hasClass(p, "count")).map((p) => p.props.id === "hero" ? { ...p, html: p.html.replace(/<aside class="hud launch">[\s\S]*?<\/aside>/, "") } : p);
+  if (!h.showSports && !h.showCulturals) parts = parts.filter((p) => !hasClass(p, "zones"));
+
+  const own = site.artists.filter((a) => a.edition_id === current?.id), merch = site.merch.filter((m) => m.edition_id === current?.id);
+  const theme = { className: "site vx-ours", "data-theme": "maya", style: themeTokens("maya", site.config) as CSSProperties };
+  const ours: Record<string, ReactNode> = {
+    guest: <Ours key="guest" {...theme}>
+      {h.showArtists && current && <GuestReveal guests={own.filter((a) => a.is_revealed).sort((a, b) => Number(b.is_headliner) - Number(a.is_headliner)).slice(0, 4).map((a) => a.name)} />}
+      {h.showMerch && <section className="my-line my-merch"><h2>Merchandise</h2>{merch.length ? <><MerchShelf site={site} items={merch.slice(0, 4)} /><SiteLink className="btn btn-quiet" href="/merchandise">All merchandise</SiteLink></> : <MerchTeaser edition={current?.name} link />}</section>}
+    </Ours>,
+    cta: h.showSponsors ? <SponsorBelt key="belt" site={site} /> : null,
+  };
+  return <>
+    <link rel="stylesheet" href={M.css} precedence="vx" />
+    <link rel="preload" as="image" href="/art/poster.webp" imageSrcSet="/art/poster_1k.webp 1000w, /art/poster.webp 1720w" imageSizes="100vw" />
+    <style>{CSS}</style>
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.before }} suppressHydrationWarning />
+    <main id="page" tabIndex={-1} data-ssr="" suppressHydrationWarning>
+      {parts.flatMap((s, i) => {
+        if (hasClass(s, "guest")) return [ours.guest];
+        const el = createElement(s.tag, { key: i, ...s.props, suppressHydrationWarning: true, dangerouslySetInnerHTML: { __html: s.html } });
+        return hasClass(s, "cta") ? [ours.cta, el] : [el];   // the sponsors strip runs just above "Partner with VITopia"
+      })}
+    </main>
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.after }} suppressHydrationWarning />
+    <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+    <Boot src={M.js} />
+  </>;
+}
+
+/**
+ * Sponsors from the dashboard, moving right to left like the event loop; before any are confirmed, the open seat.
+ * Plain links: inside the frame, the home page's script sends them to the site around it.
+ */
+/* eslint-disable @next/next/no-html-link-for-pages, @next/next/no-img-element */
+function SponsorBelt({ site }: { site: Site }) {
+  const list = site.sponsors, many = list.length > 0;
+  const items = many
+    ? list.map((s) => { const m = mediaOf(site, s.logo_id); return <li key={s.id}><a href={s.url || "/sponsors"} {...(s.url ? { target: "_blank", rel: "noopener sponsored" } : {})}>{m ? <img src={m.url} alt={s.name} loading="lazy" /> : <b>{s.name}</b>}</a></li>; })
+    : Array.from({ length: 6 }, (_, i) => <li key={i}><a href="/sponsors"><b>Your brand here</b></a></li>);
+  return <section className="vx-belt" aria-labelledby="vxbelt">
+    <div className="rule"><h2 id="vxbelt">Sponsors &amp; partners</h2></div>
+    <div className="vx-belt-run">{[0, 1].map((k) => <ul key={k} aria-hidden={k === 1 || undefined}>{items}</ul>)}</div>
+    <p className="vx-belt-note">{many ? <a href="/sponsors">All sponsors</a> : <>{site.current?.name ?? "VITopia"} partners will be announced here. <a href="/sponsors">Become a partner</a></>}</p>
+  </section>;
+}
+/* eslint-enable @next/next/no-html-link-for-pages, @next/next/no-img-element */
+
+// the wrappers take no part in the layout; the loops are lightly see-through; our sections keep our own look;
+// their song card and side rail give way to the site's own, which stay on every page
+const CSS = `.vx-chrome{display:contents}
+html,body{background:transparent!important}
+.glance,.legacy,.host,.shows,.zones,.about,.count,.faq,#foot,footer{background:transparent!important}
+/* the sky is dimmed across the whole page so the text reads, and still shows faintly; the guest section has its own dark stage */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,rgb(8 10 28 / .72),rgb(8 10 28 / .55))}
+main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px 3px rgb(0 0 0 / .65)}
+/* "Who is the guest?" sits in the same sky: no block of its own, only a soft darkening around the stage that fades out
+   at every edge, and its arches, beams and floor glow lighter so they read as light on the night rather than a panel */
+.vx-ours .mg,.vx-ours .mg-stage{background:transparent}
+.vx-ours .mg-stage::before{content:"";position:absolute;inset:-10% -5%;z-index:0;pointer-events:none;background:radial-gradient(ellipse 55% 60% at 50% 58%,rgb(6 5 24 / .82),rgb(6 5 24 / .5) 55%,transparent 82%)}
+.vx-ours .mg-stage>*{z-index:1}
+.vx-ours .mg-tunnel i{box-shadow:0 0 28px color-mix(in srgb,var(--highlight) 45%,transparent)}
+.vx-ours .mg-haze i{opacity:.35}
+.vx-ours .mg-light i{mix-blend-mode:screen}
+.vx-ours .mg h2{text-shadow:none;filter:none}
+.vx-ours .mg[data-step="4"] .mg-who{opacity:.18}
+.faq details{background:rgb(21 30 42 / .55)!important;backdrop-filter:blur(6px)}
+.nav .theme,.mode{display:none!important}
+.glance .halo{display:none!important}
+/* wide screens: the hero runs the full width under the side menu, a soft shade keeps the menu readable, and the
+   sections below start clear of it */
+@media (min-width:1180px){main#page>:not(.hero):not(.vx-ours),#foot{padding-left:220px}.vx-ours .my-merch{padding-left:calc(var(--pad) + 220px)}.hero.home .hud.map{translate:200px 0}
+.hero.home::after{content:"";position:absolute;inset:0 auto 0 0;width:300px;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 60%,transparent)}}
+/* the hero fills the screen it is on: their painting was sized by width only, so laptops got a 540px strip */
+@media (min-width:861px) and (min-aspect-ratio:1.15){:root{--hero:100svh}}
+@media (min-width:861px) and (max-width:1179px) and (min-aspect-ratio:1.15){:root{--hero:calc(100svh - 96px)}}
+/* tablets upright: the map and the countdown side by side under the painting, instead of one card the width of the screen */
+@media (min-width:761px) and (max-aspect-ratio:1.15){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;padding:var(--hero) 20px 28px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:180px;object-fit:cover}.hero.home .map>p{display:none}.hero.home .launch{margin:0;height:100%;align-content:center}}
+/* the hero painting melts into the sky below it instead of ending on a hard edge */
+.hero.home{-webkit-mask-image:linear-gradient(#000 96%,transparent);mask-image:linear-gradient(#000 96%,transparent)}
+#song,.siderail{display:none!important}
+.marquee.loop{background:rgb(23 40 61 / .38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.marquee.loop span{opacity:.78}
+@media (max-width:1179px){#foot{padding-bottom:84px}}
+.vx-ours{position:relative;background:transparent;color:var(--ink);font-family:var(--font-body),system-ui,sans-serif}
+.vx-ours .my-merch{padding:4rem var(--pad)}
+.vx-ours .mg{margin-left:0!important}
+main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
+.vx-ours .btn{text-transform:none;text-shadow:none;letter-spacing:normal;white-space:normal;border-radius:0;padding:.7rem 2.1rem;font-weight:600;transition:transform .18s,box-shadow .18s}
+.vx-ours .btn:not(.btn-quiet){color:var(--on-primary);box-shadow:none}
+.vx-zoom .hero.home>*,.vx-zoom .nav,.vx-zoom .socials,.vx-zoom .pline{opacity:0!important;transition:opacity .45s!important;pointer-events:none}
+.vx-belt{overflow:hidden}
+.vx-belt .rule{margin-inline:auto;max-width:1320px;padding-inline:var(--gap)}
+.vx-belt-run{display:flex;width:max-content;margin-top:26px;padding-block:18px;background:rgb(23 40 61 / .38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-block:1px solid #adc3e140}
+.vx-belt-run ul{display:flex;gap:22px;padding-right:22px;animation:vx-belt 38s linear infinite}
+.vx-belt-run:hover ul{animation-play-state:paused}
+.vx-belt-run li a{display:grid;place-items:center;height:84px;min-width:190px;padding:0 26px;border-radius:14px;background:#ffffff0f;border:1px solid #adc3e140;text-decoration:none;opacity:.9}
+.vx-belt-run li img{max-height:60px;max-width:180px;object-fit:contain}
+.vx-belt-run li b{font:400 1.25rem/1 "Lilita One",sans-serif;letter-spacing:.02em;color:var(--cream)}
+.vx-belt-note{max-width:1320px;margin:18px auto 0;padding-inline:var(--gap);text-align:center!important;color:var(--dim)}
+.vx-belt-note a{color:var(--cream)}
+@keyframes vx-belt{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.vx-belt-run ul{animation:none}.vx-belt-run{width:auto;overflow-x:auto}}`;
+
+/** Their 3D campus page, in a frame on our Campus map page. Their script builds it in the browser; only its chrome is hidden. */
+export function VxCampus({ site }: { site: Site }) {
+  const data = homeData(site);
+  return <>
+    <link rel="stylesheet" href={M.css} precedence="vx" />
+    <style>{`#nav,.nav,footer,#foot,.marquee,#song,.siderail,.radio,.totop,.mode,#intro,.intro,.skip,.note.camp{display:none!important}
+html,body{background:#0b1622!important}main#page{padding:0!important;margin:0!important}.campus{height:100svh!important;min-height:0!important}`}</style>
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.before }} suppressHydrationWarning />
+    <main id="page" tabIndex={-1} suppressHydrationWarning />
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.after }} suppressHydrationWarning />
+    <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+    <Boot src={M.js} home="/campus-map" />
+  </>;
+}

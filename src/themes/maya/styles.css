@@ -95,3 +95,27 @@
 @media (max-width: 700px) and (max-height: 700px) { .my-hero-words { padding-top: 0; } .hs-cast { height: 13svh; } .my-hero-words > p { font-size: 1em; line-height: 1.35; margin-top: .4rem; } .my-hero .my-when { margin-top: .6rem; gap: .5rem; } .my-hero .my-when > p { font-size: .95rem; } .my-hero .actions { margin-top: .8rem; } .site .my-when .countdown div { width: 19vw; } .site .my-when .countdown span { font-size: 2.7vw; } }
 @media (max-width: 380px) { .my-hero .btn, .my-hero .btn:not(.btn-quiet) { white-space: nowrap; font-size: .86rem; padding-inline: .95rem; } .my-hero .actions { gap: .5rem; } }
 @media (max-width: 700px) { .my-hero-words::before { background: radial-gradient(ellipse 50% 44% at 50% 55%, #070720d4 35%, #07072090 72%, transparent); } }
+
+/* "Who is the guest?": stage lighting. The figure stands on a lit floor at the foot of the arches, three soft beams in the
+   festival's colours meet on it, haze drifts through them, and the question sits below the floor, clear of the arches. */
+.mg-haze, .mg-floor { display: none; }
+.mg[data-live] .mg-haze { display: block; position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.mg-haze i { position: absolute; width: 90vw; height: 60svh; left: 5vw; top: 22svh; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--secondary) 55%, transparent), transparent); filter: blur(30px); opacity: .55; animation: mg-haze 14s ease-in-out infinite alternate; }
+.mg-haze i + i { left: -10vw; top: 38svh; width: 70vw; background: radial-gradient(closest-side, color-mix(in srgb, var(--highlight) 32%, transparent), transparent); animation-duration: 19s; animation-direction: alternate-reverse; }
+@keyframes mg-haze { to { translate: 12vw -4svh; } }
+.mg[data-live] .mg-tunnel i { top: 47%; height: 70svh; }
+.mg[data-live] .mg-floor { display: block; position: absolute; left: 50%; bottom: 17svh; width: min(78svh, 92vw); height: 11svh; translate: -50% 50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, #fff3cf 0, color-mix(in srgb, var(--primary) 80%, transparent) 22%, color-mix(in srgb, var(--highlight) 45%, transparent) 52%, transparent 100%); opacity: calc(.45 + var(--p, 0) * .5); filter: blur(2px); }
+.mg[data-live] .mg-light i { top: -8%; height: 112svh; filter: blur(5px); clip-path: polygon(47% 0, 53% 0, 92% 100%, 8% 100%); background: linear-gradient(#fff8e2d0, color-mix(in srgb, var(--primary) 30%, transparent) 50%, transparent 92%); opacity: calc(.75 - var(--p, 0) * .3); animation: mg-sway 7s ease-in-out infinite alternate; }
+.mg[data-live] .mg-light i:nth-child(1) { left: 22%; background: linear-gradient(color-mix(in srgb, var(--accent) 85%, white), color-mix(in srgb, var(--accent) 28%, transparent) 50%, transparent 92%); rotate: calc((1 - var(--p, 0)) * 10deg - 22deg); }
+.mg[data-live] .mg-light i:nth-child(2) { left: 78%; background: linear-gradient(color-mix(in srgb, var(--highlight) 85%, white), color-mix(in srgb, var(--highlight) 28%, transparent) 50%, transparent 92%); rotate: calc((var(--p, 0) - 1) * 10deg + 22deg); animation-delay: -3s; }
+.mg[data-live] .mg-light i:nth-child(3) { rotate: calc((var(--p, 0) - .5) * 8deg); animation-delay: -5s; }
+@keyframes mg-sway { to { translate: 0 0; transform: rotate(2.5deg); } }
+.mg[data-live] .mg-who { align-self: end; height: 52svh; margin-bottom: 17svh; transform-origin: 50% 100%; scale: calc(.55 + var(--p, 0) * .5); }
+.mg[data-live] .mg-who::before { width: 70svh; top: 46%; background: radial-gradient(closest-side, #fff8e0, color-mix(in srgb, var(--primary) 85%, transparent) 16%, color-mix(in srgb, var(--highlight) 55%, transparent) 36%, color-mix(in srgb, var(--secondary) 45%, transparent) 58%, transparent 80%); opacity: .8; animation: mg-glow 2.6s ease-in-out infinite alternate; }
+@keyframes mg-glow { to { opacity: .62; scale: .94; } }
+.mg[data-live] .mg-who .figure { filter: drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 12px color-mix(in srgb, var(--primary) 90%, transparent)) drop-shadow(0 0 34px color-mix(in srgb, var(--highlight) 60%, transparent)); }
+.mg[data-live] .mg-guess { margin-bottom: 4svh; }
+.mg[data-live] .mg-guess p { font-size: clamp(1.6rem, 3.4vw, 3rem); max-width: 22ch; text-shadow: 0 2px 18px var(--bg), 0 0 4px var(--bg); }
+@media (max-width: 1179px) { .mg[data-live] .mg-guess { margin-bottom: calc(4svh + 64px); } .mg[data-live] .mg-floor { bottom: calc(17svh + 40px); } .mg[data-live] .mg-who { margin-bottom: calc(17svh + 40px); } }
+@media (prefers-reduced-motion: reduce) { .mg-haze i, .mg-light i, .mg-who::before { animation: none !important; } }
