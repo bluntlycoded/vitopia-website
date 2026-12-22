@@ -119,3 +119,14 @@
 .mg[data-live] .mg-guess p { font-size: clamp(1.6rem, 3.4vw, 3rem); max-width: 22ch; text-shadow: 0 2px 18px var(--bg), 0 0 4px var(--bg); }
 @media (max-width: 1179px) { .mg[data-live] .mg-guess { margin-bottom: calc(4svh + 64px); } .mg[data-live] .mg-floor { bottom: calc(17svh + 40px); } .mg[data-live] .mg-who { margin-bottom: calc(17svh + 40px); } }
 @media (prefers-reduced-motion: reduce) { .mg-haze i, .mg-light i, .mg-who::before { animation: none !important; } }
+/* phones: the same stage without the costly parts (soft-focus haze and beams, swaying, stacked glows), which made scrolling
+   through the guest section stutter while the sky also runs behind it */
+@media (pointer: coarse), (max-width: 760px) {
+  .mg-haze i { filter: none; animation: none; opacity: .3; }
+  .mg[data-live] .mg-light i { filter: none; animation: none; }
+  .mg[data-live] .mg-who::before { animation: none; }
+  .mg[data-live] .mg-who .figure { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--primary) 85%, transparent)); transition: opacity .35s; transform: none; }
+  .mg[data-live] .mg-floor { filter: none; }
+  .mg-tunnel i { box-shadow: none; outline: 0; }
+  .mg[data-live] .mg-who, .mg-tunnel i, .mg-light i { will-change: transform; }
+}

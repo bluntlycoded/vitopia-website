@@ -62,8 +62,9 @@ const GESTURES = ["pointerdown", "keydown", "touchstart"] as const;
 /** The home page scrolls in its own frame: Maya's sky behind it follows that scroll, and the pointer, as on every other page. */
 function follow(w: Window) {
   const top = window as Window & { __vxScroll?: number }, d = w.document.documentElement;
-  const read = () => { const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(w.scrollY / max, 1) : 0; };
-  w.addEventListener("scroll", read, { passive: true }); read();
+  let queued = 0;
+  const read = () => { queued = 0; const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(w.scrollY / max, 1) : 0; };
+  w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); read();
   w.addEventListener("pointermove", (e) => dispatchEvent(new PointerEvent("pointermove", { clientX: e.clientX, clientY: e.clientY })), { passive: true });
 }
 function autoStart(target: Window) {
