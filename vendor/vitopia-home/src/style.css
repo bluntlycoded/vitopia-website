@@ -668,7 +668,8 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
    the date line, the VIT-AP logo and the Audio switch are live. The picture always covers the screen and the
    live pieces are placed in its own coordinates, so they land where the template has them. */
 .welcome { padding: 0; background: #05070d; }
-.wplate { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100vw, calc(100svh * 1408 / 728)); aspect-ratio: 1408 / 728; background: url(/art/welcome.webp) center / 100% 100% no-repeat #05070d; --bh: clamp(44px, 5.8vh, 60px); --y27: 66.6%; --by: calc(var(--y27) + 10px + var(--bh) / 2); --ly: calc(var(--by) + var(--bh) / 2 + 16px); }
+.wplate { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100vw, calc(100svh * 1280 / 676)); aspect-ratio: 1280 / 676; background: url(/art/welcome.webp) center / 100% 100% no-repeat #05070d; --bh: clamp(44px, 5.8vh, 60px); --y27: 72.2%; --by: calc(var(--y27) + 10px + var(--bh) / 2); --ly: calc(var(--by) + var(--bh) / 2 + 16px); }
+.wvid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
 .wsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .welcome .enter { position: absolute; left: 50%; top: var(--by); transform: translate(-50%, -50%); margin: 0; min-height: 0; height: var(--bh); padding: 0 clamp(22px, 2.2vw, 34px); font-size: clamp(.92rem, 1.1vw, 1.15rem); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; color: #2a1704; background: linear-gradient(180deg, #ffd25a, #ff9f1c); border: 2px solid #ffe3a0; box-shadow: 0 0 0 4px #7a4a0a, 0 0 28px #ff9f1c, 0 10px 24px #000000; }
 .welcome .enter span { font-size: 1.2em; line-height: 1; }
@@ -681,7 +682,7 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
 @keyframes wopen { from { opacity: 0; scale: 1.06; } to { opacity: 1; scale: 1; } }
 /* tall screens get the tall picture: fireworks above, the title, the stage and more crowd below */
 @media (max-aspect-ratio: 6 / 5) {
-  .wplate { width: max(100vw, calc(100svh * 728 / 1500)); aspect-ratio: 728 / 1500; background-image: url(/art/welcome_m.webp); --bh: clamp(44px, 6.2vh, 58px); --y27: 62.5%; }
+  .wplate { width: max(100vw, calc(100svh * 728 / 1500)); aspect-ratio: 728 / 1500; background-image: url(/art/welcome_m.webp); --bh: clamp(44px, 6.2vh, 58px); --y27: 61.6%; }
   .welcome .enter { font-size: clamp(.92rem, 3.9vw, 1.2rem); }
   .wline { font-size: clamp(.7rem, 2.9vw, .95rem); letter-spacing: .06em; }
 }

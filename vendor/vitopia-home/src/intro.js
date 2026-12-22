@@ -13,8 +13,11 @@ export async function playIntro({ el, ready, wake, welcome, done }) {
   const size = () => { gl?.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.position.z = 15; cam.updateProjectionMatrix(); half = Math.tan(cam.fov * Math.PI / 360) * 15 * cam.aspect; fit = Math.min(1, half / 5.6); };
   const key = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); finish(); } };
   const tidy = () => { cancelAnimationFrame(raf); if (!gl) return; scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); gl.dispose(); gl.forceContextLoss(); gl = null; };
-  const finish = () => { if (over) return; over = true; removeEventListener('keydown', key); removeEventListener('resize', size); setTimeout(tidy, 400); done(); };
+  const finish = () => { if (over) return; over = true; removeEventListener('keydown', key); removeEventListener('resize', size); setTimeout(tidy, 400); upright.removeEventListener('change', reel); setTimeout(() => { film.pause(); film.removeAttribute('src'); film.load(); }, 1200); done(); };
   const sleep = ms => new Promise(r => setTimeout(r, ms)), beat = b => { el.dataset.beat = b; };
+  // the welcome picture is a silent film that repeats until "Click here to enter"; its first frame shows until it can play. The sound is the VITopia song.
+  const film = el.querySelector('.wvid'), upright = matchMedia('(max-aspect-ratio: 6 / 5)'), reel = () => { film.muted = true; film.src = upright.matches ? '/art/welcome_m.mp4' : '/art/welcome.mp4'; film.preload = 'auto'; if (el.dataset.beat === 'welcome') film.play().catch(() => {}); };
+  reel(); upright.addEventListener('change', reel);
   el.querySelector('.skipb').onclick = finish; el.querySelector('.enter').onclick = finish; addEventListener('keydown', key);
   let flown; const flight = new Promise(r => { flown = r; });
   try {
@@ -58,6 +61,6 @@ export async function playIntro({ el, ready, wake, welcome, done }) {
     beat('dawn'); await Promise.all([ready, sleep(400)]); if (over) return;
     frame(0); await sleep(30); if (over) return; last = 0; el.classList.add('flying'); raf = requestAnimationFrame(frame);
     await flight; if (over) return; tidy();
-    beat('welcome'); el.classList.add('held'); wake(); welcome?.(); el.querySelector('.enter').focus({ preventScroll: true });
+    beat('welcome'); film.play().catch(() => {}); el.classList.add('held'); wake(); welcome?.(); el.querySelector('.enter').focus({ preventScroll: true });
   } catch (e) { console.warn('Opening skipped', e); finish(); }
 }
