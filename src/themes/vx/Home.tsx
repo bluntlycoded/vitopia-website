@@ -81,6 +81,7 @@ function SponsorBelt({ site }: { site: Site }) {
 // the wrappers take no part in the layout; the loops are lightly see-through; our sections keep our own look;
 // their song card and side rail give way to the site's own, which stay on every page
 const CSS = `.vx-chrome{display:contents}
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 html,body{background:transparent!important}
 .glance,.legacy,.host,.shows,.zones,.about,.count,.faq,#foot,footer{background:transparent!important}
 /* the sky is dimmed across the whole page so the text reads, and still shows faintly; the guest section has its own dark stage */

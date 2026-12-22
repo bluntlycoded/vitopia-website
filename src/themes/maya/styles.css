@@ -131,3 +131,5 @@
   .mg[data-live] .mg-who, .mg-tunnel i, .mg-light i { will-change: transform; }
 }
 @media (max-width: 330px) { [data-theme="maya"] main h1:not(.my-title) { font-size: 1.9rem; } }
+/* no scroll bar down the side of the public pages; wheel, touch and keys scroll as before (the dashboard keeps its own) */
+html:has(.my-sky) { scrollbar-width: none; } html:has(.my-sky)::-webkit-scrollbar { display: none; }

@@ -130,7 +130,9 @@ function PaceKeeper({ pace, page, onPace }: { pace: Pace; page: string; onPace: 
   return null;
 }
 export default function Scene({ quality, colors }: SceneProps) {
-  const [pace, setPace] = useState<Pace>(0), page = usePathname(), chakra = useChakra();
+  const [pace, setPace] = useState<Pace>(0), page = usePathname(), [was, setWas] = useState(page), chakra = useChakra();
+  // the home page draws a second 3D scene of its own: a sky that had to stop there gets another try, lightened, on the pages without it
+  if (page !== was) { setWas(page); if (was === "/" && pace === 3) setPace(2); }
   useEffect(() => { const d = document.documentElement.dataset; d.pace = String(pace); if (pace >= 2) d.calm = "on"; return () => { delete d.calm; delete d.pace; }; }, [pace]);
   if (pace === 3) return null; // the painted sky underneath takes over
   const high = quality.tier === "high" && !quality.small, steel = "#8f7ad6", far = "#5b4a9c", farGold = "#a9803a", gold = colors[1]!;

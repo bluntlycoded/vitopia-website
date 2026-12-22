@@ -65,7 +65,8 @@ const GESTURES = ["pointerdown", "keydown", "touchstart"] as const;
 function follow(w: Window) {
   const top = window as Window & { __vxScroll?: number }, d = w.document.documentElement;
   let queued = 0;
-  const read = () => { queued = 0; const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(w.scrollY / max, 1) : 0; };
+  // resting behind another page it says nothing: that page's own scroll moves the sky
+  const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(w.scrollY / max, 1) : 0; };
   w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); read();
   w.addEventListener("pointermove", (e) => dispatchEvent(new PointerEvent("pointermove", { clientX: e.clientX, clientY: e.clientY })), { passive: true });
 }
