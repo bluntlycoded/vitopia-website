@@ -8,6 +8,8 @@ export const NAV_MAIN: NavItem[] = [
   { href: "/gallery", label: "Gallery", rasa: "bibhatsa" },
   { href: "/about", label: "About", rasa: "shanta" },
 ];
+/** The Menu's main list: the same pages, with the guest page after the pro shows. */
+export const NAV_MENU: NavItem[] = NAV_MAIN.flatMap((n) => n.href === "/pro-shows" ? [n, { href: "/guest", label: "Who is the guest?", rasa: "adbhuta" }] : [n]);
 export const NAV_MORE: { title: string; items: NavItem[] }[] = [
   { title: "Take part", items: [
     { href: "/events", label: "All events", rasa: "veera" }, { href: "/non-prime", label: "Non-prime events", rasa: "hasya" },
@@ -18,5 +20,5 @@ export const NAV_MORE: { title: string; items: NavItem[] }[] = [
     { href: "/merchandise", label: "Merchandise", rasa: "hasya" }, { href: "/sponsors", label: "Sponsors", rasa: "shringara" }, { href: "/editions", label: "Previous editions", rasa: "raudra" }, { href: "/team", label: "Organising team", rasa: "hasya" },
     { href: "/faqs", label: "FAQs", rasa: "karuna" }, { href: "/contact", label: "Contact", rasa: "karuna" } ] },
 ];
-export const NAV_ALL = [...NAV_MAIN, ...NAV_MORE.flatMap((g) => g.items)];
+export const NAV_ALL = [...NAV_MENU, ...NAV_MORE.flatMap((g) => g.items)];
 export const rasaForPath = (path: string): Rasa => (path === "/" ? "shringara" : NAV_ALL.find((n) => path === n.href || path.startsWith(n.href + "/"))?.rasa ?? "shanta");

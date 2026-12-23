@@ -11,14 +11,13 @@ import { ModeSwitch } from "@/components/shared/ModeSwitch";
 import { LIGHT_MODE } from "@/lib/theme/mode";
 import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, mediaOf, programmeEvents, registrationFor } from "@/lib/content/site";
-import { NAV_MAIN, NAV_MORE } from "@/lib/navigation";
+import { NAV_MAIN, NAV_MENU, NAV_MORE } from "@/lib/navigation";
 import { resolveColors } from "@/lib/theme/config";
 import { formatIst } from "@/lib/time";
 import type { Artist } from "@/types/content";
 import type { ThemeKit } from "../types";
 import { Chakra } from "./Chakra";
 import { HeroStage } from "./HeroStage";
-import { GuestReveal } from "./GuestReveal";
 import { SportLoader } from "./SportLoader";
 import { Veil } from "./Veil";
 import { loaderFor } from "./sports";
@@ -39,7 +38,7 @@ const follow = (g: { instagram: string; facebook: string; linkedin: string; yout
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
   <><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
     <header className="my-top"><div className="my-brand"><SiteLink href="/" aria-label="VITopia home"><VitopiaLogo priority /></SiteLink><UniversityLogo site={site} /></div><SiteLink href="/registration" className="btn my-reg">Register</SiteLink>{LIGHT_MODE && <ModeSwitch dark={c.bg} />}
-      <MenuDialog decoration={<BeatRing />}><ul className="menu-main">{NAV_MAIN.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}</MenuDialog></header>
+      <MenuDialog decoration={<BeatRing />}><ul className="menu-main">{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}</MenuDialog></header>
     <nav className="my-orbit" aria-label="Main">{NAV_MAIN.map((n, i) => <NavLink key={n.href} href={n.href} className={`o${i}`}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>
     {isVxHome(site) && <nav className="my-orbit my-orbit-r" aria-label="Follow VITopia">{follow(site.general).map(([n, u], i) => <a key={n} href={u} target="_blank" rel="noopener" className={`o${i + 1}`}><i aria-hidden /><span>{n}</span></a>)}</nav>}
     <nav className="my-dock" aria-label="Quick links">{([["/sports", "Sports", Trophy], ["/culturals", "Culturals", Drama], ["/pro-shows", "Pro shows", Mic2], ["/schedule", "Schedule", CalendarDays], ["/registration", "Register", Ticket]] as const).map(([h, l, I]) => <NavLink key={h} href={h}><I size={20} aria-hidden /><span>{l}</span></NavLink>)}</nav>
@@ -49,14 +48,12 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColo
 const Home: ThemeKit["Home"] = ({ site }) => {
   const { homepage: h, current } = site, events = programmeEvents(site), dates = editionDates(site), planned = tentativeDates(site.current);
   const cats = (g: string) => site.categories.filter((c) => c.grouping === g && events.some((e) => e.category_id === c.id));
-  const own = site.artists.filter((a) => a.edition_id === current?.id);
   const photos = site.gallery.slice(0, 6), merch = site.merch.filter((m) => m.edition_id === current?.id), sponsors = site.sponsors;
   return <>
     <section className="my-hero"><Chakra /><HeroStage /><div className="my-hero-words">{/^vitopia/i.test(h.heroTitle) && current ? <MayaTitle year={String(current.year).slice(-2)} /> : <h1 className="my-plain">{h.heroTitle}</h1>}<p>{h.heroLead.split(/(VIT-AP)/).map((s, i) => i % 2 ? <span key={i} className="nobr">{s}</span> : s)}</p>{h.showCountdown && dates && current?.starts_at && <div className="my-when"><p>{dates}, from {formatIst(current.starts_at, "time")}</p><Countdown to={current.starts_at} label={current.name} /></div>}<div className="actions"><SiteLink className="btn" href="/events">{h.primaryLabel}</SiteLink><SiteLink className="btn btn-quiet" href="/artists">Meet the artists</SiteLink></div></div>
       {site.config.heroAssets.length > 0 && <div className="my-hero-photos">{site.config.heroAssets.map((a) => <Photo key={a.url} media={{ id: a.url, url: a.url, alt: a.alt, credit: "", width: 900, height: 1200 }} sizes="30vw" />)}</div>}</section>
     <section className="my-about"><div className="my-court" aria-hidden><i /><Person name="kasavu" /><Person name="dancer" /><Person name="pochampally" /></div><div><h2>{h.aboutTitle}</h2><p>{h.aboutBody}</p><SiteLink href="/about">More about VITopia</SiteLink>
       {h.showCountdown && !dates && <div className="my-date"><h3>{current?.name}</h3><p>{(planned && `Tentatively ${planned}. The countdown starts once the dates are confirmed.`) ?? "Dates will be announced here."}</p></div>}</div></section>
-    {h.showArtists && current && <GuestReveal guests={own.filter((a) => a.is_revealed).sort((a, b) => Number(b.is_headliner) - Number(a.is_headliner)).slice(0, 4).map((a) => a.name)} />}
     {h.showMerch && <section className="my-line my-merch"><h2>Merchandise</h2>{merch.length ? <><MerchShelf site={site} items={merch.slice(0, 4)} /><SiteLink className="btn btn-quiet" href="/merchandise">All merchandise</SiteLink></> : <MerchTeaser edition={current?.name} link />}</section>}
     {h.showSports && <section className="my-chart"><h2>Sports</h2><div className="my-stars">{cats("sports").map((c) => <div key={c.id}><h3>{c.name}</h3><ul>{[...new Map(events.filter((e) => e.category_id === c.id).map((e) => [e.title.replace(/ \((Wo)?[Mm]en\)$/, ""), e])).entries()].map(([t, e]) => <li key={e.id}><Star /><SiteLink href={`/events/${e.slug}`} data-loader={loaderFor(e.title, "sports")}>{t}</SiteLink></li>)}</ul></div>)}</div><SiteLink className="btn" href="/sports">All sports</SiteLink></section>}
     {h.showCulturals && <section className="my-doors"><h2>Culturals</h2><ul>{cats("cultural_prime").map((c) => <li key={c.id}><SiteLink href={`/culturals?category=${c.slug}`}><span className="my-door" aria-hidden><i /><Figure name={FIGURE_FOR[c.slug] ?? "actor"} /></span><h3>{c.name}</h3><p>{c.description}</p></SiteLink></li>)}</ul><SiteLink className="btn" href="/culturals">All cultural events</SiteLink></section>}

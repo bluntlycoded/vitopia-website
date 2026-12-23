@@ -4,7 +4,6 @@ import { SiteLink } from "@/components/shared/SiteContext";
 import { mediaOf, type Site } from "@/lib/content/site";
 import { themeTokens } from "@/lib/theme/config";
 import { LIGHT_MODE, MODE_BOOT } from "@/lib/theme/mode";
-import { GuestReveal } from "@/themes/maya/GuestReveal";
 import { Boot, Ours } from "./Boot";
 import { homeData } from "./data";
 import M from "./markup.json";
@@ -32,11 +31,10 @@ export function VxHome({ site }: { site: Site }) {
   if (!h.showCountdown) parts = parts.filter((p) => !hasClass(p, "count")).map((p) => p.props.id === "hero" ? { ...p, html: p.html.replace(/<aside class="hud launch">[\s\S]*?<\/aside>/, "") } : p);
   if (!h.showSports && !h.showCulturals) parts = parts.filter((p) => !hasClass(p, "zones"));
 
-  const own = site.artists.filter((a) => a.edition_id === current?.id), merch = site.merch.filter((m) => m.edition_id === current?.id);
+  const merch = site.merch.filter((m) => m.edition_id === current?.id);
   const theme = { className: "site vx-ours", "data-theme": "maya", style: themeTokens("maya", site.config) as CSSProperties };
   const ours: Record<string, ReactNode> = {
-    guest: <Ours key="guest" {...theme}>
-      {h.showArtists && current && <GuestReveal guests={own.filter((a) => a.is_revealed).sort((a, b) => Number(b.is_headliner) - Number(a.is_headliner)).slice(0, 4).map((a) => a.name)} />}
+    merch: <Ours key="merch" {...theme}>
       {h.showMerch && <section className="my-line my-merch"><h2>Merchandise</h2>{merch.length ? <><MerchShelf site={site} items={merch.slice(0, 4)} /><SiteLink className="btn btn-quiet" href="/merchandise">All merchandise</SiteLink></> : <MerchTeaser edition={current?.name} link />}</section>}
     </Ours>,
     cta: h.showSponsors ? <SponsorBelt key="belt" site={site} /> : null,
@@ -51,7 +49,7 @@ export function VxHome({ site }: { site: Site }) {
     <script dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} data-ssr="" suppressHydrationWarning>
       {parts.flatMap((s, i) => {
-        if (hasClass(s, "guest")) return [ours.guest];
+        if (hasClass(s, "guest")) return [ours.merch];   // their guest teaser has a page of its own here (/guest); the merchandise stands in its place
         const el = createElement(s.tag, { key: i, ...s.props, suppressHydrationWarning: true, dangerouslySetInnerHTML: { __html: s.html } });
         return hasClass(s, "cta") ? [ours.cta, el] : [el];   // the sponsors strip runs just above "Partner with VITopia"
       })}
@@ -86,21 +84,11 @@ const CSS = `.vx-chrome{display:contents}
 html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 html,body{background:transparent!important}
 .glance,.legacy,.host,.shows,.zones,.about,.count,.faq,#foot,footer{background:transparent!important}
-/* the sky is dimmed across the whole page so the text reads, and still shows faintly; the guest section has its own dark stage */
+/* the sky is dimmed across the whole page so the text reads, and still shows faintly; nothing in it is boxed */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,rgb(8 10 28 / .72),rgb(8 10 28 / .55))}
 main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px 3px rgb(0 0 0 / .65)}
 /* gold lettering is a see-through letter over a gold picture: a shadow would be painted on top of it and dull it */
-main#page :is(.y27 b,.gend h2,.vx-ours .mg h2,.vx-ours .my-line>h2,.vx-ours .my-doors>h2,.vx-ours .my-about h2){text-shadow:none}
-/* "Who is the guest?" sits in the same sky: no block of its own, only a soft darkening around the stage that fades out
-   at every edge, and its arches, beams and floor glow lighter so they read as light on the night rather than a panel */
-.vx-ours .mg,.vx-ours .mg-stage{background:transparent}
-.vx-ours .mg-stage::before{content:"";position:absolute;inset:-10% -5%;z-index:0;pointer-events:none;background:radial-gradient(ellipse 55% 60% at 50% 58%,rgb(6 5 24 / .82),rgb(6 5 24 / .5) 55%,transparent 82%)}
-/* as the last gate passes, the darkening and the haze clear and the sky behind flies on (src/lib/skyPath.ts) */
-.vx-ours .mg[data-live] .mg-stage::before{opacity:clamp(.3,calc(1 - (var(--p,0) - .68)*3.2),1)}
-.vx-ours .mg-stage>*{z-index:1}
-.vx-ours .mg-tunnel i{box-shadow:0 0 28px color-mix(in srgb,var(--highlight) 45%,transparent)}
-.vx-ours .mg-haze i{opacity:.35}
-.vx-ours .mg-light i{mix-blend-mode:screen}
+main#page :is(.y27 b,.gend h2,.vx-ours .my-line>h2,.vx-ours .my-doors>h2,.vx-ours .my-about h2){text-shadow:none}
 .faq details{background:rgb(21 30 42 / .55)!important;backdrop-filter:blur(6px)}
 ${LIGHT_MODE ? "" : ".nav .theme,"}.mode{display:none!important}
 .glance .halo{display:none!important}
@@ -147,15 +135,13 @@ main#page .about .nums{grid-template-columns:repeat(2,minmax(0,1fr))}main#page .
 /* the ball needs no label of its own where the button under it says the same */
 .lite .hero .ball span{display:none}
 /* phones: plain left-set text (justified lines leave holes between the words), a fuller countdown card, buttons big enough for a thumb,
-   an odd last card in the middle of its row, and no empty stretch before and after "Who is the guest?" */
+   and an odd last card in the middle of its row */
 @media (max-width:760px){main#page :is(.legacy,.cta) .btns{justify-content:flex-start}
 .archs>:last-child:nth-child(odd){grid-column:1/-1;width:calc(50% - 6px);margin-inline:auto}
 .touch .soc a{display:inline-flex;align-items:center;min-height:40px}}
-@media (max-width:760px) and (orientation:portrait){.lite .hero.home .who{min-height:34px;box-sizing:border-box}.hero.home .launch{gap:12px}.hero.home .launch b{font-size:clamp(1rem,5.6vw,1.5rem)}
-.vx-ours .mg[data-live]{margin-block:-4svh -20svh}}
+@media (max-width:760px) and (orientation:portrait){.lite .hero.home .who{min-height:34px;box-sizing:border-box}.hero.home .launch{gap:12px}.hero.home .launch b{font-size:clamp(1rem,5.6vw,1.5rem)}}
 .vx-ours{position:relative;background:transparent;color:var(--ink);font-family:var(--font-body),system-ui,sans-serif}
 .vx-ours .my-merch{padding:4rem var(--pad)}
-.vx-ours .mg{margin-left:0!important}
 main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
 .vx-ours .btn{text-transform:none;text-shadow:none;letter-spacing:normal;white-space:normal;border-radius:0;padding:.7rem 2.1rem;font-weight:600;transition:transform .18s,box-shadow .18s}
 .vx-ours .btn:not(.btn-quiet){color:var(--on-primary);box-shadow:none}

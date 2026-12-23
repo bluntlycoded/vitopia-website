@@ -10,6 +10,7 @@ html:has(.vx-mark) { overflow: hidden; }
 .site:has(.vx-mark) > :is(.my-top, .my-main, .skip) { visibility: hidden; }
 /* while the opening plays, the site's menus and song card step back; the song card stays in place, unseen, since YouTube stops a hidden player */
 html[data-vx-opening]:has(.vx-mark) :is(.my-orbit, .my-dock, .vx-song button) { visibility: hidden; transition: none; }
+html[data-vx-menu]:has(.vx-mark) .my-orbit { opacity: 0; pointer-events: none; }
 html[data-vx-opening]:has(.vx-mark) .vx-song { opacity: 0; pointer-events: none; }
 /* after a zoom into a zone of the painting, that zone's page rises in under it instead of the usual wipe */
 /* after a zoom the wipe must still run to its end, unseen and at once: hidden with display:none it never ends, and played the

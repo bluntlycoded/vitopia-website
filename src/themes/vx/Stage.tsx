@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useSitePath } from "@/components/shared/SiteContext";
-import { skyPath } from "@/lib/skyPath";
 
 /*
  * The home page runs in a frame laid over the site, and the VITopia song plays in the site around it. Moving between
@@ -67,9 +66,11 @@ function follow(w: Window) {
   const top = window as Window & { __vxScroll?: number }, d = w.document.documentElement;
   let queued = 0;
   // resting behind another page it says nothing: that page's own scroll moves the sky
-  const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; const max = d.scrollHeight - w.innerHeight; const mg = w.document.querySelector<HTMLElement>(".mg[data-live]"), r = mg?.getBoundingClientRect();
-    top.__vxScroll = skyPath(w.scrollY, max, r ? { start: r.top + w.scrollY, pinned: r.height - w.innerHeight, screen: w.innerHeight } : null); };
+  const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(1, Math.max(0, w.scrollY / max)) : 0; };
   w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); read();
+  // its open menu covers the screen: the side menus over it step aside
+  const burger = w.document.querySelector(".burger");
+  if (burger) new MutationObserver(() => { document.documentElement.toggleAttribute("data-vx-menu", burger.getAttribute("aria-expanded") === "true"); }).observe(burger, { attributes: true, attributeFilter: ["aria-expanded"] });
   w.addEventListener("pointermove", (e) => dispatchEvent(new PointerEvent("pointermove", { clientX: e.clientX, clientY: e.clientY })), { passive: true });
 }
 const hooked = new WeakSet<Document>();

@@ -9,7 +9,7 @@ import { MerchShelf } from "@/components/shared/Merch";
 import { MenuDialog } from "@/components/shared/MenuDialog";
 import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, editionOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
-import { NAV_MAIN, NAV_MORE } from "@/lib/navigation";
+import { NAV_MAIN, NAV_MENU, NAV_MORE } from "@/lib/navigation";
 import { resolveColors } from "@/lib/theme/config";
 import { formatIst } from "@/lib/time";
 import type { Artist } from "@/types/content";
@@ -25,7 +25,7 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => (
       <nav aria-label="Main">{NAV_MAIN.map((n) => <NavLink key={n.href} href={n.href}>{n.label}</NavLink>)}</nav>
       <SiteLink href="/registration" className="btn rv-reg">Register</SiteLink>
       <MenuDialog>
-        <ul className="menu-main">{NAV_MAIN.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>
+        <ul className="menu-main">{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>
         {NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}
       </MenuDialog>
     </header>
