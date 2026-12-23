@@ -7,6 +7,7 @@ Sign in at `/admin`. What you see depends on your role.
 | Super Admin | Everything, including themes, users, website settings and the activity log |
 | Event Admin | Events, categories, artists, schedule, registration |
 | Media Admin | Media library, gallery, sponsors, merchandise |
+| Coordinator | Nothing here. Works in the sports portal, only on the sports a Super Admin gives them |
 | Content Admin | Homepage, editions, announcements, FAQs, team, contacts, accommodation, transport |
 
 ## Adding VITopia 2027
@@ -36,6 +37,21 @@ All times are entered and shown in Indian Standard Time.
 
 Links must start with `https://events.vitap.ac.in/`. Anything else is refused.
 "Outbound clicks" are people who left for the portal. They are not registrations; the portal has the real numbers.
+
+## Sports portal
+
+Sports registration has its own portal at its own address. The public website never links to it or mentions it. Players and coordinators need the link from you. Players from any university can register, or you can allow only email addresses you approve.
+
+1. **Sports**: add this year's sports. Make separate events for men and women, and set each one's Division.
+2. **Portal set-up**: add the campuses you expect, switch on each sport and set how many players an entry needs. A sport with 1 to 1 players is solo.
+3. **Users**: invite each coordinator with the Coordinator role, then tick their sports under Sport coordinators. They see those sports and nothing else.
+4. **Portal set-up**: press Open registration, then share the portal address shown there.
+
+A player whose university is not in the list types its name. It then appears under Universities players added: accept it, or move its players if it is another spelling of one you already have.
+
+Coordinators sign in at the portal address followed by `/staff`, not at `/admin`. In **Entries** they look at each player's college ID, check any payment on the Events Portal, then confirm. Confirming gives every player a QR ticket. **Scan tickets** checks players in; each ticket works once. A lost or shared ticket can be replaced, which stops the old one. Scanning needs an internet connection.
+
+DigiLocker confirms a player's name, date of birth and gender once the university has its own credentials. It does not show which campus someone attends, so coordinators still check the college ID.
 
 ## Undoing mistakes
 

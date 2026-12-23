@@ -25,6 +25,8 @@ export const env = {
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),
   supabaseKey: () => required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
   supabaseSecret: () => read("SUPABASE_SECRET_KEY"),
+  /** Null until DigiLocker has approved the university and issued credentials. */
+  digilocker: () => { const id = read("DIGILOCKER_CLIENT_ID"), secret = read("DIGILOCKER_CLIENT_SECRET"); return id && secret ? { id, secret, base: read("DIGILOCKER_BASE_URL") ?? "https://api.digitallocker.gov.in/public" } : null; },
   localDir: () => read("LOCAL_DATA_DIR") ?? ".data",
   localSecret: () => required("LOCAL_AUTH_SECRET"),
   localAdminPassword: () => required("LOCAL_ADMIN_PASSWORD"),

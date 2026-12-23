@@ -1,13 +1,13 @@
 "use server";
 import { randomUUID } from "node:crypto";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { authorise, ForbiddenError, getUser } from "@/lib/auth/session";
-import { ROLES } from "@/lib/auth/permissions";
-import { clientIp, rateLimit } from "@/lib/auth/rate-limit";
-import { asPublic, asUser } from "@/lib/database/client";
+import { endSession, organiserSignIn } from "@/lib/auth/sign-in";
+import { isOrganiser, ROLES } from "@/lib/auth/permissions";
+import { rateLimit } from "@/lib/auth/rate-limit";
+import { asUser } from "@/lib/database/client";
 import { backend } from "@/lib/env";
 import { SETTINGS } from "@/lib/content/settings";
 import { contrast, resolveColors, themeConfigSchema } from "@/lib/theme/config";
@@ -40,24 +40,11 @@ const id = z.uuid();
 
 /* ---------- sign in ---------- */
 export async function signIn(_: Result | null, form: FormData): Promise<Result> {
-  const p = z.object({ email: z.string().trim().min(3).max(200), password: z.string().min(1).max(200) }).safeParse(Object.fromEntries(form));
-  if (!p.success) return bad("Enter your email or username, and your password.");
-  const ip = clientIp(await headers());
-  if (!rateLimit(`login:${ip}`, 30, 10 * 60_000) || !rateLimit(`login:${p.data.email.toLowerCase()}`, 8, 10 * 60_000)) return bad("Too many attempts. Wait ten minutes, then try again.");
-  const typed = p.data.email, { password } = p.data;
-  // An unknown username still goes through a normal failed sign-in, so the answer looks the same either way.
-  const email = typed.includes("@") ? typed : (await asPublic((sql) => sql<{ email: string | null }>("select app.sign_in_email($1) as email", [typed])))[0]?.email ?? "nobody@invalid.example";
-  let ok: boolean;
-  if (backend() === "local") ok = await (await import("@/lib/auth/local")).localSignIn(email, password);
-  else { const { supabaseServer } = await import("@/lib/auth/supabase"); ok = !(await (await supabaseServer()).auth.signInWithPassword({ email, password })).error; }
-  if (!ok) return bad("Those details do not match.");
+  const wrong = await organiserSignIn(form);
+  if (wrong) return bad(wrong);
   redirect("/admin");
 }
-export async function signOut() {
-  if (backend() === "local") await (await import("@/lib/auth/local")).localSignOut();
-  else { const { supabaseServer } = await import("@/lib/auth/supabase"); await (await supabaseServer()).auth.signOut(); }
-  redirect("/admin/login");
-}
+export async function signOut() { await endSession(); redirect("/admin/login"); }
 export async function setPassword(_: Result | null, form: FormData): Promise<Result> {
   const user = await getUser();
   if (!user) return bad("Your link has expired. Ask a Super Admin for a new invitation.");
@@ -113,7 +100,7 @@ export async function setStatus(table: string, recordId: string, status: "draft"
 export async function restoreRevision(revisionId: string): Promise<Result> {
   return run(async () => {
     const user = await getUser();
-    if (!user?.role) throw new ForbiddenError();
+    if (!user || !isOrganiser(user.role)) throw new ForbiddenError();
     const [rev] = await asUser(user.id, (sql) => sql<{ entity: string; snapshot: unknown }>("select entity, snapshot from public.content_revisions where id = $1", [id.parse(revisionId)]));
     const r = rev && RESOURCES.find((x) => x.table === rev.entity);
     if (!r) return bad("That version cannot be restored here.");
@@ -157,7 +144,7 @@ export async function saveRegistration(eventId: string | null, values: FormValue
 export async function uploadMedia(form: FormData): Promise<Result> {
   return run(async () => {
     const user = await getUser();
-    if (!user?.role) throw new ForbiddenError();
+    if (!user || !isOrganiser(user.role)) throw new ForbiddenError();
     if (!rateLimit(`upload:${user.id}`, 60, 10 * 60_000)) return bad("That is a lot of uploads. Wait a few minutes.");
     const meta = z.object({ alt: z.string().trim().min(3, "Describe the picture for people who cannot see it").max(300), credit: z.string().trim().max(120), rights: z.literal("on", "Confirm that we may use this picture") }).safeParse({ alt: form.get("alt") ?? "", credit: form.get("credit") ?? "", rights: form.get("rights") });
     if (!meta.success) return invalid(meta.error);
@@ -214,6 +201,54 @@ export async function saveThemeConfig(slug: string, config: unknown, publish: bo
     return good(publish ? "Published these settings." : "Saved the draft. Visitors do not see it yet.");
   });
 }
+
+/* ---------- sports registration: the database functions check the sport and the role again ---------- */
+async function sports(area: "entries" | "registration" | "users", fn: string, args: unknown[], message: string): Promise<Result> {
+  return run(async () => { const user = await authorise(area); await asUser(user.id, (sql) => sql(`select app.${fn}`, args)); return good(message); });
+}
+const NO_SUCH = bad("That no longer exists. Reload the page.");
+const isId = (v: unknown) => id.safeParse(v).success;
+export async function openSports(open: boolean) { return sports("registration", "open_sports_registration($1)", [open === true], open ? "Sports registration is open." : "Sports registration is closed."); }
+export async function saveSport(eventId: string, open: boolean, min: number, max: number) { return isId(eventId) && Number.isInteger(min) && Number.isInteger(max) ? sports("registration", "save_sport_settings($1,$2,$3,$4)", [eventId, open === true, min, max], "Saved.") : bad("Enter the number of players."); }
+export async function saveCampus(campusId: string | null, name: string, active: boolean): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("registration"), n = z.string().trim().min(2, "Enter the campus name").max(120).safeParse(name);
+    if (!n.success) return invalid(n.error);
+    try { await asUser(user.id, (sql) => campusId ? sql("update public.campuses set name = $2, is_active = $3, listed = listed or $3 where id = $1", [id.parse(campusId), n.data, active === true]) : sql("insert into public.campuses(name) values ($1)", [n.data])); }
+    catch (e) { if ((e as { code?: string }).code === "23505") return bad("That campus is already in the list."); throw e; }
+    return good(campusId ? "Saved." : "Campus added.");
+  });
+}
+export async function mergeCampus(from: string, into: string) { return isId(from) && isId(into) ? sports("registration", "merge_campus($1,$2)", [from, into], "Moved the players and teams across.") : bad("Choose the campus it belongs to."); }
+export async function allowAnyEmail(any: boolean) { return sports("registration", "allow_any_email($1)", [any === true], any ? "Anyone can register." : "Only approved email addresses can register."); }
+const FREE_MAIL = /@(gmail|googlemail|outlook|hotmail|live|yahoo|ymail|icloud|me|proton|protonmail|rediffmail|zoho)\.[a-z.]+$/;
+export async function approveEmail(entry: string): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("registration"), v = String(entry).trim().toLowerCase().replace(/^\*@/, "@");
+    const domain = v.startsWith("@");
+    if (!z.email().max(200).safeParse(domain ? `someone${v}` : v).success) return bad("Enter a whole email address, or a college domain such as @college.edu.");
+    if (domain && FREE_MAIL.test(v)) return bad("That would let in anyone with a free email account. Add those people one by one instead.");
+    try { await asUser(user.id, (sql) => sql("insert into public.portal_emails(name) values ($1)", [v])); }
+    catch (e) { if ((e as { code?: string }).code === "23505") return bad("That is already approved."); throw e; }
+    return good(domain ? `Everyone with an ${v} address can register.` : "That person can register.");
+  });
+}
+export async function unapproveEmail(entryId: string): Promise<Result> {
+  return run(async () => { const user = await authorise("registration"); await asUser(user.id, (sql) => sql("delete from public.portal_emails where id = $1", [id.parse(entryId)])); return good("Removed. People who already registered keep their access."); });
+}
+export async function checkId(member: string, ok: boolean, note = "") { return isId(member) ? sports("entries", "check_member_id($1,$2,$3)", [member, ok === true, String(note)], ok ? "Marked as checked." : "The player has been asked to correct it.") : NO_SUCH; }
+export async function decideEntry(entry: string, decision: "confirmed" | "rejected" | "returned" | "cancelled", note = "") { return isId(entry) ? sports("entries", "decide_entry($1,$2,$3)", [entry, String(decision), String(note)], ({ confirmed: "Confirmed. Every player now has a QR ticket.", rejected: "Entry rejected.", returned: "Sent back to the captain.", cancelled: "Entry cancelled. Its tickets no longer work." })[decision] ?? "Saved.") : NO_SUCH; }
+export async function reissueTicket(ticket: string) { return isId(ticket) ? sports("entries", "reissue_ticket($1)", [ticket], "New ticket made. The old one no longer works.") : NO_SUCH; }
+export async function undoScan(ticket: string) { return isId(ticket) ? sports("entries", "undo_scan($1)", [ticket], "Check-in undone. The ticket works again.") : NO_SUCH; }
+export interface Scan { result: "valid" | "used" | "invalid"; message: string; ticket?: string; name?: string; college_number?: string; campus?: string; team?: string; sport?: string; used_at?: string; used_by?: string }
+export async function scanTicket(code: string): Promise<Scan | null> {
+  try {
+    const user = await authorise("entries");
+    if (!rateLimit(`scan:${user.id}`, 300, 10 * 60_000)) return { result: "invalid", message: "Too many scans. Wait a minute." };
+    return (await asUser(user.id, (sql) => sql<{ r: Scan }>("select app.scan_ticket($1) as r", [String(code).slice(0, 100)])))[0]!.r;
+  } catch (e) { if (!(e instanceof ForbiddenError)) console.error(e); return null; }
+}
+export async function setCoordinatorSports(userId: string, events: string[]) { return isId(userId) && z.array(z.uuid()).max(200).safeParse(events).success ? sports("users", "set_coordinator_sports($1,$2::text::uuid[])", [userId, `{${events.join()}}`], "Sports updated. It applies immediately.") : NO_SUCH; }
 
 /* ---------- people ---------- */
 export async function setUserAccess(userId: string, role: string, active: boolean): Promise<Result> {

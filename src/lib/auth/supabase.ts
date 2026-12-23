@@ -20,6 +20,15 @@ export async function supabaseUserId(): Promise<string | null> {
   const { data } = await (await supabaseServer()).auth.getUser(); // verified with the Auth server, not just decoded
   return data.user?.id ?? null;
 }
+/** Emails a one-time code. The project's email template must contain {{ .Token }}. */
+export async function supabaseSendCode(email: string): Promise<boolean> {
+  const { error } = await (await supabaseServer()).auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) console.error("Sign-in code not sent:", error.message);
+  return !error;
+}
+export async function supabaseVerifyCode(email: string, token: string): Promise<boolean> {
+  return !(await (await supabaseServer()).auth.verifyOtp({ email, token, type: "email" })).error;
+}
 /** Uses the secret key, so it must only ever be called after authorise("users"). */
 export async function supabaseInvite(email: string, name: string): Promise<void> {
   const secret = env.supabaseSecret();

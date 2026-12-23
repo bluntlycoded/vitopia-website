@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { asPublic, asUser, type Sql } from "@/lib/database/client";
 import { getUser } from "@/lib/auth/session";
+import { isOrganiser } from "@/lib/auth/permissions";
 import { readThemeConfig, type ThemeConfig } from "@/lib/theme/config";
 import { DEFAULT_THEME, isThemeSlug, type ThemeSlug } from "@/lib/theme/definitions";
 import type { ContentBundle, Edition, FestEvent, Media } from "@/types/content";
@@ -72,10 +73,10 @@ export const getSite = cache(async (): Promise<Site> => {
   let bundle: ContentBundle, theme = state.theme, config = state.config, preview = false;
   if (isThemeSlug(requested)) {
     const user = await getUser();
-    if (!user?.role) redirect("/admin/login");
+    if (!isOrganiser(user?.role)) redirect("/admin/login");
     preview = true;
     theme = requested;
-    [bundle, config] = await asUser(user.id, async (sql) => {
+    [bundle, config] = await asUser(user!.id, async (sql) => {
       const [row] = await sql<{ config: unknown }>("select coalesce(ts.draft_config, ts.config) as config from public.theme_settings ts join public.themes t on t.id = ts.theme_id where t.slug = $1", [requested]);
       return [await loadBundle(sql, true), row?.config] as const;
     });

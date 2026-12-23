@@ -8,6 +8,8 @@ export default defineConfig({
     { name: "setup", testMatch: "setup.ts" },
     { name: "public", testMatch: "public.spec.ts", dependencies: ["setup"] },
     { name: "live", testMatch: "live.spec.ts", dependencies: ["setup"], fullyParallel: false },
+    // Runs last: it adds 2027 sports, which changes what the other tests expect to see.
+    { name: "sports", testMatch: "sports.spec.ts", dependencies: ["public", "live"], fullyParallel: false },
   ],
   webServer: { command: "node scripts/e2e-server.mjs", port, reuseExistingServer: false, timeout: 60_000 },
 });

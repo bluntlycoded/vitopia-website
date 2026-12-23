@@ -1,7 +1,7 @@
-export const ROLES = ["super_admin", "event_admin", "media_admin", "content_admin"] as const;
+export const ROLES = ["super_admin", "event_admin", "media_admin", "content_admin", "coordinator"] as const;
 export type Role = (typeof ROLES)[number];
 export const ROLE_LABELS: Record<Role, string> = {
-  super_admin: "Super Admin", event_admin: "Event Admin", media_admin: "Media Admin", content_admin: "Content Admin",
+  super_admin: "Super Admin", event_admin: "Event Admin", media_admin: "Media Admin", content_admin: "Content Admin", coordinator: "Coordinator",
 };
 
 /** Areas of the dashboard and who may change them. RLS enforces the same rules in the database. */
@@ -11,9 +11,13 @@ export const AREAS = {
   contacts: ["content_admin"], team: ["content_admin"], accommodation: ["content_admin"], transportation: ["content_admin"],
   events: ["event_admin"], categories: ["event_admin"], artists: ["event_admin"], schedule: ["event_admin"], registration: ["event_admin"],
   sponsors: ["content_admin", "media_admin"], merchandise: ["content_admin", "media_admin"], gallery: ["media_admin"], media: ["media_admin"],
+  overview: ["event_admin", "media_admin", "content_admin"], entries: ["event_admin", "coordinator"],
   publishing: ["event_admin", "media_admin", "content_admin"], analytics: ["event_admin", "media_admin", "content_admin"],
 } as const satisfies Record<string, readonly Role[]>;
 export type Area = keyof typeof AREAS;
+
+/** Coordinators may open the dashboard, but only for their own sports: no drafts, previews or uploads. */
+export const isOrganiser = (role: Role | null | undefined) => !!role && role !== "coordinator";
 
 export function can(role: Role | null | undefined, area: Area): boolean {
   if (!role) return false;

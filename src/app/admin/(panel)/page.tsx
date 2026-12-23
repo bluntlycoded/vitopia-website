@@ -9,7 +9,8 @@ import { getSiteState } from "@/lib/content/site";
 import { THEMES } from "@/lib/theme/definitions";
 import { formatRange } from "@/lib/time";
 export default async function Overview() {
-  const user = await requireStaff(), state = await getSiteState(), ed = await currentEdition(user.id);
+  const user = await requireStaff();
+  const state = await getSiteState(), ed = await currentEdition(user.id);
   const n = (await asUser(user.id, (sql) => sql<Record<string, number>>(`select ${["events", "artists", "schedules", "teams", "contacts", "sponsors", "merchandise"].map((t) => `(select count(*)::int from public.${t} where edition_id = $1 and status = 'published') as ${t}, (select count(*)::int from public.${t} where edition_id = $1 and status = 'draft') as ${t}_draft`).join(", ")},
     (select count(*)::int from public.artists where edition_id = $1 and status = 'published' and not is_revealed and coalesce(reveal_at > now(), true)) as hidden,
     (select coalesce(sum(views),0)::int from public.page_views where day > (now() at time zone 'Asia/Kolkata')::date - 7) as views, (select count(*)::int from public.registration_clicks where created_at > now() - interval '7 days') as clicks`, [ed?.id ?? null])))[0]!;

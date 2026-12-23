@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, X } from "lucide-react";
+import { ExternalLink, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useRef, useState, useTransition, type ReactNode } from "react";
@@ -8,11 +8,11 @@ import type { Result } from "@/app/admin/actions";
 import { can, type Role } from "@/lib/auth/permissions";
 import { ADMIN_NAV } from "./nav";
 
-export function Sidebar({ role }: { role: Role }) {
+export function Sidebar({ role, portal }: { role: Role; portal: string | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   return <><button type="button" className="b nav-toggle" aria-expanded={open} aria-controls="adm-nav" onClick={() => setOpen(!open)}>{open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}Sections</button>
-    <nav id="adm-nav" aria-label="Admin sections" data-open={open}>{ADMIN_NAV.map((g) => { const items = g.items.filter((i) => !i.area || can(role, i.area)); return items.length > 0 && <div key={g.title}>{g.title && <h2>{g.title}</h2>}{items.map((i) => <Link key={i.href} href={i.href} onClick={() => setOpen(false)} aria-current={path === i.href || (i.href !== "/admin" && path.startsWith(i.href + "/")) ? "page" : undefined}>{i.label}</Link>)}</div>; })}</nav></>;
+    <nav id="adm-nav" aria-label="Admin sections" data-open={open}>{ADMIN_NAV.map((g) => { const items = g.items.filter((i) => (!i.area || can(role, i.area)) && (!i.portal || portal)); return items.length > 0 && <div key={g.title}>{g.title && <h2>{g.title}</h2>}{items.map((i) => i.portal ? <a key={i.href} href={portal + i.href} target="_blank" rel="noopener" onClick={() => setOpen(false)}>{i.label} <ExternalLink size={14} aria-label="(opens the sports portal)" /></a> : <Link key={i.href} href={i.href} onClick={() => setOpen(false)} aria-current={path === i.href || (i.href !== "/admin" && path.startsWith(i.href + "/")) ? "page" : undefined}>{i.label}</Link>)}</div>; })}</nav></>;
 }
 
 const ToastCtx = createContext<(r: Result) => void>(() => {});

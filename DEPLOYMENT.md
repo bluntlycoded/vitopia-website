@@ -36,6 +36,18 @@ The username is optional; with one, you can sign in with either. This refuses to
 
 **Invitation emails need more setup.** On the free plan Supabase's own email service only writes to members of your Supabase team, two messages an hour, and its templates cannot be edited. To use Invite: connect your own email sender under Authentication, Emails; point the invitation template at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite`; and set `SUPABASE_SECRET_KEY` on the host.
 
+### Sports portal
+
+The portal is the same project on a second address. Until `PORTAL_URL` is set it does not exist.
+
+1. Run `npm run db:migrate` before the new version goes live. The Users page needs it.
+2. Choose an address such as `https://sports.YOUR-DOMAIN`, add it to the same project on the host, and add its DNS record.
+3. Set `PORTAL_URL` to that address on the server and deploy again.
+4. In Supabase, open Authentication and set up your own SMTP server. The built-in email service is only for testing.
+5. In the Magic Link and Confirm signup email templates, include `{{ .Token }}`. Players type that code.
+6. For DigiLocker, the university applies through its partner portal. Register `PORTAL_URL/api/digilocker/callback` as the redirect address, then set `DIGILOCKER_CLIENT_ID` and `DIGILOCKER_CLIENT_SECRET` on the server and test with a real account.
+7. DigiLocker's terms do not allow its data to be stored outside India without authorisation. Check the regions of the database and the host first.
+
 ## 2. Host
 
 On Vercel, import the GitHub repository and paste the variables; every push to `main` deploys. Point the domain at Vercel with a CNAME. To change the address, add it in Vercel and DNS, change `SITE_URL`, change the Site URL and redirect in Supabase, then redeploy. (An older `NEXT_PUBLIC_SITE_URL` is only a fallback.) Any other host that runs a Next.js Node server also works. Set the same variables, run `npm run build`, then `npm start`.

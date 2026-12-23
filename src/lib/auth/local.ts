@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { asLocalSystem } from "@/lib/database/client";
 import { env } from "@/lib/env";
@@ -20,13 +20,38 @@ export async function localSignIn(email: string, password: string): Promise<bool
   const [u] = await asLocalSystem((sql) => sql<{ id: string; encrypted_password: string }>("select id, encrypted_password from auth.users where email = $1", [email.toLowerCase()]));
   const ok = await verifyPassword(password, u?.encrypted_password ?? DUMMY); // same work either way
   if (!u || !ok) return false;
+  await openSession(u.id);
+  return true;
+}
+async function openSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   await asLocalSystem(async (sql) => {
     await sql("delete from auth.local_sessions where expires_at < now()");
-    await sql("insert into auth.local_sessions(user_id, token_hash, expires_at) values ($1,$2, now() + make_interval(hours => $3))", [u.id, digest(token), HOURS]);
-    await sql("update auth.users set last_sign_in_at = now() where id = $1", [u.id]);
+    await sql("insert into auth.local_sessions(user_id, token_hash, expires_at) values ($1,$2, now() + make_interval(hours => $3))", [userId, digest(token), HOURS]);
+    await sql("update auth.users set last_sign_in_at = now() where id = $1", [userId]);
   });
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: env.siteUrl().startsWith("https"), path: "/", maxAge: HOURS * 3600 });
+}
+/** Sports sign-in on this computer. No email is sent, so the caller shows the code on screen. Organisers keep using their password: null means no code. */
+export async function localSendCode(email: string): Promise<string | null> {
+  const code = String(randomInt(1_000_000)).padStart(6, "0");
+  return asLocalSystem(async (sql) => {
+    const [p] = await sql<{ role_id: string | null }>("select role_id from public.profiles where lower(email) = $1", [email]);
+    if (p?.role_id) return null;
+    await sql("insert into auth.local_codes(email, code_hash, expires_at, tries) values ($1,$2, now() + interval '10 minutes', 0) on conflict (email) do update set code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0", [email, digest(code)]);
+    return code;
+  });
+}
+export async function localVerifyCode(email: string, code: string): Promise<boolean> {
+  const id = await asLocalSystem(async (sql) => {
+    const [c] = await sql<{ code_hash: string }>("update auth.local_codes set tries = tries + 1 where email = $1 and expires_at > now() and tries < 5 returning code_hash", [email]);
+    if (!c || c.code_hash !== digest(code)) return null;
+    await sql("delete from auth.local_codes where email = $1", [email]);
+    const [u] = await sql<{ id: string }>("insert into auth.users(email) values ($1) on conflict (email) do update set email = excluded.email returning id", [email]);
+    return u!.id;
+  });
+  if (!id) return false;
+  await openSession(id);
   return true;
 }
 export async function localSignOut(): Promise<void> {

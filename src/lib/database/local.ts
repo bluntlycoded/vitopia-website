@@ -13,6 +13,7 @@ export const LOCAL_ACCOUNTS = [
   ["events@vitopia.test", "Local Event Admin", "event_admin"],
   ["media@vitopia.test", "Local Media Admin", "media_admin"],
   ["content@vitopia.test", "Local Content Admin", "content_admin"],
+  ["coordinator@vitopia.test", "Local Coordinator", "coordinator"],
   ["norole@vitopia.test", "Local User Without Role", null],
 ] as const;
 
@@ -34,6 +35,7 @@ export async function openLocalDatabase(): Promise<PGlite> {
       await t.query("insert into app.migrations(name) values ($1)", [f]);
     });
   }
+  await pg.exec("create table if not exists auth.local_codes (email text primary key, code_hash text not null, expires_at timestamptz not null, tries int not null default 0)"); // sports sign-in codes
   const seeded = (await pg.query<{ n: number }>("select count(*)::int as n from public.themes")).rows[0]?.n;
   if (!seeded) await pg.exec(await readFile(path.join(sqlDir, "seed.sql"), "utf8"));
   const users = (await pg.query<{ n: number }>("select count(*)::int as n from auth.users")).rows[0]?.n;

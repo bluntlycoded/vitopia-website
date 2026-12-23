@@ -1,0 +1,8 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { isPortalHost, isPortalOnly, portalPath, portalUrl } from "@/lib/portal";
+beforeEach(() => { vi.stubEnv("VITOPIA_BACKEND", "supabase"); vi.stubEnv("SITE_URL", "https://fest.test"); vi.stubEnv("PORTAL_URL", ""); });
+afterEach(() => vi.unstubAllEnvs());
+it("does not exist in production until it has an address", () => { expect(portalUrl()).toBeNull(); expect(isPortalHost("sports.fest.test")).toBe(false); expect(isPortalHost(null)).toBe(false); vi.stubEnv("PORTAL_URL", "not a url"); expect(portalUrl()).toBeNull(); });
+it("answers on its own address only", () => { vi.stubEnv("PORTAL_URL", "https://sports.fest.test/"); expect(isPortalHost("sports.fest.test")).toBe(true); expect(isPortalHost("SPORTS.fest.test")).toBe(true); for (const h of ["fest.test", "evil-sports.fest.test", "sports.fest.test.evil.test", ""]) expect(isPortalHost(h)).toBe(false); });
+it("has a default address on a developer's computer", () => { vi.stubEnv("VITOPIA_BACKEND", "local"); vi.stubEnv("SITE_URL", "http://localhost:3200"); expect(portalUrl()).toBe("http://sports.localhost:3200"); });
+it("maps its addresses and nothing else", () => { expect([portalPath("/"), portalPath("/me"), portalPath("/admin"), portalPath("/api/digilocker/start"), portalPath("/api/view")]).toEqual(["/portal", "/portal/me", "/portal/admin", "/api/digilocker/start", "/portal/api/view"]); expect([isPortalOnly("/portal"), isPortalOnly("/portal/staff"), isPortalOnly("/api/digilocker/callback"), isPortalOnly("/portals"), isPortalOnly("/sports")]).toEqual([true, true, true, false, false]); });
