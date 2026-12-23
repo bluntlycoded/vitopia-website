@@ -146,10 +146,19 @@ html:has(.my-sky) { scrollbar-width: none; } html:has(.my-sky)::-webkit-scrollba
 /* the guest stage, set out from one line: --ground is the ground. The gates, the figure's feet and the glow all stand on it and grow from it,
    the words sit under it. Three still beams, mirrored left and right, meet on the figure. Everything but the title clears at the end,
    when the sky behind takes the zoom over. */
-.mg[data-live] { --ground: 74svh; --gate: min(58svh, 96vw); --a: 23deg; --x: 34svh; --out: clamp(0, calc((.94 - var(--p, 0)) * 5), 1); } @media (max-width: 1179px) { .mg[data-live] { --ground: 63svh; } } @media (max-width: 760px) { .mg[data-live] { --a: 13deg; --x: 17svh; } }
+.mg[data-live] { --ground: 74svh; --gate: min(58svh, 96vw); --a: 23deg; --x: 34svh; --out: clamp(0, calc((.94 - var(--p, 0)) * 5), 1); } @media (max-width: 1179px) { .mg[data-live] { --ground: min(59svh, 100svh - 322px); --gate: min(58svh, 96vw, 100svh - 330px); } } @media (max-width: 760px) { .mg[data-live] { --a: 13deg; --x: 17svh; } }
 .mg[data-live] .mg-tunnel { opacity: var(--out); } .mg[data-live] .mg-tunnel i { --d: calc(var(--i) * .3 + 1 - var(--p, 0) * 1.8); top: calc(var(--ground) - var(--gate)); height: var(--gate); translate: -50% 0; transform-origin: 50% 100%; border-bottom: 0; outline: 0; border-radius: 50% 50% 0 0 / 40% 40% 0 0; opacity: clamp(0, calc((var(--d) - .16) * 5), 1); }
 .mg[data-live] .mg-light { opacity: var(--out); -webkit-mask-image: linear-gradient(transparent 7svh, #000 34svh); mask-image: linear-gradient(transparent 7svh, #000 34svh); }
 .mg[data-live] .mg-light i { left: 50%; top: -6svh; width: 40svh; height: calc(var(--ground) + 8svh); margin-left: -20svh; opacity: .62; animation: none; filter: none; clip-path: polygon(46% 0, 54% 0, 88% 100%, 12% 100%); } .mg[data-live] .mg-light i:nth-child(1) { left: calc(50% - var(--x)); rotate: calc(var(--a) * -1); } .mg[data-live] .mg-light i:nth-child(2) { left: calc(50% + var(--x)); rotate: var(--a); } .mg[data-live] .mg-light i:nth-child(3) { rotate: 0deg; opacity: .45; }
 .mg[data-live] .mg-floor { bottom: auto; top: var(--ground); height: 9svh; translate: -50% -50%; opacity: var(--out); } .mg[data-live] .mg-haze { opacity: var(--out); }
 .mg[data-live] .mg-who { position: absolute; left: 50%; top: calc(var(--ground) - var(--gate) * .76); height: calc(var(--gate) * .76); margin: 0; translate: -50% 0; scale: calc(1 / max(.3, 2.2 - var(--p, 0) * 1.8)); } .mg[data-live] .mg-who .figure { height: 100%; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--primary) 85%, transparent)); } .mg[data-live] .mg-who::before { width: calc(var(--gate) * 1.15); top: 50%; } .mg[data-live][data-step="4"] .mg-who { opacity: 0; }
 .mg[data-live] .mg-guess { position: absolute; left: var(--pad); right: var(--pad); top: calc(var(--ground) + 5svh); margin: 0; } .mg[data-live] .mg-guess p { max-width: 30ch; font-size: clamp(1.45rem, 2.8vw, 2.5rem); }
+/* phones: the bar at the top is solid enough that the page no longer shows through the logo and the menu, the bottom bar shares its width
+   evenly, a lone filter fills its row, and the empty stretches above and in the footer are shorter */
+@media (max-width: 760px) {
+  .my-top { padding-block: .55rem; } .my-top::before { inset: 0 0 -14px; opacity: 1; background: linear-gradient(var(--bg) 78%, transparent); }
+  .my-dock { padding-inline: .35rem; } .my-dock a { flex: 1 1 0; min-width: 0; } .my-dock span { white-space: nowrap; }
+  .filters:not(.filters-chips) > label:nth-of-type(even):last-of-type { grid-column: 1 / -1; }
+  .site main { min-height: 0; } .my-foot { margin-top: 2.5rem; } .my-foot-in { padding-top: 2.5rem; padding-bottom: 5.5rem; } .my-foot { padding-bottom: 4rem; }
+}
+@media (max-width: 350px) { .my-dock { padding-inline: .2rem; } .my-dock a { font-size: .68rem; } }

@@ -7,7 +7,7 @@
   font-family: 'Roboto Condensed Variable', 'Arial Narrow', sans-serif; font-size: 17px; line-height: 1.5; color: var(--cream); background: var(--night);
 }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; overflow-x: clip; }
+body { margin: 0; overflow-x: hidden; overflow-x: clip; }
 h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; border: 0; }
 ul, ol { list-style: none; }
 h1, h2, h3 { line-height: 1.05; font-weight: 700; text-wrap: balance; }
@@ -240,7 +240,7 @@ footer { background: #0b121b; } .marquee { overflow: hidden; background: #17283d
   .stops { flex-direction: column-reverse; align-items: flex-end; width: calc(100% - 24px); bottom: calc(14px + env(safe-area-inset-bottom)); } .stops div:first-child { width: 100%; padding-right: 44px; -webkit-mask: linear-gradient(90deg, #000000 calc(100% - 52px), rgba(0, 0, 0, .12)); mask: linear-gradient(90deg, #000000 calc(100% - 52px), rgba(0, 0, 0, .12)); }
   .nav { gap: 8px; } .nav .play { display: none; } .uni img { width: clamp(78px, 50vw - 82px, 132px); } .zhero .btns { flex-wrap: nowrap; gap: 10px; } .zhero .btn { flex: 1 1 auto; padding: 0 12px; font-size: .95rem; } .zhero p { font-size: 1.12rem; }
   main > section:not(.hero, .board) { padding-block: 50px; } .board { padding-block: 30px; } .sign::before { inset: -14px -6px; }
-  .fgrid { gap: 26px 24px; padding-block: 44px 84px; } .fgrid nav a { display: flex; align-items: center; min-height: 44px; padding: 0; } .fgrid nav:nth-of-type(1) { grid-row: span 2; } .fgrid h2 { margin-bottom: 4px; }
+  .fgrid { gap: 26px 24px; padding-block: 44px 84px; } .fgrid nav a { display: flex; align-items: center; min-height: 44px; padding: 0; } .fgrid h2 { margin-bottom: 4px; }
   .slots a { display: inline-flex; align-items: center; min-height: 40px; } .people a { display: inline-flex; align-items: center; min-height: 40px; } .note a { display: inline-block; padding-block: 10px; }
   table { font-size: .95rem; } th, td { padding-right: 10px; } thead th:last-child { white-space: nowrap; } .people { gap: 30px; } .bill li { padding: 18px 0; }
   .radio { right: 12px; left: 12px; width: auto; bottom: calc(12px + env(safe-area-inset-bottom)); } .rctl input { min-height: 40px; } .toast { width: max-content; max-width: calc(100vw - 32px); }
@@ -473,7 +473,9 @@ html.light .rail { background: repeating-linear-gradient(90deg, #a6b4c6 0 30px, 
 /* buttons on the three people in the painting */
 .who { position: absolute; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 8px; translate: -50% -50%; padding: 9px 16px; border-radius: 99px; font-weight: 700; font-size: .95rem; letter-spacing: .03em; text-transform: uppercase; text-decoration: none; white-space: nowrap; color: #0b1730; background: var(--ac, var(--amber)); box-shadow: 0 0 0 3px rgba(10, 22, 40, .55), 0 8px 20px rgba(0, 0, 0, .35); transition: filter .2s, box-shadow .2s; }
 .who b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0b1730; color: var(--ac, var(--amber)); font-size: .85rem; } .who:hover { filter: brightness(1.12); box-shadow: 0 0 0 3px rgba(10, 22, 40, .55), 0 0 0 6px var(--ac, var(--amber)), 0 10px 24px rgba(0, 0, 0, .4); } .who b { transition: translate .25s var(--ease); } .who:hover b { translate: 3px 0; }
-.who.off, .flat .who { display: none; }
+.who.off { display: none; }
+/* no 3D on this device: the painting stands still, so its three buttons stand in one even row along its foot */
+.flat .hero.home .who { --ac: var(--amber) !important; display: inline-flex; top: calc(var(--foot, 0px) + var(--hero) - 28px) !important; left: 50%; transform: none !important; } .flat .hero.home .who[data-who=sports] { left: 18%; } .flat .hero.home .who[data-who=vasudaikam] { left: 82%; } .flat .hero .ball { display: none; }
 .lite .who { padding: 7px 12px; font-size: .82rem; }
 .stagevid { position: absolute; left: 0; top: 0; object-fit: cover; border-radius: 4px; pointer-events: none; }
 
@@ -561,6 +563,7 @@ html[data-view=campus] .song { bottom: 96px; }
 }
 /* running text is justified, with hyphenation so phone lines do not open wide gaps */
 main p, footer p, main li > p, main dd { text-align: justify; -webkit-hyphens: auto; hyphens: auto; text-wrap: pretty; }
+@media (max-width: 760px) { main p, footer p, main li > p, main dd { text-align: start; -webkit-hyphens: manual; hyphens: manual; } }   /* on a phone justified lines leave holes between the words */
 
 /* ---- corner layout, checked on phones, tablets and laptops (scratch sweep) ---- */
 /* tablets and laptops up to 1380: a card wide enough for its buttons, beside the back-to-top button, not on it */
@@ -650,6 +653,7 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
    shows (all three zones, Sports Arena to Vasudaikam). The painting sits under the top bar, as tall as its width
    allows; the campus map and the countdown share the row under it, above the Register button. */
 @media (max-width: 760px) and (orientation: portrait) {
+  .flat .hero.home { --foot: var(--sy); }
   :root { --sy: 84px; --dock: calc(76px + env(safe-area-inset-bottom)); }
   html.nb { --dock: calc(126px + env(safe-area-inset-bottom)); }   /* *.netlify.app lifts Register over the Drop badge */
   html[data-view=home] { --hero: min(77.5vw, 46svh); }

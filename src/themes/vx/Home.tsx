@@ -46,7 +46,7 @@ export function VxHome({ site }: { site: Site }) {
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <link rel="modulepreload" href={M.js} />
     <link rel="preload" as="image" href="/art/poster.webp" imageSrcSet="/art/poster_1k.webp 1000w, /art/poster.webp 1720w" imageSizes="100vw" />
-    <style>{CSS}</style>
+    <style>{CSS + CSS_NO_SVH}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.before }} suppressHydrationWarning />
     <script dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} data-ssr="" suppressHydrationWarning>
@@ -142,6 +142,17 @@ main#page .about .nums{grid-template-columns:repeat(2,minmax(0,1fr))}main#page .
 @media (max-width:1179px){#foot{padding-bottom:84px}.totop{right:12px!important;bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 70px)!important}}
 /* phones: the map and the countdown end above the song card, which used to lie over "Open in 3D" */
 @media (max-width:760px) and (orientation:portrait){:root,html.nb{--dock:calc(132px + env(safe-area-inset-bottom))}html[data-view=home]{--hero:min(77.5vw,46svh,max(190px,100svh - 350px))}}
+/* phones: the open menu ends above the song card and the bottom bar, so its last line can be read and pressed */
+@media (max-width:1179px){.nav nav{max-height:calc(100svh - 90px - 138px)!important;overflow-y:auto!important;padding-block:6px!important;justify-content:flex-start!important}.nav nav>*{flex:none!important}.nav nav>*{min-height:44px!important;padding-block:0!important;display:flex!important;align-items:center}}
+/* the ball needs no label of its own where the button under it says the same */
+.lite .hero .ball span{display:none}
+/* phones: plain left-set text (justified lines leave holes between the words), a fuller countdown card, buttons big enough for a thumb,
+   an odd last card in the middle of its row, and no empty stretch before and after "Who is the guest?" */
+@media (max-width:760px){main#page :is(.legacy,.cta) .btns{justify-content:flex-start}
+.archs>:last-child:nth-child(odd){grid-column:1/-1;width:calc(50% - 6px);margin-inline:auto}
+.touch .soc a{display:inline-flex;align-items:center;min-height:40px}}
+@media (max-width:760px) and (orientation:portrait){.lite .hero.home .who{min-height:34px;box-sizing:border-box}.hero.home .launch{gap:12px}.hero.home .launch b{font-size:clamp(1rem,5.6vw,1.5rem)}
+.vx-ours .mg[data-live]{margin-block:-4svh -20svh}}
 .vx-ours{position:relative;background:transparent;color:var(--ink);font-family:var(--font-body),system-ui,sans-serif}
 .vx-ours .my-merch{padding:4rem var(--pad)}
 .vx-ours .mg{margin-left:0!important}
@@ -161,6 +172,8 @@ main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
 .vx-belt-note a{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
 @keyframes vx-belt{to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.vx-belt-run ul{animation:none}.vx-belt-run{width:auto;overflow-x:auto}}`;
+// browsers that do not know svh (Android before 2022) would lose every height set with it: the same rules again, in vh, for them only
+const CSS_NO_SVH = `@supports not (height:1svh){${CSS.replaceAll("svh", "vh")}}`;
 
 /** Their 3D campus page, in a frame on our Campus map page. Their script builds it in the browser; only its chrome is hidden. */
 export function VxCampus({ site }: { site: Site }) {

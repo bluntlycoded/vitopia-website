@@ -6,11 +6,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { build } from "vite";
+import olderPhones from "./older-phones.cjs";
 
 const ROOT = path.resolve("vendor/vitopia-home"), OUT = fs.mkdtempSync(path.join(os.tmpdir(), "vx-")), PUB = path.resolve("public/vx");
 
 // 1. the script and styles
-await build({ root: ROOT, base: "/vx/", logLevel: "warn", configFile: false, build: { outDir: OUT, emptyOutDir: true, chunkSizeWarningLimit: 900 } });
+await build({ root: ROOT, base: "/vx/", logLevel: "warn", configFile: false, css: { postcss: { plugins: [olderPhones()] } }, build: { target: ["chrome99", "edge99", "firefox104", "safari15.4"], outDir: OUT, emptyOutDir: true, chunkSizeWarningLimit: 900 } });
 fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(PUB, { recursive: true });
 fs.cpSync(path.join(OUT, "assets"), path.join(PUB, "assets"), { recursive: true });

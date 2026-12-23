@@ -123,6 +123,8 @@ const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolv
   scene = s;
   // keep the title where the artwork has it, whatever the window size
   s.onLayout(l => { const S = root.style; S.setProperty('--tx', l.x(1287.5) + 'px'); S.setProperty('--ty', l.y(301) + 'px'); S.setProperty('--tw', 704 * l.k + 'px'); root.classList.toggle('tall', !l.wide); });
+  // a phone short of memory may take the 3D away: show the still painting with its buttons until it comes back
+  const gl = $('#gl'); gl.addEventListener('webglcontextlost', () => { root.classList.add('flat'); root.classList.remove('live'); }); gl.addEventListener('webglcontextrestored', () => { root.classList.remove('flat'); root.classList.add('live'); });
   s.flyTo(current().view, true); s.sleep(current().view !== 'home' || away); s.start();
   // the first frames do the slow set-up work, so they run before the opening takes off; then the scene rests until it is needed
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); root.classList.add('live'); s.sleep(current().view !== 'home' || opening || away);

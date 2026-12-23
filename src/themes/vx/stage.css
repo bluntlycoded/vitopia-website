@@ -34,6 +34,8 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 @media (prefers-reduced-motion: reduce) { .vx-song[data-on] .vx-eq i { animation: none; height: 70%; } }
 @media (max-width: 1179px) { .vx-song { left: .75rem; bottom: calc(max(.75rem, env(safe-area-inset-bottom)) + 66px); } }
 
+/* phones: the bars and the button say it all, and the card covers less of the page */
+@media (max-width: 760px) { .vx-song { padding-left: 12px; } .vx-song b { display: none; } }
 /* phones held sideways: only the bars and the button, clear of the painting's own buttons */
 @media (max-width: 1179px) and (max-height: 500px) { .vx-song { padding-left: 10px; gap: 8px; } .vx-song b { display: none; } }
 
