@@ -45,10 +45,10 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 
 /* every page's right side: the left menu's own dial, dots and lettering, mirrored, with the social pages on it */
 .my-orbit-r { left: auto; right: 0; }
-.my-orbit-r::before { right: auto; left: calc(100% - 92px); }
+.my-orbit-r::before { right: auto; left: calc(100% - 98px); }
 .my-orbit-r a { flex-direction: row-reverse; translate: 9px -50%; }
 .my-orbit-r a:hover span { translate: -4px 0; }
-.my-orbit-r .o1 { left: auto; right: 79px; } .my-orbit-r .o2 { left: auto; right: 91px; } .my-orbit-r .o3 { left: auto; right: 91px; } .my-orbit-r .o4 { left: auto; right: 77px; }
+.my-orbit-r .o1, .my-orbit-r .o4 { left: auto; right: 74.3px; } .my-orbit-r .o2, .my-orbit-r .o3 { left: auto; right: 94.5px; }
 /* the pages keep clear of it on the right as they do of the main menu on the left */
 @media (min-width: 1180px) { .site:has(> .my-orbit-r) .my-main { padding-right: 170px; } .site:has(> .my-orbit-r) .my-foot { margin-right: -170px; } .site:has(> .my-orbit-r) .my-foot-in { padding-right: calc(170px + var(--pad)) !important; } }
 /* low windows: both dials a size smaller, so the first item clears the top bar and the last one the song card */

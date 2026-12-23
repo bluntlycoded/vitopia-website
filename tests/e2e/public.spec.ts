@@ -42,7 +42,7 @@ test("maya opens a sport with its own animation, then the event", async ({ page 
   await expect(page.locator(".my-loader")).toBeVisible(); await expect(page.locator(".my-loader")).toContainText("Cricket"); await page.waitForURL(/events\/cricket/); await expect(page.locator(".my-loader")).toBeHidden({ timeout: 12_000 }); await expect(page.locator("h1")).toContainText("Cricket"); expect(problems).toEqual([]);
 });
 test("maya's home names the festival and keeps places for guests, merchandise and partners", async ({ page }) => {
-  await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toContainText("Who is the guest?"); await page.locator(".my-merch .mbox").click(); await expect(page.locator(".my-merch")).toContainText("Merch coming soon"); await expect(page.locator(".my-partners")).toContainText("partners will be announced here"); await expect(page.locator(".hs .person")).toHaveCount(5); await expect(page.locator("#main")).not.toContainText("The voices of"); await expect(page.locator(".my-title .tl")).toHaveCount(9); await expect(page.locator(".my-chakra svg")).toHaveCount(1);
+  await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toContainText("Who is the guest?"); await expect(page.locator(".my-merch")).toContainText("coming soon"); await expect(page.locator(".my-partners")).toContainText("partners will be announced here"); await expect(page.locator(".hs .person")).toHaveCount(5); await expect(page.locator("#main")).not.toContainText("The voices of"); await expect(page.locator(".my-title .tl")).toHaveCount(9); await expect(page.locator(".my-chakra svg")).toHaveCount(1);
 });
 test("maya's opening keeps moving after visiting another page, even when lightened", async ({ page }) => {
   const moving = () => page.evaluate(() => document.querySelector(".hs")!.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
@@ -71,9 +71,7 @@ test.describe("visitors", () => {
   test("copyright line is in the footer", async ({ page }) => { await page.goto("/about"); await expect(page.locator("footer")).toContainText("© 2027 VITopia, VIT-AP University. All rights reserved."); });
   test("share image and icons load", async ({ page, request }) => { await page.goto("/about"); const og = await page.locator("meta[property='og:image']").first().getAttribute("content"); const r = await request.get(new URL(og!).pathname); expect(r.status()).toBe(200); expect(r.headers()["content-type"]).toContain("image/png"); expect((await request.get("/brand/favicon.png")).status()).toBe(200); expect((await request.get("/sitemap.xml")).status()).toBe(200); });
 });
-test("the light and dark switch is remembered from page to page", async ({ page }) => {
-  await quietIntro(page); await page.goto("/preview/maya/sports"); const html = page.locator("html"), sw = page.getByRole("switch", { name: "Light mode" });
-  await expect(sw).toHaveAttribute("aria-checked", "false"); await sw.click(); await expect(html).toHaveAttribute("data-mode", "light"); await expect(sw).toHaveAttribute("aria-checked", "true");
-  await page.goto("/preview/maya/faqs"); await expect(html).toHaveAttribute("data-mode", "light"); await sw.click(); await expect(html).toHaveAttribute("data-mode", "dark");
-  await page.reload(); await expect(sw).toHaveAttribute("aria-checked", "false");
+test("light mode is put away: no switch, and an earlier choice of light still shows dark", async ({ page }) => {
+  await quietIntro(page); await page.addInitScript(() => localStorage.setItem("vitopia-theme", "light")); await page.goto("/preview/maya/sports");
+  await expect(page.locator("h1")).toBeVisible(); await expect(page.getByRole("switch", { name: "Light mode" })).toHaveCount(0); await expect(page.locator("html")).not.toHaveAttribute("data-mode", "light");
 });

@@ -7,6 +7,7 @@ import { resolveRegistration, type RegistrationRow } from "@/lib/registration";
 import { contrast, defaultThemeConfig, readThemeConfig, resolveColors, themeTokens } from "@/lib/theme/config";
 import { THEME_SLUGS } from "@/lib/theme/definitions";
 import { median, nextPace } from "@/lib/pace";
+import { skyPath } from "@/lib/skyPath";
 import { formatRange, istDay, istToUtc, utcToIst } from "@/lib/time";
 import { isSafeLink, parsePortalUrl } from "@/lib/validation/portal-url";
 import { loaderFor, SPORTS } from "@/themes/maya/sports";
@@ -70,4 +71,11 @@ describe("keeping the 3D scene smooth", () => {
   it("lightens a slow device one step at a time, and skips one when it is far too slow", () => { expect(nextPace(0, 40)).toBe(1); expect(nextPace(1, 40)).toBe(2); expect(nextPace(0, 200)).toBe(2); });
   it("drops the 3D only when the lightened scene still stutters", () => { expect(nextPace(2, 40)).toBe(2); expect(nextPace(2, 90)).toBe(3); expect(nextPace(3, 7)).toBe(3); });
   it("ignores a single long frame", () => expect(median([16, 16, 900, 17, 16])).toBe(16));
+});
+
+describe("the sky behind the home page", () => {
+  const g = { start: 1000, pinned: 3000, screen: 800 }, max = 12000, at = (y: number) => skyPath(y, max, g);
+  it("only ever flies forward, from start to end", () => { expect(at(0)).toBe(0); expect(at(max)).toBe(1); for (let y = 50; y <= max; y += 50) expect(at(y)).toBeGreaterThan(at(y - 50)); });
+  it("nearly waits during the guest gates, then flies on faster than before or after", () => { const wait = at(2800) - at(1800), fly = at(4500) - at(3500), later = at(9000) - at(8000); expect(fly).toBeGreaterThan(wait * 4); expect(fly).toBeGreaterThan(later * 2); });
+  it("follows the plain scroll when there is no guest section", () => { expect(skyPath(6000, max, null)).toBe(0.5); expect(skyPath(6000, max, { start: 11000, pinned: 3000, screen: 800 })).toBe(0.5); expect(skyPath(5, 0, g)).toBe(0); });
 });

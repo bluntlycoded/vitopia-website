@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useSitePath } from "@/components/shared/SiteContext";
+import { skyPath } from "@/lib/skyPath";
 
 /*
  * The home page runs in a frame laid over the site, and the VITopia song plays in the site around it. Moving between
@@ -66,9 +67,15 @@ function follow(w: Window) {
   const top = window as Window & { __vxScroll?: number }, d = w.document.documentElement;
   let queued = 0;
   // resting behind another page it says nothing: that page's own scroll moves the sky
-  const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(w.scrollY / max, 1) : 0; };
+  const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; const max = d.scrollHeight - w.innerHeight; const mg = w.document.querySelector<HTMLElement>(".mg[data-live]"), r = mg?.getBoundingClientRect();
+    top.__vxScroll = skyPath(w.scrollY, max, r ? { start: r.top + w.scrollY, pinned: r.height - w.innerHeight, screen: w.innerHeight } : null); };
   w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); read();
   w.addEventListener("pointermove", (e) => dispatchEvent(new PointerEvent("pointermove", { clientX: e.clientX, clientY: e.clientY })), { passive: true });
+}
+const hooked = new WeakSet<Document>();
+/** Joins the home page's frame to the site, once: its scroll moves the sky and its first tap may start the song. */
+function hook(w: Window | null | undefined) {
+  try { if (!w || w.location.pathname !== "/vx-home" || w.document.readyState !== "complete" || hooked.has(w.document)) return; hooked.add(w.document); autoStart(w); follow(w); } catch { /* not this site's page */ }
 }
 function autoStart(target: Window) {
   const go = () => { if (stopped) return off(); if (!state.playing) song.play(); else off(); };
@@ -127,6 +134,7 @@ export function VxStage({ start: first }: { start: boolean }) {
   }, [shown]);
   useEffect(() => {
     const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null | undefined;
+    hook(w); // a frame that finished loading before this ran has already sent its load event
     try { w?.__vxAway?.(away); } catch { /* not loaded yet: it starts as the page it is on says */ }
     // other pages use their own scroll for the sky; home comes back at its top
     const top = window as Window & { __vxScroll?: number }; if (away || !shown) delete top.__vxScroll; else top.__vxScroll = 0;
@@ -135,5 +143,5 @@ export function VxStage({ start: first }: { start: boolean }) {
   useEffect(() => { if (home && shown) frame.current?.focus({ preventScroll: true }); }, [home, shown]);
   if (!shown) return null;
   return <iframe ref={frame} className="vx-frame" data-out={out || undefined} data-away={away || undefined} data-zoom={zoom || undefined} src="/vx-home" title="VITopia 2027 home page"
-    aria-hidden={away || undefined} tabIndex={away ? -1 : undefined} onLoad={() => { try { const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null; if (w) { autoStart(w); follow(w); } w?.__vxAway?.(away); } catch { /* ignore */ } }} />;
+    aria-hidden={away || undefined} tabIndex={away ? -1 : undefined} onLoad={() => { try { const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null; hook(w); w?.__vxAway?.(away); } catch { /* ignore */ } }} />;
 }

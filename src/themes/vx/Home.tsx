@@ -3,7 +3,7 @@ import { MerchShelf, MerchTeaser } from "@/components/shared/Merch";
 import { SiteLink } from "@/components/shared/SiteContext";
 import { mediaOf, type Site } from "@/lib/content/site";
 import { themeTokens } from "@/lib/theme/config";
-import { MODE_BOOT } from "@/lib/theme/mode";
+import { LIGHT_MODE, MODE_BOOT } from "@/lib/theme/mode";
 import { GuestReveal } from "@/themes/maya/GuestReveal";
 import { Boot, Ours } from "./Boot";
 import { homeData } from "./data";
@@ -42,7 +42,7 @@ export function VxHome({ site }: { site: Site }) {
     cta: h.showSponsors ? <SponsorBelt key="belt" site={site} /> : null,
   };
   return <>
-    <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />
+    {MODE_BOOT && <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <link rel="modulepreload" href={M.js} />
     <link rel="preload" as="image" href="/art/poster.webp" imageSrcSet="/art/poster_1k.webp 1000w, /art/poster.webp 1720w" imageSizes="100vw" />
@@ -90,19 +90,19 @@ html,body{background:transparent!important}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,rgb(8 10 28 / .72),rgb(8 10 28 / .55))}
 main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px 3px rgb(0 0 0 / .65)}
 /* gold lettering is a see-through letter over a gold picture: a shadow would be painted on top of it and dull it */
-main#page :is(.y27 b,.gend h2,.vx-ours .my-line>h2,.vx-ours .my-doors>h2,.vx-ours .my-about h2){text-shadow:none}
+main#page :is(.y27 b,.gend h2,.vx-ours .mg h2,.vx-ours .my-line>h2,.vx-ours .my-doors>h2,.vx-ours .my-about h2){text-shadow:none}
 /* "Who is the guest?" sits in the same sky: no block of its own, only a soft darkening around the stage that fades out
    at every edge, and its arches, beams and floor glow lighter so they read as light on the night rather than a panel */
 .vx-ours .mg,.vx-ours .mg-stage{background:transparent}
 .vx-ours .mg-stage::before{content:"";position:absolute;inset:-10% -5%;z-index:0;pointer-events:none;background:radial-gradient(ellipse 55% 60% at 50% 58%,rgb(6 5 24 / .82),rgb(6 5 24 / .5) 55%,transparent 82%)}
+/* as the last gate passes, the darkening and the haze clear and the sky behind flies on (src/lib/skyPath.ts) */
+.vx-ours .mg[data-live] .mg-stage::before{opacity:clamp(.3,calc(1 - (var(--p,0) - .68)*3.2),1)}
 .vx-ours .mg-stage>*{z-index:1}
 .vx-ours .mg-tunnel i{box-shadow:0 0 28px color-mix(in srgb,var(--highlight) 45%,transparent)}
 .vx-ours .mg-haze i{opacity:.35}
 .vx-ours .mg-light i{mix-blend-mode:screen}
-.vx-ours .mg h2{text-shadow:none;filter:none}
-.vx-ours .mg[data-step="4"] .mg-who{opacity:.18}
 .faq details{background:rgb(21 30 42 / .55)!important;backdrop-filter:blur(6px)}
-.mode{display:none!important}
+${LIGHT_MODE ? "" : ".nav .theme,"}.mode{display:none!important}
 .glance .halo{display:none!important}
 /* wide screens: the hero runs the full width under the side menu, a soft shade keeps the menu readable, and the
    sections below sit centred between it and the matching social menu on the right, so no words run under either */

@@ -40,7 +40,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   return (
     <SiteProvider value={info}>
       <style>{`html{background:${resolveColors(theme, config).bg}}`}</style>
-      {theme === "maya" && <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
+      {theme === "maya" && MODE_BOOT && <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
       <div data-theme={theme} data-texture={config.effects.texture || undefined} data-background={config.backgroundMode} className="site" style={{ ...themeTokens(theme, config), "--bg-image": image } as CSSProperties}>
         <a className="skip" href="#main">Skip to content</a>
         {site.preview && <p className="preview-flag" role="status">Preview of {THEMES[theme].name}. Visitors do not see this.</p>}

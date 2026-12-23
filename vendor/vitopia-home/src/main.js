@@ -114,7 +114,7 @@ const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolv
       const row = [...at].sort((a, b) => WHO[a.w.dataset.who][0] - WHO[b.w.dataset.who][0]), wide = a => a.hw * 2 / 1.05, space = (innerWidth - row.reduce((n, a) => n + wide(a), 0)) / (row.length + 1); let x = space;
       for (const a of row) { a.x = x + wide(a) / 2; a.hw = wide(a) / 2; a.y = foot - (a.w._h || 30) / 2 - 9; x += wide(a) + space; }
     }
-    else for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) { const a = at[i], c = at[j], need = ((a.w._h || 40) + (c.w._h || 40)) / 2 + 6; if (Math.abs(a.x - c.x) < a.hw + c.hw + 6 && Math.abs(a.y - c.y) < need) a.y = c.y + (a.y < c.y ? -need : need); }   // small laptops: a button that would land on another one steps above or below it
+    else for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) { const a = at[i], c = at[j], need = ((a.w._h || 40) + (c.w._h || 40)) / 2 + 6; if (Math.abs(a.x - c.x) < a.hw + c.hw + 6 && Math.abs(a.y - c.y) < need) a.y = c.y + (a.y <= c.y ? -need : need); }   // small laptops: a button that would land on another one steps above it (they stand at the foot of the painting, so below would be out of sight)
     if (!upright.matches && innerWidth < 1180) { const over = Math.max(0, ...at.map(a => a.y + (a.w._h || 40) / 2 - (innerHeight - 82))); for (const a of at) a.y -= over; }   // phones held sideways: all three move up together, clear of the bar at the bottom
     for (const { w, x, y, hw } of at) put(w, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`, x - hw < 1 || x + hw > innerWidth - 1);   // only buttons that fit whole on the screen (upright phones see the whole painting, so theirs are kept on it)
     if (hoop) { const [x, y, d] = ballAt(); put(hoop, `transform:translate(${(x - d / 2).toFixed(1)}px,${(y - d / 2).toFixed(1)}px);width:${d.toFixed(0)}px;height:${d.toFixed(0)}px`, x < (lite ? 76 : 20) || x > innerWidth - 20); }
@@ -262,8 +262,9 @@ function initPass() {
 }
 // light / dark switch; the choice is remembered on this device
 { const sw = $('.theme'), meta = $('meta[name=theme-color]'), set = on => { root.classList.toggle('light', on); root.dataset.mode = on ? 'light' : 'dark'; sw.setAttribute('aria-checked', on); meta.content = on ? '#fbf5e8' : '#243143'; };
-  const kept = () => { try { return localStorage.getItem('vitopia-theme') === 'light'; } catch { return false; } }; set(kept());
-  addEventListener('storage', e => { if (e.key === 'vitopia-theme') set(e.newValue === 'light'); });   // changed on another page of the site, or in another tab
+  const LIGHT_MODE = false;   // put away for now, see src/lib/theme/mode.ts
+  const kept = () => { if (!LIGHT_MODE) return false; try { return localStorage.getItem('vitopia-theme') === 'light'; } catch { return false; } }; set(kept());
+  addEventListener('storage', e => { if (LIGHT_MODE && e.key === 'vitopia-theme') set(e.newValue === 'light'); });   // changed on another page of the site, or in another tab
   sw.addEventListener('click', () => { const on = !root.classList.contains('light'); root.classList.add('theming'); set(on); try { localStorage.setItem('vitopia-theme', on ? 'light' : 'dark'); } catch {} setTimeout(() => root.classList.remove('theming'), 450); }); }
 
 function mailForm(sel, make) { $(sel).addEventListener('submit', e => { e.preventDefault(); const [s, b] = make(e.target.elements); location.href = `mailto:${e.target.dataset.mail}?subject=${encodeURIComponent('VITopia 2027: ' + s)}&body=${encodeURIComponent(b)}`; }); }

@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 import { mediaOf, type Site } from "@/lib/content/site";
 import type { MerchItem } from "@/types/content";
 import { Photo } from "./bits";
-import { MerchBox } from "./MerchBox";
 import { SiteLink } from "./SiteContext";
 
 const STATE = { coming: "Coming soon", available: "Available now", sold_out: "Sold out" } as const;
@@ -25,7 +24,8 @@ export function MerchShelf({ site, items }: { site: Site; items: MerchItem[] }) 
     <h3>{m.name}</h3><p className="merch-price">{m.price_label && <b>{m.price_label}</b>}<span>{STATE[m.availability]}</span></p>{m.description && <p>{m.description}</p>}{m.sizes && <p>Sizes: {m.sizes}</p>}
     {m.availability === "available" && m.buy_url && <a className="btn" href={m.buy_url} target="_blank" rel="noopener">Order<span className="sr-only"> {m.name}, opens in a new tab</span></a>}</li>; })}</ul>;
 }
-/** Shown until something is released: a wrapped box that opens when pressed. */
+/** Shown until something is released: a box that rattles and leaks light, and says nothing it does not know. */
 export function MerchTeaser({ edition, link = false }: { edition?: string; link?: boolean }) {
-  return <div className="merch-teaser"><MerchBox edition={edition} />{link && <SiteLink className="btn" href="/merchandise">Merchandise</SiteLink>}</div>;
+  return <div className="merch-teaser"><div className="mbox" aria-hidden><div className="mbox-turn"><i className="mbox-glow" />{["f", "r", "b", "l"].map((s) => <i key={s} className={`mbox-s mbox-${s}`}><b>?</b></i>)}<div className="mbox-lid">{["t", "f", "r", "b", "l"].map((s) => <i key={s} className={`mbox-l mbox-l${s}`} />)}</div></div><i className="mbox-floor" /></div>
+    <div><p className="lead">{edition ? `${edition} merchandise` : "Merchandise"} is coming soon.</p>{link && <SiteLink className="btn" href="/merchandise">Merchandise</SiteLink>}</div></div>;
 }
