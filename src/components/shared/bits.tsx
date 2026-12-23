@@ -7,6 +7,10 @@ import { categoryOf, editionOf, registrationFor, type Site } from "@/lib/content
 import { formatIst, formatRange } from "@/lib/time";
 import { SiteLink } from "./SiteContext";
 
+/** An event title whose number stays with its unit: "85 kg" and "100 m" are never split between two lines. (The heading font has no non-breaking space, so a span does it.) */
+export const eventTitle = (title: string): ReactNode => title.split(/(\S*\d (?:kg|km|m)\b)/).map((s, i) => (i % 2 ? <span key={i} className="nobr">{s}</span> : s));
+/** Keeps words such as VIT-AP, line-up and non-prime whole at the end of a line. */
+export const whole = (text: ReactNode): ReactNode => (typeof text === "string" && text.includes("-") ? text.split(/([^\s-]+(?:-[^\s-]+)+)/).map((s, i) => (i % 2 ? <span key={i} className="nobr">{s}</span> : s)) : text);
 export const entryLabel = (e: FestEvent) => (e.participation === "solo" ? "Solo" : e.participation === "team" ? (e.team_size && !/team/i.test(e.team_size) ? `Team, ${e.team_size}` : e.team_size || "Team") : "Solo or team");
 export const whenLabel = (e: FestEvent) => e.date_label || (e.starts_at ? `${formatIst(e.starts_at, "day")}, ${formatIst(e.starts_at, "time")}` : "Date to be announced");
 /** Planned dates, for wording only: no countdown, search listing or live mode follows from them. */

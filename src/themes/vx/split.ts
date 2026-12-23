@@ -27,4 +27,10 @@ export function split(html: string): Part[] {
   if (depth) throw new Error("home page: unbalanced markup");
   return parts.map(({ tag, props: p, html: h }) => ({ tag, props: p, html: h }));
 }
+/** Words that may not be cut at the end of a line: "VIT-AP" and "59-64 kg" stay whole, and an e-mail address breaks only after its @. */
+const whole = (s: string) => `<span class="vx-nb">${s}</span>`;
+export const keepWhole = (html: string) => html
+  .replace(/<(p|address|dd|i)\b[^>]*>[\s\S]*?<\/\1>/g, (block) => block.replace(/>[^<]*VIT-AP[^<]*/g, (t) => t.replace(/VIT-AP/g, whole)))
+  .replace(/<li>[^<]*\d kg\b[^<]*/g, (t) => t.replace(/\S*\d kg\b/g, whole))
+  .replace(/>([^<>@\s]+)@([^<>@\s]+)</g, ">$1@<wbr>$2<");
 export const hasClass = (p: Part, c: string) => ` ${String(p.props.className ?? "")} `.includes(` ${c} `);

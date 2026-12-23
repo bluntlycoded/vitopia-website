@@ -42,7 +42,7 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => (
   </>
 );
 export function Socials({ site }: { site: Site }) {
-  const links = ([["Instagram", site.general.instagram], ["Facebook", site.general.facebook], ["LinkedIn", site.general.linkedin], ["X", site.general.x], ["YouTube", site.general.youtube]] as const).filter(([, u]) => u);
+  const links = ([["Instagram", site.general.instagram], ["Facebook", site.general.facebook], ["LinkedIn", site.general.linkedin], ["X", site.general.x], ["YouTube", site.general.youtube || "https://www.youtube.com/@VITAP"]] as const).filter(([, u]) => u);
   return links.length ? <nav aria-label="Social media"><h2>Follow</h2>{links.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener">{n}</a>)}</nav> : null;
 }
 

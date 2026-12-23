@@ -7,10 +7,12 @@ export const readFilters = (sp: Record<string, string | string[] | undefined>): 
   q: first(sp.q), category: first(sp.category), division: first(sp.division), type: first(sp.type),
 });
 const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** One searched word against an event: "men" is not found inside "women", and "100m" or "tabletennis" finds a title written with a space. */
+const found = (w: string, hay: string, title: string) => (/^(men|man)$/.test(w) ? /\bmen\b/.test(hay) : hay.includes(w) || title.includes(w));
 
 export function filterEvents(events: FestEvent[], categories: Category[], grouping: Grouping | null, f: EventFilters): FestEvent[] {
   const cats = new Map(categories.map((c) => [c.id, c]));
-  const words = fold(f.q ?? "").split(/\s+/).filter(Boolean);
+  const words = fold(f.q ?? "").split(/\s+/).map((w) => w.replace(/['\u2019]s?$/, "")).filter(Boolean);
   return events.filter((e) => {
     const c = cats.get(e.category_id);
     if (!c || (grouping && c.grouping !== grouping)) return false;
@@ -18,7 +20,8 @@ export function filterEvents(events: FestEvent[], categories: Category[], groupi
     if (f.division && e.division !== f.division && e.division !== "open") return false;
     if (f.type && e.participation !== f.type && e.participation !== "both") return false;
     const hay = fold([e.title, e.summary, c.name, e.venue].join(" "));
-    return words.every((w) => hay.includes(w));
+    const title = fold(e.title).replace(/[\s()]+/g, "");
+    return words.every((w) => found(w, hay, title));
   });
 }
 export interface ScheduleDay { day: string; first: string; items: ScheduleItem[] }

@@ -13,7 +13,9 @@ function apply(light: boolean, dark: string) {
 export function ModeSwitch({ dark }: { dark: string }) {
   const light = useSyncExternalStore(watch, () => root().dataset.mode === "light", () => false);
   useEffect(() => {
-    if (root().dataset.mode === "light") apply(true, dark);
+    // the "not found" page is drawn anew in the browser, where the script that runs before painting (MODE_BOOT) does not: read the choice again
+    let kept = root().dataset.mode === "light"; try { kept = localStorage.getItem(MODE_KEY) === "light"; } catch { /* storage blocked */ }
+    if (kept) apply(true, dark);
     const heard = (e: StorageEvent) => { if (e.key === MODE_KEY) apply(e.newValue === "light", dark); };
     addEventListener("storage", heard); return () => removeEventListener("storage", heard);
   }, [dark]);

@@ -208,7 +208,7 @@ setInterval(tickCount, 1000);
 // numbers count up the first time they come into view
 function count() {
   const nums = $$('b[data-to]'), cio = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; cio.unobserve(en.target); const b = en.target, to = +b.dataset.to, p = b.dataset.plus ?? '', t0 = performance.now();
-    const f = t => { const k = Math.min(1, (t - t0) / 1400); b.textContent = Math.round(to * (1 - (1 - k) ** 3)).toLocaleString('en-IN') + (k === 1 ? p : ''); if (k < 1 && b.isConnected) requestAnimationFrame(f); }; if (!reduced) { b.textContent = '0'; requestAnimationFrame(f); } }), { threshold: .6 });
+    const f = t => { const k = Math.min(1, Math.max(0, t - t0) / 1400); b.textContent = Math.round(to * (1 - (1 - k) ** 3)).toLocaleString('en-IN') + (k === 1 ? p : ''); if (k < 1 && b.isConnected) requestAnimationFrame(f); }; if (!reduced) { b.textContent = '0'; requestAnimationFrame(f); } }), { threshold: .6 });
   nums.forEach(b => cio.observe(b)); cleanup.push(() => cio.disconnect());
 }
 
@@ -264,7 +264,7 @@ function initPass() {
 }
 // light / dark switch; the choice is remembered on this device
 { const sw = $('.theme'), meta = $('meta[name=theme-color]'), set = on => { root.classList.toggle('light', on); root.dataset.mode = on ? 'light' : 'dark'; sw.setAttribute('aria-checked', on); meta.content = on ? '#fbf5e8' : '#243143'; };
-  const LIGHT_MODE = false;   // put away for now, see src/lib/theme/mode.ts
+  const LIGHT_MODE = true;   // the same setting as in src/lib/theme/mode.ts
   const kept = () => { if (!LIGHT_MODE) return false; try { return localStorage.getItem('vitopia-theme') === 'light'; } catch { return false; } }; set(kept());
   addEventListener('storage', e => { if (LIGHT_MODE && e.key === 'vitopia-theme') set(e.newValue === 'light'); });   // changed on another page of the site, or in another tab
   sw.addEventListener('click', () => { const on = !root.classList.contains('light'); root.classList.add('theming'); set(on); try { localStorage.setItem('vitopia-theme', on ? 'light' : 'dark'); } catch {} setTimeout(() => root.classList.remove('theming'), 450); }); }

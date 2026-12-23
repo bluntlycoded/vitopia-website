@@ -11,8 +11,10 @@ export async function EventListing({ params, grouping, title, lead, rasa, extra 
   const { PageHead, EventGrid, Notice } = themeKit(site.theme);
   const all = programmeEvents(site);
   const inGroup = filterEvents(all, site.categories, grouping, {});
-  const events = filterEvents(all, site.categories, grouping, readFilters(params));
   const cats = site.categories.filter((c) => inGroup.some((e) => e.category_id === c.id)).map((c) => ({ value: c.slug, label: c.name }));
+  // an old or mistyped address may name a choice that is not in the boxes: it is left out, as the boxes show
+  const asked = readFilters(params), known = (v: string | undefined, list: string[]) => (v && list.includes(v) ? v : undefined);
+  const events = filterEvents(all, site.categories, grouping, { q: asked.q, category: known(asked.category, cats.map((c) => c.value)), division: known(asked.division, ["men", "women"]), type: known(asked.type, ["solo", "team"]) });
   return <>
     <PageHead site={site} title={title} lead={lead} rasa={rasa} />
     <div className="page">{extra}

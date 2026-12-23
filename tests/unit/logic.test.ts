@@ -10,6 +10,7 @@ import { median, nextPace } from "@/lib/pace";
 import { formatRange, istDay, istToUtc, utcToIst } from "@/lib/time";
 import { isSafeLink, parsePortalUrl } from "@/lib/validation/portal-url";
 import { loaderFor, SPORTS } from "@/themes/maya/sports";
+import { keepWhole } from "@/themes/vx/split";
 import type { Category, FestEvent, ScheduleItem } from "@/types/content";
 
 describe("Events Portal links", () => {
@@ -43,6 +44,12 @@ describe("programme queries", () => {
   const cats = [cat("team", "sports"), cat("dance", "cultural_prime")], list = [ev({ title: "Cricket (Men)", division: "men" }), ev({ title: "Kabaddi (Women)", division: "women" }), ev({ title: "Classical Dance", category_id: "dance", participation: "solo" })];
   const titles = (g: Parameters<typeof filterEvents>[2], f: Record<string, string>) => filterEvents(list, cats, g, readFilters(f)).map((e) => e.title);
   it("searches and filters", () => { expect(titles(null, { q: "KABADDI wom" })).toEqual(["Kabaddi (Women)"]); expect(titles("sports", {})).toHaveLength(2); expect(titles(null, { division: "men" })).toEqual(["Cricket (Men)", "Classical Dance"]); expect(titles(null, { type: "solo" })).toEqual(["Classical Dance"]); expect(titles(null, { category: "nope" })).toEqual([]); });
+  it("tells men from women, and finds a title typed without its space", () => {
+    const run = [ev({ title: "100 Metres (Men)", division: "men" }), ev({ title: "100 Metres (Women)", division: "women" }), ev({ title: "Table Tennis Singles (Men)", division: "men" })];
+    const by = (q: string) => filterEvents(run, cats, null, readFilters({ q })).map((e) => e.title);
+    expect(by("men")).toEqual(["100 Metres (Men)", "Table Tennis Singles (Men)"]); expect(by("women")).toEqual(["100 Metres (Women)"]);
+    expect(by("100m men")).toEqual(["100 Metres (Men)"]); expect(by("tabletennis")).toEqual(["Table Tennis Singles (Men)"]); expect(by("women's 100m")).toEqual(["100 Metres (Women)"]); expect(by("chess")).toEqual([]);
+  });
   const item = (title: string, starts_at: string, more: Partial<ScheduleItem> = {}) => ({ title, starts_at, ends_at: null, time_tba: false, ...more }) as ScheduleItem;
   it("groups by Indian calendar day", () => expect(groupByDay([item("late", "2026-02-22T18:00:00Z"), item("after midnight", "2026-02-22T19:00:00Z")]).map((d) => d.day)).toEqual(["2026-02-22", "2026-02-23"]));
   it("knows what is on now and next", () => { const r = nowAndNext([item("a", "2026-02-22T10:00:00Z"), item("b", "2026-02-22T12:00:00Z"), item("tba", "2026-02-22T10:00:00Z", { time_tba: true })], new Date("2026-02-22T10:30:00Z")); expect(r.now.map((x) => x.title)).toEqual(["a"]); expect(r.next.map((x) => x.title)).toEqual(["b"]); });
@@ -70,4 +77,11 @@ describe("keeping the 3D scene smooth", () => {
   it("lightens a slow device one step at a time, and skips one when it is far too slow", () => { expect(nextPace(0, 40)).toBe(1); expect(nextPace(1, 40)).toBe(2); expect(nextPace(0, 200)).toBe(2); });
   it("drops the 3D only when the lightened scene still stutters", () => { expect(nextPace(2, 40)).toBe(2); expect(nextPace(2, 90)).toBe(3); expect(nextPace(3, 7)).toBe(3); });
   it("ignores a single long frame", () => expect(median([16, 16, 900, 17, 16])).toBe(16));
+});
+describe("words that stay whole on the home page", () => {
+  it("keeps VIT-AP and a weight on one line and leaves links, tags and attributes alone", () => {
+    expect(keepWhole('<p title="VIT-AP">At VIT-AP, <b>VIT-AP</b></p>')).toBe('<p title="VIT-AP">At <span class="vx-nb">VIT-AP</span>, <b><span class="vx-nb">VIT-AP</span></b></p>');
+    expect(keepWhole("<li>Power Lifting 59-64 kg</li>")).toBe('<li>Power Lifting <span class="vx-nb">59-64 kg</span></li>'); expect(keepWhole('<a href="/x">VIT-AP University</a>')).toBe('<a href="/x">VIT-AP University</a>');
+    expect(keepWhole('<a href="mailto:a@b.in">a@b.in</a>')).toBe('<a href="mailto:a@b.in">a@<wbr>b.in</a>');
+  });
 });

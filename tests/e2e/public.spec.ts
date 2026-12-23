@@ -63,6 +63,25 @@ test.describe("visitors", () => {
     expect(bad).toEqual([]); expect(seen.size).toBeGreaterThan(70); await page.close();
   });
   test("search and filters live in the address", async ({ page }) => { await quietIntro(page); await page.goto("/events"); await page.getByLabel("Search").fill("kabaddi"); await expect(page).toHaveURL(/q=kabaddi/); await expect(page.getByText("2 events")).toBeVisible(); await page.reload(); await expect(page.getByLabel("Search")).toHaveValue("kabaddi"); await expect(page.getByText("2 events")).toBeVisible(); });
+  test("on a slow connection a choice stays in its box and adds to the search", async ({ page }) => {
+    await quietIntro(page); await page.route(/_rsc=/, async (r) => { await new Promise((f) => setTimeout(f, 1500)); await r.continue().catch(() => undefined); }); await page.goto("/events");
+    const division = page.getByLabel("Division"); await expect(async () => { await page.getByLabel("Search").fill("chess"); await expect(page.locator("[data-pending]")).toHaveCount(1, { timeout: 1000 }); }).toPass();
+    await division.selectOption("women"); expect(await division.inputValue()).toBe("women"); await expect(page).toHaveURL(/\?q=chess&division=women$/, { timeout: 15_000 }); await expect(page.locator(".filter-count")).toContainText("1 event");
+    await page.getByRole("button", { name: "Clear filters" }).click(); await expect(page).toHaveURL(/\/events$/, { timeout: 15_000 }); expect(await division.inputValue()).toBe("");
+  });
+  test("a filter the page does not know is left out", async ({ page }) => { await quietIntro(page); await page.goto("/sports"); const all = await page.locator(".filter-count").innerText(); await page.goto("/sports?category=gone&division=x"); await expect(page.locator(".filter-count")).toContainText(all.trim()); });
+  test("no filter box cuts off its own words", async ({ page }) => {
+    await quietIntro(page); await page.goto("/events");
+    for (const width of [320, 360, 390, 768, 1024, 1180, 1366, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.locator(".filters select").evaluateAll((all) => all.filter((s) => { const c = getComputedStyle(s), pen = document.createElement("canvas").getContext("2d")!; pen.font = c.font; return pen.measureText((s as HTMLSelectElement).selectedOptions[0]!.text).width > s.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 18; }).length), `at ${width}`).toBe(0);
+    }
+  });
+  test("a page that asks people to write to someone says where", async ({ page }) => { await quietIntro(page); for (const p of ["/accommodation", "/transportation"]) { await page.goto(p); await expect(page.locator("main a[href^='mailto:']").first()).toBeVisible(); } });
+  test("tab titles and search engine details are right", async ({ page }) => {
+    await quietIntro(page); await page.goto("/sports?q=chess"); await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", /\/sports$/);
+    await page.goto("/no-such-page"); await page.waitForLoadState("load"); await page.waitForTimeout(800); await expect(page).toHaveTitle(/^Page not found/); await page.goto("/"); await expect(page).toHaveTitle("VITopia, VIT-AP University");
+  });
   test("saved events build an itinerary", async ({ page }) => { await quietIntro(page); await page.goto("/events/kabaddi-women-2026"); await page.getByRole("button", { name: /save to itinerary/i }).click(); await page.goto("/itinerary"); await expect(page.getByRole("link", { name: /Kabaddi \(Women\)/ })).toBeVisible(); });
   test("unknown pages say so", async ({ page }) => { const r = await page.goto("/no-such-page"); expect(r!.status()).toBe(404); await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page left early"); });
   test("previews and the dashboard ask for a sign-in", async ({ page }) => { for (const p of ["/preview/maya", "/admin", "/admin/themes", "/admin/users"]) { await page.goto(p); await expect(page).toHaveURL(/\/admin\/login/); } });
@@ -71,11 +90,52 @@ test.describe("visitors", () => {
   test("copyright line is in the footer", async ({ page }) => { await page.goto("/about"); await expect(page.locator("footer")).toContainText("© 2027 VITopia, VIT-AP University. All rights reserved."); });
   test("share image and icons load", async ({ page, request }) => { await page.goto("/about"); const og = await page.locator("meta[property='og:image']").first().getAttribute("content"); const r = await request.get(new URL(og!).pathname); expect(r.status()).toBe(200); expect(r.headers()["content-type"]).toContain("image/png"); expect((await request.get("/brand/favicon.png")).status()).toBe(200); expect((await request.get("/sitemap.xml")).status()).toBe(200); });
 });
-test("light mode is put away: no switch, and an earlier choice of light still shows dark", async ({ page }) => {
-  await quietIntro(page); await page.addInitScript(() => localStorage.setItem("vitopia-theme", "light")); await page.goto("/preview/maya/sports");
-  await expect(page.locator("h1")).toBeVisible(); await expect(page.getByRole("switch", { name: "Light mode" })).toHaveCount(0); await expect(page.locator("html")).not.toHaveAttribute("data-mode", "light");
+test("the light and dark switch is remembered from page to page", async ({ page }) => {
+  await quietIntro(page); await page.goto("/preview/maya/sports"); const html = page.locator("html"), sw = page.getByRole("switch", { name: "Light mode" });
+  await expect(sw).toHaveAttribute("aria-checked", "false"); await sw.click(); await expect(html).toHaveAttribute("data-mode", "light"); await expect(sw).toHaveAttribute("aria-checked", "true");
+  await page.goto("/preview/maya/faqs"); await expect(html).toHaveAttribute("data-mode", "light");
+  await page.goto("/preview/maya/events/no-such-event"); await expect(page.locator("h1")).toContainText("left early"); await expect(html).toHaveAttribute("data-mode", "light");
+  await page.goto("/preview/maya/sports"); await sw.click(); await expect(html).toHaveAttribute("data-mode", "dark"); await page.goto("/preview/maya/faqs"); await expect(page.locator("h1")).toBeVisible(); await expect(html).not.toHaveAttribute("data-mode", "light");
+});
+test("the light and dark switch fits the bar at every width", async ({ page }) => {
+  await quietIntro(page);
+  for (const width of [280, 320, 390, 820, 1366, 1382, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 }); await page.goto("/preview/maya/sports");
+    expect(await page.locator(".my-top").evaluate((bar) => { const r = [...bar.children].map((e) => e.getBoundingClientRect()).filter((b) => b.width).sort((a, b) => a.left - b.left); return r.every((b, i) => b.left >= 0 && b.right <= innerWidth && (!i || b.left >= r[i - 1]!.right - 1)); }), `at ${width}`).toBe(true);
+    expect((await page.locator(".my-brand img").first().boundingBox())!.width, `logo at ${width}`).toBeGreaterThan(70);
+  }
 });
 test("the guest teaser has a page of its own, opened from the menu", async ({ page }) => {
   await quietIntro(page); await page.goto("/preview/maya/sports"); await page.locator(".menu-btn").click(); await page.locator(".menu-main a[href$='/guest']").click(); await page.waitForURL("**/guest");
   await expect(page.locator("h1")).toHaveText("Who is the guest?"); await expect(page.locator(".mg[data-live]")).toHaveCount(1);
+});
+test("the guest stage fits the first screen, and phones have the YouTube link too", async ({ page }) => {
+  for (const [width, height] of [[1366, 768], [390, 844], [844, 390]] as const) {
+    await page.setViewportSize({ width, height }); await page.goto("/preview/maya/guest"); await expect(page.locator(".mg[data-live]")).toBeVisible();
+    const words = (await page.locator(".mg-guess .mg-f0").boundingBox())!, bar = await page.locator(".my-dock").boundingBox(); expect(words.y + words.height, `at ${width}`).toBeLessThanOrEqual(bar?.y ?? height);
+  }
+  await expect(page.locator("footer").getByRole("link", { name: "YouTube" })).toHaveCount(1);
+});
+test("every page starts its title at one height, and the footer keeps the page's edges", async ({ page }) => {
+  await quietIntro(page); await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height] of [[1366, 768], [820, 1180], [2560, 1440]] as const) {
+    await page.setViewportSize({ width, height }); const tops = new Set<number>();
+    for (const p of ["/sports", "/registration", "/pro-shows", "/artists", "/editions/2025", "/team"]) {
+      await page.goto(`/preview/maya${p}`); const at = await page.evaluate(() => { const inner = (s: string) => { const e = document.querySelector(s)!, c = getComputedStyle(e); return Math.round(e.getBoundingClientRect().left + parseFloat(c.paddingLeft)); }; return { top: Math.round(document.querySelector("main h1")!.getBoundingClientRect().top), page: inner("main .page"), foot: inner(".my-foot-in") }; });
+      tops.add(at.top); expect(at.foot, `${p} at ${width}`).toBe(at.page);
+    }
+    expect([...tops], `titles at ${width}`).toHaveLength(1);
+  }
+});
+test("a number stays on the same line as its unit", async ({ page }) => {
+  await quietIntro(page); for (const width of [280, 390, 1366, 2560]) { await page.setViewportSize({ width, height: 800 }); await page.goto("/preview/maya/events/power-lifting-over-85-kg-men-2026"); expect(await page.locator("main h1 .nobr").evaluate((e) => [e.textContent, e.getClientRects().length]), `at ${width}`).toEqual(["85 kg", 1]); }
+});
+test("the menu keeps every name on one line, and closes when the page changes", async ({ page }) => {
+  await quietIntro(page);
+  for (const [width, height] of [[280, 653], [844, 390], [768, 1024], [1366, 768]] as const) {
+    await page.setViewportSize({ width, height }); await page.goto("/preview/maya/sports"); await page.locator(".menu-btn").click(); await expect(page.locator("dialog.menu")).toBeVisible();
+    expect(await page.locator("dialog.menu a").evaluateAll((all) => all.filter((a) => { const r = document.createRange(); r.selectNodeContents(a); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; }).map((a) => a.textContent)), `at ${width}`).toEqual([]);
+  }
+  await page.locator("dialog.menu a[href$='/team']").click(); await page.waitForURL("**/team"); await expect(page.locator("dialog.menu")).toBeHidden();
+  await page.locator(".menu-btn").click(); await expect(page.locator("dialog.menu")).toBeVisible(); await page.goBack(); await page.waitForURL("**/sports"); await expect(page.locator("dialog.menu")).toBeHidden();
 });

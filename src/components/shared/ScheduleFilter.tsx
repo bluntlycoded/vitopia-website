@@ -1,16 +1,10 @@
 "use client";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useAddressFilters } from "@/hooks/useAddressFilters";
 
 export function ScheduleFilter({ days, kinds, editions, children }: { days: { value: string; label: string }[]; kinds: { value: string; label: string }[]; editions: { value: string; label: string }[]; children: ReactNode }) {
-  const router = useRouter(), path = usePathname(), params = useSearchParams();
-  const [pending, start] = useTransition();
-  const go = (key: string, value: string) => {
-    const n = new URLSearchParams(params);
-    if (value) n.set(key, value); else n.delete(key);
-    if (key === "edition") n.delete("day");
-    start(() => router.replace(n.size ? `${path}?${n}` : path, { scroll: false }));
-  };
+  const { pending, params, set } = useAddressFilters();
+  const go = (key: string, value: string) => set(key, value, key === "edition" ? "day" : undefined);
   const chips = (key: string, legend: string, options: { value: string; label: string }[], all?: string) => options.length > 1 && (
     <fieldset className="chips"><legend>{legend}</legend>
       {(all ? [{ value: "", label: all }, ...options] : options).map((o) => (

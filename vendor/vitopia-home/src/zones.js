@@ -169,7 +169,7 @@ export function mountZones({ reduced, toast, slots }) {
   // scoreboard: digits roll up like an LED board
   const leds = $$('[data-led]');
   if (leds.length) { const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; io.unobserve(en.target); const b = en.target, to = +b.dataset.led, p = b.dataset.plus, pre = b.textContent.startsWith('₹') ? '₹' : '', t0 = performance.now();
-      if (reduced) return; const f = t => { const k = Math.min(1, (t - t0) / 1600); b.textContent = pre + (k < 1 ? Math.floor(Math.random() * 10 ** String(to).length) % (to + 1) : to) + (k === 1 ? p : ''); if (k < 1 && b.isConnected) setTimeout(() => requestAnimationFrame(f), 55); }; requestAnimationFrame(f); }), { threshold: .5 });
+      if (reduced) return; const f = t => { const k = Math.min(1, Math.max(0, t - t0) / 1600); b.textContent = pre + (k < 1 ? Math.floor(Math.random() * 10 ** String(to).length) % (to + 1) : to) + (k === 1 ? p : ''); if (k < 1 && b.isConnected) setTimeout(() => requestAnimationFrame(f), 55); }; requestAnimationFrame(f); }), { threshold: .5 });
     leds.forEach(b => io.observe(b)); offs.push(() => io.disconnect()); }
 
   // the stages: vertical scroll moves the row sideways while the section is pinned

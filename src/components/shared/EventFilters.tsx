@@ -1,24 +1,17 @@
 "use client";
 import { Search, X } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useAddressFilters } from "@/hooks/useAddressFilters";
 
 interface Option { value: string; label: string }
 /** Filters live in the URL, so any filtered view can be shared or bookmarked. Results render on the server. */
 export function EventFilters({ categories, divisions = true, children, count, noun = "event" }: { categories: Option[]; divisions?: boolean; children: ReactNode; count: number; noun?: string }) {
-  const router = useRouter(), path = usePathname(), params = useSearchParams();
-  const [pending, start] = useTransition();
+  const { pending, params, set, clear } = useAddressFilters();
   const inUrl = params.get("q") ?? "", [q, setQ] = useState(inUrl), [last, setLast] = useState(inUrl), [typing, setTyping] = useState(false);
   // a link or the Back button changed the search: the box says what the list shows (while someone types, the box leads)
   if (inUrl !== last) { setLast(inUrl); if (!typing) setQ(inUrl); }
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
-  function set(key: string, value: string) {
-    const next = new URLSearchParams(window.location.search);
-    if (value) next.set(key, value); else next.delete(key);
-    start(() => router.replace(next.size ? `${path}?${next}` : path, { scroll: false }));
-  }
   const current = (k: string) => params.get(k) ?? "";
   const any = ["q", "category", "division", "type"].some((k) => params.get(k));
   const select = (key: string, label: string, options: Option[]) => (
@@ -38,7 +31,7 @@ export function EventFilters({ categories, divisions = true, children, count, no
         {divisions && select("division", "Division", [{ value: "", label: "Everyone" }, { value: "men", label: "Men" }, { value: "women", label: "Women" }])}
         {select("type", "Entry", [{ value: "", label: "Solo and team" }, { value: "solo", label: "Solo" }, { value: "team", label: "Team" }])}
         <p className="filter-count" aria-live="polite">{count} {count === 1 ? noun : `${noun}s`}
-          {any && <button type="button" onClick={() => { setQ(""); start(() => router.replace(path, { scroll: false })); }}><X size={16} aria-hidden /> Clear filters</button>}
+          {any && <button type="button" onClick={() => { clearTimeout(timer.current); setQ(""); clear(); }}><X size={16} aria-hidden /> Clear filters</button>}
         </p>
       </form>
       <div className="results" data-pending={pending || undefined} aria-busy={pending}><h2 className="sr-only">Results</h2>{children}</div>

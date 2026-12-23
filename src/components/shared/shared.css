@@ -11,7 +11,7 @@
 .skip { position: absolute; left: 1rem; top: -5rem; z-index: 100; background: var(--highlight); color: var(--on-highlight); padding: .75rem 1.25rem; }
 .skip:focus { top: 1rem; }
 .preview-flag { position: fixed; bottom: .75rem; left: .75rem; z-index: 60; background: #fff; color: #14081f; padding: .35rem .8rem; font-size: .8rem; border-radius: 99px; box-shadow: 0 2px 10px #0006; }
-.page { padding: clamp(2rem, 6vw, 5rem) var(--pad); max-width: 1360px; margin-inline: auto; display: grid; gap: clamp(1.5rem, 4vw, 3rem); }
+.page { padding: clamp(2rem, 6vw, 5rem) var(--pad); max-width: 85rem; margin-inline: auto; display: grid; gap: clamp(1.5rem, 4vw, 3rem); }
 .page > * { min-width: 0; }
 .page.two-up { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .page-error { min-height: 70svh; align-content: center; }
@@ -33,19 +33,21 @@
 .sheet h3 { font-size: 1.2rem; }
 .lead { font-size: 1.2em; } .quiet { opacity: .82; }
 .archive-note { padding: .7rem 1rem; border-left: 4px solid var(--highlight); max-width: none !important; }
-.contacts, .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 1.5rem 2rem; width: 100%; }
+.contacts, .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(260px, 30%)), 1fr)); /* never more than three to a row, so long names keep to one or two lines */ gap: 1.5rem 2rem; width: 100%; }
 .contact, .team li { display: grid; gap: .15rem; overflow-wrap: anywhere; } .contact b, .team b { font-size: 1.12em; }
 .contact a { display: inline-flex; gap: .4rem; align-items: center; min-height: 32px; }
-.qa details { width: 100%; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); } .qa summary { padding: 1rem 0; font-weight: 700; font-size: 1.1em; min-height: 48px; } .qa details > div { padding-bottom: 1.2rem; }
+.qa details { width: 100%; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); } /* the arrow stands beside the question, so a second line begins under the first word and the answer lines up with it */
+.qa { gap: 0; } .qa h2 { margin-bottom: 1rem; } .qa summary { position: relative; list-style: none; padding: 1.35rem 0 1.35rem 1.35em; font-weight: 700; font-size: 1.1em; min-height: 48px; } .qa summary::-webkit-details-marker { display: none; } .qa summary::before { content: ""; position: absolute; left: .2em; top: calc(1.35rem + .5em); border-block: .3em solid transparent; border-left: .5em solid currentColor; transition: rotate .15s; } .qa details[open] > summary::before { rotate: 90deg; } .qa details > div { padding: 0 0 1.2rem 1.485em; }
 .steps { counter-reset: s; display: grid; gap: .9rem; } .steps li { counter-increment: s; padding-left: 2.6rem; position: relative; } .steps li::before { content: counter(s); position: absolute; left: 0; top: -.15em; font-family: var(--font-heading); font-size: 1.7em; line-height: 1.2; }
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: .4rem 2rem; width: 100%; } .ticks li { border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: .4rem 0; }
 .facts { display: grid; gap: .1rem; width: 100%; } .facts > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); } .facts dt { display: flex; gap: .5rem; align-items: center; opacity: .85; } .facts dd { font-weight: 700; overflow-wrap: anywhere; }
 .agenda { width: 100%; } .agenda li { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: .9rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); } .agenda a { display: grid; text-decoration: none; } .agenda .when { text-align: right; font-size: .9em; }
-.about-people { display: flex; justify-content: center; gap: 1rem; height: clamp(200px, 32vw, 380px); }
-@media (max-width: 560px) { .agenda li { grid-template-columns: 1fr auto; } .agenda .when { grid-row: 2; text-align: left; } .facts > div { grid-template-columns: 6.5rem 1fr; } }
+.about-people { display: flex; justify-content: center; gap: 1rem; height: clamp(200px, 32vw, 380px); } .about-people .person { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 560px) { .agenda li { grid-template-columns: 1fr auto; } .agenda .when { grid-row: 2; text-align: left; } .facts > div { grid-template-columns: 7.6rem 1fr; } } .facts dt { white-space: nowrap; }
 
 /* filters */
-.filters { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 1rem; align-items: end; }
+/* each box is as wide as its longest choice, so none is cut off; the search takes what is left */
+.filters { display: grid; grid-template-columns: minmax(9.5rem, 1fr) repeat(3, auto); gap: 1rem; align-items: end; }
 .filters label > span:first-child, .chips legend { display: block; font-size: .9em; margin-bottom: .35rem; }
 .filters .field, .filters select { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 48px; padding: 0 .9rem; background: var(--surface); color: var(--on-surface); border: 0; }
 .filters input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; min-height: 46px; color: inherit; } .filters input::placeholder { color: inherit; opacity: .7; } .filters .field:focus-within { outline: 3px solid var(--highlight); outline-offset: 2px; }
@@ -54,6 +56,10 @@
 .results { transition: opacity .2s; } .results[data-pending] { opacity: .5; }
 .results:not(:first-child) { margin-top: clamp(1.5rem, 3vw, 2.5rem); }
 @media (max-width: 860px) { .filters:not(.filters-chips) { grid-template-columns: 1fr 1fr; } .filter-search { grid-column: 1 / -1; } }
+/* tablets: three boxes share one row; the narrowest phones: one box to a row */
+@media (min-width: 561px) and (max-width: 860px) { .filters:not(.filters-chips):has(> label:nth-of-type(4)) { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 339px) { .filters:not(.filters-chips) { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 400px) { .filters { gap: .75rem; } .filters select { padding-inline: .5rem; font-size: .92rem; } }
 
 /* countdown, banners */
 .countdown { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; } .countdown div { display: grid; justify-items: start; } .countdown b { font-family: var(--font-heading); font-size: calc(clamp(2rem, 5vw, 3.6rem) * var(--heading-scale)); line-height: 1; font-weight: 400; font-variant-numeric: tabular-nums; min-width: 1.5ch; } .countdown span { font-size: .85em; } .countdown i { display: none; }
@@ -67,8 +73,14 @@
 /* menu */
 .menu { margin: 0; padding: 0; border: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; color: var(--ink); background: var(--bg); overflow-y: auto; overscroll-behavior: contain; } .menu::backdrop { background: #0009; }
 .menu-btn, .menu-close { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 1rem; } .menu-close { position: absolute; top: 1rem; right: var(--pad); z-index: 2; }
-.menu-body { position: relative; z-index: 1; padding: 5rem var(--pad) 3rem; display: grid; gap: 2rem; } .menu a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; } .menu-main a { font-family: var(--font-heading); font-size: calc(clamp(2rem, 8vw, 4rem) * var(--heading-scale)); line-height: 1.15; } .menu section h2 { font-size: 1.05rem; opacity: .85; margin-bottom: .3rem; }
-@media (min-width: 800px) { .menu-body { grid-template-columns: 2fr 1fr 1fr 1fr; align-items: start; } }
+.menu-body { position: relative; z-index: 1; padding: 5rem var(--pad) 3rem; display: grid; gap: 2rem; } .menu a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; } .menu-main a { font-family: var(--font-heading); font-size: calc(clamp(1.7rem, max(8vw, min(9.6vw, 2rem)), 4rem) * var(--heading-scale)); line-height: 1.15; } .menu section h2 { font-size: 1.05rem; opacity: .85; margin-bottom: .3rem; }
+/* the menu: one column on phones, the main names beside the lists on tablets, four columns from small laptops up; on a low screen everything
+   is smaller, so the names fit without scrolling. A link in a list never breaks into two lines */
+.menu section a { white-space: nowrap; }
+@media (min-width: 560px) { .menu-body { grid-template-columns: minmax(0, max-content) max-content; justify-content: space-between; align-items: start; gap: 1.5rem 3rem; } .menu-main { grid-row: 1 / span 4; } .menu-main a { font-size: calc(clamp(2rem, 4.8vw, 3.4rem) * var(--heading-scale)); } }
+@media (min-width: 1000px) { .menu-body { grid-template-columns: fit-content(50%) repeat(3, minmax(max-content, 1fr)); gap: 2rem; } .menu-main { grid-row: auto; } .menu-main a { font-size: calc(clamp(2rem, 4.2vw, 4rem) * var(--heading-scale)); } }
+@media (max-height: 520px) { .menu-body { padding-top: 4rem; } .menu-main a { font-size: calc(clamp(1.35rem, min(7svh, 3.1vw), 2rem) * var(--heading-scale)); min-height: 40px; } .menu section a { min-height: 40px; } }
+@media (max-height: 520px) and (min-width: 735px) { .menu-body { grid-template-columns: minmax(0, max-content) repeat(3, max-content); gap: 1.5rem; } .menu-main { grid-row: auto; } }
 
 /* merchandise */
 .merch { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); justify-content: center; gap: 3rem 1.8rem; width: 100%; } .merch li { width: 100%; max-width: 300px; justify-self: center; display: grid; gap: .5rem; justify-items: center; align-content: start; text-align: center; } .merch h3 { font-size: 1.5em; } .merch .btn { margin-top: .5rem; }

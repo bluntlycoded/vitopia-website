@@ -20,6 +20,17 @@ test("switching the theme reaches open tabs, new visitors and survives reloads",
   await expect(theme(a)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
   await expect(a.locator("canvas")).toHaveCount(3); expect(problems).toEqual([]);
 });
+test("Maya's home page: its sponsor cards stand side by side, and its light and dark switch reaches the page around its frame", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const admin = await (await browser.newContext({ storageState: state("super") })).newPage(), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p);
+  await activate(admin, "Maya"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), sw = home.locator(".nav .theme"), cards = home.locator(".vx-belt-run ul:first-child li");
+  await expect(cards.first()).toBeAttached({ timeout: 25_000 }); const edges = await cards.evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; })); edges.slice(1).forEach(([left], i) => expect(left!).toBeGreaterThanOrEqual(edges[i]![1]!));
+  await expect(sw).toHaveAttribute("aria-checked", "false"); await sw.click(); await expect(sw).toHaveAttribute("aria-checked", "true"); await expect(home.locator("html")).toHaveClass(/light/); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
+  // a frame whose colour scheme differs from its page gets a solid sheet behind it, which would hide the sky
+  expect([await p.locator("iframe.vx-frame").evaluate((e) => getComputedStyle(e).colorScheme), await home.locator("html").evaluate((e) => getComputedStyle(e).colorScheme)]).toEqual(["light", "light"]);
+  await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
+  await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
+});
 test("only the active theme's code is downloaded", async ({ browser }) => {
   const ctx = await browser.newContext(), p = await ctx.newPage(); await quietIntro(p); const sizes: string[] = []; p.on("response", async (r) => { if (r.url().endsWith(".js")) sizes.push(await r.text().catch(() => "")); });
   await p.goto("/"); await expect(p.locator("canvas")).toHaveCount(3); await p.waitForTimeout(800); const js = sizes.join(""); expect(js).not.toContain("latheGeometry"); expect(js).not.toContain("nr-lamp"); await ctx.close();

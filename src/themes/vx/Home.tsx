@@ -8,7 +8,7 @@ import { Boot, Ours } from "./Boot";
 import { homeData } from "./data";
 import M from "./markup.json";
 import { PAGES, applyData } from "./server/pages.mjs";
-import { hasClass, split } from "./split";
+import { hasClass, keepWhole, split } from "./split";
 
 export { isVxHome } from "./when";
 const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/culturals", "/campus": "/campus-map", "/passes": "/registration", "/travel": "/transportation" };
@@ -27,7 +27,7 @@ export function VxHome({ site }: { site: Site }) {
   // its templates read the values set here; building the page is synchronous, so no other request comes between
   applyData(data);
   // that site's page names which this website calls differently (the same list as OURS in its main.js)
-  let parts = split(PAGES.home().replace(/href="(\/[a-z-]*)([?#][^"]*)?"/g, (all, p: string, rest = "") => (OURS[p] ? `href="${OURS[p]}${rest}"` : all)));
+  let parts = split(keepWhole(PAGES.home()).replace(/href="(\/[a-z-]*)([?#][^"]*)?"/g, (all, p: string, rest = "") => (OURS[p] ? `href="${OURS[p]}${rest}"` : all)));
   if (!h.showCountdown) parts = parts.filter((p) => !hasClass(p, "count")).map((p) => p.props.id === "hero" ? { ...p, html: p.html.replace(/<aside class="hud launch">[\s\S]*?<\/aside>/, "") } : p);
   if (!h.showSports && !h.showCulturals) parts = parts.filter((p) => !hasClass(p, "zones"));
 
@@ -54,7 +54,7 @@ export function VxHome({ site }: { site: Site }) {
         return hasClass(s, "cta") ? [ours.cta, el] : [el];   // the sponsors strip runs just above "Partner with VITopia"
       })}
     </main>
-    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.after }} suppressHydrationWarning />
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after) }} suppressHydrationWarning />
     <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
     <Boot src={M.js} />
   </>;
@@ -140,7 +140,7 @@ main#page .about .nums{grid-template-columns:repeat(2,minmax(0,1fr))}main#page .
 .archs>:last-child:nth-child(odd){grid-column:1/-1;width:calc(50% - 6px);margin-inline:auto}
 .touch .soc a{display:inline-flex;align-items:center;min-height:40px}}
 @media (max-width:760px) and (orientation:portrait){.lite .hero.home .who{min-height:34px;box-sizing:border-box}.hero.home .launch{gap:12px}.hero.home .launch b{font-size:clamp(1rem,5.6vw,1.5rem)}}
-.vx-ours{position:relative;background:transparent;color:var(--ink);font-family:var(--font-body),system-ui,sans-serif}
+.vx-ours{position:relative;min-height:0;background:transparent;color:var(--ink);font-family:var(--font-body),system-ui,sans-serif}
 .vx-ours .my-merch{padding:4rem var(--pad)}
 main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
 .vx-ours .btn{text-transform:none;text-shadow:none;letter-spacing:normal;white-space:normal;border-radius:0;padding:.7rem 2.1rem;font-weight:600;transition:transform .18s,box-shadow .18s}
@@ -157,7 +157,41 @@ main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
 .vx-belt-note{max-width:1320px;margin:18px auto 0;padding-inline:var(--gap);text-align:center!important;color:var(--dim)}
 .vx-belt-note a{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
 @keyframes vx-belt{to{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){.vx-belt-run ul{animation:none}.vx-belt-run{width:auto;overflow-x:auto}}`;
+.vx-belt-run :is(ul,li){flex:none}
+/* without movement the strip is one row that can be swiped; its cards used to be squeezed on top of each other */
+@media (prefers-reduced-motion:reduce){.vx-belt-run ul{animation:none}.vx-belt-run{width:auto;overflow-x:auto}.vx-belt-run ul+ul{display:none}.vx-belt-run ul{margin-inline:auto;padding-inline:22px}}
+.vx-nb{white-space:nowrap}
+/* the university's numbers begin on one line: their list shares its class name with the logo in the bar, which centres what is in it */
+main#page .nums.uni{align-items:stretch}
+/* a question's number keeps its width, so the words never run into it */
+.faq summary i{flex:none;min-width:1.55em}
+/* text begins at the left on every screen: only between 761 and 1179 wide was it still stretched to both edges, with words cut by hyphens */
+@media (min-width:761px) and (max-width:1179px){main p,footer p,main li>p,main dd{text-align:start;-webkit-hyphens:manual;hyphens:manual}}
+/* larger tablets: the story and its year cards under the big 2027, as on every other screen; beside it the four cards were thin strips */
+@media (min-width:861px) and (max-width:1179px){main#page .legacy .lgrid{grid-template-columns:minmax(0,1fr)}}
+/* short or narrow texts are not stretched to both edges, which left holes between the words */
+#foot p,main#page :is(.faq details p,.schools){text-align:start;hyphens:manual}main#page .schools{max-width:none}
+/* the footer: four lists side by side from tablets up, each as wide as its longest line */
+@media (min-width:641px){.fgrid{grid-template-columns:repeat(4,auto);justify-content:space-between}}
+@media (min-width:861px){.fgrid{grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(max-content,1fr));gap:30px 24px}}@media (min-width:861px) and (max-width:1500px){.fgrid{grid-template-columns:minmax(0,1fr) repeat(4,max-content);gap:30px clamp(20px,2.4vw,36px)}}@media (min-width:1180px) and (max-width:1365px){.fgrid{padding-inline:24px;column-gap:20px}}
+/* small phones: the names on the painting and the line under the logo in letters large enough to read; the arrow goes where there is no room for both */
+@media (max-width:760px){.wline{font-size:clamp(.75rem,2.9vw,.95rem)}}@media (max-width:340px){.wline{letter-spacing:0}}
+@media (max-width:760px) and (orientation:portrait){.lite .hero.home .who{font-size:.75rem}}
+@media (max-width:389px) and (orientation:portrait){.lite .hero.home .who{padding:7px 9px;font-size:.77rem}.hero.home .who b{display:none}}
+@media (max-width:340px) and (orientation:portrait){.lite .hero.home .who{padding:7px;font-size:.75rem;letter-spacing:0}}
+@media (max-width:300px) and (orientation:portrait){.lite .hero.home .who{padding:7px 5px;font-size:.73rem}}
+/* a phone on its side: the map and the countdown side by side, as on tablets */
+@media (max-width:860px) and (max-height:480px) and (orientation:landscape){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:14px;padding:calc(var(--hero) + 14px) 16px 20px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:110px;object-fit:cover}.hero.home .launch{align-content:center}}
+/* the countdown and the words above it share one middle */
+@media (max-width:1179px){.hero.home .launch p{text-align:center}}@media (max-width:300px){.hero.home .launch p{font-size:.72rem;white-space:nowrap}}
+/* with the light and dark switch in it, the bar needs a little room on the narrowest screens that show every name */
+@media (min-width:1381px) and (max-width:1460px){.nav nav{gap:17px;padding:0 40px}}
+/* by day the names stand on the bar itself, in line with the logos */
+@media (min-width:1381px){html.light .nav nav{box-shadow:none;align-self:center}}
+/* monitors wider than 1920: the text grows with the screen there, so the columns, the bar at the top and its logos grow by the same measure */
+@media (min-width:1921px){.wrap,.vx-belt .rule,.vx-belt-note{max-width:82.5rem}main#page>.wrap{max-width:calc(82.5rem + 440px)}main#page .legacy .lgrid,main#page .legacy .discs{max-width:67rem}.faq>div,.lineups .eds{max-width:61.25rem}.nav{width:min(107.5rem,calc(100% - 2 * var(--gap)));height:4.7rem}.nav nav{height:3.75rem;gap:2.25rem;padding:0 3.25rem}.nav .pline{top:4.15rem;left:calc(50% - 12.5rem);right:calc(50% - 12.5rem)}.nav .brand{width:9.9rem;height:4.1rem}.nav .brand img{width:9.1rem}.nav .uni img{width:9.9rem}.nav .reg{flex:none}.nav .play{width:2.9rem;height:2.9rem}.hero.home .hud.map{width:17rem}}
+/* links in one line stay big enough for a finger */
+.tgrid .soc a{padding-block:4px}`;
 // browsers that do not know svh (Android before 2022) would lose every height set with it: the same rules again, in vh, for them only
 const CSS_NO_SVH = `@supports not (height:1svh){${CSS.replaceAll("svh", "vh")}}`;
 
@@ -167,10 +201,11 @@ export function VxCampus({ site }: { site: Site }) {
   return <>
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <style>{`#nav,.nav,footer,#foot,.marquee,#song,.siderail,.radio,.totop,.mode,#intro,.intro,.skip,.note.camp{display:none!important}
-html,body{background:#0b1622!important}main#page{padding:0!important;margin:0!important}.campus{height:100svh!important;min-height:0!important}`}</style>
+html,body{background:#0b1622!important}main#page{padding:0!important;margin:0!important}.campus{height:100svh!important;min-height:0!important}
+/* no top bar in this frame: the words start at its top, and the facts wait until the loading line in the middle is gone */.ctext{top:22px!important}.campus:has(.cload:not(.gone)) .cfact{visibility:hidden}`}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.before }} suppressHydrationWarning />
-    <main id="page" tabIndex={-1} suppressHydrationWarning />
-    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.after }} suppressHydrationWarning />
+    <main id="page" tabIndex={-1} aria-label="The campus in 3D" suppressHydrationWarning />
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after) }} suppressHydrationWarning />
     <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
     <Boot src={M.js} home="/campus-map" />
   </>;

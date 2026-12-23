@@ -37,7 +37,7 @@ const config: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
   // addresses the home page's own menus and older posters use
   async redirects() {
-    return [["/stage", "/culturals"], ["/vasudaikam", "/culturals"], ["/campus", "/campus-map"], ["/passes", "/registration"], ["/travel", "/transportation"], ["/home", "/"], ["/index.html", "/"]].map(([source, destination]) => ({ source: source!, destination: destination!, permanent: false }));
+    return [["/stage", "/culturals"], ["/vasudaikam", "/culturals"], ["/campus", "/campus-map"], ["/passes", "/registration"], ["/travel", "/transportation"], ["/home", "/"], ["/index.html", "/"], ["/favicon.ico", "/brand/favicon.png"]].map(([source, destination]) => ({ source: source!, destination: destination!, permanent: false }));
   },
   async headers() {
     const shared = [

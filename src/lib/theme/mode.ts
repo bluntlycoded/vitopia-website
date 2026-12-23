@@ -1,5 +1,5 @@
-/** Light mode is put away for now: no switch, and everyone sees dark, also those who had chosen light. To bring it back, set this to true and LIGHT_MODE in vendor/vitopia-home/src/main.js too, then run scripts/build-home.mjs. */
-export const LIGHT_MODE: boolean = false;
+/** The switch between light and dark mode, on every page. To put light mode away again, set this to false and LIGHT_MODE in vendor/vitopia-home/src/main.js too, then run scripts/build-home.mjs. */
+export const LIGHT_MODE: boolean = true;
 /** Where the visitor's light or dark choice is kept; the home page's own script (vendor/vitopia-home) uses the same name. */
 export const MODE_KEY = "vitopia-theme";
 export const LIGHT_BG = "#FBF5E8";
