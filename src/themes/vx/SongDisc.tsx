@@ -1,17 +1,18 @@
 "use client";
 import { useCallback, useEffect, useRef } from "react";
 import { X } from "lucide-react";
+import { BPM, songAt } from "./song-beat";
 
 /*
- * The song's own screen: it opens out of the song card and shows the hero painting pressed onto a turning disc. YouTube
- * does not let a page hear its player, so the light and sparks keep their own steady beat while the song plays; they
- * settle, and the disc runs down, when it is paused.
+ * The song's own screen: it opens out of the song card and shows the hero painting pressed onto a slowly
+ * turning disc. The lights, rings and sparks follow the song's own beat and loudness (song-beat.ts); they settle, and the
+ * disc runs down, when it is paused.
  */
-const BEAT = 520, BARS = 84, COLORS = ["#6fe0d4", "#ffc24d", "#ff5fa2", "#9b6bff"], TAU = Math.PI * 2;
+const TURN = (360 * BPM) / 60 / 24, BARS = 84, COLORS = ["#6fe0d4", "#ffc24d", "#ff5fa2", "#9b6bff"], TAU = Math.PI * 2;
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; size: number; color: string }
-interface Props { from: DOMRect | null; playing: boolean; held: boolean; onToggle(): void; onClose(): void; progress(): number }
+interface Props { from: DOMRect | null; playing: boolean; held: boolean; onToggle(): void; onClose(): void; progress(): number; position(): number }
 
-export function SongDisc({ from, playing, held, onToggle, onClose, progress }: Props) {
+export function SongDisc({ from, playing, held, onToggle, onClose, progress, position }: Props) {
   const dialog = useRef<HTMLDialogElement>(null), spot = useRef<HTMLDivElement>(null), disc = useRef<HTMLDivElement>(null), arm = useRef<SVGSVGElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), beams = useRef<HTMLDivElement>(null);
   const on = useRef(playing), leaving = useRef(false);
   useEffect(() => { on.current = playing; }, [playing]);
@@ -41,42 +42,45 @@ export function SongDisc({ from, playing, held, onToggle, onClose, progress }: P
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const c = canvas.current!, g = c.getContext("2d")!, sparks: Spark[] = [], rings: number[] = [];
-    let raf = 0, last = performance.now(), turn = 0, speed = 0, power = 0, clock = 0, beats = 0, kick = 0, w = 0, h = 0;
+    let raf = 0, last = performance.now(), turn = 0, speed = 0, power = 0, clock = position(), beats = -1, w = 0, h = 0;
     const size = () => { const k = Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.25 : 1.75); w = innerWidth; h = innerHeight; c.width = w * k; c.height = h * k; g.setTransform(k, 0, 0, k, 0, 0); };
     size(); addEventListener("resize", size);
     const frame = (now: number) => {
       const el = spot.current; if (!el) return;   // closed
       raf = requestAnimationFrame(frame); const dt = Math.min(50, now - last) / 1000; last = now;
       const target = on.current ? 1 : 0; speed += (target - speed) * Math.min(1, dt * (target ? 1.6 : 1.1)); power += (target - power) * Math.min(1, dt * 3);
-      turn = (turn + speed * dt * 100) % 360; clock += dt * 1000; kick *= Math.exp(-dt * 6);
+      turn = (turn + speed * dt * TURN) % 360;
+      // the player reports its position in steps: the clock runs evenly between them, and jumps only when the song does
+      const at = position(), off = at - clock; clock = !on.current || Math.abs(off) > .35 ? at : clock + dt + off * Math.min(1, dt * 2);
+      const s = songAt(clock), kick = Math.exp(-s.past * 3.4) * (.3 + .7 * s.low) * (s.strong ? 1 : .8), bands = [s.low, s.mid, s.high];
       const cx = el.offsetLeft + el.offsetWidth / 2, cy = el.offsetTop + el.offsetHeight / 2, R = el.offsetWidth / 2;
-      if (clock > BEAT) {
-        clock %= BEAT; if (on.current) {
-          beats++; kick = beats % 4 === 1 ? 1 : .6; if (beats % 2) rings.push(0);
-          for (let i = 0, n = beats % 4 === 1 ? 40 : 16; i < n && sparks.length < 200; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 260; sparks.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: Math.cos(a + .7) * v, vy: Math.sin(a + .7) * v, life: 1, size: 1 + Math.random() * 2.4, color: COLORS[i % 4]! }); }
+      if (s.beat !== beats) {
+        beats = s.beat; if (on.current) {
+          if (s.strong || s.low > .75) rings.push(0);
+          for (let i = 0, n = Math.round((s.strong ? 18 : 6) + 22 * s.high); i < n && sparks.length < 200; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 260; sparks.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: Math.cos(a + .7) * v, vy: Math.sin(a + .7) * v, life: 1, size: 1 + Math.random() * 2.4, color: COLORS[i % 4]! }); }
         }
       }
-      disc.current!.style.transform = `rotate(${turn}deg)`; plate.current!.style.transform = `scale(${(1 + kick * power * .03).toFixed(4)})`; glow.current!.style.opacity = (.35 + kick * power * .65).toFixed(3);
-      beams.current!.style.opacity = (.16 + power * (.6 + kick * .24)).toFixed(3);
+      disc.current!.style.transform = `rotate(${turn}deg)`; plate.current!.style.transform = `scale(${(1 + kick * power * .035).toFixed(4)})`; glow.current!.style.opacity = (.35 + kick * power * .65).toFixed(3);
+      beams.current!.style.opacity = (.14 + power * (.25 + s.mid * .25 + kick * .36)).toFixed(3);
       arm.current!.style.transform = `rotate(${(-26 + power * (28 + progress() * 13)).toFixed(2)}deg)`;
 
       g.clearRect(0, 0, w, h); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
       // light bars standing round the rim
       const t = now / 1000, reach = Math.min(R * .32, Math.max(20, Math.min(cx, cy) - R - 8));
       for (let i = 0; i < BARS; i++) {
-        const a = (i / BARS) * TAU + t * .12, wave = .5 + .5 * Math.sin(i * .55 + t * 5.3) * Math.sin(i * .21 - t * 3.1), l = 3 + reach * power * (.12 + wave * (.38 + kick * .5));
+        const a = (i / BARS) * TAU + t * .12, wave = .62 + .38 * Math.sin(i * 1.9 + t * 2.2) * Math.sin(i * .37 - t * 1.3), l = 3 + reach * power * wave * (.75 * bands[i % 3]! + .35 * kick);
         g.strokeStyle = COLORS[Math.floor((i / BARS) * 4)]!; g.globalAlpha = .35 + .6 * power; g.lineWidth = Math.max(2, R * .017);
         g.beginPath(); g.moveTo(cx + Math.cos(a) * (R + 9), cy + Math.sin(a) * (R + 9)); g.lineTo(cx + Math.cos(a) * (R + 9 + l), cy + Math.sin(a) * (R + 9 + l)); g.stroke();
       }
       // rings thrown off on the beat
-      for (let i = rings.length - 1; i >= 0; i--) { const p = (rings[i] = rings[i]! + dt / 1.5); if (p >= 1) { rings.splice(i, 1); continue; } g.globalAlpha = (1 - p) * .4; g.strokeStyle = COLORS[(i + beats) % 4]!; g.lineWidth = 2 + (1 - p) * 5; g.beginPath(); g.arc(cx, cy, R * (1.05 + p * 1.5), 0, TAU); g.stroke(); }
+      for (let i = rings.length - 1; i >= 0; i--) { const p = (rings[i] = rings[i]! + dt / 1.5); if (p >= 1) { rings.splice(i, 1); continue; } g.globalAlpha = (1 - p) * .4; g.strokeStyle = COLORS[Math.abs(i + beats) % 4]!; g.lineWidth = 2 + (1 - p) * 5; g.beginPath(); g.arc(cx, cy, R * (1.05 + p * 1.5), 0, TAU); g.stroke(); }
       // sparks, thrown the way the disc turns
-      for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]!; s.life -= dt / 1.5; if (s.life <= 0) { sparks.splice(i, 1); continue; } s.vy += 60 * dt; s.x += s.vx * dt; s.y += s.vy * dt; g.globalAlpha = s.life; g.strokeStyle = s.color; g.lineWidth = s.size; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .05, s.y - s.vy * .05); g.stroke(); }
+      for (let i = sparks.length - 1; i >= 0; i--) { const k = sparks[i]!; k.life -= dt / 1.5; if (k.life <= 0) { sparks.splice(i, 1); continue; } k.vy += 60 * dt; k.x += k.vx * dt; k.y += k.vy * dt; g.globalAlpha = k.life; g.strokeStyle = k.color; g.lineWidth = k.size; g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(k.x - k.vx * .05, k.y - k.vy * .05); g.stroke(); }
       g.globalAlpha = 1;
     };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); };
-  }, [progress]);
+  }, [progress, position]);
 
   return <dialog ref={dialog} className="vd" aria-label="VITopia song" onCancel={(e) => { e.preventDefault(); shut(); }} onClick={(e) => { if (e.target === e.currentTarget) shut(); }}>
     <div ref={beams} className="vd-beams" aria-hidden /><canvas ref={canvas} className="vd-fx" aria-hidden />

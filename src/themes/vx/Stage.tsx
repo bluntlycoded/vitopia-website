@@ -108,6 +108,8 @@ const useSong = () => useSyncExternalStore((f) => { subs.add(f); return () => su
 
 const progress = () => { const d = player?.getDuration?.() ?? 0; return d > 0 ? Math.min(1, at / d) : 0; };
 
+const position = () => player?.getCurrentTime?.() ?? at;
+
 /** The song card, bottom left on every page: the bars move while it plays, the button pauses and plays it, and the card itself opens the disc. */
 export function SongDock() {
   const s = useSong(), [disc, setDisc] = useState<{ from: DOMRect | null } | null>(null);
@@ -118,7 +120,7 @@ export function SongDock() {
       <span className="vx-eq" aria-hidden><i /><i /><i /><i /></span><b>VITopia song</b></button>
     <button type="button" aria-pressed={s.playing} disabled={s.held} onClick={() => song.toggle()}>{s.held ? "Radio on" : s.playing ? "Pause" : "Play"}</button>
   </section>
-    {disc && <SongDisc from={disc.from} playing={s.playing} held={s.held} onToggle={song.toggle} onClose={() => setDisc(null)} progress={progress} />}</>;
+    {disc && <SongDisc from={disc.from} playing={s.playing} held={s.held} onToggle={song.toggle} onClose={() => setDisc(null)} progress={progress} position={position} />}</>;
 }
 
 // ---------- the home page's frame
