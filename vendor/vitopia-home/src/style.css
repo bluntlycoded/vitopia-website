@@ -70,9 +70,6 @@ main { transition: opacity .25s; min-height: 100vh; } .leaving main { opacity: 0
 /* the painted signs are links; no frame is drawn round them (a keyboard user still gets the focus ring) */
 .sign { border: 2px solid transparent; border-radius: 5px; } .sign::before { content: ""; position: absolute; inset: -12px -6px; }
 .ball { border-radius: 50%; }
-.ball span { position: absolute; left: 50%; bottom: 100%; translate: -50% 0; padding: 7px 16px; border-radius: 9px; white-space: nowrap; font-weight: 650; text-transform: uppercase; background: #182535; border: 1.5px solid var(--amber); opacity: 0; pointer-events: none; transform-origin: 50% 100%; transform: perspective(600px) translateZ(-160px); transition: transform .4s var(--ease), opacity .2s; }
-.ball:hover span, .ball:focus-visible span { opacity: 1; pointer-events: auto; transform: none; }
-@media (hover: none) { .ball span { opacity: 1; pointer-events: auto; transform: none; } }
 .sign.off, .ball.off { visibility: hidden; }
 .hud { position: absolute; bottom: 26px; background: #131a23; border: 1.5px solid var(--edge); border-radius: 13px; box-shadow: 0 8px 26px rgba(5, 12, 21, .5); }
 .map { left: 26px; width: clamp(230px, 14.9vw, 300px); padding: 13px; }

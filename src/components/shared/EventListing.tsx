@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { filterEvents, readFilters } from "@/lib/content/queries";
-import { getSite, programmeEvents, showingArchive } from "@/lib/content/site";
+import { categoryOf, editionOf, getSite, programmeEvents } from "@/lib/content/site";
 import type { Grouping, Rasa } from "@/types/content";
 import { themeKit } from "@/themes/registry";
 import { EventFilters } from "./EventFilters";
@@ -14,11 +14,14 @@ export async function EventListing({ params, grouping, title, lead, rasa, extra 
   const cats = site.categories.filter((c) => inGroup.some((e) => e.category_id === c.id)).map((c) => ({ value: c.slug, label: c.name }));
   // an old or mistyped address may name a choice that is not in the boxes: it is left out, as the boxes show
   const asked = readFilters(params), known = (v: string | undefined, list: string[]) => (v && list.includes(v) ? v : undefined);
+  // the ones from an earlier edition, and what to call them when this year's stand beside them
+  const old = inGroup.filter((e) => e.edition_id !== site.current?.id), from = [...new Set(old.map((e) => editionOf(site, e.edition_id)?.name))].join(" and ");
+  const kinds = [...new Set(old.map((e) => (categoryOf(site, e).grouping === "sports" ? "sports" : "cultural")))].join(" and ");
   const events = filterEvents(all, site.categories, grouping, { q: asked.q, category: known(asked.category, cats.map((c) => c.value)), division: known(asked.division, ["men", "women"]), type: known(asked.type, ["solo", "team"]) });
   return <>
     <PageHead site={site} title={title} lead={lead} rasa={rasa} />
     <div className="page">{extra}
-      {inGroup.length > 0 && showingArchive(site) && <p className="archive-note">These are the {site.programme?.name} events. The {site.current?.name} events will be listed here once they are confirmed.</p>}
+      {old.length > 0 && <p className="archive-note">{old.length === inGroup.length ? `These are the ${from} events.` : `The ${kinds} events here are from ${from}.`} The {site.current?.name} events will be listed here once they are confirmed.</p>}
       {inGroup.length === 0 ? <Notice title="Not announced yet" body={`${title} for ${site.current?.name ?? "the next edition"} will be listed here once they are confirmed.`} action={<SiteLink className="btn" href="/events">See all events</SiteLink>} />
         : <EventFilters categories={cats} divisions={grouping === "sports" || grouping === null} count={events.length}>
           {events.length ? <EventGrid site={site} events={events} /> : <Notice title="No event matches those filters" body="Try a shorter search, or clear the filters." />}

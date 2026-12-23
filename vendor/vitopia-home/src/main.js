@@ -286,9 +286,9 @@ if (opening) {
   const el = $('#intro'); behind(true);
   // "Click here to enter" (or Skip) is a click, so the song may start with sound right here
   try { sessionStorage.setItem('vx:intro', '1'); } catch {}
-  const done = () => { song.play(); wake(); behind(false); root.classList.add('intro-out'); setTimeout(clear, 1300); };
-  import('./intro.js').then(m => m.playIntro({ el, ready: Promise.race([boot, wait(1600)]), wake, welcome: () => { song.prepare().then(() => song.play()); const a = el.querySelector('.waudio'), box = $('#song'); let sync = () => a.setAttribute('aria-pressed', String(!box.classList.contains('on'))); a.onclick = () => { song.toggle ? song.toggle() : box.querySelector('.mute')?.click(); setTimeout(sync, 60); }; if (song.isOn) { sync = () => a.setAttribute('aria-pressed', String(!song.isOn())); const iv = setInterval(() => { if (!a.isConnected) clearInterval(iv); else sync(); }, 300); } else new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['class'] }); sync(); }, done })).catch(done);
-} else { const el = $('#intro'); if (SKIN) setTimeout(() => el.remove(), 1900); else el.remove(); song.prepare(); }
+  const done = () => { (song.enter ?? song.play)(); wake(); behind(false); root.classList.add('intro-out'); setTimeout(clear, 1300); };
+  import('./intro.js').then(m => m.playIntro({ el, ready: Promise.race([boot, wait(1600)]), wake, welcome: () => { song.prepare(); const a = el.querySelector('.waudio'), box = $('#song'); let sync = () => a.setAttribute('aria-pressed', String(!box.classList.contains('on'))); a.onclick = () => { song.toggle ? song.toggle() : box.querySelector('.mute')?.click(); setTimeout(sync, 60); }; if (song.isOn) { sync = () => a.setAttribute('aria-pressed', String(!song.isOn())); const iv = setInterval(() => { if (!a.isConnected) clearInterval(iv); else sync(); }, 300); } else new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['class'] }); sync(); }, done })).catch(done);
+} else { const el = $('#intro'); if (SKIN) setTimeout(() => el.remove(), 1900); else el.remove(); song.open?.(); song.prepare(); }
 
 // ---------- the Vasudaikam film: opens whenever someone goes to the Vasudaikam page
 // the aftermovie keeps its picture but takes the VITopia song for its music: the film plays muted, the song plays on

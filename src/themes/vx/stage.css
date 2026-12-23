@@ -58,3 +58,33 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 @media (min-width: 1180px) { .site:has(> .my-orbit-r) .my-main { padding-right: 170px; } .site:has(> .my-orbit-r) .my-foot { margin-right: -170px; } }
 /* low windows: both dials a size smaller, so the first item clears the top bar and the last one the song card */
 @media (max-height: 650px) { .my-orbit { scale: .8; transform-origin: 0 50%; } .my-orbit-r { transform-origin: 100% 50%; } }
+
+/* the song's own screen (SongDisc.tsx): it opens out of the song card. Dark in both modes, like the welcome screen */
+.vx-song .vx-open { display: flex; align-items: center; gap: 10px; min-width: 44px; min-height: 46px; margin: -6px -6px -6px -14px; padding: 0 6px 0 14px; background: none; color: inherit; font: inherit; }
+.vx-song .vx-open:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.vd { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 20px; border: 0; overflow: hidden; background: radial-gradient(circle at 50% 42%, #33206b, #150f38 46%, #080a1c 82%); color: #fff8ea; font-family: var(--font-body), system-ui, sans-serif; }
+.vd[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(46px, 9svh, 92px); }
+.vd::backdrop { background: none; }
+.vd-beams, .vd-fx { position: absolute; pointer-events: none; }
+.vd-beams { left: 50%; top: 42%; width: 190vmax; height: 190vmax; margin: -95vmax; opacity: .6; will-change: rotate, opacity; background: repeating-conic-gradient(#6fe0d400 0 9deg, #6fe0d466 14deg, #6fe0d400 19deg 30deg, #ff5fa266 35deg, #ff5fa200 40deg 51deg, #ffc24d59 56deg, #ffc24d00 60deg); -webkit-mask-image: radial-gradient(circle, #000 8%, transparent 46%); mask-image: radial-gradient(circle, #000 8%, transparent 46%); animation: vd-turn 38s linear infinite reverse; }
+@keyframes vd-turn { to { rotate: 1turn; } }
+.vd-fx { inset: 0; width: 100%; height: 100%; }
+.vd-spot { position: relative; flex: none; width: min(56svh, 68vw, 560px); aspect-ratio: 1; }
+.vd-plate { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px #9b6bff, 0 26px 60px #04050f; will-change: transform; }
+.vd-glow { position: absolute; inset: -24%; border-radius: 50%; background: radial-gradient(circle closest-side, #ff5fa2 62%, #9b6bffb3 72%, #9b6bff00 100%); opacity: .5; will-change: opacity; }
+.vd-plate > * { position: absolute; inset: 0; border-radius: 50%; }
+/* the painting, with a black rim and fine grooves over it */
+.vd-disc { background: radial-gradient(circle closest-side, transparent 95%, #0a0a12 95.6% 99.4%, transparent 100%), repeating-radial-gradient(circle closest-side, #0000 0 5.2%, #05061247 5.5% 5.8%, #0000 6.1%), url("/art/song_disc.webp") center / 100% 100%; will-change: transform; }
+.vd-sheen { background: conic-gradient(from 20deg, #fff0 0 6%, #ffffff52 12%, #fff0 19% 49%, #ffc24d3d 55%, #6fe0d43d 60%, #fff0 67% 100%); }
+.vd-hub { inset: 43.5% !important; background: radial-gradient(circle closest-side, #0a0a12 21%, #fff3cf 24%, #ffc24d 34% 80%, #a8741c 100%); box-shadow: 0 0 0 3px #0a0a12; }
+.vd-arm { position: absolute; right: -15%; top: -7%; height: 74%; overflow: visible; transform-origin: 70% 11.8%; will-change: transform; }
+.vd-arm circle { fill: #1f2a4d; stroke: #ffc24d; stroke-width: 3; } .vd-arm .in { fill: #ffc24d; } .vd-arm path { fill: none; stroke: #f0e8d6; stroke-width: 6; stroke-linejoin: round; } .vd-arm rect { fill: #ffc24d; }
+.vd-say { position: relative; display: grid; justify-items: center; gap: 16px; }
+.vd-say h2 { margin: 0; font-family: var(--font-heading), var(--font-body), sans-serif; font-size: clamp(1.7rem, 4.4vw, 2.7rem); line-height: 1.1; color: #ffd27a; }
+.vd-play { min-width: 150px; min-height: 50px; border: 0; border-radius: 99px; background: linear-gradient(90deg, #6fe0d4, #ffc24d); color: #10201f; font: 700 1.05rem/1 var(--font-body), system-ui, sans-serif; cursor: pointer; }
+.vd-play:disabled { opacity: .6; cursor: default; }
+.vd-x { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid #ffffff59; border-radius: 50%; background: #0d1030; color: #fff8ea; cursor: pointer; }
+.vd-play:focus-visible, .vd-x:focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }
+/* a phone on its side: the disc beside its name */
+@media (max-height: 500px) and (orientation: landscape) { .vd[open] { flex-direction: row; gap: 17vw; } .vd-spot { width: min(66svh, 40vw); } .vd-beams { left: 38%; top: 50%; } }
+@media (prefers-reduced-motion: reduce) { .vd-beams { animation: none; } .vd-arm { transform: rotate(5deg); } }

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useSitePath } from "@/components/shared/SiteContext";
+import { SongDisc } from "./SongDisc";
 
 /*
  * The home page runs in a frame laid over the site, and the VITopia song plays in the site around it. Moving between
@@ -11,7 +12,7 @@ import { useSitePath } from "@/components/shared/SiteContext";
 
 // ---------- the song: VIT-AP's VITopia film on YouTube, heard and not seen, looping
 const SONG = "HYbVF3T6aBM";
-type YTPlayer = { playVideo(): void; pauseVideo(): void; seekTo?(s: number, ahead: boolean): void; getCurrentTime?(): number; loadVideoById?(o: { videoId: string; startSeconds: number }): void; mute(): void; unMute(): void; setVolume(v: number): void };
+type YTPlayer = { playVideo(): void; pauseVideo(): void; seekTo?(s: number, ahead: boolean): void; getCurrentTime?(): number; getDuration?(): number; loadVideoById?(o: { videoId: string; startSeconds: number }): void; mute(): void; unMute(): void; setVolume(v: number): void };
 type YTWindow = Window & { YT?: { Player: new (el: HTMLElement, o: object) => YTPlayer }; onYouTubeIframeAPIReady?: () => void };
 type State = { playing: boolean; muted: boolean; failed: boolean; held: boolean; yt: number };
 
@@ -33,6 +34,8 @@ function prepare(): Promise<YTPlayer> {
       events: {
         onReady: () => {
           player = pl; res(pl);
+          // while the welcome screen is up the song plays unheard for a moment and is paused below: it is then loaded, and starts at once on "Click here to enter"
+          if (waiting && !want) { primed = true; pl.mute(); pl.playVideo(); }
           // a watchdog: whatever stopped it, if the song should be playing and has not been for 4 seconds, it starts again where it was
           let idle = 0;
           setInterval(() => { if (!want || held || stopped || state.yt === 1 || state.yt === 3) { idle = 0; return; } if (++idle >= 2) { idle = 0; pl.loadVideoById?.({ videoId: SONG, startSeconds: at }); } }, 2000);
@@ -47,15 +50,18 @@ function prepare(): Promise<YTPlayer> {
           else if (want && !held && [2, 5].includes(e.data) && resumes++ < 40) setTimeout(() => { if (want && !held) e.target.playVideo(); }, 250);
           if (e.data === 1) { clearInterval(tick); tick = setInterval(() => { at = e.target.getCurrentTime?.() ?? at; }, 1000); }
           if (e.data === 1) resumes = 0;
-          emit({ playing, yt: e.data }); if (playing && (!want || held)) e.target.pauseVideo();
+          emit({ playing: playing && want, yt: e.data }); if (playing && (!want || held)) e.target.pauseVideo();
         },
       } });
   })).catch((e) => { made = null; emit({ failed: true }); throw e; });
 }
+/** The welcome screen is up: the song waits for its "Click here to enter" (or Skip). */
+let waiting = false, primed = false;
 let resumes = 0, stopped = false, at = 0, tick: ReturnType<typeof setInterval> | undefined;
 /**
- * The song plays by default: it is asked to start as the site opens, and since browsers only let sound start after the
- * visitor's first tap, click or key, that first touch anywhere on the site (or in the home page's frame) starts it too.
+ * The song plays by default. With the welcome screen, "Click here to enter" starts it, already loaded. Without it (another
+ * page opened first, or a return visit) it is asked to start as the site opens, and since browsers only let sound start
+ * after the visitor's first tap, click or key, that first touch anywhere on the site starts it too.
  * Pressing Pause stops it for the rest of the visit.
  */
 const QUIET = "vx:song-off";
@@ -79,32 +85,40 @@ function hook(w: Window | null | undefined) {
   try { if (!w || w.location.pathname !== "/vx-home" || w.document.readyState !== "complete" || hooked.has(w.document)) return; hooked.add(w.document); autoStart(w); follow(w); } catch { /* not this site's page */ }
 }
 function autoStart(target: Window) {
-  const go = () => { if (stopped) return off(); if (!state.playing) song.play(); else off(); };
+  const go = () => { if (waiting) return; if (stopped) return off(); if (!state.playing) song.play(); else off(); };
   const off = () => GESTURES.forEach((g) => target.removeEventListener(g, go, true));
   GESTURES.forEach((g) => target.addEventListener(g, go, { capture: true, passive: true }));
 }
-const start = (p: YTPlayer) => { want = true; if (held) return; p.setVolume(80); if (state.muted) p.mute(); else p.unMute(); p.playVideo(); };
+const start = (p: YTPlayer) => { want = true; if (held) return; if (primed) { primed = false; p.seekTo?.(0, true); } p.setVolume(80); if (state.muted) p.mute(); else p.unMute(); p.playVideo(); };
 /** What the home page's own script uses in place of its song player (see song.js in vendor/vitopia-home). */
 export const song = {
   prepare: () => prepare().catch(() => undefined),
-  play() { if (stopped) return; if (player) start(player); else prepare().then(start).catch(() => undefined); },
+  /** "Click here to enter" (or Skip) was pressed. */
+  enter() { waiting = false; song.play(); },
+  /** There is no welcome screen this time. */
+  open() { if (waiting) { waiting = false; song.play(); } },
+  play() { if (stopped || waiting) return; if (player) start(player); else prepare().then(start).catch(() => undefined); },
   hold(v: boolean) { held = v; emit({ held: v }); if (!player) return; if (v) player.pauseVideo(); else if (want) start(player); },
   get ready() { return true; },
-  toggle() { if (!state.playing) { stopped = quiet(false); emit({ muted: false }); song.play(); } else { song.pause(); } },
+  toggle() { waiting = false; if (!state.playing) { stopped = quiet(false); emit({ muted: false }); song.play(); } else { song.pause(); } },
   pause() { want = false; stopped = quiet(true); player?.pauseVideo(); },
   isOn: () => state.playing && !state.muted,
 };
 const useSong = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state, () => state);
 
-/** The song card, bottom left on every page: the bars move while it plays, the button pauses and plays it. */
+const progress = () => { const d = player?.getDuration?.() ?? 0; return d > 0 ? Math.min(1, at / d) : 0; };
+
+/** The song card, bottom left on every page: the bars move while it plays, the button pauses and plays it, and the card itself opens the disc. */
 export function SongDock() {
-  const s = useSong();
+  const s = useSong(), [disc, setDisc] = useState<{ from: DOMRect | null } | null>(null);
   if (s.failed) return null;
-  return <section className="vx-song" data-on={s.playing || undefined} data-yt={s.yt} aria-label="VITopia song">
+  return <><section className="vx-song" data-on={s.playing || undefined} data-yt={s.yt} aria-label="VITopia song">
     <div id="vx-yt" className="vx-yt" aria-hidden />
-    <span className="vx-eq" aria-hidden><i /><i /><i /><i /></span><b>VITopia song</b>
+    <button type="button" className="vx-open" aria-label="VITopia song: open the player" aria-haspopup="dialog" onClick={(e) => { setDisc({ from: e.currentTarget.getBoundingClientRect() }); if (!state.playing && !state.held) song.toggle(); }}>
+      <span className="vx-eq" aria-hidden><i /><i /><i /><i /></span><b>VITopia song</b></button>
     <button type="button" aria-pressed={s.playing} disabled={s.held} onClick={() => song.toggle()}>{s.held ? "Radio on" : s.playing ? "Pause" : "Play"}</button>
-  </section>;
+  </section>
+    {disc && <SongDisc from={disc.from} playing={s.playing} held={s.held} onToggle={song.toggle} onClose={() => setDisc(null)} progress={progress} />}</>;
 }
 
 // ---------- the home page's frame
@@ -114,12 +128,15 @@ export function VxStage({ start: first }: { start: boolean }) {
   const path = useSitePath(), router = useRouter(), home = path === "/";
   const [shown, setShown] = useState(first), [out, setOut] = useState(false), [away, setAway] = useState(!first), [zoom, setZoom] = useState(false), frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
-    stopped = quiet(); autoStart(window); song.play();
+    stopped = quiet();
+    let seen = matchMedia("(prefers-reduced-motion: reduce)").matches; try { seen ||= !!sessionStorage.getItem("vx:intro"); } catch { /* storage blocked: the welcome screen shows */ }
+    waiting = first && (!seen || document.documentElement.dataset.vxOpening !== undefined);
+    autoStart(window); if (waiting) void song.prepare(); else song.play();
     window.__vx = { song, go(href, zone) {
       if (zone) { setZoom(true); document.documentElement.dataset.vxZoom = zone; setTimeout(() => delete document.documentElement.dataset.vxZoom, 1600); }
       router.push(href);
     } };
-  }, [router]);
+  }, [router, first]);
   // arriving shows the frame; leaving fades it out over the next page, then keeps it loaded and resting, so coming back is instant
   const [was, setWas] = useState(home);
   if (home !== was) { setWas(home); if (home) { setShown(true); setOut(false); setAway(false); setZoom(false); } else setOut(true); }

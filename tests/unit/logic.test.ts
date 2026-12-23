@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { slugify, schemaFor, registrationSchema, emptyValues } from "@/lib/admin/schema";
 import { RESOURCES, REGISTRATION_FIELDS, resource } from "@/lib/admin/resources";
 import { AREAS, can } from "@/lib/auth/permissions";
-import { filterEvents, groupByDay, nowAndNext, readFilters } from "@/lib/content/queries";
+import { eventsOnShow, filterEvents, groupByDay, nowAndNext, readFilters } from "@/lib/content/queries";
 import { resolveRegistration, type RegistrationRow } from "@/lib/registration";
 import { contrast, defaultThemeConfig, readThemeConfig, resolveColors, themeTokens } from "@/lib/theme/config";
 import { THEME_SLUGS } from "@/lib/theme/definitions";
@@ -43,6 +43,14 @@ describe("programme queries", () => {
   const ev = (o: Partial<FestEvent>) => ({ id: o.title, title: "", summary: "", venue: "", participation: "team", division: "open", category_id: "team", ...o }) as FestEvent;
   const cats = [cat("team", "sports"), cat("dance", "cultural_prime")], list = [ev({ title: "Cricket (Men)", division: "men" }), ev({ title: "Kabaddi (Women)", division: "women" }), ev({ title: "Classical Dance", category_id: "dance", participation: "solo" })];
   const titles = (g: Parameters<typeof filterEvents>[2], f: Record<string, string>) => filterEvents(list, cats, g, readFilters(f)).map((e) => e.title);
+  it("switches sports and culturals to the new year separately", () => {
+    const at = (edition_id: string, category_id: string, title: string) => ev({ edition_id, category_id, title }), years = [{ id: "2027" }, { id: "2026" }, { id: "2025" }];
+    const past = [at("2025", "team", "Older"), at("2026", "team", "Cricket"), at("2026", "dance", "Dance Battle")], show = (all: FestEvent[]) => eventsOnShow(all, cats, years, "2027").map((e) => e.edition_id + " " + e.title);
+    expect(show(past)).toEqual(["2026 Cricket", "2026 Dance Battle"]);
+    expect(show([...past, at("2027", "team", "Kabaddi")])).toEqual(["2026 Dance Battle", "2027 Kabaddi"]);
+    expect(show([...past, at("2027", "team", "Kabaddi"), at("2027", "dance", "Solo")])).toEqual(["2027 Kabaddi", "2027 Solo"]);
+    expect(show([])).toEqual([]);
+  });
   it("searches and filters", () => { expect(titles(null, { q: "KABADDI wom" })).toEqual(["Kabaddi (Women)"]); expect(titles("sports", {})).toHaveLength(2); expect(titles(null, { division: "men" })).toEqual(["Cricket (Men)", "Classical Dance"]); expect(titles(null, { type: "solo" })).toEqual(["Classical Dance"]); expect(titles(null, { category: "nope" })).toEqual([]); });
   it("tells men from women, and finds a title typed without its space", () => {
     const run = [ev({ title: "100 Metres (Men)", division: "men" }), ev({ title: "100 Metres (Women)", division: "women" }), ev({ title: "Table Tennis Singles (Men)", division: "men" })];

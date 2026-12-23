@@ -10,6 +10,7 @@ import { DEFAULT_THEME, isThemeSlug, type ThemeSlug } from "@/lib/theme/definiti
 import type { ContentBundle, Edition, FestEvent, Media } from "@/types/content";
 import { resolveRegistration, type Registration } from "@/lib/registration";
 import { generalSchema, homepageSchema, type General, type Homepage } from "./settings";
+import { eventsOnShow } from "./queries";
 
 export interface SiteState { theme: ThemeSlug; config: unknown; themeVersion: number; contentVersion: number; currentEditionId: string | null }
 
@@ -111,6 +112,4 @@ export function registrationFor(site: Site, event?: FestEvent): Registration {
   if (!event) return resolveRegistration({ global });
   return resolveRegistration({ global, event: site.registration.find((r) => r.event_id === event.id) ?? null, past: isPast(site, event.edition_id) });
 }
-export const programmeEvents = (site: Site) => site.events.filter((e) => e.edition_id === site.programme?.id);
-/** True when the events on show belong to an earlier edition than the one being promoted. */
-export const showingArchive = (site: Site) => !!site.programme && site.programme.id !== site.current?.id;
+export const programmeEvents = (site: Site) => eventsOnShow(site.events, site.categories, site.editions, site.current?.id);

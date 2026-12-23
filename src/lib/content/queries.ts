@@ -10,6 +10,16 @@ const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").
 /** One searched word against an event: "men" is not found inside "women", and "100m" or "tabletennis" finds a title written with a space. */
 const found = (w: string, hay: string, title: string) => (/^(men|man)$/.test(w) ? /\bmen\b/.test(hay) : hay.includes(w) || title.includes(w));
 
+/**
+ * The events on show. Sports and each kind of cultural event switch years on their own: each keeps its latest earlier
+ * edition until the current one has an event of that kind. `editions` runs from the newest to the oldest.
+ */
+export function eventsOnShow(events: FestEvent[], categories: Category[], editions: { id: string }[], currentId: string | undefined): FestEvent[] {
+  const kind = new Map(categories.map((c) => [c.id, c.grouping])), order = [currentId, ...editions.map((e) => e.id)], shown = new Map<Grouping, string | undefined>();
+  for (const g of new Set(kind.values())) shown.set(g, order.find((id) => id && events.some((e) => e.edition_id === id && kind.get(e.category_id) === g)));
+  return events.filter((e) => { const g = kind.get(e.category_id); return !!g && shown.get(g) === e.edition_id; });
+}
+
 export function filterEvents(events: FestEvent[], categories: Category[], grouping: Grouping | null, f: EventFilters): FestEvent[] {
   const cats = new Map(categories.map((c) => [c.id, c]));
   const words = fold(f.q ?? "").split(/\s+/).map((w) => w.replace(/['\u2019]s?$/, "")).filter(Boolean);

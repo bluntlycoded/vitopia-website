@@ -1418,7 +1418,7 @@ var zoneHero = (key, extra = "") => `<section class="hero zhero"><div class="hte
 var home = () => `
 <section class="hero home" id="hero">
   <h1 class="title"><img src="/art/logo.webp" width="1600" height="597" alt="VITopia 2027, the annual festival of VIT-AP Amaravati"></h1>
-  <a class="ball" href="/sports" data-zone="sports" aria-label="Sports Arena"><span>Sports Arena</span></a>
+  <a class="ball" href="/sports" data-zone="sports" aria-label="Sports Arena"></a>
   <a class="sign" href="/stage" data-zone="stage" data-sign="stage" aria-label="Main Stage: Dance and Music"></a>
   <a class="sign" href="/vasudaikam" data-zone="vasudaikam" data-sign="vasudaikam" aria-label="Vasudaikam"></a>
   ${VIDEOS.stage ? `<video class="stagevid" data-sign="screen" src="${VIDEOS.stage}" muted loop autoplay playsinline aria-hidden="true"></video>` : ""}

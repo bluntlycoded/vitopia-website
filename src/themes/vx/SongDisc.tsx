@@ -1,0 +1,90 @@
+"use client";
+import { useCallback, useEffect, useRef } from "react";
+import { X } from "lucide-react";
+
+/*
+ * The song's own screen: it opens out of the song card and shows the hero painting pressed onto a turning disc. YouTube
+ * does not let a page hear its player, so the light and sparks keep their own steady beat while the song plays; they
+ * settle, and the disc runs down, when it is paused.
+ */
+const BEAT = 520, BARS = 84, COLORS = ["#6fe0d4", "#ffc24d", "#ff5fa2", "#9b6bff"], TAU = Math.PI * 2;
+interface Spark { x: number; y: number; vx: number; vy: number; life: number; size: number; color: string }
+interface Props { from: DOMRect | null; playing: boolean; held: boolean; onToggle(): void; onClose(): void; progress(): number }
+
+export function SongDisc({ from, playing, held, onToggle, onClose, progress }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null), spot = useRef<HTMLDivElement>(null), disc = useRef<HTMLDivElement>(null), arm = useRef<SVGSVGElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), beams = useRef<HTMLDivElement>(null);
+  const on = useRef(playing), leaving = useRef(false);
+  useEffect(() => { on.current = playing; }, [playing]);
+
+  // it grows out of the card, and closes back into it
+  const grow = useCallback((back: boolean) => {
+    const d = dialog.current!, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const x = from ? from.x + from.width / 2 : 90, y = from ? from.y + from.height / 2 : innerHeight - 40, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const o: KeyframeAnimationOptions = { duration: still ? 200 : back ? 560 : 900, easing: back ? "cubic-bezier(.35,.1,.3,1)" : "cubic-bezier(.2,.75,.2,1)", direction: back ? "reverse" : "normal", fill: "both" };
+    const a = d.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ clipPath: `circle(22px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.ceil(r)}px at ${x}px ${y}px)` }], o);
+    if (!still && spot.current) {
+      const b = spot.current.getBoundingClientRect();
+      spot.current.animate([{ transform: `translate(${x - b.x - b.width / 2}px, ${y - b.y - b.height / 2}px) scale(.08) rotate(-300deg)` }, { transform: "none" }], { ...o, fill: back ? "both" : "backwards" });
+    }
+    return a;
+  }, [from]);
+  const shut = useCallback(() => {
+    if (leaving.current) return; leaving.current = true;
+    grow(true).finished.catch(() => undefined).then(() => { dialog.current?.close(); onClose(); });
+  }, [grow, onClose]);
+
+  useEffect(() => {
+    const d = dialog.current!; if (!d.open) d.showModal();
+    const a = grow(false); a.finished.then(() => a.cancel()).catch(() => undefined);
+  }, [grow]);
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = canvas.current!, g = c.getContext("2d")!, sparks: Spark[] = [], rings: number[] = [];
+    let raf = 0, last = performance.now(), turn = 0, speed = 0, power = 0, clock = 0, beats = 0, kick = 0, w = 0, h = 0;
+    const size = () => { const k = Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.25 : 1.75); w = innerWidth; h = innerHeight; c.width = w * k; c.height = h * k; g.setTransform(k, 0, 0, k, 0, 0); };
+    size(); addEventListener("resize", size);
+    const frame = (now: number) => {
+      const el = spot.current; if (!el) return;   // closed
+      raf = requestAnimationFrame(frame); const dt = Math.min(50, now - last) / 1000; last = now;
+      const target = on.current ? 1 : 0; speed += (target - speed) * Math.min(1, dt * (target ? 1.6 : 1.1)); power += (target - power) * Math.min(1, dt * 3);
+      turn = (turn + speed * dt * 100) % 360; clock += dt * 1000; kick *= Math.exp(-dt * 6);
+      const cx = el.offsetLeft + el.offsetWidth / 2, cy = el.offsetTop + el.offsetHeight / 2, R = el.offsetWidth / 2;
+      if (clock > BEAT) {
+        clock %= BEAT; if (on.current) {
+          beats++; kick = beats % 4 === 1 ? 1 : .6; if (beats % 2) rings.push(0);
+          for (let i = 0, n = beats % 4 === 1 ? 40 : 16; i < n && sparks.length < 200; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 260; sparks.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: Math.cos(a + .7) * v, vy: Math.sin(a + .7) * v, life: 1, size: 1 + Math.random() * 2.4, color: COLORS[i % 4]! }); }
+        }
+      }
+      disc.current!.style.transform = `rotate(${turn}deg)`; plate.current!.style.transform = `scale(${(1 + kick * power * .03).toFixed(4)})`; glow.current!.style.opacity = (.35 + kick * power * .65).toFixed(3);
+      beams.current!.style.opacity = (.16 + power * (.6 + kick * .24)).toFixed(3);
+      arm.current!.style.transform = `rotate(${(-26 + power * (28 + progress() * 13)).toFixed(2)}deg)`;
+
+      g.clearRect(0, 0, w, h); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      // light bars standing round the rim
+      const t = now / 1000, reach = Math.min(R * .32, Math.max(20, Math.min(cx, cy) - R - 8));
+      for (let i = 0; i < BARS; i++) {
+        const a = (i / BARS) * TAU + t * .12, wave = .5 + .5 * Math.sin(i * .55 + t * 5.3) * Math.sin(i * .21 - t * 3.1), l = 3 + reach * power * (.12 + wave * (.38 + kick * .5));
+        g.strokeStyle = COLORS[Math.floor((i / BARS) * 4)]!; g.globalAlpha = .35 + .6 * power; g.lineWidth = Math.max(2, R * .017);
+        g.beginPath(); g.moveTo(cx + Math.cos(a) * (R + 9), cy + Math.sin(a) * (R + 9)); g.lineTo(cx + Math.cos(a) * (R + 9 + l), cy + Math.sin(a) * (R + 9 + l)); g.stroke();
+      }
+      // rings thrown off on the beat
+      for (let i = rings.length - 1; i >= 0; i--) { const p = (rings[i] = rings[i]! + dt / 1.5); if (p >= 1) { rings.splice(i, 1); continue; } g.globalAlpha = (1 - p) * .4; g.strokeStyle = COLORS[(i + beats) % 4]!; g.lineWidth = 2 + (1 - p) * 5; g.beginPath(); g.arc(cx, cy, R * (1.05 + p * 1.5), 0, TAU); g.stroke(); }
+      // sparks, thrown the way the disc turns
+      for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]!; s.life -= dt / 1.5; if (s.life <= 0) { sparks.splice(i, 1); continue; } s.vy += 60 * dt; s.x += s.vx * dt; s.y += s.vy * dt; g.globalAlpha = s.life; g.strokeStyle = s.color; g.lineWidth = s.size; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .05, s.y - s.vy * .05); g.stroke(); }
+      g.globalAlpha = 1;
+    };
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); };
+  }, [progress]);
+
+  return <dialog ref={dialog} className="vd" aria-label="VITopia song" onCancel={(e) => { e.preventDefault(); shut(); }} onClick={(e) => { if (e.target === e.currentTarget) shut(); }}>
+    <div ref={beams} className="vd-beams" aria-hidden /><canvas ref={canvas} className="vd-fx" aria-hidden />
+    <div ref={spot} className="vd-spot" aria-hidden>
+      <div ref={glow} className="vd-glow" /><div ref={plate} className="vd-plate"><div ref={disc} className="vd-disc" /><div className="vd-sheen" /><div className="vd-hub" /></div>
+      <svg ref={arm} className="vd-arm" viewBox="0 0 100 220"><circle cx="70" cy="26" r="20" /><circle className="in" cx="70" cy="26" r="9" /><path d="M70 26 L70 138 L46 188" /><rect x="33" y="180" width="17" height="27" rx="4" transform="rotate(26 41 193)" /></svg>
+    </div>
+    <div className="vd-say"><h2>VITopia song</h2><button type="button" className="vd-play" disabled={held} onClick={onToggle}>{held ? "Radio on" : playing ? "Pause" : "Play"}</button></div>
+    <button type="button" className="vd-x" aria-label="Close the song" onClick={shut}><X size={24} aria-hidden /></button>
+  </dialog>;
+}
