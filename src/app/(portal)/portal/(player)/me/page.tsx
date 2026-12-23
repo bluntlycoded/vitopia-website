@@ -1,3 +1,4 @@
+import { at } from "@/lib/portal";
 import type { Metadata } from "next";
 import { Entry, ID_LABEL } from "@/components/sports/Entry";
 import { DeleteDetails, EnterSport, Invitation, JoinTeam } from "@/components/sports/entries";
@@ -7,8 +8,7 @@ import { env } from "@/lib/env";
 import { mySports, sportsRegistration } from "@/lib/sports/data";
 import { formatIst } from "@/lib/time";
 export const metadata: Metadata = { title: "My registration" };
-// eslint-disable-next-line @next/next/no-html-link-for-pages -- an API route that leaves the website
-const DigiLockerButton = () => <a className="btn" href="/api/digilocker/start">Verify with DigiLocker</a>;
+const DigiLockerButton = () => <a className="btn" href={at("/api/digilocker/start")}>Verify with DigiLocker</a>;
 const DIGILOCKER: Record<string, string> = { done: "DigiLocker has confirmed your details.", mismatch: "DigiLocker’s details do not match yours, or that DigiLocker account is already used. Correct your details, or ask a coordinator.", failed: "DigiLocker did not confirm your details. Try again, or show your ID to a coordinator." };
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams, side = q.side === "men" || q.side === "women" ? q.side : undefined;

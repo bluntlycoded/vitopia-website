@@ -3,7 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PASSWORD, quietIntro, state, watch } from "./helpers";
 test.describe.configure({ mode: "serial" });
-const PORTAL = "http://sports.localhost:3100";
+const PORTAL = "http://localhost:3100/sportsportal";
 const toast = (p: Page, t: string | RegExp) => expect(p.locator(".toasts")).toContainText(t, { timeout: 20_000 });
 async function player(browser: Browser, name: string, side: "men" | "women", campus = "North Campus") {
   const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await quietIntro(p);
@@ -18,7 +18,7 @@ test("the portal and the public website stay apart", async ({ browser }) => {
   const p = await (await browser.newContext()).newPage(); await quietIntro(p);
   for (const path of ["/portal", "/portal/me", "/portal/staff/login", "/api/digilocker/start", "/sports-registration", "/me", "/staff"]) expect((await p.goto(path))!.status(), path).toBe(404);
   const boss = await (await browser.newContext({ storageState: state("super") })).newPage(); expect((await boss.goto("/preview/maya/portal"))!.status()).toBe(404);
-  for (const path of ["/", "/sports", "/registration", "/sitemap.xml", "/robots.txt"]) { const html = await (await p.request.get(path)).text(); expect(html, path).not.toMatch(/sports\.localhost|\/portal|sports portal/i); }
+  for (const path of ["/", "/sports", "/registration", "/sitemap.xml", "/robots.txt"]) { const html = await (await p.request.get(path)).text(); expect(html, path).not.toMatch(/sportsportal|\/portal|sports portal/i); }
   for (const path of ["/admin", "/admin/login", "/sports", "/about", "/sitemap.xml", "/preview/maya", "/portal"]) { const r = (await p.goto(PORTAL + path))!; expect(r.status(), path).toBe(404); expect(await p.locator("[data-theme]").count(), path).toBe(0); }
   const first = (await p.goto(PORTAL))!; expect(first.headers()["x-robots-tag"]).toContain("noindex"); await expect(p.getByText("Registration is not open right now")).toBeVisible();
 });
@@ -52,10 +52,10 @@ test("players form a team, a coordinator confirms it, and each ticket works once
 
   const c = await (await browser.newContext()).newPage(); await c.goto(`${PORTAL}/staff`); await expect(c).toHaveURL(/staff\/login/); await c.getByLabel("Email").fill("coordinator@vitopia.test"); await c.getByLabel("Password").fill(PASSWORD()); await c.getByRole("button", { name: "Sign in" }).click();
   await expect(c.getByText("You have no sports yet")).toBeVisible(); await c.getByRole("button", { name: "Sign out" }).click(); await expect(c.getByRole("heading", { name: "Coordinator sign-in" })).toBeVisible(); await c.goto(`${PORTAL}/staff/scan`); await expect(c).toHaveURL(/staff\/login/);
-  await c.getByLabel("Email").fill("coordinator@vitopia.test"); await c.getByLabel("Password").fill(PASSWORD()); await c.getByRole("button", { name: "Sign in" }).click(); await expect(c.getByRole("heading", { name: "Scan tickets" })).toBeVisible(); const staffProblems = watch(c); const main = await c.context().newPage(); await main.goto("/admin/login"); await main.getByLabel("Email").fill("coordinator@vitopia.test"); await main.getByLabel("Password").fill(PASSWORD()); await main.getByRole("button", { name: "Sign in" }).click(); await expect(main.getByRole("link", { name: "Open the sports portal" })).toHaveAttribute("href", `${PORTAL}/staff`); for (const u of ["/admin/users", "/admin/events", "/preview/maya"]) { await main.goto(u); await expect(main.getByRole("heading", { name: "Coordinators work in the sports portal" })).toBeVisible(); }
+  await c.getByLabel("Email").fill("coordinator@vitopia.test"); await c.getByLabel("Password").fill(PASSWORD()); await c.getByRole("button", { name: "Sign in" }).click(); await expect(c.getByRole("heading", { name: "Scan tickets" })).toBeVisible(); const staffProblems = watch(c); const main = await c.context().newPage(); await main.goto("/admin/login"); await expect(main.getByRole("link", { name: "Open the sports portal" })).toHaveAttribute("href", `${PORTAL}/staff`); for (const u of ["/admin/users", "/admin/events", "/preview/maya"]) { await main.goto(u); await expect(main.getByRole("heading", { name: "Coordinators work in the sports portal" })).toBeVisible(); }
   const boss = await (await browser.newContext({ storageState: state("super") })).newPage(); await boss.goto("/admin/users"); await expect(boss.getByText("test.captain@campus.example.com")).toHaveCount(0);
   await boss.locator(".sports-pick").getByLabel("Test Doubles (Men)").check(); await boss.getByRole("button", { name: "Save sports" }).click(); await toast(boss, "Sports updated");
-  await c.goto(`${PORTAL}/staff`); await expect(c.getByRole("link", { name: "Test Doubles (Women)" })).toHaveCount(0); await c.getByRole("link", { name: "Test Smashers" }).click(); await expect(c.getByRole("button", { name: "Confirm entry" }).first()).toBeDisabled();
+  await c.goto(`${PORTAL}/staff`); await expect(c.getByRole("link", { name: "Test Doubles (Women)" })).toHaveCount(0); await c.getByLabel("Search").fill("smash"); await c.getByRole("button", { name: "Show" }).click(); await expect(c).toHaveURL(/sportsportal\/staff\?.*q=smash/); await c.getByRole("link", { name: "Test Smashers" }).click(); await expect(c.getByRole("button", { name: "Confirm entry" }).first()).toBeDisabled();
   for (let i = 1; i <= 2; i++) { await c.getByRole("button", { name: "ID matches" }).first().click(); await c.locator("dialog[open]").getByRole("button", { name: "It matches" }).click(); await expect(c.locator(".players .badge.published")).toHaveCount(i); }
   await c.getByRole("button", { name: "Confirm entry" }).first().click(); await c.locator("dialog[open]").getByRole("button", { name: "Confirm entry" }).click(); await toast(c, "QR ticket");
   await cap.reload(); await expect(cap.locator(".sf-qr svg")).toBeVisible(); const ticket = await cap.locator(".sf-mono").innerText(); await mate.reload(); expect(await mate.locator(".sf-mono").innerText()).not.toBe(ticket);

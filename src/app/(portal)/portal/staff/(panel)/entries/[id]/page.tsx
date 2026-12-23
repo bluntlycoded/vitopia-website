@@ -1,3 +1,4 @@
+import { at } from "@/lib/portal";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { reissueTicket } from "@/app/admin/actions";
@@ -21,7 +22,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       from public.sport_entry_members p join public.sport_entries x on x.id = p.entry_id join public.sport_members m on m.user_id = p.member_id left join public.sport_tickets t on t.entry_id = p.entry_id and t.member_id = p.member_id and t.status <> 'cancelled' where p.entry_id = $1 order by captain desc, m.full_name`, [id]) }));
   if (!entry) notFound();
   const live = ["submitted", "confirmed"].includes(entry.status), ready = players.length > 0 && players.every((p) => p.id_status === "checked"), left = players.filter((p) => p.id_status !== "checked").length;
-  return <><p className="crumbs"><Link href="/staff">Entries</Link></p>
+  return <><p className="crumbs"><Link href={at("/staff")}>Entries</Link></p>
     <Head title={entry.name || players[0]?.full_name || "Entry"} action={<Decide id={id} status={entry.status} team={!!entry.name} ready={ready} />}><p>{entry.sport}, {entry.campus} <EntryBadge status={entry.status} /></p></Head>
     <section className="card"><dl className="defs"><div><dt>Sent</dt><dd>{entry.submitted_at ? formatIst(entry.submitted_at, "dateTime") : "Not sent"}</dd></div><div><dt>Fee</dt><dd>{entry.fee || "None listed"}</dd></div><div><dt>Payment reference</dt><dd>{entry.payment_ref || "None given"}. Check it on events.vitap.ac.in</dd></div>{entry.note && <div><dt>Reason given</dt><dd>{entry.note}</dd></div>}</dl>{entry.status === "submitted" && left > 0 && <p className="note">Check {left} more {left === 1 ? "ID" : "IDs"} before you can confirm this entry.</p>}</section>
     {players.length ? <ul className="players">{players.map((p) => <li className="card" key={p.id}><div className="row between"><h2>{p.full_name}{p.captain && entry.name && ", captain"}</h2><span className={`badge ${p.id_status === "checked" ? "published" : "draft"}`}>{ID_LABEL[p.id_status]}</span></div>

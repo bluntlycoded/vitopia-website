@@ -8,13 +8,13 @@ import { asUser } from "@/lib/database/client";
 import { backend } from "@/lib/env";
 import { asPublic } from "@/lib/database/client";
 import { endSession, organiserSignIn } from "@/lib/auth/sign-in";
-import { isPortalHost } from "@/lib/portal";
+import { portalUrl } from "@/lib/portal";
 
 export interface Reply { ok: boolean; message: string; fields?: Record<string, string>; code?: string; sent?: boolean }
 const bad = (message: string, fields?: Record<string, string>): Reply => ({ ok: false, message, fields });
 const TEN_MINUTES = 10 * 60_000;
 /** These actions answer only on the portal's own address, never through the public website. */
-const here = async () => isPortalHost((await headers()).get("host"));
+const here = async () => !!portalUrl() && /^\/portal(\/|$)/.test((await headers()).get("x-vitopia-path") ?? ""); // set by the proxy
 const ELSEWHERE = bad("Open the sports portal to do this.");
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const emailOf = (f: FormData) => z.email().max(200).safeParse(text(f, "email").toLowerCase());

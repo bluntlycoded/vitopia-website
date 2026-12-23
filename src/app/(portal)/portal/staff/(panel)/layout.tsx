@@ -1,3 +1,4 @@
+import { at } from "@/lib/portal";
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -12,6 +13,6 @@ import { staffSignOut } from "../../actions";
 export const metadata = { title: { absolute: "Coordinators | VITopia sports portal", template: "%s | VITopia sports portal" } };
 export default async function StaffPanel({ children }: { children: ReactNode }) {
   const user = await getUser();
-  if (!user || !can(user.role, "entries")) redirect((await headers()).get("x-vitopia-path")?.endsWith("/scan") ? "/staff/login?scan" : "/staff/login");
-  return <ToastProvider><a className="skip-adm" href="#content">Skip to content</a><header className="topbar staffbar"><Link href="/staff" className="adm-logo"><Image src="/brand/vitopia-logo.webp" alt="Sports portal" width={194} height={76} preload /></Link>{backend() === "local" && <span className="local">Local test database</span>}<nav aria-label="Coordinators"><Link href="/staff">Entries</Link><Link href="/staff/scan">Scan tickets</Link></nav><span className="who">{user.name}</span><Link href="/staff/password">Password</Link><SignOutButton action={staffSignOut} to="/staff/login" /></header><main id="content" className="staffmain">{children}</main></ToastProvider>;
+  if (!user || !can(user.role, "entries")) redirect(at((await headers()).get("x-vitopia-path")?.endsWith("/scan") ? "/staff/login?scan" : "/staff/login"));
+  return <ToastProvider><a className="skip-adm" href="#content">Skip to content</a><header className="topbar staffbar"><Link href={at("/staff")} className="adm-logo"><Image src="/brand/vitopia-logo.webp" alt="Sports portal" width={194} height={76} preload /></Link>{backend() === "local" && <span className="local">Local test database</span>}<nav aria-label="Coordinators"><Link href={at("/staff")}>Entries</Link><Link href={at("/staff/scan")}>Scan tickets</Link></nav><span className="who">{user.name}</span><Link href={at("/staff/password")}>Password</Link><SignOutButton action={staffSignOut} to={at("/staff/login")} /></header><main id="content" className="staffmain">{children}</main></ToastProvider>;
 }

@@ -38,10 +38,10 @@ The username is optional; with one, you can sign in with either. This refuses to
 
 ### Sports portal
 
-The portal is the same project on a second address. Until `PORTAL_URL` is set it does not exist.
+The portal is part of the same project. Its address can be a page on the main website, such as `https://YOUR-DOMAIN/private-name`, or a domain of its own. Until `PORTAL_URL` is set it does not exist.
 
 1. Run `npm run db:migrate` before the new version goes live. The Users page needs it.
-2. Choose an address such as `https://sports.YOUR-DOMAIN`, add it to the same project on the host, and add its DNS record.
+2. Choose the address. Only for a domain of its own, add that domain to the same project on the host and add its DNS record.
 3. Set `PORTAL_URL` to that address on the server and deploy again.
 4. In Supabase, open Authentication and set up your own SMTP server. The built-in email service is only for testing.
 5. In the Magic Link and Confirm signup email templates, include `{{ .Token }}`. Players type that code.
