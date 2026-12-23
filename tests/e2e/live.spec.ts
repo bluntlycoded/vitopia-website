@@ -109,7 +109,7 @@ test("invited people get exactly the role they were given", async ({ browser }) 
 });
 test("an admin releases merchandise and every theme shows it", async ({ browser }) => {
   const p = await (await browser.newContext({ storageState: state("super") })).newPage(), v = await (await browser.newContext()).newPage(); await quietIntro(v);
-  await v.goto("/merchandise"); await expect(v.locator("#main")).toContainText("coming soon");
+  await v.goto("/merchandise"); await v.locator(".mbox").click(); await expect(v.locator("#main")).toContainText("Merch coming soon");
   await p.goto("/admin/merchandise/new"); await p.getByLabel("Name (required)").fill("Test Tee"); await p.getByLabel("Price").fill("₹1"); await p.getByLabel("Availability").selectOption("available"); await p.getByLabel("Where to order").fill("https://example.com/tee"); await p.getByRole("button", { name: "Add item" }).click(); await toast(p, "Added the item");
   await v.reload(); await expect(v.locator("#main")).not.toContainText("Test Tee");
   await p.getByLabel("Visibility").selectOption("published"); await p.getByRole("button", { name: "Save changes" }).click(); await toast(p, "Saved");

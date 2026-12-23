@@ -98,9 +98,9 @@ const SKIN = import.meta.env.VITE_SKIN || '';
 let opening = root.classList.contains('intro-on'), scene = null, signs = [], hoop = null, who = [], gap = null;
 // the people's buttons stay in the open space between the map card and the countdown card (when those sit on the picture)
 const measureGap = () => { gap = null; const m = $('.hero.home .map'), l = $('.hero.home .launch'); if (!m || !l || getComputedStyle(m).position !== 'absolute') return; gap = [m.getBoundingClientRect().right, l.getBoundingClientRect().left]; who.forEach(w => { w._w = null; }); };
-addEventListener('resize', () => requestAnimationFrame(measureGap));
+let foot = null; addEventListener('resize', () => { foot = null; if (upright.matches) who.forEach(w => { w._w = null; }); requestAnimationFrame(measureGap); });
 const upright = matchMedia('(max-width: 760px) and (orientation: portrait)');
-const WHO = { sports: [905, 735], stage: [1290, 835], vasudaikam: [1700, 720] };
+const WHO = { sports: [905, 1130], stage: [1290, 1130], vasudaikam: [1700, 1130] };   // at the characters' feet, clear of their faces
 const put = (el, css, off) => { if (el._css !== css) { el._css = css; el.style.cssText = css; el.classList.toggle('off', off); } };   // touch the page only when something moved
 const frames = n => new Promise(r => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
 const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolve().then(() => import('./scene.js')).then(m => m.createScene($('#gl'), {
@@ -108,11 +108,15 @@ const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolv
   onFrame(project, ballAt, view) {
     if (view !== 'home') return;
     for (const s of signs) { const [l, t, r, b] = SIGNS[s.dataset.sign], [x, y] = project(l, t), [x1, y1] = project(r, b); put(s, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${(x1 - x).toFixed(1)}px;height:${(y1 - y).toFixed(1)}px`, x1 < 40 || x > innerWidth - 40); }
-    const at = who.map(w => { let [x, y] = project(...WHO[w.dataset.who], true); if (!w._w && w.offsetWidth) { w._w = w.offsetWidth * 1.05; w._h = w.offsetHeight; } const hw = (w._w || 60) / 2; if (gap) { const h = hw + 36; x = Math.max(gap[0] + h, Math.min(gap[1] - h, x)); } if (upright.matches) x = Math.max(hw + 4, Math.min(innerWidth - hw - 4, x)); return { w, x, y, hw }; });
-    if (upright.matches) { const mid = at.find(a => a.w.dataset.who === 'stage'); if (mid) for (const a of at) if (a !== mid && Math.abs(a.x - mid.x) < a.hw + mid.hw + 4) mid.y = Math.max(mid.y, a.y + ((a.w._h || 30) + (mid.w._h || 30)) / 2 + 4); }   // narrow phones: Dance & Stage steps down below its neighbours
+    foot ??= $('.scene')?.clientHeight || innerHeight;   // where the painting ends
+    const at = who.map(w => { let [x, y] = project(...WHO[w.dataset.who], true); if (!w._w && w.offsetWidth) { w._w = w.offsetWidth * 1.05; w._h = w.offsetHeight; } const hw = (w._w || 60) / 2; if (!upright.matches) y = Math.min(y, innerHeight - (innerWidth < 1180 ? 128 : 52), foot - 40); if (gap) { const h = hw + 36; x = Math.max(gap[0] + h, Math.min(gap[1] - h, x)); } return { w, x, y, hw }; });
+    if (upright.matches) {   // phones: the three stand in one even row along the foot of the painting
+      const row = [...at].sort((a, b) => WHO[a.w.dataset.who][0] - WHO[b.w.dataset.who][0]), wide = a => a.hw * 2 / 1.05, space = (innerWidth - row.reduce((n, a) => n + wide(a), 0)) / (row.length + 1); let x = space;
+      for (const a of row) { a.x = x + wide(a) / 2; a.hw = wide(a) / 2; a.y = foot - (a.w._h || 30) / 2 - 9; x += wide(a) + space; }
+    }
     else for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) { const a = at[i], c = at[j], need = ((a.w._h || 40) + (c.w._h || 40)) / 2 + 6; if (Math.abs(a.x - c.x) < a.hw + c.hw + 6 && Math.abs(a.y - c.y) < need) a.y = c.y + (a.y < c.y ? -need : need); }   // small laptops: a button that would land on another one steps above or below it
     if (!upright.matches && innerWidth < 1180) { const over = Math.max(0, ...at.map(a => a.y + (a.w._h || 40) / 2 - (innerHeight - 82))); for (const a of at) a.y -= over; }   // phones held sideways: all three move up together, clear of the bar at the bottom
-    for (const { w, x, y, hw } of at) put(w, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`, x - hw < 4 || x + hw > innerWidth - 4);   // only buttons that fit whole on the screen (upright phones see the whole painting, so theirs are kept on it)
+    for (const { w, x, y, hw } of at) put(w, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`, x - hw < 1 || x + hw > innerWidth - 1);   // only buttons that fit whole on the screen (upright phones see the whole painting, so theirs are kept on it)
     if (hoop) { const [x, y, d] = ballAt(); put(hoop, `transform:translate(${(x - d / 2).toFixed(1)}px,${(y - d / 2).toFixed(1)}px);width:${d.toFixed(0)}px;height:${d.toFixed(0)}px`, x < (lite ? 76 : 20) || x > innerWidth - 20); }
   },
 })).then(async s => {
@@ -226,7 +230,7 @@ function initHome() {
 
   count();
   { const mb = $('.map'); if (mb && false && fast()) { const mo = new IntersectionObserver(([en]) => { if (en.isIntersecting) { mo.disconnect(); warmCampus(); } }, { rootMargin: '200px' }); mo.observe(mb); cleanup.push(() => mo.disconnect()); } }
-  const cv = $('#emblem'); let dead = false, off; const io = new IntersectionObserver(([en]) => { if (!en.isIntersecting) return; io.disconnect(); import('./emblem.js').then(async m => { if (dead) return; off = await m.mountEmblem(cv, reduced); if (dead) off(); }).catch(() => cv.parentElement.remove()); }, { rootMargin: lite ? '1500px' : '600px' });
+  const cv = $('#emblem'); let dead = false, off; const io = new IntersectionObserver(([en]) => { if (!en.isIntersecting) return; io.disconnect(); import('./emblem.js').then(async m => { if (dead) return; off = await m.mountEmblem(cv, reduced); if (dead) off(); }).catch(() => { const z = document.createElement('b'); z.textContent = '0'; cv.parentElement.replaceWith(z); }); }, { rootMargin: lite ? '1500px' : '600px' });
   io.observe(cv); cleanup.push(() => { dead = true; io.disconnect(); off?.(); });
 }
 
@@ -257,8 +261,9 @@ function initPass() {
   if (!reduced) { box.addEventListener('pointermove', e => { const r = box.getBoundingClientRect(); cv.style.transform = `rotateY(${((e.clientX - r.left) / r.width - .5) * 16}deg) rotateX(${(.5 - (e.clientY - r.top) / r.height) * 12}deg)`; }); box.addEventListener('pointerleave', () => { cv.style.transform = ''; }); }
 }
 // light / dark switch; the choice is remembered on this device
-{ const sw = $('.theme'), meta = $('meta[name=theme-color]'), set = on => { root.classList.toggle('light', on); sw.setAttribute('aria-checked', on); meta.content = on ? '#fbf5e8' : '#243143'; };
-  set(false);
+{ const sw = $('.theme'), meta = $('meta[name=theme-color]'), set = on => { root.classList.toggle('light', on); root.dataset.mode = on ? 'light' : 'dark'; sw.setAttribute('aria-checked', on); meta.content = on ? '#fbf5e8' : '#243143'; };
+  const kept = () => { try { return localStorage.getItem('vitopia-theme') === 'light'; } catch { return false; } }; set(kept());
+  addEventListener('storage', e => { if (e.key === 'vitopia-theme') set(e.newValue === 'light'); });   // changed on another page of the site, or in another tab
   sw.addEventListener('click', () => { const on = !root.classList.contains('light'); root.classList.add('theming'); set(on); try { localStorage.setItem('vitopia-theme', on ? 'light' : 'dark'); } catch {} setTimeout(() => root.classList.remove('theming'), 450); }); }
 
 function mailForm(sel, make) { $(sel).addEventListener('submit', e => { e.preventDefault(); const [s, b] = make(e.target.elements); location.href = `mailto:${e.target.dataset.mail}?subject=${encodeURIComponent('VITopia 2027: ' + s)}&body=${encodeURIComponent(b)}`; }); }

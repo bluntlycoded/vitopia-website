@@ -1,0 +1,42 @@
+/* Light mode for Maya: the same festival by day. The switch (ModeSwitch.tsx, and the home page's own) sets data-mode and .light on <html>. */
+.mode-switch { position: relative; flex: none; width: 58px; height: 32px; padding: 0; border-radius: 99px; background: #141f2e; border: 1.5px solid #adc3e157; cursor: pointer; transition: background-color .3s; } .mode-switch::after { content: ""; position: absolute; inset: -8px -4px; }
+.mode-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 23px; height: 23px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff8ea, #bfcad9); box-shadow: inset -6px -3px 0 #7d8ea5; transition: transform .35s, background .3s, box-shadow .3s; }
+.mode-switch i { position: absolute; right: 8px; top: 50%; translate: 0 -50%; width: 4px; height: 4px; border-radius: 50%; background: #fff8ea; box-shadow: -7px -5px 0 -1px #fff8ea, -3px 6px 0 -1px #fff8ea; }
+html[data-mode="light"] .mode-switch { background: #ffe1a6; border-color: #c98a1c; } html[data-mode="light"] .mode-switch::before { transform: translateX(26px); background: radial-gradient(circle, #fff3c4, #ffb43c 70%); box-shadow: 0 0 0 3px #ffb43c59, 0 0 12px 2px #ffb7288c; } html[data-mode="light"] .mode-switch i { opacity: 0; }
+html.theming, html.theming *, html.theming *::before { transition: background-color .4s, color .4s, border-color .4s !important; }
+
+html[data-mode="light"] { background: #FBF5E8; color-scheme: light; }
+html[data-mode="light"] [data-theme="maya"] { --bg: #FBF5E8 !important; --surface: #FFFFFF !important; --ink: #1B2440 !important; --muted: #525E78 !important; --primary: #8A5A06 !important; --secondary: #5B2BE0 !important; --accent: #00726B !important; --highlight: #A8219C !important; --on-bg: #1B2440 !important; --on-surface: #1B2440 !important; --on-ink: #FFFFFF !important; --on-primary: #FFFFFF !important; --on-secondary: #FFFFFF !important; --on-accent: #FFFFFF !important; --on-highlight: #FFFFFF !important; }
+/* the 3D sky turned to day: its own picture with light and dark swapped and the colours kept */
+html[data-mode="light"] .my-sky canvas { filter: invert(1) hue-rotate(180deg) saturate(1.25); } html[data-mode="light"] .my-sky::after { opacity: .62; }
+html[data-mode="light"] [data-theme="maya"] main h1:not(.my-title), html[data-mode="light"] :is(.my-about h2, .my-chart > h2, .my-doors > h2, .my-line > h2, .my-voices .head strong, [data-theme="maya"] .year-block > h2, .my-path h2, .my-notice h2) { background-image: linear-gradient(178deg, #d28a12 10%, #a8680a 55%, #7a4605 95%); filter: drop-shadow(0 .014em 0 #fff6dc) drop-shadow(0 .03em .05em #7a460540); }
+html[data-mode="light"] [data-theme="maya"] .btn:not(.btn-quiet, .btn-off) { background: #F0B53C; color: #1B1430; } html[data-mode="light"] [data-theme="maya"] .btn:not(.btn-quiet, .btn-off):hover { background: #1B2440; color: #fff; }
+html[data-mode="light"] [data-theme="maya"] .btn-quiet { background: #CFE9E5; color: #0C4A46; }
+html[data-mode="light"] .my-brand { background: #fff; filter: drop-shadow(0 3px 10px #7a46052e); }
+html[data-mode="light"] .my-foot-brand .logo-vitopia { filter: none; }
+/* figures stay white on their purple discs */
+html[data-mode="light"] [data-theme="maya"] .figure .fig-1 { fill: #fff; stroke: #fff; } html[data-mode="light"] [data-theme="maya"] .figure .fig-2 { fill: #FFC24D; stroke: #FFC24D; }
+html[data-mode="light"] .my-foot { background: #F1E6CFe6; } html[data-mode="light"] .my-foot .logo-plate img { filter: none; }
+html[data-mode="light"] .menu { background: radial-gradient(circle at 78% 30%, #E4DAFF, #FBF5E8 62%); }
+html[data-mode="light"] :is(.wipe, .my-loader) { --secondary: #C6B4FF; } html[data-mode="light"] .my-loader p { text-shadow: 0 0 14px #FBF5E8; }
+html[data-mode="light"] .menu::backdrop { background: #1b244066; }
+
+/* ---------- the home page's frame (the same page as on "/", src/themes/vx/Home.tsx) */
+html.light body::before { background: radial-gradient(120% 90% at 50% 50%, #fbf5e8e6, #fbf5e8c2) !important; }
+html.light main#page :is(p, li, dd, span, small, address, h2, h3, b, strong) { text-shadow: none; }
+html.light main#page :is(.cta, .touch, .hero, .zcard) :is(p, li, dd, span, small, h2, h3, b, strong) { text-shadow: 0 1px 3px rgb(0 0 0 / .65); }
+@media (min-width: 1180px) { html.light .hero.home::after { background: linear-gradient(90deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px), linear-gradient(270deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px); } }
+html.light .faq details { background: #ffffffd9 !important; border-color: #d9cfb8; }
+html.light :is(.marquee.loop, .vx-belt-run) { background: #ffffffa6; border-color: #cdbf9d; } html.light .marquee.loop { color: #182535; }
+html.light .vx-belt-run li a { background: #fff; border-color: #d9cfb8; }
+html.light .y27 b { background-image: linear-gradient(180deg, #ffd76a 14%, #f0a92c 52%, #b9720f 86%); }
+/* "Who is the guest?" keeps its night: a dark stage in the middle of the day page */
+html.light .vx-ours .mg { --bg: #090B25; --ink: #F1ECFF; --muted: #B4B4DC; --primary: #EBC36B; --secondary: #642BFF; --accent: #00E5D4; --highlight: #D946EF; color: var(--ink); background: radial-gradient(ellipse at 50% 60%, #1b1650, #090b25 70%); }
+html.light[data-mode="light"] { --amber: #8A5A04; --pink: #0B6B63; } html.light[data-mode="light"] .nav .play { background: #ffb43c; color: #1b1430; }
+html.light main#page :is(.scols h3, .nights h4) { color: #0B6B63; }
+html.light #foot .marquee { --cream: #182535; color: #182535; background: #ffffffa6; } html.light #foot .marquee span { text-shadow: none; }
+/* the two dark bands stop short of the side menus, so the menus always stand on the light page */
+@media (min-width: 1180px) {
+  html.light .vx-ours .mg { width: calc(100% - 400px); margin-inline: 200px !important; clip-path: inset(0 round 28px); }
+  html.light main#page > .cta { margin-inline: 200px; padding-inline: 40px; border-radius: 28px; }
+}

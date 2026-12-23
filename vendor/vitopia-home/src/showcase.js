@@ -23,8 +23,8 @@ export const ring = (cls = '') => {
 };
 
 const nightsOf = h => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r]) => `<li><b>${n}</b><span>${r}</span></li>`).join('')}</ul></div>`).join('');
-const short = h => h.top;
-// past editions: four discs, the chosen one's line-up opens below
+const short = h => h.top.split(/\r?\n/).filter(Boolean).map(n => `<i>${n}</i>`).join('');
+// past editions: four cards with one name to a line, the chosen one's line-up opens below
 export const editions = (id = 'ed') => `<div class="eds" data-eds>
   <div class="discs" role="tablist" aria-label="Past editions">${HISTORY.map((h, i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-ed="${i}" style="--i:${i}"><b>${h.year}</b><span>${short(h)}</span></button>`).join('')}</div>
   <div class="edp" id="${id}p" role="tabpanel" aria-labelledby="${id}t0">${edPanel(0)}</div></div>`;

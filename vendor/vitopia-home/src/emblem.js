@@ -31,7 +31,7 @@ export async function mountEmblem(canvas, reduced) {
   await rest(); await renderer.compileAsync(scene, cam); await rest();
   let visible = true, last = performance.now(), raf = 0, t = 0;
   const draw = () => renderer.render(scene, cam);
-  const size = () => { const w = box.clientWidth || 1, h = box.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.z = 330 / 2 / Math.tan(14 * Math.PI / 180) / Math.min(1, w / h * .66); cam.updateProjectionMatrix(); draw(); };
+  const size = () => { const w = box.clientWidth || 1, h = box.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.z = 330 / 2 / Math.tan(14 * Math.PI / 180) / Math.min(1, w / h); cam.updateProjectionMatrix(); draw(); };
   const ro = new ResizeObserver(size), io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); ro.observe(box); io.observe(box); size();
   const tick = now => { raf = requestAnimationFrame(tick); if (!visible || document.hidden) { last = now; return; } if (phone && now - last < 28) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; meridian.rotation.y += dt * .8; second.rotation.x += dt * .62; tilt.rotation.z += dt * .5; spin.rotation.y += dt * 1.1; root.rotation.y = Math.sin(t * .5) * .32; draw(); };
   if (!reduced) raf = requestAnimationFrame(tick);

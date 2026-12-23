@@ -128,7 +128,10 @@ main > .zones { padding-top: clamp(34px, 3.4vw, 54px) !important; }
 
 .legacy { background: linear-gradient(180deg, var(--night), #19293d 55%, #1f4e49); }
 .lgrid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 30px clamp(30px, 5vw, 80px); align-items: center; }
-.emblem { position: relative; height: clamp(340px, 42vw, 560px); } .emblem canvas { position: absolute; width: 100%; height: 100%; }
+/* 2027 in the site's gold lettering, with the turning armillary as its zero; the sizes follow the width of its column */
+.emblem { container-type: inline-size; } .y27 { display: flex; justify-content: center; align-items: center; font-size: min(330px, 41cqw); line-height: 1; }
+.y27 b { font: 400 1em/1 'Lilita One', sans-serif; padding: 0 .02em; background: linear-gradient(180deg, #fff3c9 16%, #ffcf55 50%, #e09a26 84%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .012em 0 #a86b1a) drop-shadow(0 .012em 0 #8a5414) drop-shadow(0 .014em 0 #5c3710) drop-shadow(0 .04em .06em #000a); }
+.y27 i { position: relative; flex: none; width: .84em; height: .84em; margin: 0 -.03em; } .emblem canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .legacy h2 { font-size: clamp(2.4rem, 4.4vw, 3.8rem); } .legacy p { margin: 18px 0 24px; font-size: 1.14rem; }
 .years a { display: grid; grid-template-columns: 82px 1fr; gap: 16px; align-items: baseline; padding: 14px 0; border-top: 1px solid rgba(255, 220, 150, .28); text-decoration: none; } .years b { font-size: 1.5rem; color: var(--amber); } .years a:hover span { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -661,6 +664,7 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
   .hero.home .launch p { font-size: .78rem; text-align: center; } .hero.home .launch b { font-size: clamp(.95rem, 5.4vw, 1.3rem); white-space: nowrap; }
   .hero.home .launch .btn { margin-top: 6px; min-height: 40px; padding: 0 8px; font-size: .85rem; }
   .lite .hero.home .who { padding: 5px 8px 5px 10px; gap: 5px; font-size: .7rem; letter-spacing: .02em; } .hero.home .who b { width: 18px; height: 18px; font-size: .72rem; }
+  @media (max-width: 374px) { .lite .hero.home .who { padding: 6px 9px; font-size: .64rem; } .hero.home .who b { display: none; } }
   html[data-view=home] .title { --tw2: min(56vw, 260px); width: var(--tw2); top: calc(var(--sy) + 8px + var(--tw2) * .19); }
 }
 
@@ -668,12 +672,14 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
    the date line, the VIT-AP logo and the Audio switch are live. The picture always covers the screen and the
    live pieces are placed in its own coordinates, so they land where the template has them. */
 .welcome { padding: 0; background: #05070d; }
-.wplate { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100vw, calc(100svh * 1280 / 676)); aspect-ratio: 1280 / 676; background: url(/art/welcome.webp) center / 100% 100% no-repeat #05070d; --bh: clamp(44px, 5.8vh, 60px); --y27: 72.2%; --by: calc(var(--y27) + 10px + var(--bh) / 2); --ly: calc(var(--by) + var(--bh) / 2 + 16px); }
+.wplate { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100vw, calc(100svh * 16 / 9)); aspect-ratio: 16 / 9; background: url(/art/welcome.webp) center / 100% 100% no-repeat #05070d; --bh: clamp(44px, 5.8vh, 60px); --y27: 65.4%; --by: calc(var(--y27) + 10px + var(--bh) / 2); --ly: calc(var(--by) + var(--bh) / 2 + 22px); }
 .wvid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+/* the lettering again as its own sharp picture, exactly over the film's */
+.wtitle { position: absolute; left: 28.203%; top: 25.556%; width: 42.969%; height: auto; pointer-events: none; }
 .wsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .welcome .enter { position: absolute; left: 50%; top: var(--by); transform: translate(-50%, -50%); margin: 0; min-height: 0; height: var(--bh); padding: 0 clamp(22px, 2.2vw, 34px); font-size: clamp(.92rem, 1.1vw, 1.15rem); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; color: #2a1704; background: linear-gradient(180deg, #ffd25a, #ff9f1c); border: 2px solid #ffe3a0; box-shadow: 0 0 0 4px #7a4a0a, 0 0 28px #ff9f1c, 0 10px 24px #000000; }
 .welcome .enter span { font-size: 1.2em; line-height: 1; }
-.wline { position: absolute; left: 50%; top: var(--ly); transform: translate(-50%, -50%); margin: 0; white-space: nowrap; font-size: clamp(.74rem, .95vw, 1rem); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #e6e8f0; text-shadow: 0 1px 3px #000000, 0 0 10px #000000; }
+.wline { position: absolute; left: 50%; top: var(--ly); transform: translate(-50%, -50%); margin: 0; white-space: nowrap; font-size: clamp(.74rem, .95vw, 1rem); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #e6e8f0; text-shadow: 0 1px 3px #000000; padding: .32em 1em; border-radius: 99px; background: rgb(8 11 24 / .72); }
 .wline i { font-style: normal; color: #ffc240; margin: 0 .35em; }
 .wuni { position: absolute; z-index: 3; left: clamp(14px, 1.6vw, 26px); top: clamp(12px, 1.6vw, 22px); width: clamp(104px, 9vw, 150px); height: auto; filter: drop-shadow(0 1px 2px #000000) drop-shadow(0 0 8px #000000); }
 .waudio { position: absolute; z-index: 3; right: clamp(14px, 1.6vw, 26px); top: clamp(14px, 1.8vw, 24px); display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px; border-radius: 99px; font-weight: 600; font-size: .95rem; color: #ffffff; background: #1a2030; border: 1.5px solid #5a6478; }
@@ -683,6 +689,7 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
 /* tall screens get the tall picture: fireworks above, the title, the stage and more crowd below */
 @media (max-aspect-ratio: 6 / 5) {
   .wplate { width: max(100vw, calc(100svh * 728 / 1500)); aspect-ratio: 728 / 1500; background-image: url(/art/welcome_m.webp); --bh: clamp(44px, 6.2vh, 58px); --y27: 61.6%; }
+  .wtitle { left: 11.25%; top: 42.581%; width: 76.389%; }
   .welcome .enter { font-size: clamp(.92rem, 3.9vw, 1.2rem); }
   .wline { font-size: clamp(.7rem, 2.9vw, .95rem); letter-spacing: .06em; }
 }

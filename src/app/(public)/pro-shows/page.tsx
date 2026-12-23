@@ -13,6 +13,6 @@ export default async function Page() {
   return <><PageHead site={site} title="Pro shows" rasa="adbhuta" /><div className="page">
     {upcoming.length ? <section className="year-block"><h2>{current!.name}</h2><Lineup site={site} artists={upcoming} /><RegisterLink site={site} /></section>
       : <Notice title={`${current?.name ?? "The next"} line-up coming soon`} body="Artists will be announced here." action={<SiteLink className="btn btn-quiet" href="/artists">See past artists</SiteLink>} />}
-    {last && <section className="year-block"><h2>Last time, at {last.name}</h2><Lineup site={site} artists={site.artists.filter((a) => a.edition_id === last.id)} /></section>}
+    {last && <section className="year-block past-show"><h2>Last time, at {last.name}</h2><Lineup site={site} artists={site.artists.filter((a) => a.edition_id === last.id)} /></section>}
   </div></>;
 }

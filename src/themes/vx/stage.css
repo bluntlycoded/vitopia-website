@@ -43,12 +43,13 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 .vx-campus p { margin-top: .6rem; font-size: .85rem; opacity: .75; }
 @media (max-width: 700px) { .vx-campus iframe { height: 72svh; border-radius: 12px; } }
 
-/* the home page's right side: the left menu's own dial, dots and lettering, mirrored, with the social pages on it */
-.my-orbit-r { left: auto; right: 0; opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
+/* every page's right side: the left menu's own dial, dots and lettering, mirrored, with the social pages on it */
+.my-orbit-r { left: auto; right: 0; }
 .my-orbit-r::before { right: auto; left: calc(100% - 92px); }
 .my-orbit-r a { flex-direction: row-reverse; translate: 9px -50%; }
 .my-orbit-r a:hover span { translate: -4px 0; }
 .my-orbit-r .o1 { left: auto; right: 79px; } .my-orbit-r .o2 { left: auto; right: 91px; } .my-orbit-r .o3 { left: auto; right: 91px; } .my-orbit-r .o4 { left: auto; right: 77px; }
-.site:has(.vx-mark) .my-orbit-r { opacity: 1; visibility: visible; }
+/* the pages keep clear of it on the right as they do of the main menu on the left */
+@media (min-width: 1180px) { .site:has(> .my-orbit-r) .my-main { padding-right: 170px; } .site:has(> .my-orbit-r) .my-foot { margin-right: -170px; } .site:has(> .my-orbit-r) .my-foot-in { padding-right: calc(170px + var(--pad)) !important; } }
 /* low windows: both dials a size smaller, so the first item clears the top bar and the last one the song card */
 @media (max-height: 650px) { .my-orbit { scale: .8; transform-origin: 0 50%; } .my-orbit-r { transform-origin: 100% 50%; } }

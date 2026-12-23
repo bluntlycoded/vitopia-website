@@ -3,6 +3,7 @@ import { MerchShelf, MerchTeaser } from "@/components/shared/Merch";
 import { SiteLink } from "@/components/shared/SiteContext";
 import { mediaOf, type Site } from "@/lib/content/site";
 import { themeTokens } from "@/lib/theme/config";
+import { MODE_BOOT } from "@/lib/theme/mode";
 import { GuestReveal } from "@/themes/maya/GuestReveal";
 import { Boot, Ours } from "./Boot";
 import { homeData } from "./data";
@@ -41,6 +42,7 @@ export function VxHome({ site }: { site: Site }) {
     cta: h.showSponsors ? <SponsorBelt key="belt" site={site} /> : null,
   };
   return <>
+    <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <link rel="modulepreload" href={M.js} />
     <link rel="preload" as="image" href="/art/poster.webp" imageSrcSet="/art/poster_1k.webp 1000w, /art/poster.webp 1720w" imageSizes="100vw" />
@@ -87,6 +89,8 @@ html,body{background:transparent!important}
 /* the sky is dimmed across the whole page so the text reads, and still shows faintly; the guest section has its own dark stage */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,rgb(8 10 28 / .72),rgb(8 10 28 / .55))}
 main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px 3px rgb(0 0 0 / .65)}
+/* gold lettering is a see-through letter over a gold picture: a shadow would be painted on top of it and dull it */
+main#page :is(.y27 b,.gend h2,.vx-ours .my-line>h2,.vx-ours .my-doors>h2,.vx-ours .my-about h2){text-shadow:none}
 /* "Who is the guest?" sits in the same sky: no block of its own, only a soft darkening around the stage that fades out
    at every edge, and its arches, beams and floor glow lighter so they read as light on the night rather than a panel */
 .vx-ours .mg,.vx-ours .mg-stage{background:transparent}
@@ -98,22 +102,22 @@ main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px 3px r
 .vx-ours .mg h2{text-shadow:none;filter:none}
 .vx-ours .mg[data-step="4"] .mg-who{opacity:.18}
 .faq details{background:rgb(21 30 42 / .55)!important;backdrop-filter:blur(6px)}
-.nav .theme,.mode{display:none!important}
+.mode{display:none!important}
 .glance .halo{display:none!important}
 /* wide screens: the hero runs the full width under the side menu, a soft shade keeps the menu readable, and the
    sections below sit centred between it and the matching social menu on the right, so no words run under either */
 @media (min-width:1180px){main#page>:not(.hero):not(.vx-ours):not(.marquee):not(.vx-belt),#foot{padding-inline:220px}main#page>.wrap{max-width:1760px}
-main#page>:is(.marquee,.vx-belt){margin-inline:220px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}.vx-ours .my-merch{padding-inline:calc(var(--pad) + 220px)}.hero.home .hud.map{translate:200px 0}
+main#page>:is(.marquee,.vx-belt){margin-inline:220px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}.vx-ours .my-merch{padding-inline:calc(var(--pad) + 220px)}/* the map sits against the side menu, above the song card, so the player beside it is in full view */
+.hero.home .hud.map{left:200px;bottom:84px;width:clamp(148px,calc(50vw - 555px),270px);padding:10px}.hero.home .map h2{font-size:clamp(.74rem,1vw,1rem);margin-bottom:8px;text-align:center}.hero.home .map .go3d{margin-top:9px;min-height:42px;gap:8px;font-size:clamp(.86rem,1vw,1.05rem);letter-spacing:.03em}.hero.home .map .go3d svg{width:20px;height:20px}
 .hero.home::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px),linear-gradient(270deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px)}
 /* the three sections whose words ran under the old bar are centred as well, and the story takes the full width between the bars */
 main#page :is(.legacy .lgrid>div:last-child,.cta .wrap,.touch .wrap),main#page :is(.legacy,.cta,.touch) :is(p,dd,dt,li){text-align:center}
-main#page :is(.legacy,.cta,.touch) p{margin-inline:auto}main#page .legacy .lgrid{grid-template-columns:minmax(0,1fr);max-width:1080px}main#page .legacy .emblem{height:clamp(280px,26vw,420px)}
-main#page .legacy .discs{max-width:900px;margin-inline:auto}main#page :is(.cta .btns,.touch .soc,.legacy .btns){justify-content:center}main#page .cta .pmail{justify-items:center}
+main#page :is(.legacy,.cta,.touch) p{margin-inline:auto}main#page .legacy .lgrid{grid-template-columns:minmax(0,1fr);max-width:1080px}
+main#page .legacy .discs{max-width:1040px;margin-inline:auto}main#page :is(.cta .btns,.touch .soc,.legacy .btns){justify-content:center}main#page .cta .pmail{justify-items:center}
 /* narrower columns: words evenly spaced instead of stretched to both edges, and the four numbers two by two */
-main#page :is(.agrid,.hgrid,.count) p,#foot p{text-align:start;hyphens:manual}main#page .about .nums{grid-template-columns:repeat(2,1fr)}
+main#page :is(.agrid,.hgrid,.count) p,#foot p{text-align:start;hyphens:manual}main#page .about .agrid{align-items:center}
 #foot a[href^="mailto"]{overflow-wrap:anywhere}#foot .marquee{-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}}
-/* the edition circles stay round: two by two where four in a row are too small for their words */
-@media (min-width:1180px) and (max-width:1365px){main#page :is(.hgrid,.tgrid){grid-template-columns:minmax(0,1fr)}main#page .legacy .discs{grid-template-columns:repeat(2,minmax(0,220px));justify-content:center}}
+@media (min-width:1180px) and (max-width:1365px){main#page :is(.hgrid,.tgrid){grid-template-columns:minmax(0,1fr)}}
 @media (min-width:1180px) and (max-height:680px){.hero.home .hud.launch{right:200px}}
 /* the hero fills the screen it is on: their painting was sized by width only, so laptops got a 540px strip */
 @media (min-width:861px) and (min-aspect-ratio:1.15){:root{--hero:100svh}}
@@ -122,6 +126,10 @@ main#page :is(.agrid,.hgrid,.count) p,#foot p{text-align:start;hyphens:manual}ma
 @media (min-width:761px) and (max-aspect-ratio:1.15){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;padding:var(--hero) 20px 28px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:180px;object-fit:cover}.hero.home .map>p{display:none}.hero.home .launch{margin:0;height:100%;align-content:center}}
 /* the hero painting melts into the sky below it instead of ending on a hard edge */
 .hero.home{-webkit-mask-image:linear-gradient(#000 96%,transparent);mask-image:linear-gradient(#000 96%,transparent)}
+/* the numbers: always even rows, two by two beside the text, four in a row under it, two by two on phones */
+main#page .about .nums{grid-template-columns:repeat(2,minmax(0,1fr))}main#page .about .nums:has(li:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:641px) and (max-width:1100px){main#page .about .nums{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (max-width:640px){main#page .about .nums:has(li:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1180px){main#page .host .nums b{font-size:clamp(1.9rem,2.5vw,3rem)}}
 #song,.siderail,.socials,.mcta{display:none!important}
 .intro .skipb{color:#fff8ea}
 /* until the opening's first picture is ready: the logo, instead of an empty screen */

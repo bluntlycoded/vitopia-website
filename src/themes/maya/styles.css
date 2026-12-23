@@ -131,5 +131,10 @@
   .mg[data-live] .mg-who, .mg-tunnel i, .mg-light i { will-change: transform; }
 }
 @media (max-width: 330px) { [data-theme="maya"] main h1:not(.my-title) { font-size: 1.9rem; } }
+/* pro shows: one centred column with this year's news first, and last year's nights as a small three-column list under it */
+[data-theme="maya"] main:has(.past-show) .my-head { justify-items: center; text-align: center; } [data-theme="maya"] .page:has(> .past-show) > .my-notice > div { justify-items: center; text-align: center; margin-inline: auto; }
+[data-theme="maya"] .past-show { width: 100%; max-width: 1000px; margin-inline: auto; border-top: 1px solid var(--line); padding-top: 2.4rem; } [data-theme="maya"] .past-show > h2 { font-size: calc(clamp(1.3rem, 2.2vw, 1.8rem) * var(--heading-scale)); text-align: center; }
+.past-show .my-voices { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 2rem; align-items: start; } .past-show .my-voices h3 { font-size: 1.05em; margin-bottom: .9rem; } .past-show .my-voices ul { display: grid; gap: .9rem; }
+[data-theme="maya"] .past-show .my-voices :is(strong, .head strong) { font-size: 1.3rem; line-height: 1.2; color: var(--ink); background: none; -webkit-text-fill-color: currentColor; filter: none; padding: 0; } .past-show .my-voices span { font-size: .92rem; opacity: .8; }
 /* no scroll bar down the side of the public pages; wheel, touch and keys scroll as before (the dashboard keeps its own) */
 html:has(.my-sky) { scrollbar-width: none; } html:has(.my-sky)::-webkit-scrollbar { display: none; }

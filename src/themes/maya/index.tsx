@@ -7,6 +7,7 @@ import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { FIGURE_FOR, Figure, figureFor } from "@/components/shared/Figures";
 import { MerchShelf, MerchTeaser } from "@/components/shared/Merch";
 import { MenuDialog } from "@/components/shared/MenuDialog";
+import { ModeSwitch } from "@/components/shared/ModeSwitch";
 import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, mediaOf, programmeEvents, registrationFor } from "@/lib/content/site";
 import { NAV_MAIN, NAV_MORE } from "@/lib/navigation";
@@ -31,12 +32,12 @@ const BeatRing = ({ className = "", spin = 60 }: { className?: string; spin?: nu
   <circle r="112" /><circle r="146" /><circle r="196" strokeDasharray="1.5 7" strokeWidth="3" />{BARS.map((h, i) => <path key={i} d={`M0 -${152}V-${152 + h}`} strokeWidth="4" strokeLinecap="round" transform={`rotate(${i * 5})`} />)}</svg>;
 const Star = () => <svg viewBox="0 0 20 20" className="my-star" aria-hidden focusable="false"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8Z" /></svg>;
 
-/** The social pages for the home page's right side: the same dial as the main menu, mirrored (shown by src/themes/vx/stage.css). */
+/** The social pages down the right side of every page: the same dial as the main menu, mirrored (placed by src/themes/vx/stage.css). */
 const follow = (g: { instagram: string; facebook: string; linkedin: string; youtube: string }) => ([["Instagram", g.instagram], ["Facebook", g.facebook], ["LinkedIn", g.linkedin], ["YouTube", g.youtube || "https://www.youtube.com/@VITAP"]] as const).filter(([, u]) => u);
 
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
   <><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
-    <header className="my-top"><div className="my-brand"><SiteLink href="/" aria-label="VITopia home"><VitopiaLogo priority /></SiteLink><UniversityLogo site={site} /></div><SiteLink href="/registration" className="btn my-reg">Register</SiteLink>
+    <header className="my-top"><div className="my-brand"><SiteLink href="/" aria-label="VITopia home"><VitopiaLogo priority /></SiteLink><UniversityLogo site={site} /></div><SiteLink href="/registration" className="btn my-reg">Register</SiteLink><ModeSwitch dark={c.bg} />
       <MenuDialog decoration={<BeatRing />}><ul className="menu-main">{NAV_MAIN.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}</MenuDialog></header>
     <nav className="my-orbit" aria-label="Main">{NAV_MAIN.map((n, i) => <NavLink key={n.href} href={n.href} className={`o${i}`}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>
     {isVxHome(site) && <nav className="my-orbit my-orbit-r" aria-label="Follow VITopia">{follow(site.general).map(([n, u], i) => <a key={n} href={u} target="_blank" rel="noopener" className={`o${i + 1}`}><i aria-hidden /><span>{n}</span></a>)}</nav>}
@@ -76,6 +77,6 @@ const Timetable: ThemeKit["Timetable"] = ({ site, days }) => <div className="my-
 const Gallery: ThemeKit["Gallery"] = ({ site, items }) => <ul className="my-gallery">{items.map((g) => { const m = mediaOf(site, g.media_id); return m && <li key={g.id}><figure><Photo media={m} sizes="(max-width: 640px) 100vw, 40vw" /><figcaption>{[g.caption || m.alt, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")}</figcaption></figure></li>; })}</ul>;
 const TIERS = ["title", "platinum", "gold", "silver", "partner", "media"];
 const Sponsors: ThemeKit["Sponsors"] = ({ site, sponsors }) => <ul className="my-sponsors">{[...sponsors].sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)).map((s) => { const m = mediaOf(site, s.logo_id); return <li key={s.id} data-tier={s.tier}><a href={s.url || undefined} target="_blank" rel="noopener sponsored"><span className="my-medal"><BeatRing spin={60} /><span>{m ? <Photo media={m} sizes="260px" /> : <strong>{s.name}</strong>}</span></span><span>{s.tier === "partner" ? "Partner" : `${s.tier} ${s.tier === "title" ? "sponsor" : "partner"}`}</span></a></li>; })}</ul>;
-const Editions: ThemeKit["Editions"] = ({ editions }) => <ol className="my-editions">{editions.map((e) => <li key={e.id}><SiteLink href={`/editions/${e.slug}`}><b>{e.year}</b><span className="sr-only">{e.name}</span><p>{e.highlights.split("\n").slice(0, 2).join(", ")}</p></SiteLink></li>)}</ol>;
+const Editions: ThemeKit["Editions"] = ({ editions }) => <ol className="my-editions">{editions.map((e) => <li key={e.id}><SiteLink href={`/editions/${e.slug}`}><b>{e.year}</b><span className="sr-only">{e.name}</span><p>{e.highlights.split(/\r?\n/).slice(0, 2).join(", ")}</p></SiteLink></li>)}</ol>;
 const Notice: ThemeKit["Notice"] = ({ title, body, action }) => <div className="my-glass my-notice"><BeatRing spin={0} /><div><h2>{title}</h2><p>{body}</p>{action}</div></div>;
 export const maya: ThemeKit = { Shell, Home, PageHead, EventGrid, EventDetail, Lineup, Timetable, Gallery, Sponsors, Editions, Notice };

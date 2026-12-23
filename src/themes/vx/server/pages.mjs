@@ -1138,7 +1138,7 @@ var ring = (cls = "") => {
 	return `<svg class="halo ${cls}" viewBox="-200 -200 400 400" aria-hidden="true"><g class="sp">${Array.from({ length: n }, (_, i) => `<path d="M-7 -170 0 -196 7 -170Z" transform="rotate(${(i * 360 / n).toFixed(1)})"/>`).join("")}</g><circle r="160" fill="none" class="band" stroke-width="22"/><g class="st">${Array.from({ length: 24 }, (_, i) => `<circle cx="0" cy="-152" r="3.4" transform="rotate(${i * 15})"/>`).join("")}</g></svg>`;
 };
 var nightsOf = (h) => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r]) => `<li><b>${n}</b><span>${r}</span></li>`).join("")}</ul></div>`).join("");
-var short = (h) => h.top;
+var short = (h) => h.top.split(/\r?\n/).filter(Boolean).map((n) => `<i>${n}</i>`).join("");
 var editions = (id = "ed") => `<div class="eds" data-eds>
   <div class="discs" role="tablist" aria-label="Past editions">${HISTORY.map((h, i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-ed="${i}" style="--i:${i}"><b>${h.year}</b><span>${short(h)}</span></button>`).join("")}</div>
   <div class="edp" id="${id}p" role="tabpanel" aria-labelledby="${id}t0">${edPanel(0)}</div></div>`;
@@ -1448,7 +1448,6 @@ var home = () => `
 	]
 ].map(([k, x, y]) => `<i data-mark="${k}" style="left:${x}%;top:${y}%"></i>`).join("")}<em></em></a>
     <a class="go3d" href="/campus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.7 8 12 11.7 5.3 8 12 4.3ZM5 9.7l6 3.3v6.7l-6-3.3V9.7Zm8 10V13l6-3.3v6.7l-6 3.3Z"/></svg>Open in 3D</a>
-    <p><i>Current objective:</i>Experience VITopia // Feb 2027</p>
   </aside>
   <aside class="hud launch"><p>Festival launch in:</p><b data-count="short" role="timer">--D : --H : --M</b><a class="btn ghost" href="#zones">Enter festival</a></aside>
 </section>
@@ -1467,7 +1466,7 @@ ${!SCHEDULE.length ? "" : `<section class="wrap" id="schedule">${head("Three day
   <div class="tabs" role="tablist" aria-label="Festival day">${SCHEDULE.map((d, i) => `<button role="tab" id="t${i}" aria-controls="slots" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-day="${i}">${d.day}<i>${d.date}</i></button>`).join("")}</div>
   <div id="slots" role="tabpanel" aria-labelledby="t0"></div>${SCHEDULE_NOTE ? `<p class="note">${SCHEDULE_NOTE}</p>` : ""}</section>`}
 
-<section class="legacy" id="legacy"><div class="wrap lgrid"><div class="emblem"><canvas id="emblem" role="img" aria-label="A golden armillary sphere turning inside a gold ring"></canvas></div>
+<section class="legacy" id="legacy"><div class="wrap lgrid"><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><b>2</b><i><canvas id="emblem"></canvas></i><b>2</b><b>7</b></div></div>
   <div><h2>The VITopia story</h2><p>VIT-AP sits on 200 acres in Amaravati, with more than 21,000 students. For three days in February the whole campus turns into this.</p>
   ${HISTORY.length ? `<h3 class="edh">Previous editions</h3>${editions("hed")}` : ""}</div></div></section>
 

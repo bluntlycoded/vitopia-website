@@ -7,6 +7,7 @@ import { getSite } from "@/lib/content/site";
 import { backend } from "@/lib/env";
 import { resolveColors, themeTokens } from "@/lib/theme/config";
 import { THEMES } from "@/lib/theme/definitions";
+import { MODE_BOOT } from "@/lib/theme/mode";
 import { themeKit } from "@/themes/registry";
 import { headers } from "next/headers";
 import { isVxHome } from "@/themes/vx/when";
@@ -15,6 +16,7 @@ import "@/components/shared/shared.css";
 import "@/themes/rangverse/styles.css";
 import "@/themes/navarasa/styles.css";
 import "@/themes/maya/styles.css";
+import "@/themes/maya/light.css";
 import "@/themes/vx/stage.css";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +40,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   return (
     <SiteProvider value={info}>
       <style>{`html{background:${resolveColors(theme, config).bg}}`}</style>
+      {theme === "maya" && <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
       <div data-theme={theme} data-texture={config.effects.texture || undefined} data-background={config.backgroundMode} className="site" style={{ ...themeTokens(theme, config), "--bg-image": image } as CSSProperties}>
         <a className="skip" href="#main">Skip to content</a>
         {site.preview && <p className="preview-flag" role="status">Preview of {THEMES[theme].name}. Visitors do not see this.</p>}
