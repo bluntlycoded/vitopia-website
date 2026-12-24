@@ -169,19 +169,18 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
   const v = new THREE.Vector3(), project = ([x, y, z]) => { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * bw, (1 - v.y) / 2 * bh, v.z < 1]; };
   scene.updateMatrixWorld();
 
-  let raf = 0, last = performance.now(), prev = last, t = 0, warmN = 0, q = 0, ft = 0, fn = 0; let cap = small ? -1 : 0, c0 = 0, cf = 0; const goal = small ? 24 : 40;
+  let raf = 0, last = performance.now(), prev = last, t = 0, warmN = 0, q = 0, ft = 0, fn = 0; let cap = small ? -1 : 12, lim = cap, c0 = 0, cf = 0; const goal = small ? 24 : 40;
   const tick = now => {
     raf = requestAnimationFrame(tick); if (!visible || document.hidden) { last = prev = now; cf = 0; return; }
-    // computers: 60 frames a second while the view moves, 30 while it only turns slowly
-    if (!small) { const c = flight?.isActive() || now < hot ? 12 : 28; if (c !== cap) { cap = c; ft = fn = 0; } }
-    if (cap > 0 && now - last < cap) return;
+    // least time between frames: 60 a second while the view moves, 30 while it only turns slowly or stands close to the people, 15 when it is still
+    if (cap > 0) { const c = Math.max(cap, flight?.isActive() || now < hot ? 0 : ctl.autoRotate || cam.position.y < 30 ? 28 : 62); if (c !== lim) { lim = c; ft = fn = 0; } if (now - last < lim) return; }
     // phones try full speed first and settle at 30 frames a second only if they cannot keep it up
     if (cap < 0 && warmN > 40) { if (!cf++) c0 = now; else if (cf > 90) cap = (now - c0) / 90 > 20 ? 28 : 15; }
-    const dt = Math.min(.05, (now - last) / 1000); last = now; if (!reduced) t += dt; uT.value = t;
+    const dt = Math.min(.1, (now - last) / 1000); last = now; if (!reduced) t += dt; uT.value = t;
     ctl.dampingFactor = 1 - Math.exp(-4 * dt); if (!flight?.isActive()) ctl.update(dt); if (cam.position.y < 1.7) cam.position.y = 1.7; cam.lookAt(ctl.target); cam.updateMatrixWorld();
     fest.update(t, cam);
     // if frames come too slowly, step down: fewer pixels, then no contact shadows, then fewer pixels again
-    if (q < 4 && warmN > 90 && ++fn && (ft += now - prev) > (small ? 1200 : 2500)) { if (fn / ft * 1000 < (cap === 28 ? 24 : goal)) { q++; if (q === 1 || q === 3) { renderer.setPixelRatio(Math.max(small ? .85 : 0, renderer.getPixelRatio() * (q === 1 ? .8 : .75))); size(); } else if (q === 2) P.ao.value = 0; } ft = fn = 0; } prev = now;
+    if (q < 4 && warmN > 90 && ++fn && (ft += now - prev) > (small ? 1200 : 2500)) { if (fn / ft * 1000 < (lim === 62 ? 12 : lim === 28 ? 24 : goal)) { q++; if (q === 1 || q === 3) { renderer.setPixelRatio(Math.max(small ? .85 : 0, renderer.getPixelRatio() * (q === 1 ? .8 : .75))); size(); } else if (q === 2) P.ao.value = 0; } ft = fn = 0; } prev = now;
     renderer.setRenderTarget(rt); renderer.render(scene, cam); if (++warmN > 2) renderer.shadowMap.autoUpdate = false; // nothing that casts a real shadow moves
     if (P.ao.value) { full.material = aoM; renderer.setRenderTarget(aoRT); renderer.render(fs, ocam); } full.material = outM; renderer.setRenderTarget(null); renderer.render(fs, ocam);
     if (!small && q < 2) { renderer.copyFramebufferToTexture(fxM.uniforms.tDiffuse.value); full.material = fxM; renderer.render(fs, ocam); }
