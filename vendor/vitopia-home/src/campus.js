@@ -40,12 +40,13 @@ const SUN = new THREE.Vector3(Math.sin(1.955) * .829, .559, -Math.cos(1.955) * .
 import { grab } from './grab.js';
 const where = () => { const small = Math.min(screen.width, screen.height) < 700 || matchMedia('(pointer: coarse)').matches; return { small, E: U + (small && 'DecompressionStream' in window ? 'ez/m/' : 'ez/') }; };
 // everything the first picture needs, all at once: campus, trees, textures, then the festival's files and the crowd
-function warm() { const { small, E } = where(), F = U + (small && 'DecompressionStream' in window ? 'people/m/' : 'people/');
-  for (const u of [U + 'campus.glb', U + 'trees.json', U + 'labels.json', E + 'trees.json', E + 'trees.bin', E + 'sky.webp', E + 'bark.webp', E + 'leaf_oak.webp', E + 'leaf_ash.webp', E + 'grass_d.webp', ...(small ? [] : [U + 'ground.webp']),
-    F + 'people.json', F + 'seal.webp', F + 'name.webp', '/art/mark.webp', '/art/poster.webp', U + 'ez/bark.webp', F + 'people.bin']) grab(u).catch(() => {}); }
+// (from the home page only the campus itself: the festival's files and the crowd wait until someone opens it)
+export function warm(full = false) { const { small, E } = where(), F = U + (small && 'DecompressionStream' in window ? 'people/m/' : 'people/');
+  for (const u of [U + 'campus.glb', U + 'trees.json', U + 'labels.json', E + 'trees.json', E + 'trees.bin', E + 'sky.webp', ...(full ? [E + 'bark.webp', E + 'leaf_oak.webp', E + 'leaf_ash.webp', E + 'grass_d.webp', ...(small ? [] : [U + 'ground.webp']),
+    F + 'people.json', F + 'seal.webp', F + 'name.webp', '/art/mark.webp', '/art/poster.webp', U + 'ez/bark.webp', F + 'people.bin'] : [])]) grab(u).catch(() => {}); }
 
 export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive }) {
-  warm(); const { small, E } = where(), box = canvas.parentElement;
+  warm(true); const { small, E } = where(), box = canvas.parentElement;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.15 : 1.5)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;

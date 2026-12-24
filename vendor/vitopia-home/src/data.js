@@ -70,6 +70,7 @@ export let SHOWS = [
   { day: 'Night 2', date: 'Sat 20 Feb', time: 'After dark', name: 'Revealing soon', genre: 'Pro-show artist to be announced' },
   { day: 'Night 3', date: 'Sun 21 Feb', time: 'After dark', name: 'Revealing soon', genre: 'Pro-show artist to be announced' },
 ];
+export let SHOWS_NOTE = 'Three pro-show nights on the main stage. The artists are revealed soon.';
 
 export let SCHEDULE = [
   { day: 'Day 1', date: 'Fri 19 Feb', slots: [
@@ -87,6 +88,19 @@ export let SCHEDULE = [
 ];
 export let SCHEDULE_NOTE = 'Provisional. Times, fixtures and the Vasudaikam route are still to be published.';
 
+// Stops along the Vasudaikam parade picture: [x, y, width], title, text
+export const PARADE = [
+  [[2070, 640, 560], 'The gate', 'Marigold strings, brass lamps and one name over the arch.'],
+  [[1890, 850, 440], 'The contingents', 'Each state walks in its own weave, cut and colour.'],
+  [[2130, 850, 360], 'The drums', 'The dhol sets the pace for everyone behind it.'],
+  [[2270, 800, 420], 'The floats', 'Jeeps, painted end to end, carry the flags.'],
+  [[2330, 950, 420], 'The rangoli', 'Petals and powder, finished before the lamps are lit.'],
+];
+// Banners in "Walk with your state": pattern name (drawn in vasudaikam.js), weave, state
+export const WEAVES = [
+  ['zari', 'Mangalagiri', 'Andhra Pradesh'], ['ikat', 'Pochampally ikat', 'Telangana'], ['kasavu', 'Kasavu', 'Kerala'], ['temple', 'Kanchipuram', 'Tamil Nadu'],
+  ['bandhani', 'Bandhani', 'Gujarat'], ['leheriya', 'Leheriya', 'Rajasthan'], ['phulkari', 'Phulkari', 'Punjab'], ['gamosa', 'Gamosa', 'Assam'],
+];
 // past editions: who played, night by night (from vitopia.vitap.ac.in and the past festival sites)
 export let HISTORY = [
   { year: '2026', top: 'Darshan Raval, Mohana Bhogaraju', text: 'Darshan Raval, Mohana Bhogaraju, Hesham Abdul Wahab and Pineapple Express: ten acts over three nights, 22–24 Feb 2026.', href: 'https://vitopia.vitap.ac.in/',
@@ -102,7 +116,26 @@ export let HISTORY = [
   { year: '2023', top: 'P. V. Sindhu, Akash Gupta', text: 'P. V. Sindhu at the sports event, Akash Gupta and a comedy show.', href: 'https://vitopia-2023.pages.dev/',
     nights: [['Highlights', [['P. V. Sindhu', 'At the sports event'], ['Akash Gupta', 'Stand-up comedian']]]] },
 ];
+// the "Who is the guest?" teaser on the home page: one question per silhouette, then the reveal
+export const GUESSES = [['voice', 'A voice you know by heart?'], ['band', 'A band that shakes the campus?'], ['dance', 'A dancer nobody can follow?'], ['mic', 'Someone who only needs a mic?']];
+export const TEES = [
+  { title: 'VITopia Official Tee', text: 'The festival T-shirt, printed front.', price: '₹270', base: '#14181e' },
+  { title: 'Limited Edition Graphic Tee', text: 'A short run in a premium cotton blend.', price: '₹270', base: '#f3e9da' },
+];
+// Core committee for 2027 (convenor confirmed by the organisers; co-convenors as listed for 2027, CONFIRM)
+export const CORE = [['Dr. Sambhudutta Nanda', 'Convenor'], ['Dr. Vasili B V Nagarjuna', 'Co-convenor, sports'], ['Dr. Ayesha Khatun', 'Co-convenor, sports'],
+  ['Dr. Aby Abraham', 'Co-convenor, cultural'], ['Dr. Triveni Rajashekhar Mandlimath', 'Co-convenor, cultural'], ['Dr. Nagendra Panini Challa', 'Co-convenor, cultural']];
+export const PEOPLE = [
+  { group: 'Convenors', list: [['Dr. Sambhudutta Nanda', 'Convenor', 'convenor.vitopia@vitap.ac.in'], ['Dr. Karishma Bisht', 'Cultural events', 'karishma.b@vitap.ac.in'],
+    ['Dr. Guruprakash Jayabalasamy', 'Pro-shows', 'guruprakash.j@vitap.ac.in'], ['Dr. U M Gopala Krishna', 'Sports', 'gopalkrishna.um@vitap.ac.in']] },
+  { group: 'Sports desk', list: [['Dr. Chillu Naresh', 'Coordinator', 'naresh.ch@vitap.ac.in'], ['Dr. N Rama Chandra Rao', 'Physical education', 'ped@vitap.ac.in']] },
+  { group: 'Stay and travel', list: [['Dr. G D V Santhosh Kumar', 'Boys’ accommodation', 'santhosh.gdv@vitap.ac.in'], ['Dr. Malavika Ganta', 'Girls’ accommodation', 'malavika.g@vitap.ac.in'],
+    ['Dr. K Mahipal Reddy', 'Transport', 'mahipal.reddy@vitap.ac.in']] },
+];
+export const CULTURAL_MAIL = 'karishma.b@vitap.ac.in';
 export let CONVENOR_MAIL = 'convenor.vitopia@vitap.ac.in';
+// sports bookings go to the sports desk coordinator (2026 contact): CONFIRM for 2027
+export const SPORTS_MAIL = 'naresh.ch@vitap.ac.in';
 
 /* ------------------------------------------------------------------
    THE UNIVERSITY. From vitap.ac.in (read 21 December 2026):
@@ -154,8 +187,30 @@ export let FAQ = [
 ];
 
 /* TEAM: faculty coordinators are in PEOPLE above; student desks below. */
+// student desks; members are announced once the 2027 core team is chosen
+export const DESKS = [
+  ['Sports', 'Fixtures, grounds and referees for every match.'], ['Cultural', 'Dance, music, drama and the stage schedule.'],
+  ['Pro-shows', 'Artists, sound, light and the nights after dark.'], ['Vasudaikam', 'State contingents and the rally route.'],
+  ['Hospitality', 'Stay, food and help for outstation teams.'], ['Media & design', 'Photos, films, posters and social.'],
+  ['Tech & web', 'This site, registrations and live scores.'], ['Partnerships', 'Sponsors, stalls and partner activations.'],
+];
 
+/* SPONSORS. No 2027 partners are confirmed yet; the tiers are an offer to
+   discuss, without prices. Audience figures: 21,000+ students given by the
+   organisers (Dec 2026), the rest counted from this file. */
+export const TIERS = [
+  ['Title partner', 'One brand, named with the festival.', ['Name on the festival mark and every poster', 'Main-stage LED wall between acts', 'Opening and closing night mentions', 'First pick of stall space']],
+  ['Associate partner', 'Beside us across all three days.', ['Logo on stage, passes and this site', 'Stall in the main concourse', 'Social posts during the festival']],
+  ['Zone partner', 'Own one zone: Sports Arena, Dance & Stage, or Vasudaikam.', ['The zone carries your name', 'Branding at its venue and on its page', 'Present the prizes in that zone']],
+  ['Community & media', 'Food, gear, radio, press and campus clubs.', ['Credit on this site and in the programme', 'A stall or a pop-up on campus', 'Content made with our media desk']],
+];
 export let SPONSOR_MAIL = CONVENOR_MAIL;
+/* The partner train on the Sponsorship page. Add each confirmed sponsor here, in the order they should ride:
+   { name: 'Brand', tier: 'Title partner', logo: '/art/sponsors/brand.webp', url: 'https://brand.example' }
+   (logo and url are optional; without a logo the name is shown). While the list is empty, the train carries
+   the open partner slots. */
+export const SPONSORS = [];
+export const OPEN_SLOTS = ['Title partner', 'Associate partner', 'Sports Arena', 'Dance & Stage', 'Vasudaikam', 'Food partner', 'Media partner'];
 
 /* ABOUT and CONVENOR. The paragraph draws on vitopia2025-vitap.vercel.app ("the annual
    international cultural and sports festival conducted by VIT-AP University") and
@@ -174,6 +229,30 @@ export let CONVENOR = { name: 'Dr. Sambhudutta Nanda', role: 'Convenor, VITopia 
            AzuraCast, Zeno.fm or similar). Leave it empty and the Live button explains it is off air. */
 export const RADIO = { feed: '/radio/updates.json', stream: '', poll: 60 };
 
+
+/* ACCOMMODATION for outstation participants, in the campus hostels. Charges given by the organisers (Dec 2026). */
+export const ROOMS = [
+  { name: 'Non-AC room', price: 400, perks: ['Shared hostel room with bed and storage', 'Common washrooms with hot water', 'Wardens and security round the clock'] },
+  { name: 'AC room', price: 500, perks: ['Air-conditioned shared hostel room', 'Attached or common washrooms with hot water', 'Wardens and security round the clock'] },
+];
+export const ROOMS_NOTE = 'Charges are per person, per day. Rooms go first come, first served; men and women stay in separate hostels.';
+
+/* GALLERY: films on YouTube (ids in VIDEOS below). Photos go here once the media desk shares them:
+   { src: '/art/gallery/name.webp', alt: 'what is in it', year: '2026' } */
+export const PHOTOS = [];
+// prime events are the listed competitions; non-prime (informal) events are listed once confirmed
+export const NONPRIME = [];
+
+/* GETTING HERE (Accommodation page). Shuttle details for 2027 are not announced yet. */
+export const TRAVEL = [
+  ['By air', 'Fly to Vijayawada International Airport (VGA), then continue by road to Amaravati.'],
+  ['By train', 'Vijayawada Junction (BZA) is the main railway station for the region. Continue by road to the campus.'],
+  ['By road', 'VIT-AP University is in Amaravati, near Vijayawada in Andhra Pradesh, beside the AP Secretariat.'],
+  ['Festival shuttles', 'Routes and timings for 2027 are not announced yet. Ask the transport desk.'],
+];
+// how registration works (Passes page)
+export const STEPS = [['Find your event', 'Pick it on the Sports Arena or Dance &amp; Stage page.'], ['Open the portal', 'Register buttons open the VIT-AP events portal, events.vitap.ac.in.'], ['Finish on the portal', 'Sign in, fill in your details and pay there.']];
+
 /* VIDEOS. Paste a YouTube video id (the part after watch?v=) and redeploy.
    song:       plays on the site after "Click here to enter", with a mute button (VIT-AP's VITopia film)
    vasudaikam: opens when someone goes to the Vasudaikam page; empty shows a 'coming soon' card
@@ -183,10 +262,10 @@ export const RADIO = { feed: '/radio/updates.json', stream: '', poll: 60 };
 /* Inside the VITopia website these values come from its dashboard: the server passes them to applyData before it
    builds the page, and the browser reads the same values from <script id="vx-data">. Anything not passed keeps the value above. */
 export let MARQUEE = null, DAYLIST = [['19', 'Fri'], ['20', 'Sat'], ['21', 'Sun']], COUNT_TITLE = 'Three days in February';
-const BASE = { START, DATES, DATES_SHORT, DAYS, COUNTS, SHOWS, SCHEDULE, SCHEDULE_NOTE, HISTORY, FAQ, CONVENOR_MAIL, SPONSOR_MAIL, ABOUT, CONVENOR, MARQUEE, DAYLIST, COUNT_TITLE, SPORTS, STAGE, LINKS: { ...LINKS } };
+const BASE = { START, DATES, DATES_SHORT, DAYS, COUNTS, SHOWS, SHOWS_NOTE, SCHEDULE, SCHEDULE_NOTE, HISTORY, FAQ, CONVENOR_MAIL, SPONSOR_MAIL, ABOUT, CONVENOR, MARQUEE, DAYLIST, COUNT_TITLE, SPORTS, STAGE, LINKS: { ...LINKS } };
 export function applyData(o = {}) {
   const v = { ...BASE, ...o, LINKS: { ...BASE.LINKS, ...o.LINKS } };
-  START = new Date(v.START); DATES = v.DATES; DATES_SHORT = v.DATES_SHORT; DAYS = v.DAYS; COUNTS = v.COUNTS; SHOWS = v.SHOWS;
+  START = new Date(v.START); DATES = v.DATES; DATES_SHORT = v.DATES_SHORT; DAYS = v.DAYS; COUNTS = v.COUNTS; SHOWS = v.SHOWS; SHOWS_NOTE = v.SHOWS_NOTE;
   SCHEDULE = v.SCHEDULE; SCHEDULE_NOTE = v.SCHEDULE_NOTE; HISTORY = v.HISTORY; FAQ = v.FAQ; CONVENOR_MAIL = v.CONVENOR_MAIL; SPONSOR_MAIL = v.SPONSOR_MAIL;
   ABOUT = v.ABOUT; CONVENOR = v.CONVENOR; MARQUEE = v.MARQUEE; DAYLIST = v.DAYLIST; COUNT_TITLE = v.COUNT_TITLE; SPORTS = v.SPORTS; STAGE = v.STAGE; Object.assign(LINKS, v.LINKS);
 }

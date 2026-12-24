@@ -4,17 +4,25 @@
    Play button does. YouTube asks that its player stay visible, so the card shows the film while it plays. */
 const API = 'https://www.youtube.com/iframe_api';
 
-// the loader for YouTube's player API
+// one loader for YouTube's player API, shared by the song and the muted films
 let ytApi = null;
-const loadYT = () => ytApi ??= new Promise((res, rej) => {
+export const loadYT = () => ytApi ??= new Promise((res, rej) => {
   if (window.YT?.Player) return res();
   const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev?.(); res(); };
   const s = document.createElement('script'); s.src = API; s.async = true; s.onerror = () => { ytApi = null; rej(new Error('YouTube did not load')); }; document.head.appendChild(s);
 });
+// a film that plays without its own sound, from `start` seconds, and loops back to `start` (the VITopia song is its music)
+export function mutedFilm(el, id, start = 0, title = '') {
+  return loadYT().then(() => new window.YT.Player(el, { videoId: id, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
+    playerVars: { start, autoplay: 1, mute: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0 },
+    events: { onReady: e => { const p = e.target; p.mute(); p.seekTo(start, true); p.playVideo(); const f = p.getIframe(); f.tabIndex = -1; if (title) f.title = title; },
+      onStateChange: e => { if (e.data === 0) e.target.seekTo(start, true); if (e.data === 0 || e.data === 2 || e.data === 5) e.target.playVideo(); } } }));   // nobody can pause it, so a pause is YouTube's: carry on
+}
+
 export function createSong(id) {
   try { const P = window.parent !== window && window.parent.__vx?.song; if (P) { const b = document.getElementById('song'); if (b) b.hidden = true; return P; } } catch {}
   const box = document.getElementById('song'), btn = box.querySelector('.mute');
-  let player = null, made = null, playing = false, muted = false, held = false, want = false;
+  let player = null, made = null, api = null, playing = false, muted = false, held = false, want = false;
   const load = loadYT;
   const show = () => { btn.textContent = !playing ? 'Play' : muted ? 'Unmute' : 'Mute'; btn.setAttribute('aria-pressed', playing && muted); box.classList.toggle('on', playing && !muted); };
   // the player is made early, under the opening, so the click that ends the opening can start it at once
@@ -44,7 +52,7 @@ export function createSong(id) {
     prepare: () => prepare().catch(() => { box.hidden = true; }),
     // try to start; browsers that block sound until a click leave it waiting for the click
     play,
-    // something else wants the speakers (the radio); hold the song, then give it back
+    // something else wants the speakers (the radio, the Vasudaikam film); hold the song, then give it back
     hold(v) { held = v; if (!player) return; if (v) player.pauseVideo(); else if (want) go(player); },
     get ready() { return !!id; },
   };

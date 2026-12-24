@@ -1,14 +1,19 @@
 import '@fontsource-variable/roboto-condensed';
 import '@fontsource/lilita-one/latin-400.css';
 import './style.css';
+import './vasudaikam.css';
 import Lenis from 'lenis';
 import { mountShowcase } from './showcase.js';
+import { mountZones } from './zones.js';
 import { ROUTES, SIGNS } from './routes.js';
-import { home, campus, slots, footer } from './pages.js';
+import { PAGES, slots, footer } from './pages.js';
 import { createRadio, STATIONS } from './radio.js';
 import { createWebRadio } from './webradio.js';
-import { START, ZONES, PLACES, VIDEOS } from './data.js';
-import { createSong } from './song.js';
+import { drawPass, passId } from './pass.js';
+import { mountVasudaikam } from './vasudaikam.js';
+import { initBooking } from './booking.js';
+import { START, CONVENOR_MAIL, ZONES, PLACES, VIDEOS } from './data.js';
+import { createSong, mutedFilm } from './song.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, page = $('#page'), root = document.documentElement, lite = root.classList.contains('lite');   // lite: a phone or tablet
@@ -43,12 +48,19 @@ function progress() {
 addEventListener('scroll', progress, { passive: true }); addEventListener('resize', measure); new ResizeObserver(measure).observe(page);
 up.onclick = () => { scrollTo(0); page.focus({ preventScroll: true }); };
 
+// ---------- campus files: start the download early, when a campus link is pointed at or tapped,
+// and when the browser is idle on a fast connection (never with data saver on)
+let warmed = false; const warmCampus = () => { if (warmed) return; warmed = true; import('./campus.js').then(m => m.warm()).catch(() => { warmed = false; }); };
+for (const ev of ['pointerover', 'touchstart', 'focusin']) addEventListener(ev, e => { if (e.target.closest?.('a[href="/campus"]')) warmCampus(); }, { passive: true });
+// the 3D campus (~1.7 MB) loads only when someone heads for it: hovering a link to it, or the map coming into view
+const fast = () => { const cn = navigator.connection; return !cn?.saveData && !/2g/.test(cn?.effectiveType || ''); };
+
 // ---------- radio
 const radio = createRadio(sync), dock = $('#radio');
 $('#stations').innerHTML = STATIONS.map((s, i) => `<button type="button" data-st="${i}"><b>${s.name}</b><span>${s.mood}</span></button>`).join('');
 const song = createSong(VIDEOS.song);
-// the song card (only when this page runs outside the site, which has a card of its own) keeps clear of the page's own cards and buttons: if it would sit on one, it moves up (or else left) to the nearest free spot
-if (!song.isOn) { const box = $('#song'); let q = 0;
+// the song card keeps clear of the page's own cards and buttons: if it would sit on one, it moves up (or else left) to the nearest free spot
+{ const box = $('#song'); let q = 0;
   const dodge = () => { q = 0; if (!box || box.hidden) return; box.style.translate = ''; const r = box.getBoundingClientRect(), top = ($('.nav')?.getBoundingClientRect().bottom || 0) + 8;
     const obs = $$('.hud.launch, .hud.map, [data-who]:not(.off), .ctext, .zhero .htext, .stops > div, .title').map(e => e.getBoundingClientRect()).filter(o => o.width > 2 && o.bottom > 0 && o.top < innerHeight);
     const hit = (dx, dy) => obs.some(o => r.left + dx < o.right + 6 && r.right + dx > o.left - 6 && r.top + dy < o.bottom + 6 && r.bottom + dy > o.top - 6);
@@ -59,9 +71,9 @@ if (!song.isOn) { const box = $('#song'); let q = 0;
   addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon);
   if (box) new MutationObserver(soon).observe(box, { attributes: true, attributeFilter: ['class', 'hidden'] });
   window.__dodge = () => setTimeout(soon, 400); setInterval(soon, 700); }   // and twice a second, since the page's cards slide in and the people's buttons move
-let radioWas = false;
+let radioWas = false, filmOpen = false;
 function sync(r) {
-  if (r.on !== radioWas) { radioWas = r.on; song.hold(r.on); }   // the radio and the song never play over each other
+  if (r.on !== radioWas) { radioWas = r.on; song.hold(r.on || filmOpen); }   // the radio and the song never play over each other
   $$('[data-st]').forEach((b, i) => b.setAttribute('aria-pressed', i === r.station)); root.classList.toggle('on-air', r.on);
   const p = $('.play'); p.setAttribute('aria-pressed', r.on); p.setAttribute('aria-label', r.on ? 'Pause VITopia Radio' : 'Play VITopia Radio'); $('.rctl [data-play]').textContent = r.on ? 'Pause' : 'Play';
 }
@@ -99,6 +111,7 @@ const level = at => {
   return true;
 };
 const put = (el, css, off) => { if (el._css !== css) { el._css = css; el.style.cssText = css; el.classList.toggle('off', off); } };   // touch the page only when something moved
+const frames = n => new Promise(r => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
 const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolve().then(() => import('./scene.js')).then(m => m.createScene($('#gl'), {
   reduced, getAudio: radio.audio,
   onFrame(project, ballAt, view) {
@@ -129,6 +142,7 @@ const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolv
 
 // ---------- pages
 const clean = p => p.replace(/\/(index\.html)?$/, '') || '/', current = () => ROUTES[clean(location.pathname) === '/vx-campus' ? '/campus' : clean(location.pathname)] ?? ROUTES['/'];
+let cleanup = [], nav = 0;
 // search and link previews follow the page: description, canonical address, og:title/description/url
 const SITE = (import.meta.env.VITE_SITE_URL || location.origin).replace(/\/$/, '');
 function meta(r, path) {
@@ -137,16 +151,30 @@ function meta(r, path) {
   set('meta[property="og:title"]', 'content', r.title); set('link[rel=canonical]', 'href', SITE + path); set('meta[property="og:url"]', 'content', SITE + path);
 }
 function render() {
+  cleanup.forEach(f => f()); cleanup = [];
   const r = current(), path = clean(location.pathname);
-  root.dataset.view = r.view; document.title = r.title; meta(r, path); if (!('ssr' in page.dataset)) page.innerHTML = r.view === 'campus' ? campus() : home(); delete page.dataset.ssr; relink(page); signs = $$('[data-sign]'); hoop = $('.ball'); who = $$('[data-who]'); requestAnimationFrame(measureGap); window.__dodge?.(); setTimeout(() => window.__dodge?.(), 1600);
-  scene?.sleep(r.view !== 'home' || opening);
+  root.dataset.view = r.view; document.title = r.title; meta(r, path); if (!('ssr' in page.dataset)) page.innerHTML = PAGES[r.view](); delete page.dataset.ssr; relink(page); signs = $$('[data-sign]'); hoop = $('.ball'); who = $$('[data-who]'); requestAnimationFrame(measureGap); window.__dodge?.(); setTimeout(() => window.__dodge?.(), 1600);
+  scene?.sleep(r.view !== 'home' || opening); root.classList.toggle('tpl', r.view !== 'home' && r.view !== 'campus');   // tpl: the inner-page template (template.css)
   $$('.nav a, .siderail a').forEach(a => { if (a.classList.contains('brand') || a.classList.contains('reg')) return; a.getAttribute('href') === path ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  (r.view === 'campus' ? initCampus : initHome)();
-  if ($('[data-eds], [data-rise]')) mountShowcase({ reduced });
+  ({ home: initHome, campus: initCampus, vasudaikam: () => cleanup.push(mountVasudaikam({ reduced, lite })), passes: initPass, contact: initMail, sports: () => initBooking(toast), team: () => mailForm('#joinf', f => [`Student team: ${f.desk.value}`, `${f.who.value}\n\n${f.body.value}`]), sponsors: () => { mailForm('#partnerf', f => [`Partnership: ${f.org.value} (${f.tier.value})`, f.body.value]); count(); } })[r.view]?.();
+  if ($('[data-eds], .guest, [data-rise]')) cleanup.push(mountShowcase({ reduced }));
+  cleanup.push(mountZones({ reduced, toast, slots }));
   tickCount();
 }
+async function go(href, push = true) {
+  const u = new URL(href, location.href), id = ++nav; $('.burger').setAttribute('aria-expanded', 'false');
+  if (clean(u.pathname) === clean(location.pathname) && push) { if (u.hash) { history.replaceState({}, '', u); toHash(u.hash); } else scrollTo(0); return; }
+  if (push) history.pushState({}, '', u);
+  root.classList.add('leaving'); if (!reduced) await wait(150); if (id !== nav) return;
+  scrollTo(0, true); render(); const fly = current().view === 'campus' ? null : scene?.flyTo(current().view);
+  // the camera leads, then the new page's text arrives
+  if (!reduced && fly) await Promise.race([fly, wait(550)]); if (id !== nav) return;
+  root.classList.remove('leaving'); page.focus({ preventScroll: true }); if (u.hash) toHash(u.hash);
+}
+addEventListener('popstate', () => go(location.href, false));
 document.addEventListener('click', e => {
   const t = e.target.closest('a, button'); if (!t) return;
+  if (t.matches('[data-film]')) return openFilm(t.dataset.film);
   if (t.matches('[data-live]')) { if (!web.hasStream) return toast('The live show goes on air during the festival. Updates are read out here meanwhile.'); return web.toggleLive(); }
   if (t.matches('[data-read]')) return web.readLatest();
   if (t.matches('[data-play]')) { web.stopLive(); return radio.toggle(); }
@@ -191,7 +219,7 @@ setInterval(tickCount, 1000);
 function count() {
   const nums = $$('b[data-to]'), cio = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; cio.unobserve(en.target); const b = en.target, to = +b.dataset.to, p = b.dataset.plus ?? '', t0 = performance.now();
     const f = t => { const k = Math.min(1, Math.max(0, t - t0) / 1400); b.textContent = Math.round(to * (1 - (1 - k) ** 3)).toLocaleString('en-IN') + (k === 1 ? p : ''); if (k < 1 && b.isConnected) requestAnimationFrame(f); }; if (!reduced) { b.textContent = '0'; requestAnimationFrame(f); } }), { threshold: .6 });
-  nums.forEach(b => cio.observe(b));
+  nums.forEach(b => cio.observe(b)); cleanup.push(() => cio.disconnect());
 }
 
 function initHome() {
@@ -213,26 +241,48 @@ function initHome() {
   tabs.forEach((t, i) => { t.onclick = () => show(i); t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = (i + d + tabs.length) % tabs.length; show(n); tabs[n].focus(); } }; }); if (tabs.length) show(0);
 
   count();
-  const cv = $('#emblem'); const io = new IntersectionObserver(([en]) => { if (!en.isIntersecting) return; io.disconnect(); import('./emblem.js').then(m => m.mountEmblem(cv, reduced)).catch(() => { const z = document.createElement('b'); z.textContent = '0'; cv.parentElement.replaceWith(z); }); }, { rootMargin: lite ? '1500px' : '600px' });
-  io.observe(cv);
+  { const mb = $('.map'); if (mb && false && fast()) { const mo = new IntersectionObserver(([en]) => { if (en.isIntersecting) { mo.disconnect(); warmCampus(); } }, { rootMargin: '200px' }); mo.observe(mb); cleanup.push(() => mo.disconnect()); } }
+  const cv = $('#emblem'); let dead = false, off; const io = new IntersectionObserver(([en]) => { if (!en.isIntersecting) return; io.disconnect(); import('./emblem.js').then(async m => { if (dead) return; off = await m.mountEmblem(cv, reduced); if (dead) off(); }).catch(() => { const z = document.createElement('b'); z.textContent = '0'; cv.parentElement.replaceWith(z); }); }, { rootMargin: lite ? '1500px' : '600px' });
+  io.observe(cv); cleanup.push(() => { dead = true; io.disconnect(); off?.(); });
 }
 
 // ---------- the 3D campus
 function initCampus() {
-  const box = $('.campus'), flags = $$('[data-flag]'); const intro = $('.ctext'), bar = $('.cload'), used = []; let c, wide = innerWidth, tr = 0, tb = 0; const ro = new ResizeObserver(() => { wide = box.clientWidth; tr = intro.offsetLeft + intro.offsetWidth + 70; tb = intro.offsetTop + intro.offsetHeight + 70; }); ro.observe(box); ro.observe(intro);
+  const box = $('.campus'), flags = $$('[data-flag]'); const intro = $('.ctext'), bar = $('.cload'), used = []; let dead = false, c, wide = innerWidth, tr = 0, tb = 0; const ro = new ResizeObserver(() => { wide = box.clientWidth; tr = intro.offsetLeft + intro.offsetWidth + 70; tb = intro.offsetTop + intro.offsetHeight + 70; }); ro.observe(box); ro.observe(intro);
   import('./campus.js').then(async m => {
-    c = await m.mountCampus($('#campus'), { reduced, alive: () => true, onProgress(p) { bar?.style.setProperty('--p', p.toFixed(3)); }, onFrame(project) { used.length = 0; for (const f of flags) { const [x, y, ok] = project(m.MARKS[f.dataset.flag]), on = ok && x > 75 && x < wide - 75 && y > 130 && !(x < tr && y < tb) && !used.some(([a, b]) => Math.abs(a - x) < 150 && Math.abs(b - y) < 48), css = on ? `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` : ''; if (on) used.push([x, y]); if (on && f._css !== css) f.style.transform = f._css = css; if (f._on !== on) f.classList.toggle('on', f._on = on); } } });
+    if (dead) return;
+    c = await m.mountCampus($('#campus'), { reduced, alive: () => !dead, onProgress(p) { bar?.style.setProperty('--p', p.toFixed(3)); }, onFrame(project) { used.length = 0; for (const f of flags) { const [x, y, ok] = project(m.MARKS[f.dataset.flag]), on = ok && x > 75 && x < wide - 75 && y > 130 && !(x < tr && y < tb) && !used.some(([a, b]) => Math.abs(a - x) < 150 && Math.abs(b - y) < 48), css = on ? `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` : ''; if (on) used.push([x, y]); if (on && f._css !== css) f.style.transform = f._css = css; if (f._on !== on) f.classList.toggle('on', f._on = on); } } });
+    if (dead) return c.dispose();
     bar.classList.add('gone'); setTimeout(() => bar.remove(), 700);
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.zoom) return c.zoom(+b.dataset.zoom); $$('[data-stop]').forEach(s => s.setAttribute('aria-pressed', s === b)); b.parentElement.scrollTo({ left: b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' }); c.flyTo(b.dataset.stop); $('.cfact').textContent = PLACES[b.dataset.stop] ?? ''; });
-  }).catch(e => { console.warn('3D campus unavailable', e); $('.ctext p').textContent = 'The 3D view could not start on this device. Use the Google Maps link below instead.'; $('.stops').remove(); $('.cload')?.remove(); });
+  }).catch(e => { if (dead) return; console.warn('3D campus unavailable', e); $('.ctext p').textContent = 'The 3D view could not start on this device. Use the Google Maps link below instead.'; $('.stops').remove(); $('.cload')?.remove(); });
+  cleanup.push(() => { dead = true; ro.disconnect(); c?.dispose(); });
 }
 
+// ---------- passes
+function initPass() {
+  const f = $('#pass'), cv = $('#passcv'), box = $('.tilt'); let t;
+  const val = () => ({ name: f.name.value || f.elements.name.value, track: f.elements.track.value });
+  const draw = () => drawPass(cv, val()).catch(() => toast('The pass artwork did not load. Refresh to try again.'));
+  f.elements.name.value = localStorage.getItem('pass-name') ?? ''; draw();
+  f.addEventListener('input', () => { localStorage.setItem('pass-name', f.elements.name.value); clearTimeout(t); t = setTimeout(draw, 60); });
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); await draw(); const v = val();
+    cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${passId(v.name, v.track)}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Pass downloaded'); });
+  });
+  if (!reduced) { box.addEventListener('pointermove', e => { const r = box.getBoundingClientRect(); cv.style.transform = `rotateY(${((e.clientX - r.left) / r.width - .5) * 16}deg) rotateX(${(.5 - (e.clientY - r.top) / r.height) * 12}deg)`; }); box.addEventListener('pointerleave', () => { cv.style.transform = ''; }); }
+}
 // light / dark switch; the choice is remembered on this device
 { const sw = $('.theme'), meta = $('meta[name=theme-color]'), set = on => { root.classList.toggle('light', on); root.dataset.mode = on ? 'light' : 'dark'; sw.setAttribute('aria-checked', on); meta.content = on ? '#fbf5e8' : '#243143'; };
   const LIGHT_MODE = true;   // the same setting as in src/lib/theme/mode.ts
   const kept = () => { if (!LIGHT_MODE) return false; try { return localStorage.getItem('vitopia-theme') === 'light'; } catch { return false; } }; set(kept());
   addEventListener('storage', e => { if (LIGHT_MODE && e.key === 'vitopia-theme') set(e.newValue === 'light'); });   // changed on another page of the site, or in another tab
   sw.addEventListener('click', () => { const on = !root.classList.contains('light'); root.classList.add('theming'); set(on); try { localStorage.setItem('vitopia-theme', on ? 'light' : 'dark'); } catch {} setTimeout(() => root.classList.remove('theming'), 450); }); }
+
+function mailForm(sel, make) { $(sel).addEventListener('submit', e => { e.preventDefault(); const [s, b] = make(e.target.elements); location.href = `mailto:${e.target.dataset.mail}?subject=${encodeURIComponent('VITopia 2027: ' + s)}&body=${encodeURIComponent(b)}`; }); }
+function initMail() {
+  $('#mail').addEventListener('submit', e => { e.preventDefault(); const f = e.target.elements; location.href = `mailto:${CONVENOR_MAIL}?subject=${encodeURIComponent('VITopia: ' + f.subject.value)}&body=${encodeURIComponent(f.body.value)}`; });
+}
 
 // ---------- the opening: the drone and its flag, then blur to clear
 function behind(v) { for (const b of [$('.nav'), page, $('#foot'), up, $('.siderail'), $('.socials'), $('#song')]) b.inert = v; v ? lenis?.stop() : lenis?.start(); }
@@ -254,6 +304,24 @@ if (opening) {
   const done = () => { entered = true; (song.enter ?? song.play)(); root.classList.add('intro-out'); setTimeout(wake, 450); setTimeout(() => { clear(); behind(false); }, 1200); };
   import('./intro.js').then(m => m.playIntro({ el, ready: Promise.race([boot, wait(1200)]), wake: () => {}, welcome: () => { song.prepare(); const a = el.querySelector('.waudio'), box = $('#song'); let sync = () => a.setAttribute('aria-pressed', String(!box.classList.contains('on'))); a.onclick = () => { song.toggle ? song.toggle() : box.querySelector('.mute')?.click(); setTimeout(sync, 60); }; if (song.isOn) { sync = () => a.setAttribute('aria-pressed', String(!song.isOn())); const iv = setInterval(() => { if (!a.isConnected) clearInterval(iv); else sync(); }, 300); } else new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['class'] }); sync(); }, done })).catch(done);
 } else { const el = $('#intro'); if (SKIN) setTimeout(() => el.remove(), 1900); else el.remove(); song.open?.(); song.prepare(); }
+
+// ---------- the Vasudaikam film: opens whenever someone goes to the Vasudaikam page
+// the aftermovie keeps its picture but takes the VITopia song for its music: the film plays muted, the song plays on
+const FILMS = { vasudaikam: { id: VIDEOS.vasudaikam, name: 'Vasudaikam film' }, dance: { id: VIDEOS.dance, name: 'VITopia 2026 aftermovie', scored: true } };
+function openFilm(kind = 'vasudaikam') {
+  const m = $('#vmodal'), box = $('.vin', m), f = FILMS[kind] || FILMS.vasudaikam, id = f.id ? encodeURIComponent(f.id) : '';
+  m.setAttribute('aria-label', f.name); m.classList.toggle('scored', !!f.scored);
+  box.innerHTML = id ? (f.scored
+    ? `<div class="crop"><div class="ytf"></div></div><p class="vnote">♫ Music: the VITopia song</p>`
+    : `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="${f.name}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`)
+    : '<div class="vsoon"><b>The Vasudaikam film</b><p>The film of the state rally is coming soon. Until then, walk the rally on this page.</p><button type="button" class="btn">Walk the rally</button></div>';
+  if (f.scored && id) mutedFilm($('.ytf', box), f.id, VIDEOS.danceFrom, f.name).catch(() => {});
+  m.hidden = false; filmOpen = !f.scored; if (f.scored) { if (!radioWas) { song.hold(false); song.play(); } } else song.hold(true); behind(true); lenis?.stop();
+  const close = () => { m.hidden = true; box.innerHTML = ''; filmOpen = false; song.hold(radioWas); behind(false); removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  m.onclick = e => { if (e.target === m || e.target.closest('.vx, .vsoon .btn')) close(); }; addEventListener('keydown', esc);
+  $('.vx', m).focus();
+}
 
 render(); if (location.hash) boot.then(() => toHash(location.hash));
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

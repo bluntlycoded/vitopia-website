@@ -1,7 +1,8 @@
-/* Home-page showpieces: events at a glance (sports columns + cultural arches), and the past editions as
-   discs that open each year's line-up. */
+/* Home-page showpieces: the "Who is the guest?" spotlight teaser (pinned while you scroll),
+   events at a glance (sports columns + cultural arches), the turning spiked rings behind them,
+   and the past editions as discs that open each year's line-up. Also used on the Dance & Stage page. */
 import './showcase.css';
-import { SPORTS, STAGE, HISTORY } from './data.js';
+import { SPORTS, STAGE, HISTORY, GUESSES, SHOWS, DATES } from './data.js';
 
 // original stick silhouettes, drawn with thick round strokes in a 100 × 160 box
 const FIGS = {
@@ -14,6 +15,13 @@ const FIGS = {
 };
 export const fig = (k, cls = '') => `<svg class="fig ${cls}" viewBox="0 0 100 160" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">${FIGS[k].replace(/<(path|ellipse)/g, '<$1 fill="none"')}</g></svg>`;
 
+// a gold ring with spikes round the outside and studs round the inside (decoration only)
+export const ring = (cls = '') => {
+  const n = 40, spikes = Array.from({ length: n }, (_, i) => `<path d="M-7 -170 0 -196 7 -170Z" transform="rotate(${(i * 360 / n).toFixed(1)})"/>`).join('');
+  const studs = Array.from({ length: 24 }, (_, i) => `<circle cx="0" cy="-152" r="3.4" transform="rotate(${i * 15})"/>`).join('');
+  return `<svg class="halo ${cls}" viewBox="-200 -200 400 400" aria-hidden="true"><g class="sp">${spikes}</g><circle r="160" fill="none" class="band" stroke-width="22"/><g class="st">${studs}</g></svg>`;
+};
+
 const nightsOf = h => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r]) => `<li><b>${n}</b><span>${r}</span></li>`).join('')}</ul></div>`).join('');
 const short = h => h.top.split(/\r?\n/).filter(Boolean).map(n => `<i>${n}</i>`).join('');
 // past editions: four cards with one name to a line, the chosen one's line-up opens below
@@ -22,8 +30,18 @@ export const editions = (id = 'ed') => `<div class="eds" data-eds>
   <div class="edp" id="${id}p" role="tabpanel" aria-labelledby="${id}t0">${edPanel(0)}</div></div>`;
 const edPanel = i => { const h = HISTORY[i]; return `<p>${h.text}</p><div class="nights">${nightsOf(h)}</div><a class="edlink" href="${h.href}" target="_blank" rel="noopener">Visit the ${h.year} festival site <span aria-hidden="true">↗</span></a>`; };
 
+// "Who is the guest?": each question gets a silhouette in the arch, then the reveal
+export const guest = () => `<section class="guest" id="guest" aria-labelledby="guesth" style="--n:${GUESSES.length}">
+  <div class="gpin">${ring('g1')}${ring('g2')}
+    <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="arch" aria-hidden="true"><div class="glow"></div>${GUESSES.map(([k], i) => fig(k, 'gf').replace('class="fig gf"', `class="fig gf" data-g="${i}"`)).join('')}<i class="a2"></i><i class="a3"></i></div>
+    <ol class="gq">${GUESSES.map(([, q], i) => `<li data-g="${i}">${q}</li>`).join('')}</ol>
+    <div class="gend"><p class="kick">${SHOWS.length} pro-show nights · ${DATES}</p><h2 id="guesth">Who is the guest?</h2><p>The names will be revealed here.</p>
+      <div class="btns"><a class="btn" href="#legacy">See who played before</a><a class="btn ghost" href="/stage#nights">The pro-show nights</a></div></div>
+  </div></section>`;
+
 // events at a glance: the four sports groups as columns, the cultural categories as arches
-export const glance = () => `<section class="glance" id="glance">
+export const glance = () => `<section class="glance" id="glance">${ring('gl1')}
   <div class="wrap"><div class="rule"><h2>Sports</h2></div>
   <div class="scols">${SPORTS.map((g, i) => `<div data-rise style="--i:${i}"><h3>${g.title}</h3><ul>${g.rows.map(r => `<li>${r[0]}</li>`).join('')}</ul></div>`).join('')}</div>
   <p class="more"><a class="btn" href="/sports">All sports</a></p>
@@ -43,5 +61,18 @@ export function mountShowcase({ reduced }) {
   const rise = [...document.querySelectorAll('[data-rise], .discs button')];
   if (reduced) rise.forEach(el => el.classList.add('in'));
   else { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .2 }); rise.forEach(el => io.observe(el)); offs.push(() => io.disconnect()); }
+  if (reduced) return () => offs.forEach(f => f());
+  // scroll-driven: the guest teaser's step, and the rings turning with the page
+  const g = document.querySelector('.guest'), halos = [...document.querySelectorAll('.halo')];
+  let raf = 0, step = -1;
+  const frame = () => {
+    raf = 0; const vh = innerHeight;
+    if (g) { const r = g.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh))), n = GUESSES.length, s = Math.min(n, Math.floor(p * (n + .6)));
+      g.style.setProperty('--p', p.toFixed(4)); if (s !== step) { step = s; g.dataset.step = s; } }
+    for (const h of halos) { const r = h.getBoundingClientRect(); if (r.bottom < -200 || r.top > vh + 200) continue; h.style.setProperty('--rot', ((r.top + r.height / 2 - vh / 2) * .06).toFixed(2) + 'deg'); }
+  };
+  const ask = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); frame();
+  offs.push(() => { removeEventListener('scroll', ask); removeEventListener('resize', ask); cancelAnimationFrame(raf); });
   return () => offs.forEach(f => f());
 }

@@ -30,8 +30,8 @@ await build({ root: ROOT, configFile: false, logLevel: "warn", build: { ssr: "sr
 fs.mkdirSync("src/themes/vx/server", { recursive: true });
 fs.copyFileSync(path.join(OUT + "-ssr", "pages.mjs"), "src/themes/vx/server/pages.mjs");
 // it must run without a browser
-const { home } = await import(new URL("file:///" + path.resolve("src/themes/vx/server/pages.mjs").replace(/\\/g, "/")).href + "?" + Date.now());
-if (!home().includes('class="guest')) throw new Error("build-home: the home page has no guest section");
+const { PAGES } = await import(new URL("file:///" + path.resolve("src/themes/vx/server/pages.mjs").replace(/\\/g, "/")).href + "?" + Date.now());
+if (!PAGES.home().includes('class="guest')) throw new Error("build-home: the home page has no guest section");
 
 fs.mkdirSync("src/themes/vx", { recursive: true });
 fs.writeFileSync("src/themes/vx/markup.json", JSON.stringify({ js, css, before, after }, null, 1) + "\n");
