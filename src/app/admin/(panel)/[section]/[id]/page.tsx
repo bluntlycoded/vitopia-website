@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ section: stri
   if (!isNew && !row) notFound();
   const revisions = isNew ? [] : await asUser(user.id, (sql) => sql<{ id: string; action: string; created_at: string; name: string | null }>("select v.id, v.action, v.created_at, p.display_name as name from public.content_revisions v left join public.profiles p on p.id = v.actor_id where v.entity = $1 and v.entity_id = $2 order by v.created_at desc limit 10", [r.table, id]));
   const values = row ? toForm(r.fields, row) : emptyValues(r.fields, { edition_id: current?.id ?? "" });
-  const view = row && r.view ? `/preview/${theme}${r.view.replace(":slug", String(row.slug ?? ""))}` : undefined, back = `/admin/${section}`;
+  const view = row && r.view ? `/preview/${theme}${r.view.replace(":slug", String(row.slug ?? ""))}` : undefined, back = `/vitapadmins/${section}`;
   const seen = row ? new Date(row.updated_at as string).toISOString() : null;
   return <><p className="crumbs"><Link href={back}>{isView ? EVENT_VIEWS[section]!.title : r.title}</Link></p><Head title={row ? String(row[r.labelField] || `Edit ${r.one}`) : `Add ${/^[aeiou]/.test(r.one) ? "an" : "a"} ${r.one}`} />
     <RecordForm key={seen ?? "new"} target={{ kind: "record", resource: r.key, id: isNew ? null : id, seen }} values={values} options={options} media={media} view={view} back={back} />

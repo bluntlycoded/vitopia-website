@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { insideAdmin, isAdminOnly } from "@/lib/admin/address";
 import { insidePortal, isPortalOnly, portalPath } from "@/lib/portal";
+import { insideVote, isVoteOnly, voteHeaders, votePath } from "@/lib/vote/address";
 
 const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
 
@@ -8,21 +10,31 @@ const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
  * 1. /preview/<theme>/<path> renders the real page with that theme. The header only *asks* for a
  *    preview; the server grants it after checking the visitor is signed-in staff.
  * 2. Refreshes the Supabase session cookie for staff areas and the sports portal.
+ * 0. The T-shirt vote (VOTE_URL) is answered first and shares nothing with the rest: that address serves nothing else.
+ * 4. Serves the dashboard at its private address (src/lib/admin/address.ts) and nowhere else.
  * 3. Keeps the sports portal on the address in PORTAL_URL: that address serves nothing else, and no other address serves it.
  */
 export async function proxy(req: NextRequest) {
   const headers = new Headers(req.headers);
   headers.delete("x-vitopia-preview"); // never trust one sent by the client
   headers.delete("x-vitopia-path");
+  const voting = insideVote(req.headers.get("host"), req.nextUrl.pathname);
+  if (voting !== null) {
+    const to = req.nextUrl.clone(); to.pathname = votePath(voting); headers.set("x-vitopia-path", to.pathname);
+    const res = NextResponse.rewrite(to, { request: { headers } }), pictures = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    for (const [k, v] of Object.entries(voteHeaders(process.env.NODE_ENV !== "production", pictures ? new URL(pictures).hostname : null))) res.headers.set(k, v);
+    return res;
+  }
   const inside = insidePortal(req.headers.get("host"), req.nextUrl.pathname), portal = inside !== null;
+  const desk = portal ? null : insideAdmin(req.nextUrl.pathname);
   const m = portal ? null : PREVIEW.exec(req.nextUrl.pathname);
   const rest = m?.[2] ?? "/";
-  if (m && /^\/(admin|api|go|auth)(\/|$)/.test(rest)) return NextResponse.redirect(new URL(rest, req.url));
+  if (m && /^\/(vitapadmins|api|go|auth)(\/|$)/.test(rest)) return NextResponse.redirect(new URL(rest, req.url));
   if (m) headers.set("x-vitopia-preview", m[1]!);
   const target = req.nextUrl.clone();
   if (m) target.pathname = rest;
-  const moved = portal || isPortalOnly(target.pathname);
-  if (moved) target.pathname = portal ? portalPath(inside) : "/page-not-found";
+  const moved = portal || desk !== null || isPortalOnly(target.pathname) || isVoteOnly(target.pathname) || isAdminOnly(target.pathname);
+  if (moved) target.pathname = portal ? portalPath(inside) : desk ?? "/page-not-found";
   headers.set("x-vitopia-path", target.pathname); // which page this is, for the layout (the home page brings its own header)
   const respond = () => {
     const res = m || moved ? NextResponse.rewrite(target, { request: { headers } }) : NextResponse.next({ request: { headers } });
@@ -32,7 +44,7 @@ export async function proxy(req: NextRequest) {
   };
   let res = respond();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (process.env.VITOPIA_BACKEND === "supabase" && url && key && (m || portal || req.nextUrl.pathname.startsWith("/admin"))) {
+  if (process.env.VITOPIA_BACKEND === "supabase" && url && key && (m || portal || desk !== null)) {
     const supabase = createServerClient(url, key, {
       cookies: {
         getAll: () => req.cookies.getAll(),
@@ -48,4 +60,4 @@ export async function proxy(req: NextRequest) {
   }
   return res;
 }
-export const config = { matcher: ["/((?!_next/static|_next/image|brand/|favicon.ico|icon|media/).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|brand/|favicon.ico|icon|media/|vote/).*)"] };

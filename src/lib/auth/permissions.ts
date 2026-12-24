@@ -10,7 +10,7 @@ export const AREAS = {
   homepage: ["content_admin"], editions: ["content_admin"], announcements: ["content_admin"], faqs: ["content_admin"],
   contacts: ["content_admin"], team: ["content_admin"], accommodation: ["content_admin"], transportation: ["content_admin"],
   events: ["event_admin"], categories: ["event_admin"], artists: ["event_admin"], schedule: ["event_admin"], registration: ["event_admin"],
-  sponsors: ["content_admin", "media_admin"], merchandise: ["content_admin", "media_admin"], gallery: ["media_admin"], media: ["media_admin"],
+  sponsors: ["content_admin", "media_admin"], merchandise: ["content_admin", "media_admin"], shirts: ["content_admin", "media_admin"], gallery: ["media_admin"], media: ["media_admin"],
   overview: ["event_admin", "media_admin", "content_admin"], entries: ["event_admin", "coordinator"], radio: ["content_admin", "radio_coordinator"],
   publishing: ["event_admin", "media_admin", "content_admin"], analytics: ["event_admin", "media_admin", "content_admin"],
 } as const satisfies Record<string, readonly Role[]>;

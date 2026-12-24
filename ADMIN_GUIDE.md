@@ -1,6 +1,8 @@
 # Admin guide
 
-Sign in at `/admin`. What you see depends on your role.
+Sign in at `/vitapadmins`. What you see depends on your role.
+
+There are two ways to sign in: your email and password, or **Sign in with Google**. Google works only with an @vitap.ac.in or @vitapstudent.ac.in account that a Super Admin has already added in **Users**. Signing in with Google never gives anyone a role. It lasts up to 8 hours.
 
 | Role | Can change |
 |---|---|
@@ -49,7 +51,7 @@ Sports registration has its own portal at its own address. The public website ne
 
 A player whose university is not in the list types its name. It then appears under Universities players added: accept it, or move its players if it is another spelling of one you already have.
 
-Coordinators sign in at the portal address followed by `/staff`, not at `/admin`. In **Entries** they look at each player's college ID, check any payment on the Events Portal, then confirm. Confirming gives every player a QR ticket. **Scan tickets** checks players in; each ticket works once. A lost or shared ticket can be replaced, which stops the old one. Scanning needs an internet connection.
+Coordinators sign in at the portal address followed by `/staff`, not at `/vitapadmins`. They can use their password or Google in the same way. Players sign in with Google (Gmail or a university account) or with a code sent by email. In **Entries** they look at each player's college ID, check any payment on the Events Portal, then confirm. Confirming gives every player a QR ticket. **Scan tickets** checks players in; each ticket works once. A lost or shared ticket can be replaced, which stops the old one. Scanning needs an internet connection.
 
 DigiLocker confirms a player's name, date of birth and gender once the university has its own credentials. It does not show which campus someone attends, so coordinators still check the college ID.
 
@@ -77,6 +79,14 @@ Until an item is published, the home page and `/merchandise` show a sealed gift 
 4. Set **Visibility** to Published and save.
 
 The Homepage page has a switch that hides the section. Content Admins and Media Admins can both edit merchandise.
+
+## T-shirt vote
+
+Open **Voting and results**. Super Admins open and close voting, choose who else sees the live counts, and publish the results.
+
+**Who voted** lists everyone who voted, by email. Only Super Admins see it. Press **Delete** beside a name to remove that one vote. It cannot be undone, the activity log records it, and that person can vote again while voting is open. If the results are public, hide them first.
+
+The list does not show what a person picked. Deleting a vote changes the totals, though, so whoever deletes it can work out that person's picks.
 
 ## Sponsors
 

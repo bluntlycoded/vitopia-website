@@ -74,7 +74,7 @@ export const getSite = cache(async (): Promise<Site> => {
   let bundle: ContentBundle, theme = state.theme, config = state.config, preview = false;
   if (isThemeSlug(requested)) {
     const user = await getUser();
-    if (!isOrganiser(user?.role)) redirect("/admin/login");
+    if (!isOrganiser(user?.role)) redirect("/"); // not to the sign-in page, whose address is private
     preview = true;
     theme = requested;
     [bundle, config] = await asUser(user!.id, async (sql) => {

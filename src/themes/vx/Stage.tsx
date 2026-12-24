@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { going } from "@/components/shared/Offline";
 import { useSitePath } from "@/components/shared/SiteContext";
 import { SongDisc } from "./SongDisc";
 
@@ -67,6 +68,9 @@ let resumes = 0, stopped = false, at = 0, tick: ReturnType<typeof setInterval> |
 const QUIET = "vx:song-off";
 const quiet = (v?: boolean) => { try { if (v === undefined) return !!sessionStorage.getItem(QUIET); if (v) sessionStorage.setItem(QUIET, "1"); else sessionStorage.removeItem(QUIET); } catch { /* storage blocked: this page only */ } return !!v; };
 const GESTURES = ["pointerdown", "keydown", "touchstart"] as const;
+/** Going down a page the song card folds to its moving bars; going up, or at the top, its button is there again. */
+let lastY = 0;
+const fold = (y: number) => { if (Math.abs(y - lastY) < 14 && y > 160) return; document.documentElement.toggleAttribute("data-vx-small", y > 160 && y > lastY); lastY = y; };
 /** Marks <html> while the home page's painting fills the whole screen, so the sky hidden behind it can rest (themes/maya/Scene.tsx). The query is the one that makes the painting that tall in Home.tsx. */
 const heroMark = (on: boolean) => { document.documentElement.toggleAttribute("data-vx-hero", on && matchMedia("(min-width: 861px) and (min-aspect-ratio: 1.15)").matches); };
 /** The home page scrolls in its own frame: Maya's sky behind it follows that scroll, and the pointer, as on every other page. */
@@ -74,7 +78,7 @@ function follow(w: Window) {
   const top = window as Window & { __vxScroll?: number }, d = w.document.documentElement;
   let queued = 0;
   // resting behind another page it says nothing: that page's own scroll moves the sky
-  const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(1, Math.max(0, w.scrollY / max)) : 0; heroMark(w.scrollY < 8); };
+  const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; fold(w.scrollY); const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(1, Math.max(0, w.scrollY / max)) : 0; heroMark(w.scrollY < 8); };
   w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); w.addEventListener("resize", () => { queued ||= w.requestAnimationFrame(read); }); read();
   // its open menu covers the screen: the side menus over it step aside
   const burger = w.document.querySelector(".burger");
@@ -142,9 +146,14 @@ export function VxStage({ start: first }: { start: boolean }) {
     autoStart(window); if (waiting) void song.prepare(); else song.play();
     window.__vx = { song, go(href, zone) {
       if (zone) { setZoom(true); document.documentElement.dataset.vxZoom = zone; setTimeout(() => delete document.documentElement.dataset.vxZoom, 1600); }
+      if (new URL(href, location.href).pathname !== location.pathname) going(true);
       router.push(href);
     } };
   }, [router, first]);
+  useEffect(() => {
+    const read = () => { if (!document.querySelector(".vx-mark")) fold(window.scrollY); };
+    fold(0); window.addEventListener("scroll", read, { passive: true }); return () => window.removeEventListener("scroll", read);
+  }, [path]);
   // arriving shows the frame; leaving fades it out over the next page, then keeps it loaded and resting, so coming back is instant
   const [was, setWas] = useState(home);
   if (home !== was) { setWas(home); if (home) { setShown(true); setOut(false); setAway(false); setZoom(false); } else setOut(true); }
@@ -153,14 +162,15 @@ export function VxStage({ start: first }: { start: boolean }) {
     const t = setTimeout(() => { setAway(true); setOut(false); setZoom(false); }, FADE + (zoom ? 500 : 0)); return () => clearTimeout(t);
   }, [out, zoom]);
   // opened on another page first: the home page (1.7 MB of pictures and its 3D) loads only when the visitor heads for it, with a
-  // head start when they point at a link to it. Coming from another page, it opens without its welcome screen.
+  // head start when they point at a link to it, or put a finger on it. Coming from another page, it opens without its welcome screen.
   useEffect(() => {
     if (shown) return;
     try { sessionStorage.setItem("vx:intro", "1"); } catch { /* storage blocked */ }
-    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    const near = (e: Event) => { if ((e.target as Element | null)?.closest?.('a[href="/"]')) setShown(true); };
-    addEventListener("pointerover", near, { passive: true }); addEventListener("focusin", near);
-    return () => { removeEventListener("pointerover", near); removeEventListener("focusin", near); };
+    const near = (e: Event) => { const a = (e.target as Element | null)?.closest?.("a"); if (a?.origin === location.origin && a.pathname === "/") setShown(true); };
+    // with data saving on, not before the link is pressed
+    const on = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ? ["pointerdown"] : ["pointerover", "focusin"];
+    on.forEach((k) => addEventListener(k, near, { passive: true }));
+    return () => on.forEach((k) => removeEventListener(k, near));
   }, [shown]);
   useEffect(() => {
     const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null | undefined;

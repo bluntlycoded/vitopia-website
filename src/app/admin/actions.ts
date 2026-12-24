@@ -14,7 +14,9 @@ import { contrast, resolveColors, themeConfigSchema } from "@/lib/theme/config";
 import { isThemeSlug } from "@/lib/theme/definitions";
 import { RESOURCES, resource, resourceByTable } from "@/lib/admin/resources";
 import { registrationSchema, schemaFor, type FormValues } from "@/lib/admin/schema";
+import { istToUtc } from "@/lib/time";
 import { storeImage, removeImage } from "@/lib/admin/storage";
+import { googleUserId } from "@/lib/auth/google-session";
 
 export interface Result { ok: boolean; message: string; fields?: Record<string, string>; id?: string; secret?: string }
 const good = (message: string, more: Partial<Result> = {}): Result => ({ ok: true, message, ...more });
@@ -42,12 +44,13 @@ const id = z.uuid();
 export async function signIn(_: Result | null, form: FormData): Promise<Result> {
   const wrong = await organiserSignIn(form);
   if (wrong) return bad(wrong);
-  redirect("/admin");
+  redirect("/vitapadmins");
 }
-export async function signOut() { await endSession(); redirect("/admin/login"); }
+export async function signOut() { await endSession(); redirect("/vitapadmins/login"); }
 export async function setPassword(_: Result | null, form: FormData): Promise<Result> {
   const user = await getUser();
   if (!user) return bad("Your link has expired. Ask a Super Admin for a new invitation.");
+  if (await googleUserId()) return bad("You signed in with Google, so there is no password to choose. To change a password, sign in with it first.");
   const password = String(form.get("password") ?? "");
   if (password.length < 12 || password.length > 200) return bad("Use at least 12 characters.");
   if (password !== form.get("again")) return bad("The two passwords are different.");
@@ -206,6 +209,24 @@ export async function saveThemeConfig(slug: string, config: unknown, publish: bo
 async function sports(area: "entries" | "registration" | "users", fn: string, args: unknown[], message: string): Promise<Result> {
   return run(async () => { const user = await authorise(area); await asUser(user.id, (sql) => sql(`select app.${fn}`, args)); return good(message); });
 }
+/* ---------- T-shirt vote ---------- */
+export async function openShirtVote(open: boolean) { return sports("users", "open_shirt_poll($1)", [open === true], open ? "Voting is open." : "Voting is closed."); }
+export async function publishShirtResults(show: boolean) { return sports("users", "show_shirt_results($1)", [show === true], show ? "Everyone who signs in can see the results now." : "The results are hidden again."); }
+export async function newShirtRound(title: string) { const t = z.string().trim().min(1).max(80).safeParse(title); return t.success ? sports("users", "new_shirt_round($1)", [t.data], "New round ready. It starts closed, with no votes.") : bad("Give the round a name."); }
+export async function deleteShirtVote(poll: string, email: string) { return z.uuid().safeParse(poll).success && email ? sports("users", "delete_shirt_vote($1, $2)", [poll, String(email)], `The vote of ${email} is deleted.`) : bad("Choose a vote from the list."); }
+/** Searches by email. An action, not a link, so nobody's address ends up in a web address or a server log. */
+export async function findShirtVoters(poll: string, search: string, page: number) {
+  const user = await authorise("users"), q = z.object({ poll: z.uuid(), search: z.string().max(120), page: z.number().int().min(0).max(100_000) }).parse({ poll, search, page });
+  return asUser(user.id, async (sql) => (await sql<{ email: string; voted_at: string }>("select * from app.shirt_voter_list($1, $2, $3)", [q.poll, q.search, q.page])).map((r) => ({ email: r.email, at: new Date(r.voted_at).toISOString() })));
+}
+export async function shareShirtCounts(roles: string[]) { const r = z.array(z.enum(["event_admin", "media_admin", "content_admin"])).max(3).safeParse(roles); return r.success ? sports("users", "share_shirt_counts($1::text::text[])", [`{${r.data.join(",")}}`], "Saved who can see the results.") : bad("Choose from the listed roles."); }
+export async function saveShirtVote(v: { title: string; opens: string; closes: string; ranked: boolean }) {
+  const t = z.string().trim().min(1).max(80).safeParse(v.title), opens = v.opens ? istToUtc(v.opens) : null, closes = v.closes ? istToUtc(v.closes) : null;
+  if (!t.success) return bad("Give the round a name.");
+  if ((v.opens && !opens) || (v.closes && !closes)) return bad("That date does not exist.");
+  if (opens && closes && closes <= opens) return bad("Voting has to close after it opens.");
+  return sports("users", "save_shirt_poll($1,$2,$3,$4)", [t.data, opens, closes, v.ranked === true], "Saved.");
+}
 const NO_SUCH = bad("That no longer exists. Reload the page.");
 const isId = (v: unknown) => id.safeParse(v).success;
 export async function openSports(open: boolean) { return sports("registration", "open_sports_registration($1)", [open === true], open ? "Sports registration is open." : "Sports registration is closed."); }
@@ -266,8 +287,12 @@ export async function inviteUser(_: Result | null, form: FormData): Promise<Resu
     const p = z.object({ email: z.email("That email address looks incomplete").max(200), name: z.string().trim().min(1, "Add their name").max(80), role: z.enum(ROLES) }).safeParse(Object.fromEntries(form));
     if (!p.success) return invalid(p.error);
     const { email, name, role } = p.data;
-    const secret = backend() === "local" ? await (await import("@/lib/auth/local")).localInvite(email, name) : await (await import("@/lib/auth/supabase")).supabaseInvite(email, name);
+    // someone who has only ever signed in as a sports player is not in the list on this page, so adding them here gives that account the role
+    const [known] = await asUser(user.id, (sql) => sql<{ id: string; listed: boolean }>("select id, role_id is not null or not is_participant as listed from public.profiles where lower(email) = $1", [email.toLowerCase()]));
+    if (known?.listed) return bad("That person already has an account. Change their role in the list below.", { email: "Already in the list" });
+    const local = backend() === "local" ? await import("@/lib/auth/local") : null, live = local ? null : await import("@/lib/auth/supabase");
+    const secret = known ? await (local ? local.localFirstPassword(known.id) : live!.supabaseFirstPassword(known.id, email)) : await (local ? local.localInvite(email, name) : live!.supabaseInvite(email, name));
     await asUser(user.id, async (sql) => { const [row] = await sql<{ id: string }>("select id from public.profiles where email = $1", [email.toLowerCase()]); await sql("select app.set_user_access($1, $2, true)", [row!.id, role]); });
-    return good("Account created. Pass on this first password yourself: it is shown only now. They sign in at /admin/login and change it under Password.", { secret });
+    return good(`${known ? "This person had signed in as a sports player, and now has this role too." : "Account created."} Pass on this first password yourself: it is shown only now. They sign in at /vitapadmins/login and change it under Password. With a campus address they can also just use Google.`, { secret });
   });
 }

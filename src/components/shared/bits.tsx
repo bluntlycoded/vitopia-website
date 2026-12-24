@@ -60,7 +60,7 @@ export function VitopiaLogo({ className = "", priority = false }: { className?: 
   return <Image src="/brand/vitopia-logo.webp" alt="VITopia" width={970} height={382} sizes="(max-width: 768px) 150px, 220px" preload={priority} className={`logo-vitopia ${className}`} />;
 }
 /** The year follows the current edition, so it moves on by itself when the next one is set. */
-export const Copyright = ({ site }: { site: Site }) => <p className="copyright">© {site.current?.year ?? site.programme?.year} VITopia, VIT-AP University. All rights reserved.</p>;
+export const Copyright = ({ site }: { site: Site }) => <p className="copyright">© {site.current?.year ?? site.programme?.year} VITopia, VIT-AP University. All rights reserved. <SiteLink href="/privacy">Privacy</SiteLink></p>;
 export function UniversityLogo({ site, className = "" }: { site: Site; className?: string }) {
   return <a href={site.general.universityUrl} target="_blank" rel="noopener" className={`logo-plate ${className}`}><Image src="/brand/vitap-university.webp" alt="VIT-AP University" width={1000} height={267} sizes="200px" /></a>;
 }

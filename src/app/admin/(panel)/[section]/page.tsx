@@ -33,7 +33,7 @@ export default async function Page({ params }: Props) {
     if (f?.type === "select") return { text: f.options!.find((o) => o.value === v)?.label ?? "" };
     return { text: v == null ? "" : String(v) };
   };
-  const base = `/admin/${section}`;
+  const base = `/vitapadmins/${section}`;
   return <><Head title={ev?.title ?? r.title} action={section !== "radio" && <Link className="b main" href={`${base}/new`}><Plus size={17} aria-hidden />Add {r.one}</Link>}><p>{ev?.blurb ?? r.blurb}</p></Head>
     {section === "editions" && <section className="card row between"><p>The site promotes <b>{current?.name ?? "no edition"}</b>.</p><div className="row">{rows.filter((e) => e.status === "published" && e.id !== current?.id && Number(e.year) > (current?.year ?? 0)).map((e) => <ActionButton key={String(e.id)} run={makeCurrent.bind(null, String(e.id))} confirm={{ title: `Promote ${String(e.name)}?`, body: "The homepage, countdown and registration switch to this edition for everyone.", yes: "Make it current" }}>Promote {String(e.name)}</ActionButton>)}</div></section>}
     {section === "radio" && <RadioDesk />}

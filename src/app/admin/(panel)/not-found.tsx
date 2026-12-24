@@ -1,2 +1,2 @@
 import Link from "next/link";
-export default function NotFound() { return <div className="head"><div><h1>There is no page here</h1><p>It may have been deleted. <Link href="/admin">Go to the overview</Link>.</p></div></div>; }
+export default function NotFound() { return <div className="head"><div><h1>There is no page here</h1><p>It may have been deleted. <Link href="/vitapadmins">Go to the overview</Link>.</p></div></div>; }

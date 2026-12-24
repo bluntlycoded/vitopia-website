@@ -49,7 +49,7 @@ const config: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: homeCsp }, ...shared] },
-      { source: "/admin/:path*", headers: [{ key: "Content-Security-Policy", value: csp }] },
+      { source: "/vitapadmins/:path*", headers: [{ key: "Content-Security-Policy", value: csp }] },
       ...["", "/:portal"].flatMap((at) => [
       { source: `${at}/me`, headers: [{ key: "Content-Security-Policy", value: csp }] }, // the sports portal's own pages
       { source: `${at}/staff/:path*`, headers: [{ key: "Content-Security-Policy", value: csp }, { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" }] }, // its ticket scanner uses the camera

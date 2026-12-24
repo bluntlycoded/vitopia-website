@@ -1,3 +1,4 @@
+import { gpu } from '../../../src/lib/gpu.ts';
 import '@fontsource-variable/roboto-condensed';
 import '@fontsource/lilita-one/latin-400.css';
 import './style.css';
@@ -24,7 +25,7 @@ const OURS = { '/stage': '/culturals', '/vasudaikam': '/culturals', '/campus': '
 const ours = p => OURS[p] ?? p;
 // inside the website this page sits in a frame: other pages open in the page around it, so the song and menus stay put
 // looked up at each click, so a site that was slow to start is still found; without it the whole window goes there, never just the frame
-const leave = (href, zone) => { let site, win = window; try { if (window.parent !== window) { site = window.parent.__vx; win = window.parent; void win.location.href; } } catch { win = window; } if (site) site.go(href, zone); else win.location.assign(href); };
+const leave = (href, zone) => { $('.burger').setAttribute('aria-expanded', 'false'); let site, win = window; try { if (window.parent !== window) { site = window.parent.__vx; win = window.parent; void win.location.href; } } catch { win = window; } if (site) site.go(href, zone); else win.location.assign(href); };
 const homePath = p => p === '/' || p === '/vx-home';
 const relink = (box = document) => $$('a[href^="/"]', box).forEach(a => { const u = new URL(a.href); if (u.origin === location.origin && OURS[u.pathname]) a.setAttribute('href', OURS[u.pathname] + u.search + u.hash); });
 relink();
@@ -98,8 +99,8 @@ const SKIN = import.meta.env.VITE_SKIN || '';
 let opening = root.classList.contains('intro-on'), scene = null, signs = [], hoop = null, who = [], gap = null;
 // the people's buttons stay in the open space between the map card and the countdown card (when those sit on the picture)
 const measureGap = () => { gap = null; const m = $('.hero.home .map'), l = $('.hero.home .launch'); if (!m || !l || getComputedStyle(m).position !== 'absolute') return; gap = [m.getBoundingClientRect().right, l.getBoundingClientRect().left]; who.forEach(w => { w._w = null; }); };
-let foot = null; addEventListener('resize', () => { foot = null; if (upright.matches) who.forEach(w => { w._w = null; }); requestAnimationFrame(measureGap); });
-const upright = matchMedia('(max-width: 760px) and (orientation: portrait)');
+let foot = null; addEventListener('resize', () => { foot = null; if (upright.matches || low.matches) who.forEach(w => { w._w = null; }); requestAnimationFrame(measureGap); });
+const upright = matchMedia('(max-width: 760px) and (orientation: portrait)'), low = matchMedia('(max-width: 1179px) and (max-height: 500px) and (orientation: landscape)');   // low: a phone on its side
 const WHO = { sports: [905, 1130], stage: [1290, 1130], vasudaikam: [1700, 1130] };   // at the characters' feet, clear of their faces
 // wide screens: the buttons share one line, nudged sideways just enough not to touch. False when there is no room, or one is out of the picture
 const level = at => {
@@ -119,13 +120,13 @@ const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolv
     for (const s of signs) { const [l, t, r, b] = SIGNS[s.dataset.sign], [x, y] = project(l, t), [x1, y1] = project(r, b); put(s, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${(x1 - x).toFixed(1)}px;height:${(y1 - y).toFixed(1)}px`, x1 < 40 || x > innerWidth - 40); }
     foot ??= $('.scene')?.clientHeight || innerHeight;   // where the painting ends
     const at = who.map(w => { let [x, y] = project(...WHO[w.dataset.who], true); if (!w._w && w.offsetWidth) { w._w = w.offsetWidth * 1.05; w._h = w.offsetHeight; } const hw = (w._w || 60) / 2; if (!upright.matches) y = Math.min(y, innerHeight - (innerWidth < 1180 ? 128 : 52), foot - 40); if (gap) { const h = hw + 36; x = Math.max(gap[0] + h, Math.min(gap[1] - h, x)); } return { w, x, y, hw }; });
-    if (upright.matches) {   // phones: the three stand in one even row along the foot of the painting
-      const row = [...at].sort((a, b) => WHO[a.w.dataset.who][0] - WHO[b.w.dataset.who][0]), wide = a => a.hw * 2 / 1.05, space = (innerWidth - row.reduce((n, a) => n + wide(a), 0)) / (row.length + 1); let x = space;
-      for (const a of row) { a.x = x + wide(a) / 2; a.hw = wide(a) / 2; a.y = foot - (a.w._h || 30) / 2 - 9; x += wide(a) + space; }
+    if (upright.matches || low.matches) {   // phones: the three stand in one even row along the foot of the painting; on a phone held sideways, beside the song button or between the two cards
+      const row = [...at].sort((a, b) => WHO[a.w.dataset.who][0] - WHO[b.w.dataset.who][0]), wide = a => a.hw * 2 / 1.05, from = !low.matches ? 0 : gap ? gap[0] : 140, to = low.matches && gap ? gap[1] : innerWidth, space = (to - from - row.reduce((n, a) => n + wide(a), 0)) / (row.length + 1); let x = from + space;
+      for (const a of row) { a.x = x + wide(a) / 2; a.hw = wide(a) / 2; a.y = low.matches ? Math.min(innerHeight - 101, foot - 40) : foot - (a.w._h || 30) / 2 - 9; x += wide(a) + space; }
     }
     else if (level(at)) { /* one even row */ }
     else for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) { const a = at[i], c = at[j], need = ((a.w._h || 40) + (c.w._h || 40)) / 2 + 6; if (Math.abs(a.x - c.x) < a.hw + c.hw + 6 && Math.abs(a.y - c.y) < need) a.y = c.y + (a.y <= c.y ? -need : need); }   // small laptops: a button that would land on another one steps above it (they stand at the foot of the painting, so below would be out of sight)
-    if (!upright.matches && innerWidth < 1180) { const over = Math.max(0, ...at.map(a => a.y + (a.w._h || 40) / 2 - (innerHeight - 82))); for (const a of at) a.y -= over; }   // phones held sideways: all three move up together, clear of the bar at the bottom
+    if (!upright.matches && !low.matches && innerWidth < 1180) { const over = Math.max(0, ...at.map(a => a.y + (a.w._h || 40) / 2 - (innerHeight - 82))); for (const a of at) a.y -= over; }   // phones held sideways: all three move up together, clear of the bar at the bottom
     for (const { w, x, y, hw } of at) put(w, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`, x - hw < 1 || x + hw > innerWidth - 1);   // only buttons that fit whole on the screen (upright phones see the whole painting, so theirs are kept on it)
     if (hoop) { const [x, y, d] = ballAt(); put(hoop, `transform:translate(${(x - d / 2).toFixed(1)}px,${(y - d / 2).toFixed(1)}px);width:${d.toFixed(0)}px;height:${d.toFixed(0)}px`, x < (lite ? 76 : 20) || x > innerWidth - 20); }
   },
@@ -185,6 +186,8 @@ document.addEventListener('click', e => {
   if (t.tagName !== 'A' || t.target || e.metaKey || e.ctrlKey || e.shiftKey || t.origin !== location.origin) return;
   if (t.matches('.skip')) return;
   const to = new URL(t.href), dest = ours(clean(to.pathname)), hz = t.closest('#hero') && t.dataset.zone;
+  // without a connection the browser would swap the whole site for its own error page
+  if (!navigator.onLine && !homePath(dest) && dest !== clean(location.pathname)) { e.preventDefault(); return toast('You are offline. Pages open again when the connection is back.'); }
   if (hz && ZONES[hz]?.path) { e.preventDefault(); return zoneTo(hz); }   // the painting flies into that part of the scene first
   e.preventDefault();
   if (!homePath(dest) && dest !== clean(location.pathname)) return leave(dest + to.search + to.hash);
@@ -248,15 +251,24 @@ function initHome() {
 
 // ---------- the 3D campus
 function initCampus() {
-  const box = $('.campus'), flags = $$('[data-flag]'); const intro = $('.ctext'), bar = $('.cload'), used = []; let dead = false, c, wide = innerWidth, tr = 0, tb = 0; const ro = new ResizeObserver(() => { wide = box.clientWidth; tr = intro.offsetLeft + intro.offsetWidth + 70; tb = intro.offsetTop + intro.offsetHeight + 70; }); ro.observe(box); ro.observe(intro);
-  import('./campus.js').then(async m => {
+  const box = $('.campus'), flags = $$('[data-flag]'), bar = $('.cload'); let dead = false, c, W = 0, H = 0, over = [], used = [], n = 0; flags.unshift(...flags.splice(flags.findIndex(f => f.dataset.flag === 'stage'), 1));   // where two labels want one place, the stage's stays
+  // what lies over the picture: no label goes under the words, the buttons or the side bars
+  const look = () => { const o = box.getBoundingClientRect(); W = o.width; H = o.height; over = $$('.ctext > *, .stops > div, .nav, .siderail, .socials, #song').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.left - o.left - 8, r.top - o.top - 8, r.right - o.left + 8, r.bottom - o.top + 8]); for (const f of flags) f._s = [f.offsetWidth, f.offsetHeight]; };
+  // is there room for a label w wide and h high standing on (x, y), with `stem` under it? If so it is taken
+  const room = (x, y, w, h, stem = 0) => { const r = [x - w / 2, y - h, x + w / 2, y + stem]; if (r[0] < 8 || r[1] < 8 || r[2] > W - 8 || r[3] > H - 8 || [over, used].some(l => l.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]))) return false; used.push([r[0] - 4, r[1] - 4, r[2] + 4, r[3] + 4]); return true; };
+  const ro = new ResizeObserver(look); ro.observe(box); ro.observe($('.ctext'));
+  const open = () => import('./campus.js').then(async m => {
     if (dead) return;
-    c = await m.mountCampus($('#campus'), { reduced, alive: () => !dead, onProgress(p) { bar?.style.setProperty('--p', p.toFixed(3)); }, onFrame(project) { used.length = 0; for (const f of flags) { const [x, y, ok] = project(m.MARKS[f.dataset.flag]), on = ok && x > 75 && x < wide - 75 && y > 130 && !(x < tr && y < tb) && !used.some(([a, b]) => Math.abs(a - x) < 150 && Math.abs(b - y) < 48), css = on ? `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` : ''; if (on) used.push([x, y]); if (on && f._css !== css) f.style.transform = f._css = css; if (f._on !== on) f.classList.toggle('on', f._on = on); } } });
+    c = await m.mountCampus($('#campus'), { reduced, alive: () => !dead, onProgress(p) { bar?.style.setProperty('--p', p.toFixed(3)); }, onFrame(project) { if (n++ % 30 === 0) look(); used = []; for (const f of flags) { const [px, y, ok] = project(m.MARKS[f.dataset.flag]), half = f._s[0] / 2, x = Math.max(half + 9, Math.min(W - half - 9, px)), on = ok && Math.abs(px - x) < half - 14 && room(x, y, ...f._s, 22), css = on ? `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` : ''; if (on && f._stem !== (f._stem = (px - x).toFixed(0))) f.style.setProperty('--stem', f._stem + 'px'); if (on && f._css !== css) f.style.transform = f._css = css; if (f._on !== on) f.classList.toggle('on', f._on = on); } return room; } });
     if (dead) return c.dispose();
     bar.classList.add('gone'); setTimeout(() => bar.remove(), 700);
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.zoom) return c.zoom(+b.dataset.zoom); $$('[data-stop]').forEach(s => s.setAttribute('aria-pressed', s === b)); b.parentElement.scrollTo({ left: b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' }); c.flyTo(b.dataset.stop); $('.cfact').textContent = PLACES[b.dataset.stop] ?? ''; });
   }).catch(e => { if (dead) return; console.warn('3D campus unavailable', e); $('.ctext p').textContent = 'The 3D view could not start on this device. Use the Google Maps link below instead.'; $('.stops').remove(); $('.cload')?.remove(); });
   cleanup.push(() => { dead = true; ro.disconnect(); c?.dispose(); });
+  if (gpu() !== 'none') return void open();
+  // no graphics chip: a picture first, and the 3D campus only for someone who asks for it
+  const still = document.createElement('div'), go = document.createElement('button'); still.style.cssText = 'position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:linear-gradient(#0b162200,#0b1622a0),url(/art/campus_wide.webp) center/cover'; go.type = 'button'; go.className = 'btn'; go.textContent = 'Open the 3D campus'; bar.style.display = $('.stops').style.display = 'none';
+  go.onclick = e => { e.stopPropagation(); still.remove(); bar.style.display = $('.stops').style.display = ''; open(); }; still.append(go); box.append(still);
 }
 
 // ---------- passes
@@ -290,9 +302,9 @@ const wake = () => { opening = false; scene?.sleep(current().view !== 'home' || 
 // the site keeps this page loaded while another page is open: it rests then, and comes back at the top, at once
 let away = false;
 try { if (window.frameElement?.hasAttribute('data-away')) { away = true; lenis?.stop(); } } catch {}
-window.__vxAway = (on) => { away = on; scene?.sleep(on || opening || current().view !== 'home'); if (on) lenis?.stop(); else { lenis?.start(); if (!zooming) { scrollTo(0); scene?.flyTo('home', true); } } };
-// the song's disc covers this page: its 3D rests until the disc closes
-window.__vxRest = (on) => scene?.sleep(on || opening || away || current().view !== 'home');
+window.__vxAway = (on) => { away = on; $('.burger').setAttribute('aria-expanded', 'false'); scene?.sleep(on || opening || current().view !== 'home'); if (on) lenis?.stop(); else { lenis?.start(); if (!zooming) { scrollTo(0); scene?.flyTo('home', true); } } };
+// the song's disc covers the whole screen: the painting rests behind it
+window.__vxRest = (on) => { scene?.sleep(on || opening || away || current().view !== 'home'); };
 const clear = () => { root.classList.remove('intro-on', 'intro-out', 'towing'); $('#intro')?.remove(); };
 if (opening) {
   const el = $('#intro'); behind(true);
@@ -302,7 +314,13 @@ if (opening) {
   let entered = false; boot.then(() => setTimeout(() => { if (!entered) scene?.sleep(true); }, 500)).catch(() => {});
   // the move itself comes first; the work of opening the page up again waits until it is over
   const done = () => { entered = true; (song.enter ?? song.play)(); root.classList.add('intro-out'); setTimeout(wake, 450); setTimeout(() => { clear(); behind(false); }, 1200); };
-  import('./intro.js').then(m => m.playIntro({ el, ready: Promise.race([boot, wait(1200)]), wake: () => {}, welcome: () => { song.prepare(); const a = el.querySelector('.waudio'), box = $('#song'); let sync = () => a.setAttribute('aria-pressed', String(!box.classList.contains('on'))); a.onclick = () => { song.toggle ? song.toggle() : box.querySelector('.mute')?.click(); setTimeout(sync, 60); }; if (song.isOn) { sync = () => a.setAttribute('aria-pressed', String(!song.isOn())); const iv = setInterval(() => { if (!a.isConnected) clearInterval(iv); else sync(); }, 300); } else new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['class'] }); sync(); }, done })).catch(done);
+  const welcome = () => { song.prepare(); const a = el.querySelector('.waudio'), box = $('#song'); let sync = () => a.setAttribute('aria-pressed', String(!box.classList.contains('on'))); a.onclick = () => { song.toggle ? song.toggle() : box.querySelector('.mute')?.click(); setTimeout(sync, 60); }; if (song.isOn) { sync = () => a.setAttribute('aria-pressed', String(!song.isOn())); const iv = setInterval(() => { if (!a.isConnected) clearInterval(iv); else sync(); }, 300); } else new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['class'] }); sync(); };
+  // Skip was pressed before this script was here; a slow start goes straight to the welcome screen; otherwise the drone flies first
+  // (the very first visit is busy with the 3D for some five seconds even on a good connection, and should still get the flight)
+  const [late, patience] = lite ? [6500, 5000] : [15000, 15000];   // milliseconds: for this script to arrive, then for the flight to get ready
+  if (window.__vxSkip) done();
+  else if (performance.now() > late) import('./welcome.js').then(m => m.showWelcome({ el, after: boot, wake: () => {}, welcome, done })).catch(done);
+  else import('./intro.js').then(m => m.playIntro({ el, patience, ready: Promise.race([boot, wait(1200)]), wake: () => {}, welcome, done })).catch(done);
 } else { const el = $('#intro'); if (SKIN) setTimeout(() => el.remove(), 1900); else el.remove(); song.open?.(); song.prepare(); }
 
 // ---------- the Vasudaikam film: opens whenever someone goes to the Vasudaikam page

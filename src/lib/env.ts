@@ -27,6 +27,12 @@ export const env = {
   supabaseSecret: () => read("SUPABASE_SECRET_KEY"),
   /** Null until DigiLocker has approved the university and issued credentials. */
   digilocker: () => { const id = read("DIGILOCKER_CLIENT_ID"), secret = read("DIGILOCKER_CLIENT_SECRET"); return id && secret ? { id, secret, base: read("DIGILOCKER_BASE_URL") ?? "https://api.digitallocker.gov.in/public" } : null; },
+  /** T-shirt vote. The secret signs voters' cookies; the client ID is public. */
+  voteSecret: () => { // without its own secret it uses the server's Supabase key, which token.ts turns into separate keys, so the key itself never leaves
+    const own = read("VOTE_SECRET"), v = own ?? read("SUPABASE_SECRET_KEY"); return v && v.length >= 32 ? v : undefined;
+  },
+  voteGoogleId: () => read("VOTE_GOOGLE_CLIENT_ID"),
+  turnstile: () => { const site = read("TURNSTILE_SITE_KEY"), secret = read("TURNSTILE_SECRET_KEY"); return site && secret ? { site, secret } : null; },
   localDir: () => read("LOCAL_DATA_DIR") ?? ".data",
   localSecret: () => required("LOCAL_AUTH_SECRET"),
   localAdminPassword: () => required("LOCAL_ADMIN_PASSWORD"),

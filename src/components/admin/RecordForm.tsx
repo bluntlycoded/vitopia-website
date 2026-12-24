@@ -29,7 +29,7 @@ export function RecordForm({ target, values, options, media, view, back }: { tar
     for (const [k, message] of Object.entries(r.fields ?? {})) form.setError(k, { message });
     if (!r.ok) return;
     form.reset(v);
-    if (target.kind === "record" && !target.id && r.id) router.push(`${back ?? `/admin/${target.resource}`}/${r.id}`);
+    if (target.kind === "record" && !target.id && r.id) router.push(`${back ?? `/vitapadmins/${target.resource}`}/${r.id}`);
     router.refresh();
   }, () => toast({ ok: false, message: "Some fields need attention." }));
   const r = target.kind === "record" ? resource(target.resource)! : null;
@@ -37,7 +37,7 @@ export function RecordForm({ target, values, options, media, view, back }: { tar
     <div className="grid">{fields.map((f) => <FieldInput key={f.name} f={f} form={form} options={options} media={media} isNew={target.kind === "record" && !target.id} error={errors[f.name]?.message as string | undefined} />)}</div>
     <div className="savebar"><button className="b main" disabled={isSubmitting}>{isSubmitting ? "Saving" : target.kind === "record" && !target.id ? `Add ${r!.one}` : "Save changes"}</button>{isDirty && <span>Unsaved changes</span>}
       {view && <a className="b" href={view} target="_blank">See it on the site <ExternalLink size={15} aria-hidden /></a>}
-      {target.kind === "record" && target.id && <ActionButton className="danger push" run={() => deleteRecord(target.resource, target.id!)} then={back ?? `/admin/${target.resource}`} confirm={{ title: `Delete this ${r!.one}?`, body: `It disappears from the website straight away. ${r!.undo ?? "You can bring it back from Preview and publishing."}`, yes: "Delete" }}>Delete</ActionButton>}
+      {target.kind === "record" && target.id && <ActionButton className="danger push" run={() => deleteRecord(target.resource, target.id!)} then={back ?? `/vitapadmins/${target.resource}`} confirm={{ title: `Delete this ${r!.one}?`, body: `It disappears from the website straight away. ${r!.undo ?? "You can bring it back from Preview and publishing."}`, yes: "Delete" }}>Delete</ActionButton>}
     </div></form>;
 }
 

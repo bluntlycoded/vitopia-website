@@ -54,6 +54,8 @@ export async function localVerifyCode(email: string, code: string): Promise<bool
   await openSession(id);
   return true;
 }
+/** A sports player signing in with Google for the first time. */
+export async function localAddPlayer(email: string): Promise<void> { await asLocalSystem((sql) => sql("insert into auth.users(email) values ($1) on conflict (email) do nothing", [email])); }
 export async function localSignOut(): Promise<void> {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
@@ -64,6 +66,8 @@ export async function localSetPassword(userId: string, password: string): Promis
   const hash = await hashPassword(password);
   await asLocalSystem((sql) => sql("update auth.users set encrypted_password = $1 where id = $2", [hash, userId]));
 }
+/** The same for someone who already signs in as a player. */
+export async function localFirstPassword(userId: string): Promise<string> { const password = randomBytes(9).toString("base64url"); await localSetPassword(userId, password); return password; }
 /** Returns a one-time password for the Super Admin to pass on, as the live site does. */
 export async function localInvite(email: string, name: string): Promise<string> {
   const password = randomBytes(9).toString("base64url");

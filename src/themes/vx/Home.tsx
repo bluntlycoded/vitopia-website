@@ -15,8 +15,10 @@ const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/
 // The home page kept in vendor/vitopia-home (built by scripts/build-home.mjs). It runs at /vx-home in a frame over the site
 // (Stage.tsx), so the song and the menus stay put from page to page.
 
-/** Tells the site around the frame when the opening is on screen (data-vx-opening) and when its 3D sky may start (data-vx-ready). It runs as the page arrives. */
-const OPENING = `{const r=document.documentElement;let d;try{d=parent!==window&&parent.document.documentElement.dataset}catch{}
+/** Says at once that this is the home page, so its painting has the right height before the script arrives. Tells the site around the frame when the opening is on screen (data-vx-opening) and when its 3D sky may start (data-vx-ready). It runs as the page arrives. */
+const OPENING = `{const r=document.documentElement;r.dataset.view||="home";let d;
+document.addEventListener("click",e=>{const b=e.target.closest?.(".skipb");if(b&&!b.onclick){window.__vxSkip=true;b.textContent="Opening\u2026"}});
+try{d=parent!==window&&parent.document.documentElement.dataset}catch{}
 if(d){const s=()=>{const on=r.classList.contains("intro-on");if(on&&!r.classList.contains("intro-out"))d.vxOpening="";else delete d.vxOpening;if(on&&r.classList.contains("intro-out"))d.vxEnter="";else delete d.vxEnter;
 if(!on||document.getElementById("intro")?.dataset.beat==="welcome")d.vxReady="";if(!on)o.disconnect()},o=new MutationObserver(s);
 o.observe(r,{attributes:true,subtree:true,attributeFilter:["class","data-beat"]});s()}}`;
@@ -198,9 +200,10 @@ export function VxCampus({ site }: { site: Site }) {
   const data = homeData(site);
   return <>
     <link rel="stylesheet" href={M.css} precedence="vx" />
-    <style>{`#nav,.nav,footer,#foot,.marquee,#song,.siderail,.radio,.totop,.mode,#intro,.intro,.skip,.note.camp{display:none!important}
+    <style>{`#nav,.nav,footer,#foot,.marquee,#song,.siderail,.socials,.radio,.totop,.mode,#intro,.intro,.skip,.note.camp{display:none!important}
 html,body{background:#0b1622!important}main#page{padding:0!important;margin:0!important}.campus{height:100svh!important;min-height:0!important}
-/* no top bar in this frame: the words start at its top, and the facts wait until the loading line in the middle is gone */.ctext{top:22px!important}.campus:has(.cload:not(.gone)) .cfact{visibility:hidden}`}</style>
+/* no top bar in this frame: the words start at its top, and the facts wait until the loading line in the middle is gone */.ctext{top:22px!important}.campus:has(.cload:not(.gone)) .cfact{visibility:hidden}
+/* small phones, and phones held sideways: smaller words, so the note about the place stays clear of the buttons and the picture */@media (max-height:430px){.ctext{top:14px!important;left:18px;right:14px}.ctext :is(h1,p){width:fit-content}.ctext h1{font-size:1.5rem}.ctext p{margin-top:4px;font-size:.9rem;line-height:1.35;max-width:none}.ctext .cfact{width:fit-content;margin-top:8px;padding:7px 11px;font-size:.88rem;line-height:1.35}}`}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.before }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} aria-label="The campus in 3D" suppressHydrationWarning />
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after) }} suppressHydrationWarning />

@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { closeGoogleSession } from "@/lib/auth/google-session";
 import { clientIp, rateLimit } from "@/lib/auth/rate-limit";
 import { getUser } from "@/lib/auth/session";
 import { asUser } from "@/lib/database/client";
@@ -57,6 +58,7 @@ export async function verifyCode(f: FormData): Promise<Reply> {
   if (!rateLimit(`verify-ip:${clientIp(await headers())}`, 300, TEN_MINUTES) || !rateLimit(`verify:${email.data}`, 10, TEN_MINUTES)) return bad("Too many tries. Wait ten minutes, then ask for a new code.");
   const ok = backend() === "local" ? await (await import("@/lib/auth/local")).localVerifyCode(email.data, code) : await (await import("@/lib/auth/supabase")).supabaseVerifyCode(email.data, code);
   if (!ok) return bad("That code is wrong or has expired.");
+  await closeGoogleSession(); // the account just signed in to is the one in use
   revalidatePath("/", "layout");
   return { ok: true, message: "Signed in." };
 }

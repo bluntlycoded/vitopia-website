@@ -33,9 +33,11 @@ void pose(){
     sk2 += w * mix(texelFetch(tBones, ivec2(c + 2, ra), 0), texelFetch(tBones, ivec2(c + 2, rb), 0), k); }
 }`;
 
-export function makeCrowd(scene, { models, fps }, people, sunDir) {
+// field: the audience of audience.js, of whom the nearest `most` are drawn here
+export function makeCrowd(scene, { models, fps }, people, sunDir, field, most = 0) {
+  const spare = Math.ceil(most / models.length * 1.6);
   const uF = { value: 0 }, groups = models.map(m => {
-    const list = people.filter(p => p.model === m), n = Math.max(1, list.length);
+    const list = people.filter(p => p.model === m), n = Math.max(1, list.length + spare);
     const mat = new THREE.MeshStandardMaterial({ map: m.map, alphaTest: .45, roughness: .82, side: THREE.DoubleSide, envMapIntensity: 1.7 }), tB = { value: m.bones };
     mat.onBeforeCompile = s => {
       s.uniforms.tBones = tB; s.uniforms.uF = uF;
@@ -52,18 +54,18 @@ export function makeCrowd(scene, { models, fps }, people, sunDir) {
     const sh = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
       uniforms: { tBones: tB, uF, L: { value: sunDir } }, vertexShader: 'uniform vec3 L;' + skin + 'void main(){ pose(); vec4 q = vec4(position, 1.); vec4 w = instanceMatrix * vec4(dot(sk0, q), dot(sk1, q), dot(sk2, q), 1.); float g = instanceMatrix[3].y; float h = max(0., w.y - g); w.xz -= L.xz / L.y * h; w.y = g + .02; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: 'void main(){ gl_FragColor = vec4(.03, .04, .07, .5); }' });
-    const mk = (geo, mt, order) => { const g = geo.clone(), an = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), ti = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); an.setUsage(THREE.DynamicDrawUsage); ti.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iAnim', an); g.setAttribute('iTint', ti); const o = new THREE.InstancedMesh(g, mt, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.renderOrder = order; scene.add(o); return { o, an, ti, n: 0 }; };
+    const mk = (geo, mt, order) => { const g = geo.clone(), an = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), ti = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); an.setUsage(THREE.DynamicDrawUsage); ti.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iAnim', an); g.setAttribute('iTint', ti); const o = new THREE.InstancedMesh(g, mt, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.renderOrder = order; scene.add(o); return { o, an, ti, n: 0, max: n }; };
     const near = mk(m.lods[0], mat, 0), far = mk(m.lods[1], mat, 0), shade = mk(m.lods[1], sh, 2); near.o.receiveShadow = far.o.receiveShadow = true;
     return { list, near, far, shade };
   });
-  const dm = new THREE.Object3D(), put = (s, p) => { const i = s.n++; s.o.setMatrixAt(i, dm.matrix); s.an.setXYZW(i, p.clip.start, p.clip.count, p.phase, p.rate); s.ti.setXYZ(i, ...p.tint); };
-  const api = { reach: 260, detail: 60, update(t, cam) {
+  const dm = new THREE.Object3D(), put = (s, p) => { if (s.n >= s.max) return; const i = s.n++; s.o.setMatrixAt(i, dm.matrix); s.an.setXYZW(i, p.clip.start, p.clip.count, p.phase, p.rate); s.ti.setXYZ(i, ...p.tint); };
+  const api = { reach: 260, detail: 60, field: 70, update(t, cam) {
     uF.value = t * fps;
-    for (const g of groups) {
-      const all = [g.near, g.far, g.shade]; all.forEach(s => { s.n = 0; });
-      for (const p of g.list) { p.move?.(t, p); dm.position.set(p.x, p.y || 0, p.z); dm.rotation.y = p.ry; dm.scale.setScalar(p.size); dm.updateMatrix(); const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z, cam.position.y); put(d < api.detail ? g.near : g.far, p); if (d < api.reach) put(g.shade, p); }
-      all.forEach(s => { s.o.count = s.n; s.o.visible = s.n > 0; s.o.instanceMatrix.needsUpdate = s.an.needsUpdate = s.ti.needsUpdate = true; });
-    }
+    const place = (g, p) => { dm.position.set(p.x, p.y || 0, p.z); dm.rotation.y = p.ry; dm.scale.setScalar(p.size); dm.updateMatrix(); const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z, cam.position.y); put(d < api.detail ? g.near : g.far, p); if (d < api.reach) put(g.shade, p); };
+    for (const g of groups) { g.near.n = g.far.n = g.shade.n = 0; for (const p of g.list) { p.move?.(t, p); place(g, p); } }
+    if (field) for (const p of field.pick(cam, most, api.field)) place(groups[p.who % groups.length], p);
+    // only the filled part of each list goes to the graphics chip
+    for (const g of groups) for (const s of [g.near, g.far, g.shade]) { s.o.count = s.n; s.o.visible = s.n > 0; if (s.n) for (const a of [s.o.instanceMatrix, s.an, s.ti]) { a.clearUpdateRanges(); a.addUpdateRange(0, s.n * a.itemSize); a.needsUpdate = true; } }
   } };
   return api;
 }

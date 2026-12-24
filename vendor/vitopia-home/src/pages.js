@@ -6,7 +6,7 @@ import { guest, glance, editions } from './showcase.js';
 import { NEWPAGES, sportsTop, explorer, stages, vasuMore } from './zones.js';
 
 // kept here so the 3D code loads only on its own page; keys match campus.js
-const STOPS = { overview: 'Whole campus', crowd: 'In the crowd', parade: 'The parade', gate: 'Main gate', central: 'Central Block', entrance: 'CB entrance', academic: 'Academic blocks', hostels: "Men's hostels", ladies: "Ladies' hostels", sports: 'Sports grounds', food: 'Food Street' };
+const STOPS = { overview: 'Whole campus', stage: 'Main stage', crowd: 'In the crowd', parade: 'The parade', gate: 'Main gate', central: 'Central Block', entrance: 'CB entrance', academic: 'Academic blocks', hostels: "Men's hostels", ladies: "Ladies' hostels", sports: 'Sports grounds', food: 'Food Street' };
 const Z = D.ZONES, ART = [2576, 1061];
 // a window onto the painted scene, centred on [x, y] and w artwork pixels wide
 const crop = ([x, y, w], ratio = 4 / 3) => {
@@ -37,7 +37,7 @@ const home = () => `
   <aside class="hud map" aria-label="Campus map">
     <h2>VIT-AP campus map</h2>
     <a class="mapbox" href="/campus" aria-label="Open the campus map in 3D"><img src="/art/map.webp" alt="" width="760" height="388">
-      ${[['sports', 81, 56], ['stage', 50, 49], ['vasudaikam', 45, 76]].map(([k, x, y]) => `<i data-mark="${k}" style="left:${x}%;top:${y}%"></i>`).join('')}<em></em></a>
+      ${[['sports', 81, 56], ['stage', 68, 27], ['vasudaikam', 45, 76]].map(([k, x, y]) => `<i data-mark="${k}" style="left:${x}%;top:${y}%"></i>`).join('')}<em></em></a>
     <a class="go3d" href="/campus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.7 8 12 11.7 5.3 8 12 4.3ZM5 9.7l6 3.3v6.7l-6-3.3V9.7Zm8 10V13l6-3.3v6.7l-6 3.3Z"/></svg>Open in 3D</a>
   </aside>
   <aside class="hud launch"><p>Festival launch in:</p><b data-count="short" role="timer">--D : --H : --M</b><a class="btn ghost" href="#zones">Enter festival</a></aside>

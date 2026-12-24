@@ -50,7 +50,10 @@ export function buildDetails(kit, blocks, { lite, rand, M }) {
     // the two wing ends do not stand on one line (the east face is ~1.4 m ahead of the west), so the floor plates
     // run straight on from the half ring up to each face, or the east one hides its bands inside the wall
     const yW = Math.max(...r.filter(p => p[0] < cx - RI).map(p => p[1])) + .3, yE = Math.max(...r.filter(p => p[0] > cx + RI).map(p => p[1])) + .3;
-    const plan = e => { const s = new THREE.Shape(); s.moveTo(cx - RO - e, yW); s.absarc(cx, cy, RO + e, Math.PI, Math.PI * 2, false); s.lineTo(cx + RO + e, yE); s.lineTo(cx + RI - e, yE); s.absarc(cx, cy, RI - e, Math.PI * 2, Math.PI, true); s.lineTo(cx - RI + e, yW); s.closePath(); return s; };
+    // each arc starts where it meets that front line: the west face stands behind the centre of the ring, and an arc begun level
+    // with the centre overshot the face and doubled back, which left a small step in every band
+    const from = R => Math.PI + Math.asin(Math.max(0, (cy - yW) / R));
+    const plan = e => { const s = new THREE.Shape(); s.moveTo(cx - RO - e, yW); s.absarc(cx, cy, RO + e, from(RO + e), Math.PI * 2, false); s.lineTo(cx + RO + e, yE); s.lineTo(cx + RI - e, yE); s.absarc(cx, cy, RI - e, Math.PI * 2, from(RI - e), true); s.lineTo(cx - RI + e, yW); s.closePath(); return s; };
     const seg = (r0, r1, a0, a1) => { const p = new THREE.Shape(); p.absarc(cx, cy, r1, Math.PI + a0, Math.PI + a1, false); p.absarc(cx, cy, r0, Math.PI + a1, Math.PI + a0, true); return p; };
     const P = (rad, a) => [cx + Math.cos(Math.PI + a) * rad, -(cy + Math.sin(Math.PI + a) * rad)];    // a from 0 (west tip) to PI (east tip)
     put(ext(plan(.7), .95), M.white, 0, 0, 0);
@@ -61,10 +64,10 @@ export function buildDetails(kit, blocks, { lite, rand, M }) {
       for (let a = .05; a < Math.PI - .04; a += 1.9 / RI) { const [x, z] = P(RI - .05, a), [wx, wz] = P(RI - .06, a + .95 / RI); bit(M.frame, .16, 1.95, .09, x, y, z, a); win(wx, wz, a - Math.PI / 2); }
       for (let a = .03; a < Math.PI - .02; a += 2.1 / RO) { const [x, z] = P(RO + .05, a); bit(M.frame, .16, 1.95, .09, x, y, z, a); }
       for (const s of [-1, 1]) { const wy = s < 0 ? Math.max(...r.filter(p => p[0] < cx - RI).map(p => p[1])) : fy; for (let d = RI + 1; d < RO - .5; d += 1.9) { bit(M.frame, .09, 1.95, .16, cx + s * d, y, -wy - .05); win(cx + s * (d + .95), -wy - .06, 0); } } }
-    // framed panels on the wing ends
+    // framed panels on the wing ends: glass, strips and frame all stand in front of the floor bands (0.3 m proud of the wall)
     for (const s of [-1, 1]) { const wy = s < 0 ? Math.max(...r.filter(p => p[0] < cx - RI).map(p => p[1])) : fy, X = cx + s * (RI + RO) / 2, y0 = 7.6, y1 = 34.2 * TOP / 41.2, Z = -wy;
-      for (let k = 0; k < 4; k++) { const w = 14.2 - k, t = .5, o = .95 - k * .2, a = y0 + k * .45, bb = y1 - k * .45; for (const q of [-1, 1]) bit(M.white, t, bb - a, o, X + q * (w - t) / 2, (a + bb) / 2, Z - o / 2 - .1); bit(M.white, w, .45, o, X, bb - .22, Z - o / 2 - .1); bit(M.white, w, .45, o, X, a + .22, Z - o / 2 - .1); }
-      const a = y0 + 1.8, n = 13, u = (y1 - y0 - 3.6) / n; cube(10.2, y1 - y0 - 3.6, .3, M.cbGlass, X, a, Z - .1); for (let i = 0; i < n; i += 2) bit(M.taupe, 10.2, u, .5, X, a + (i + .5) * u, Z - .2); if (!lite) for (let i = 1; i < n; i += 2) for (let j = 0; j < 6; j++) bit(M.frame, .09, u, .2, X - 4.25 + j * 1.7, a + (i + .5) * u, Z - .34); }
+      for (let k = 0; k < 4; k++) { const w = 14.2 - k, t = .5, o = 1.25 - k * .2, a = y0 + k * .45, bb = y1 - k * .45; for (const q of [-1, 1]) bit(M.white, t, bb - a, o, X + q * (w - t) / 2, (a + bb) / 2, Z - o / 2 - .1); bit(M.white, w, .45, o, X, bb - .22, Z - o / 2 - .1); bit(M.white, w, .45, o, X, a + .22, Z - o / 2 - .1); }
+      const a = y0 + 1.8, n = 13, u = (y1 - y0 - 3.6) / n; cube(10.2, y1 - y0 - 3.6, .4, M.cbGlass, X, a, Z - .3); for (let i = 0; i < n; i += 2) bit(M.taupe, 10.2, u, .5, X, a + (i + .5) * u, Z - .45); if (!lite) for (let i = 1; i < n; i += 2) for (let j = 0; j < 6; j++) bit(M.frame, .09, u, .2, X - 4.25 + j * 1.7, a + (i + .5) * u, Z - .5); }
     // rooftop: curved terrace under a terracotta canopy, and a stair block at either end
     put(ext(seg(RI + 5, RI + 12, .82, Math.PI - .82), .35), M.terr, 0, TOP + 3.2, 0); for (const rr of [RI + 5, RI + 12]) put(ext(seg(rr - .25, rr + .25, .8, Math.PI - .8), .75), M.white, 0, TOP + 2.9, 0);
     for (let i = 0; i < 17; i++) { const a = .84 + i * .0914; for (const rr of [RI + 5, RI + 12]) { const [x, z] = P(rr, a); bit(M.white, .55, 3, .55, x, TOP + 1.5, z, a); } }

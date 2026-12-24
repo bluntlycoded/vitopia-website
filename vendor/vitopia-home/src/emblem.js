@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gpu } from '../../../src/lib/gpu.ts';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /* The golden armillary from web2.0, set inside a heavy gold ring.
@@ -7,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 export async function mountEmblem(canvas, reduced) {
   const rest = () => new Promise(r => setTimeout(r, 40)); // built in short steps with a pause between, so scrolling never waits for it
   const box = canvas.parentElement, renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  const phone = matchMedia('(pointer: coarse)').matches; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  const chip = gpu(), phone = matchMedia('(pointer: coarse)').matches || chip !== 'fine'; if (chip === 'none') reduced = true; /* one still picture */ renderer.setPixelRatio(Math.min(devicePixelRatio || 1, chip !== 'fine' ? 1 : phone ? 1.5 : 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), env = phone ? null : pm.fromScene(new RoomEnvironment(), .04).texture; scene.environment = env;
   const warm = new THREE.DirectionalLight(0xffb35c, 2.2); warm.position.set(-2, 2, 3); const pink = new THREE.DirectionalLight(0xff4f9a, 2.4); pink.position.set(3, -1, 2); scene.add(warm, pink);
   const cam = new THREE.PerspectiveCamera(28, 1, 1, 4000), root = new THREE.Group(); scene.add(root);
@@ -29,11 +30,11 @@ export async function mountEmblem(canvas, reduced) {
   spin.add(ecl, eq, new THREE.Mesh(new THREE.SphereGeometry(21, 48, 32), gold));
 
   await rest(); await renderer.compileAsync(scene, cam); await rest();
-  let visible = true, last = performance.now(), raf = 0, t = 0;
+  let visible = true, last = performance.now(), raf = 0, t = 0, slow = 0;
   const draw = () => renderer.render(scene, cam);
   const size = () => { const w = box.clientWidth || 1, h = box.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.z = 330 / 2 / Math.tan(14 * Math.PI / 180) / Math.min(1, w / h); cam.updateProjectionMatrix(); draw(); };
   const ro = new ResizeObserver(size), io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); ro.observe(box); io.observe(box); size();
-  const tick = now => { raf = requestAnimationFrame(tick); if (!visible || document.hidden) { last = now; return; } if (phone && now - last < 28) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; meridian.rotation.y += dt * .8; second.rotation.x += dt * .62; tilt.rotation.z += dt * .5; spin.rotation.y += dt * 1.1; root.rotation.y = Math.sin(t * .5) * .32; draw(); };
+  const tick = now => { raf = requestAnimationFrame(tick); if (!visible || document.hidden) { last = now; return; } if (phone && now - last < 28) return; if (now - last > 70 && ++slow > 25) return cancelAnimationFrame(raf); /* this device cannot keep up: it stays as a still */ const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; meridian.rotation.y += dt * .8; second.rotation.x += dt * .62; tilt.rotation.z += dt * .5; spin.rotation.y += dt * 1.1; root.rotation.y = Math.sin(t * .5) * .32; draw(); };
   if (!reduced) raf = requestAnimationFrame(tick);
   return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); env?.dispose(); if (ball) ball.dispose(); pm.dispose(); renderer.dispose(); renderer.forceContextLoss(); };
 }

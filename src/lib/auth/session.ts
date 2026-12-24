@@ -3,11 +3,13 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { asUser } from "@/lib/database/client";
 import { backend } from "@/lib/env";
+import { googleUserId } from "./google-session";
 import { can, type Area, type Role } from "./permissions";
 
 export interface AppUser { id: string; email: string; name: string; role: Role | null }
 
 async function currentUserId(): Promise<string | null> {
+  const google = await googleUserId(); if (google) return google;
   if (backend() === "local") return (await import("./local")).localUserId();
   return (await import("./supabase")).supabaseUserId();
 }
@@ -25,8 +27,8 @@ export const getUser = cache(async (): Promise<AppUser | null> => {
 
 export async function requireStaff(): Promise<AppUser & { role: Role }> {
   const user = await getUser();
-  if (!user) redirect("/admin/login");
-  if (!user.role) redirect("/admin/no-access");
+  if (!user) redirect("/vitapadmins/login");
+  if (!user.role) redirect("/vitapadmins/no-access");
   return user as AppUser & { role: Role };
 }
 

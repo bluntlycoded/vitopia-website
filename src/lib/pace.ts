@@ -1,4 +1,4 @@
-/** How far a scene has been lightened: 0 everything, 1 lower resolution, 2 lower still and no glows on the stage, 3 no 3D at all. */
+/** How far a scene has been lightened: 0 everything, 1 lower resolution, 2 lower still and no glows on the stage, 3 no 3D for now: a picture of it instead. */
 export type Pace = 0 | 1 | 2 | 3;
 /** Picks the next step from the usual time between frames, in milliseconds. It only ever gets lighter, so the picture never flips back and forth. */
 export function nextPace(now: Pace, frame: number): Pace {

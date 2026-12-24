@@ -13,5 +13,5 @@ if (existsSync(".env.local")) {
     `LOCAL_ADMIN_PASSWORD=${randomBytes(9).toString("base64url")}`,
     "",
   ].join("\n"));
-  console.log("Wrote .env.local. Sign in at /admin with super@vitopia.test and the LOCAL_ADMIN_PASSWORD in that file.");
+  console.log("Wrote .env.local. Sign in at /vitapadmins with super@vitopia.test and the LOCAL_ADMIN_PASSWORD in that file.");
 }

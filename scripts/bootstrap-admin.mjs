@@ -6,7 +6,7 @@ if (!email || !process.env.DATABASE_URL) throw new Error("Usage: bootstrap-admin
 const sql = postgres(process.env.DATABASE_URL, { prepare: false, max: 1 });
 try {
   const [{ n }] = await sql`select count(*)::int as n from profiles p join roles r on r.id = p.role_id where r.slug = 'super_admin' and p.is_active`;
-  if (n > 0) throw new Error("A Super Admin already exists. Use /admin/users instead.");
+  if (n > 0) throw new Error("A Super Admin already exists. Use /vitapadmins/users instead.");
   const rows = await sql`update profiles set role_id = (select id from roles where slug = 'super_admin'), username = coalesce(${username}, username) where lower(email) = lower(${email}) returning email`;
   if (!rows.length) throw new Error("No such user. Create them in Supabase Auth first.");
   console.log(rows[0].email, "is now Super Admin");

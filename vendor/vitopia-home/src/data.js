@@ -163,7 +163,8 @@ export const UNI = {
 // a line about each place in the 3D campus; keys match the fly-to buttons
 export const PLACES = {
   overview: '200 acres beside the AP Secretariat, in Amaravati.',
-  crowd: 'The VITopia main stage, on the plaza in front of the Central Block. Where it stands here is illustrative.',
+  stage: "The VITopia main stage and its runway, on the sports ground by the ladies' hostels. Where it stands here is illustrative.",
+  crowd: 'Among the audience, facing the main stage.',
   parade: 'Vasudaikam comes down the avenue: one contingent for every state.',
   gate: 'The main gate and the VIT-AP name pillar, where the avenue meets the main road.',
   entrance: 'The front of the Central Block, with its fountain.',

@@ -7,6 +7,10 @@
 .my-ring { fill: none; stroke: var(--primary); stroke-width: .9; } .my-star { width: 18px; height: 18px; fill: var(--primary); flex: none; } .site:not([data-texture]) .my-ring { visibility: hidden; }
 
 .my-top { position: sticky; top: 0; z-index: var(--z-bar); display: flex; align-items: center; justify-content: flex-end; gap: 1rem; padding: .7rem var(--pad); pointer-events: none; } .my-top > * { pointer-events: auto; } .my-top::before { content: ""; position: absolute; inset: 0 0 -30px; background: linear-gradient(var(--bg), transparent); z-index: -1; opacity: .85; } .my-brand { margin-right: auto; display: flex; align-items: center; gap: .9rem; background: #FFF8EA; padding: .35rem 1.6rem; clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%); } .my-brand > a:first-child { height: 44px; } .my-brand .logo-plate { padding: 0; background: none; } .my-brand .logo-plate img { height: 28px; } .my-top .menu-btn { text-shadow: 0 0 10px var(--bg); } .my-reg { min-height: 44px; padding-block: .3rem; }
+/* a picture of the 3D sky, slowly drifting. It is there on every device from the first moment, stays where 3D cannot run or keep up, and rests while the 3D sky is drawn over it (data-sky, Scene.tsx) */
+.my-still { position: absolute; inset: -5%; background: url("/art/sky_wide.webp") center / cover; animation: my-drift 26s ease-in-out infinite alternate; } @keyframes my-drift { from { transform: translate3d(-1.8%, 1.2%, 0) scale(1); } to { transform: translate3d(1.8%, -1.6%, 0) scale(1.07); } }
+@media (max-aspect-ratio: 1 / 1) { .my-still { background-image: url("/art/sky_tall.webp"); } }
+html[data-sky="3d"] .my-still { visibility: hidden; animation-play-state: paused; transition: visibility 0s .8s; } html:is([data-vx-opening], [data-vx-hero]) .my-still { animation-play-state: paused; } @media (prefers-reduced-motion: reduce) { .my-still { animation: none; } }
 .my-sky::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: var(--veil, .74); } [data-theme="maya"]:has(.my-hero) .my-sky::after { opacity: var(--veil, 0); }
 [data-theme="maya"] main, .my-foot, .my-orbit { text-shadow: 0 0 2px var(--bg), 0 0 12px var(--bg), 0 0 26px var(--bg); } [data-theme="maya"] .btn, [data-theme="maya"] .filters .field, [data-theme="maya"] select, [data-theme="maya"] .chips button { text-shadow: none; }
 /* cast-metal lettering: a gold face with its own thickness underneath */
@@ -203,5 +207,8 @@ html:has(.site[data-theme="maya"]) { font-size: clamp(100%, calc(100% + (min(100
 /* a phone held sideways, with reduced motion: the guest page's button stands clear of the bottom bar */
 @media (max-width: 1179px) and (max-height: 520px) { .mg:not([data-live]) .mg-stage { min-height: calc(100svh - 4.7rem); padding-block: .4rem 5.4rem; } .mg:not([data-live]) .mg-end { gap: .6rem; } .mg:not([data-live]) .mg-end h1 { font-size: calc(clamp(2rem, 11svh, 3rem) * var(--heading-scale)); } }
 [data-theme="maya"] .sheet > .lead + h2 { margin-top: .8rem; }
+/* large text chosen in the phone's settings: the bottom bar's five words stop growing where they would touch; the footer goes to one column and names may break (em here follows that setting) */
+@media (max-width: 1179px) { .my-dock a { font-size: min(.78rem, max(12.5px, 3.6vw)); } } @media (max-width: 350px) { .my-dock a { font-size: min(.72rem, 11.6px); } }
+@media (max-width: 17em) { .my-foot-in { grid-template-columns: minmax(0, 1fr); } [data-theme="maya"] .my-foot nav a, [data-theme="maya"] .nobr { white-space: normal; } .my-grid { --orb: 60px; } .my-grid h3 { overflow-wrap: anywhere; } }
 /* an email address inside a sentence: a finger-sized target, without moving the text */
 main a[href^="mailto:"]:not(.contact a) { padding-block: .65rem; }

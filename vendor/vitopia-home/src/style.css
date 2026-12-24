@@ -151,7 +151,7 @@ table { width: 100%; border-collapse: collapse; } th, td { text-align: left; pad
 .campus::before { content: ""; position: absolute; z-index: 1; inset: 0 auto auto 0; width: min(760px, 100%); height: 340px; pointer-events: none; background: none; }
 .ctext, .flag, .stops { z-index: 2; }
 .flag { position: absolute; left: 0; top: 0; visibility: hidden; text-decoration: none; white-space: nowrap; font-weight: 650; text-transform: uppercase; padding: 7px 14px; border-radius: 9px; background: #182535; border: 2px solid var(--ac); translate: -50% -100%; } .flag.on { visibility: visible; } .flag:hover { background: #314969; }
-.flag::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 22px; background: var(--ac); }
+.flag::after { content: ""; position: absolute; left: calc(50% + var(--stem, 0px)); top: 100%; width: 2px; height: 22px; background: var(--ac); }
 .stops { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; display: flex; gap: 10px; max-width: calc(100% - 24px); } .stops div { display: flex; gap: 4px; padding: 6px; border-radius: 13px; background: #131a23; border: 1.5px solid var(--edge); overflow-x: auto; scrollbar-width: none; } .stops div + div { flex: 0 0 auto; }
 .stops button { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 9px; font-weight: 600; white-space: nowrap; } .stops button:hover { background: #2f4158; } .stops [aria-pressed=true], .stops [aria-pressed=true]:hover { background: var(--amber); color: #172333; }
 .note.camp { padding-block: 10px 50px; max-width: 1320px; }
@@ -184,7 +184,7 @@ footer { background: #0b121b; } .marquee { overflow: hidden; background: #17283d
 
 /* opening: if the script never runs, the cover lifts by itself */
 .intro { display: none; } .intro-on .intro { display: block; position: fixed; inset: 0; z-index: 100; overflow: hidden; animation: bail .4s 24s forwards; } @keyframes bail { to { opacity: 0; visibility: hidden; } }
-.intro-on { overflow: hidden; background: #445e81; } .intro-on.intro-out { overflow: visible; background: none; }
+.intro-on { overflow: hidden; background: #445e81; } .intro-on.intro-out { overflow: visible; overflow-x: hidden; overflow-x: clip; background: none; }
 .dusk { position: absolute; inset: -60px; background: radial-gradient(130% 85% at 50% 112%, #ffd27a 0%, #f2b63e 16%, #2f97a0 42%, #11405e 72%, #081a2e 100%); scale: 1.04; will-change: scale, opacity; }
 .intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .flying .dusk { animation: drift 3.8s ease-out forwards; } @keyframes drift { to { scale: 1.12; } }
 .intro .skipb { position: absolute; z-index: 3; right: 24px; bottom: 24px; min-height: 44px; padding: 0 18px; border-radius: 9px; font-weight: 600; background: #141e2a; border: 1.5px solid var(--edge); }
@@ -242,6 +242,8 @@ footer { background: #0b121b; } .marquee { overflow: hidden; background: #17283d
   table { font-size: .95rem; } th, td { padding-right: 10px; } thead th:last-child { white-space: nowrap; } .people { gap: 30px; } .bill li { padding: 18px 0; }
   .radio { right: 12px; left: 12px; width: auto; bottom: calc(12px + env(safe-area-inset-bottom)); } .rctl input { min-height: 40px; } .toast { width: max-content; max-width: calc(100vw - 32px); }
 }
+@media (max-width: 1179px) and (max-height: 500px) and (orientation: landscape) { .hero.home .who b { display: none !important; } }
+@media (min-width: 861px) and (max-width: 1179px) and (max-height: 500px) { .hero.home .map h2 { display: none; } .hero.home .hud.map { bottom: 40px; } }   /* clear of the song button */
 @media (max-height: 480px) and (orientation: landscape) { /* a phone on its side */
   :root { --hero: max(300px, 100svh); } .nav { height: 54px; top: 8px; } .burger[aria-expanded=true] + nav { display: grid; grid-template-columns: 1fr 1fr; max-height: calc(100svh - 80px); overflow-y: auto; } .title { left: 56%; top: 120px; width: min(33vw, 280px); } .radio:not([hidden]) { bottom: 10px; max-height: calc(100svh - 20px); overflow-y: auto; overscroll-behavior: contain; } #eq { display: none; } .campus { min-height: 300px; } .ctext { top: 84px; } .stops { bottom: 12px; } .hud { bottom: 12px; } .map { width: 210px; } .map p { display: none; } .zhero h1 { font-size: 2.6rem; } .zhero p { margin-top: 8px; } .zhero .btns { margin-top: 14px; } .zhero .htext { bottom: 22px; }
 }
@@ -343,6 +345,11 @@ html.light .touch { --cream: #fff8ea; --dim: #ffefcf; color: var(--cream); }
 
 /* web radio: live show and bulletins */
 .radio { max-height: calc(100svh - 52px); overflow-y: auto; overscroll-behavior: contain; }
+/* one scroll, not one inside another: where the window is low the moving bars go and the news gives up height, so Play and Volume stay in sight */
+.radio, #news { scrollbar-width: thin; scrollbar-color: #4a6076 transparent; }
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 830px) { .radio { display: flex; flex-direction: column; } .radio > * { flex: none; } .radio > .news { flex: 0 1 auto; min-height: 118px; display: flex; flex-direction: column; } #news { flex: 0 1 auto; min-height: 0; } #eq { display: none; } #stations { margin-top: 12px; } }
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 660px) { #stations span { display: none; } }
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 560px) { #stations { grid-template-columns: repeat(3, 1fr); } #stations button { padding: 7px 10px; } }
 .onair { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #213043; }
 .onair p { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; line-height: 1.25; } .onair p span { grid-column: 2; color: var(--dim); font-size: .9rem; }
 .onair i { width: 10px; height: 10px; border-radius: 50%; background: #667282; } .live-on .onair i { background: #56e4d5; box-shadow: 0 0 0 0 rgba(86, 228, 213, .6); animation: onair 1.4s infinite; } @keyframes onair { to { box-shadow: 0 0 0 10px rgba(86, 228, 213, 0); } }
@@ -470,9 +477,13 @@ html.light .rail { background: repeating-linear-gradient(90deg, #a6b4c6 0 30px, 
 /* buttons on the three people in the painting */
 .who { position: absolute; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 8px; translate: -50% -50%; padding: 9px 16px; border-radius: 99px; font-weight: 700; font-size: .95rem; letter-spacing: .03em; text-transform: uppercase; text-decoration: none; white-space: nowrap; color: #0b1730; background: var(--ac, var(--amber)); box-shadow: 0 0 0 3px rgba(10, 22, 40, .55), 0 8px 20px rgba(0, 0, 0, .35); transition: filter .2s, box-shadow .2s; }
 .who b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0b1730; color: var(--ac, var(--amber)); font-size: .85rem; } .who:hover { filter: brightness(1.12); box-shadow: 0 0 0 3px rgba(10, 22, 40, .55), 0 0 0 6px var(--ac, var(--amber)), 0 10px 24px rgba(0, 0, 0, .4); } .who b { transition: translate .25s var(--ease); } .who:hover b { translate: 3px 0; }
+/* not before they have been placed: until then they lay on top of each other in the corner */
+html:not(.live):not(.flat) .hero.home > :is(.who, .sign, .ball) { visibility: hidden; }
 .who.off { display: none; }
 /* no 3D on this device: the painting stands still, so its three buttons stand in one even row along its foot */
 .flat .hero.home .who { --ac: var(--amber) !important; display: inline-flex; top: calc(var(--foot, 0px) + var(--hero) - 28px) !important; left: 50%; transform: none !important; } .flat .hero.home .who[data-who=sports] { left: 18%; } .flat .hero.home .who[data-who=vasudaikam] { left: 82%; } .flat .hero .ball { display: none; }
+@media (max-width: 1179px) and (max-height: 500px) and (orientation: landscape) { .flat .hero.home .who { top: calc(var(--foot, 0px) + var(--hero) - 101px) !important; left: calc(70px + 50%); } .flat .hero.home .who[data-who=sports] { left: calc(116px + 17%); } .flat .hero.home .who[data-who=vasudaikam] { left: calc(24px + 83%); } }
+@media (min-width: 861px) and (max-width: 1179px) and (max-height: 500px) and (orientation: landscape) { .flat .hero.home .who { top: calc(var(--foot, 0px) + var(--hero) - 40px) !important; left: 50%; } .flat .hero.home .who[data-who=sports] { left: 34%; } .flat .hero.home .who[data-who=vasudaikam] { left: 66%; } }
 .lite .who { padding: 7px 12px; font-size: .82rem; }
 .stagevid { position: absolute; left: 0; top: 0; object-fit: cover; border-radius: 4px; pointer-events: none; }
 

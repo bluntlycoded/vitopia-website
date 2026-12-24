@@ -11,7 +11,7 @@ import { THEMES } from "@/lib/theme/definitions";
 import { formatRange } from "@/lib/time";
 export default async function Overview() {
   const user = await requireStaff();
-  if (!can(user.role, "overview")) redirect("/admin/radio"); // a radio coordinator has one page
+  if (!can(user.role, "overview")) redirect("/vitapadmins/radio"); // a radio coordinator has one page
   const state = await getSiteState(), ed = await currentEdition(user.id);
   const n = (await asUser(user.id, (sql) => sql<Record<string, number>>(`select ${["events", "artists", "schedules", "teams", "contacts", "sponsors", "merchandise"].map((t) => `(select count(*)::int from public.${t} where edition_id = $1 and status = 'published') as ${t}, (select count(*)::int from public.${t} where edition_id = $1 and status = 'draft') as ${t}_draft`).join(", ")},
     (select count(*)::int from public.artists where edition_id = $1 and status = 'published' and not is_revealed and coalesce(reveal_at > now(), true)) as hidden,
@@ -19,15 +19,15 @@ export default async function Overview() {
   const [reg] = await asUser(user.id, (sql) => sql<{ status: string; url: string }>("select status, url from public.registration_settings where event_id is null"));
   const line = (t: string, one: string) => (n[t] || n[`${t}_draft`] ? `${n[t]} published, ${n[`${t}_draft`]} in draft` : `No ${one} yet`);
   const steps: { area: Area; done: boolean; title: string; note: string; href: string }[] = ed ? [
-    { area: "editions", done: ed.dates_confirmed, title: "Confirm the dates", note: ed.dates_confirmed && ed.starts_at ? formatRange(ed.starts_at, ed.ends_at) : ed.dates_tentative && ed.starts_at ? `Shown as tentative: ${formatRange(ed.starts_at, ed.ends_at)}` : "The site says they are to be announced", href: `/admin/editions/${ed.id}` },
-    { area: "events", done: n.events! > 0, title: "Add the events", note: line("events", "events"), href: "/admin/events" },
-    { area: "artists", done: n.artists! > 0, title: "Add the artists", note: line("artists", "artists") + (n.hidden ? `, ${n.hidden} still secret` : ""), href: "/admin/artists" },
-    { area: "schedule", done: n.schedules! > 0, title: "Publish the schedule", note: line("schedules", "schedule"), href: "/admin/schedule" },
-    { area: "registration", done: !!reg?.url && reg.status !== "coming_soon", title: "Set up registration", note: reg?.url ? `Status: ${reg.status.replace("_", " ")}` : "No Events Portal link yet", href: "/admin/registration" },
-    { area: "team", done: n.teams! > 0, title: "Name the organising team", note: line("teams", "team members"), href: "/admin/team" },
-    { area: "contacts", done: n.contacts! > 0, title: "Update the contacts", note: line("contacts", "contacts"), href: "/admin/contacts" },
-    { area: "sponsors", done: n.sponsors! > 0, title: "Add the sponsors", note: line("sponsors", "sponsors"), href: "/admin/sponsors" },
-    { area: "merchandise", done: n.merchandise! > 0, title: "Release the merchandise", note: line("merchandise", "items"), href: "/admin/merchandise" } ] : [];
+    { area: "editions", done: ed.dates_confirmed, title: "Confirm the dates", note: ed.dates_confirmed && ed.starts_at ? formatRange(ed.starts_at, ed.ends_at) : ed.dates_tentative && ed.starts_at ? `Shown as tentative: ${formatRange(ed.starts_at, ed.ends_at)}` : "The site says they are to be announced", href: `/vitapadmins/editions/${ed.id}` },
+    { area: "events", done: n.events! > 0, title: "Add the events", note: line("events", "events"), href: "/vitapadmins/events" },
+    { area: "artists", done: n.artists! > 0, title: "Add the artists", note: line("artists", "artists") + (n.hidden ? `, ${n.hidden} still secret` : ""), href: "/vitapadmins/artists" },
+    { area: "schedule", done: n.schedules! > 0, title: "Publish the schedule", note: line("schedules", "schedule"), href: "/vitapadmins/schedule" },
+    { area: "registration", done: !!reg?.url && reg.status !== "coming_soon", title: "Set up registration", note: reg?.url ? `Status: ${reg.status.replace("_", " ")}` : "No Events Portal link yet", href: "/vitapadmins/registration" },
+    { area: "team", done: n.teams! > 0, title: "Name the organising team", note: line("teams", "team members"), href: "/vitapadmins/team" },
+    { area: "contacts", done: n.contacts! > 0, title: "Update the contacts", note: line("contacts", "contacts"), href: "/vitapadmins/contacts" },
+    { area: "sponsors", done: n.sponsors! > 0, title: "Add the sponsors", note: line("sponsors", "sponsors"), href: "/vitapadmins/sponsors" },
+    { area: "merchandise", done: n.merchandise! > 0, title: "Release the merchandise", note: line("merchandise", "items"), href: "/vitapadmins/merchandise" } ] : [];
   return <><Head title={`Hello, ${user.name.split(" ")[0]}`} />
     <dl className="stats"><div><dt>Live theme</dt><dd>{THEMES[state.theme].name}</dd></div><div><dt>Page views, last 7 days</dt><dd>{n.views!.toLocaleString("en-IN")}</dd></div><div><dt>Clicks to the Events Portal, last 7 days</dt><dd>{n.clicks!.toLocaleString("en-IN")}</dd></div></dl>
     {ed && <section className="card"><h2>Getting {ed.name} ready</h2><p>Nothing about {ed.year} is filled in for you. Save what is not confirmed as a draft, and publish it when it is.</p><ul className="checklist">{steps.map((s) => <li key={s.title} data-done={s.done}>{s.done ? <Check size={20} aria-label="Done" /> : <Circle size={20} aria-label="To do" />}<div><b>{s.title}</b><span>{s.note}</span></div>{can(user.role, s.area) ? <Link className="b" href={s.href}>Open</Link> : <span className="quiet">Not part of your role</span>}</li>)}</ul></section>}</>;

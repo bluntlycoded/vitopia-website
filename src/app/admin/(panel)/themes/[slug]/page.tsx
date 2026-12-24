@@ -11,5 +11,5 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const { slug } = await params;
   if (!isThemeSlug(slug)) notFound();
   const [row] = await asUser(user.id, (sql) => sql<{ config: unknown; draft_config: unknown; updated_at: string }>("select ts.config, ts.draft_config, ts.updated_at from public.theme_settings ts join public.themes t on t.id = ts.theme_id where t.slug = $1", [slug]));
-  return <><p className="crumbs"><Link href="/admin/themes">Theme Manager</Link></p><Head title={`Customise ${THEMES[slug].name}`} /><ThemeEditor key={row!.updated_at} slug={slug} initial={readThemeConfig(row!.draft_config ?? row!.config)} hasDraft={!!row!.draft_config} stamp={row!.updated_at} media={await loadMedia(user.id)} /></>;
+  return <><p className="crumbs"><Link href="/vitapadmins/themes">Theme Manager</Link></p><Head title={`Customise ${THEMES[slug].name}`} /><ThemeEditor key={row!.updated_at} slug={slug} initial={readThemeConfig(row!.draft_config ?? row!.config)} hasDraft={!!row!.draft_config} stamp={row!.updated_at} media={await loadMedia(user.id)} /></>;
 }

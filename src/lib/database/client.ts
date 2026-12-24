@@ -6,7 +6,7 @@ export type Sql = <T = Row>(text: string, params?: unknown[]) => Promise<T[]>;
 
 interface Driver {
   /** Runs fn in one transaction. With a role, RLS applies exactly as it would through Supabase. */
-  tx<T>(session: { role: "anon" | "authenticated"; userId: string | null } | "system", fn: (sql: Sql) => Promise<T>): Promise<T>;
+  tx<T>(session: { role: "anon" | "authenticated" | "vote_desk" | "google_desk"; userId: string | null } | "system", fn: (sql: Sql) => Promise<T>): Promise<T>;
 }
 
 const SESSION_SQL = "select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)";
@@ -56,6 +56,10 @@ function driver(): Promise<Driver> {
 export const asPublic = async <T,>(fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "anon", userId: null }, fn);
 /** Signed-in person: RLS decides what they may read and write. */
 export const asUser = async <T,>(userId: string, fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "authenticated", userId }, fn);
+/** The T-shirt vote: this role can cast one vote or ask whether someone has voted, and nothing else. */
+export const asVoteDesk = async <T,>(fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "vote_desk", userId: null }, fn);
+/** Google sign-in: this role can open, look up and end a session, and nothing else. */
+export const asGoogleDesk = async <T,>(fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "google_desk", userId: null }, fn);
 /** Bypasses RLS. Only the local auth adapter may use this. */
 export const asLocalSystem = async <T,>(fn: (sql: Sql) => Promise<T>) => {
   if (backend() !== "local") throw new Error("System access exists only in the local backend");

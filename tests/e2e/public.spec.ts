@@ -24,13 +24,17 @@ for (const theme of THEMES) test(`${theme} works by keyboard, with reduced motio
   const ctx = await browser.newContext({ storageState: state("super"), viewport: { width: 390, height: 800 } }), page = await ctx.newPage(), problems = watch(page);
   await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, t: string, ...a: unknown[]) { return /webgl/.test(t) ? null : (g as (...x: unknown[]) => unknown).call(this, t, ...a); } as typeof g; });
   await page.goto(`/preview/${theme}`); await expect(page.locator(".scene").first()).toHaveAttribute("data-scene", "fallback");
+  // Maya's sky is there without 3D too: a picture of it, moving
+  if (theme === "maya") { const still = page.locator(".my-still"); await expect(still).toBeVisible(); expect(await still.evaluate(async (e) => { const src = /url\("(.+?)"\)/.exec(getComputedStyle(e).backgroundImage)![1]!; return { ok: (await fetch(src)).ok, moving: e.getAnimations().some((a) => a.playState === "running") }; })).toEqual({ ok: true, moving: true }); }
   await page.keyboard.press("Tab"); await expect(page.locator(".skip")).toBeFocused();
   await page.getByRole("button", { name: /menu/i }).first().focus(); await page.keyboard.press("Enter"); await expect(page.locator("dialog.menu")).toBeVisible(); await page.keyboard.press("Escape"); await expect(page.locator("dialog.menu")).toBeHidden();
   expect(problems).toEqual([]); await page.emulateMedia({ reducedMotion: "reduce" }); await page.reload(); await expect(page.locator("h1")).toBeVisible(); await expect(page.locator(".cursor-canvas, .nr-lamp")).toHaveCount(0); await ctx.close();
 });
 for (const theme of THEMES) test(`${theme} cleans up after itself while moving around`, async ({ page }) => {
-  const problems = watch(page); await page.setViewportSize({ width: 1440, height: 900 }); await quietIntro(page); await page.goto(`/preview/${theme}`); await expect(page.locator("html[data-triggers]")).toHaveCount(1);
+  const problems = watch(page); await page.setViewportSize({ width: 1440, height: 900 }); await quietIntro(page); await page.goto(`/preview/${theme}`); await expect(page.locator("html[data-triggers]")).toHaveCount(1, { timeout: 25_000 });
   const count = () => page.evaluate(() => ({ canvases: document.querySelectorAll("canvas").length, triggers: document.documentElement.dataset.triggers }));
+  // on a busy computer the 3D canvas arrives later than the rest, the floating dots (.motes) included: counted too early, it looked like one left behind
+  await expect(page.locator(".scene[data-scene='fallback'], .scene canvas:not(.motes), html[data-pace='3']").first()).toBeAttached({ timeout: 25_000 });
   await page.waitForTimeout(700); const before = await count();
   for (let i = 0; i < 6; i++) { await page.evaluate(() => scrollTo(0, 0)); await page.locator("header a[href$='/sports']:visible, .my-orbit a[href$='/sports']:visible").first().click(); await page.waitForURL("**/sports"); await page.goBack(); await page.waitForURL(`**/preview/${theme}`); }
   await page.waitForTimeout(1200); const lightened = (await page.locator("html").getAttribute("data-pace")) === "3" ? 1 : 0; // Maya drops its 3D canvas on a device that cannot keep up
@@ -70,11 +74,12 @@ test.describe("visitors", () => {
     await page.getByRole("button", { name: "Clear filters" }).click(); await expect(page).toHaveURL(/\/events$/, { timeout: 15_000 }); expect(await division.inputValue()).toBe("");
   });
   test("a filter the page does not know is left out", async ({ page }) => { await quietIntro(page); await page.goto("/sports"); const all = await page.locator(".filter-count").innerText(); await page.goto("/sports?category=gone&division=x"); await expect(page.locator(".filter-count")).toContainText(all.trim()); });
+  // the arrow stands in the space on the right (shared.css)
   test("no filter box cuts off its own words", async ({ page }) => {
     await quietIntro(page); await page.goto("/events");
     for (const width of [320, 360, 390, 768, 1024, 1180, 1366, 1920]) {
       await page.setViewportSize({ width, height: 800 });
-      expect(await page.locator(".filters select").evaluateAll((all) => all.filter((s) => { const c = getComputedStyle(s), pen = document.createElement("canvas").getContext("2d")!; pen.font = c.font; return pen.measureText((s as HTMLSelectElement).selectedOptions[0]!.text).width > s.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 18; }).length), `at ${width}`).toBe(0);
+      expect(await page.locator(".filters select").evaluateAll((all) => all.filter((s) => { const c = getComputedStyle(s), pen = document.createElement("canvas").getContext("2d")!; pen.font = c.font; return pen.measureText((s as HTMLSelectElement).selectedOptions[0]!.text).width > s.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1; }).length), `at ${width}`).toBe(0);
     }
   });
   test("a page that asks people to write to someone says where", async ({ page }) => { await quietIntro(page); for (const p of ["/accommodation", "/transportation"]) { await page.goto(p); await expect(page.locator("main a[href^='mailto:']").first()).toBeVisible(); } });
@@ -84,9 +89,19 @@ test.describe("visitors", () => {
   });
   test("saved events build an itinerary", async ({ page }) => { await quietIntro(page); await page.goto("/events/kabaddi-women-2026"); await page.getByRole("button", { name: /save to itinerary/i }).click(); await page.goto("/itinerary"); await expect(page.getByRole("link", { name: /Kabaddi \(Women\)/ })).toBeVisible(); });
   test("unknown pages say so", async ({ page }) => { const r = await page.goto("/no-such-page"); expect(r!.status()).toBe(404); await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page left early"); });
-  test("previews and the dashboard ask for a sign-in", async ({ page }) => { for (const p of ["/preview/maya", "/admin", "/admin/themes", "/admin/users"]) { await page.goto(p); await expect(page).toHaveURL(/\/admin\/login/); } });
+  test("previews and the dashboard ask for a sign-in", async ({ page }) => { for (const p of ["/vitapadmins", "/vitapadmins/themes", "/vitapadmins/users"]) { await page.goto(p); await expect(page).toHaveURL(/\/vitapadmins\/login/); } await quietIntro(page); await page.goto("/preview/maya"); await expect(page).toHaveURL("/"); });
+  test("nothing public gives away the dashboard's address", async ({ request }) => {
+    for (const p of ["/admin", "/admin/login", "/admin/users"]) expect((await request.get(p)).status(), p).toBe(404);
+    const seen = new Set<string>(), hidden = /vitapadmins/i;
+    for (const p of ["/", "/about", "/events", "/merchandise", "/robots.txt", "/sitemap.xml", "/no-such-page", "/admin", "/merchvoting", "/sportsportal", "/sportsportal/staff/login", "/auth/google", "/auth/google/done", "/merchvoting/google", "/merchvoting/google/back", "/sportsportal/google", "/auth/confirm", "/preview/maya"]) {
+      const r = await request.get(p, { maxRedirects: 0 }), text = await r.text(); expect(text, p).not.toMatch(hidden); expect(JSON.stringify(r.headers()), p).not.toMatch(hidden);
+      for (const [, js] of text.matchAll(/(\/_next\/static\/[^"'\\ ]+\.js)/g)) seen.add(js!);
+    }
+    expect(seen.size).toBeGreaterThan(5); for (const js of seen) expect(await (await request.get(js)).text(), js).not.toMatch(hidden);
+  });
   test("a forged preview header changes nothing", async ({ request }) => { const a = await request.get("/", { headers: { "x-vitopia-preview": "maya" } }); expect(a.url()).not.toContain("login"); expect(await a.text()).not.toContain("Visitors do not see this"); });
   test("sends security headers and no secrets", async ({ request }) => { const r = await request.get("/"), h = r.headers(); expect(h["content-security-policy"]).toContain("frame-ancestors 'self'"); expect(h["x-content-type-options"]).toBe("nosniff"); expect(await r.text()).not.toMatch(/service_role|sb_secret|LOCAL_AUTH_SECRET|DATABASE_URL/); });
+  test("the privacy page is linked from the footer", async ({ page }) => { await page.goto("/about"); await page.locator("footer").getByRole("link", { name: "Privacy" }).click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy"); await expect(page.getByRole("heading", { name: "Voting for the T-shirt" })).toBeVisible(); });
   test("copyright line is in the footer", async ({ page }) => { await page.goto("/about"); await expect(page.locator("footer")).toContainText("© 2027 VITopia, VIT-AP University. All rights reserved."); });
   test("share image and icons load", async ({ page, request }) => { await page.goto("/about"); const og = await page.locator("meta[property='og:image']").first().getAttribute("content"); const r = await request.get(new URL(og!).pathname); expect(r.status()).toBe(200); expect(r.headers()["content-type"]).toContain("image/png"); expect((await request.get("/brand/favicon.png")).status()).toBe(200); expect((await request.get("/sitemap.xml")).status()).toBe(200); });
 });
@@ -138,4 +153,15 @@ test("the menu keeps every name on one line, and closes when the page changes", 
   }
   await page.locator("dialog.menu a[href$='/team']").click(); await page.waitForURL("**/team"); await expect(page.locator("dialog.menu")).toBeHidden();
   await page.locator(".menu-btn").click(); await expect(page.locator("dialog.menu")).toBeVisible(); await page.goBack(); await page.waitForURL("**/sports"); await expect(page.locator("dialog.menu")).toBeHidden();
+});
+test.describe("phones", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("no box is small enough to make an iPhone zoom the page", async ({ page }) => {
+    await quietIntro(page); for (const p of ["/sports", "/events", "/culturals"]) { await page.goto(p); await expect(page.locator(".filters select").first()).toBeVisible(); for (const size of await page.locator("main input, main select").evaluateAll((all) => all.map((e) => parseFloat(getComputedStyle(e).fontSize)))) expect(size).toBeGreaterThanOrEqual(16); for (const look of await page.locator("main select").evaluateAll((all) => all.map((e) => getComputedStyle(e).appearance))) expect(look).toBe("none"); }
+  });
+  test("losing the connection keeps the page, and the one asked for opens when it is back", async ({ page, context }) => {
+    await quietIntro(page); await page.goto("/about"); await page.waitForLoadState("networkidle"); await context.setOffline(true);
+    await page.locator("footer").getByRole("link", { name: "Accommodation" }).click(); await expect(page.locator(".offline")).toContainText("You are offline"); await expect(page).toHaveURL(/\/about$/); await expect(page.locator("h1")).toBeVisible();
+    await context.setOffline(false); await expect(page).toHaveURL(/\/accommodation$/); await expect(page.locator("html")).not.toHaveAttribute("data-going", /.*/);
+  });
 });

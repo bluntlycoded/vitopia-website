@@ -2,26 +2,16 @@
 import { useSyncExternalStore } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSite } from "@/components/shared/SiteContext";
+import { gpu } from "@/lib/gpu";
 import type { Effect } from "@/lib/theme/definitions";
 
-let webgl: boolean | null = null;
-function hasWebgl(): boolean {
-  if (webgl === null) {
-    try {
-      const c = document.createElement("canvas");
-      const gl = c.getContext("webgl2");
-      webgl = !!gl;
-      gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    } catch { webgl = false; }
-  }
-  return webgl;
-}
+const hasWebgl = () => gpu() !== "none"; // without a graphics chip the painted background is far smoother than a 3D one
 /** Dashboard previews are small and there are three at once in one page, so they stand still. */
 const isThumb = () => window.name === "theme-thumb";
 const noop = () => () => {};
 function deviceTier(): "high" | "low" {
   const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || n.connection?.saveData ? "low" : "high";
+  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || n.connection?.saveData || gpu() !== "fine" ? "low" : "high";
 }
 export interface Quality {
   ready: boolean; reduced: boolean; webgl: boolean; tier: "high" | "low"; coarse: boolean; small: boolean;
@@ -34,7 +24,8 @@ export function useQuality(): Quality {
   const ready = useSyncExternalStore(noop, () => true, () => false);
   const prefersReduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const coarse = useMediaQuery("(pointer: coarse)");
-  const small = useMediaQuery("(max-width: 767px)");
+  // a phone turned on its side is still a phone
+  const small = useMediaQuery("(max-width: 767px), (pointer: coarse) and (max-height: 500px)");
   const gl = useSyncExternalStore(noop, hasWebgl, () => false);
   const device = useSyncExternalStore(noop, deviceTier, () => "low" as const);
   const thumb = useSyncExternalStore(noop, isThumb, () => false);

@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { buildFestival, clearOfTrees, FEST_MARKS } from './festival.js';
+import { buildFestival, clearOfTrees, FEST_MARKS, STAGE, EYE } from './festival.js';
 import { buildDetails } from './details.js';
 import { makeKit } from './kit.js';
 import { unpack } from './crowd.js';
@@ -18,27 +18,30 @@ const U = '/campus3d/', AX = -3.5;
 // the earlier model's coordinates (avenue towards +z) -> these: half a turn, with the avenue stretched to the real gate
 const oz = z => z <= 92 ? z + 18 : z >= 226 ? z + 60 : 110 + (z - 92) * 176 / 134;
 const O = (x, y, z) => [AX - x, y, -oz(z)];
+const S = (x, y, z) => [STAGE[0] - x, y, STAGE[1] - z];   // beside the stage, wherever it stands
 export const STOPS = {
-  overview: { cam: O(-62, 92, 262), at: O(8, 4, 8) },
-  crowd: { cam: O(8.5, 2.3, 71.5), at: O(-.5, 4, 44) },
+  overview: { cam: O(-62, 92, 262), at: O(8, 4, 8), tall: { cam: O(-153, 150, 310), at: O(50, 87, 7) } },   // tall: for upright screens, where the words lie over the top
+  stage: { cam: S(-46, 40, 136), at: S(-33, 4, 32), tall: { cam: S(-30, 46, 150), at: S(-2, 21, 16) } },
+  crowd: { cam: S(...EYE), at: S(0, 5, 14) },
   parade: { cam: O(5.2, 2.1, 118), at: O(-.6, 2, 152) },
   gate: { cam: O(11, 4.6, 259), at: O(-2.5, 9.2, 222) },
   central: { cam: O(-12, 40, 112), at: O(0, 15, -10) },
   entrance: { cam: [-42, 15, -78], at: [-3, 9, -6] },
   academic: { cam: [30, 42, -62], at: [128, 10, -150] },
   hostels: { cam: [330, 46, 60], at: [175, 24, 150] },
-  ladies: { cam: [-80, 44, 150], at: [-215, 22, 240] },
+  ladies: { cam: [-55, 72, 66], at: [-205, 18, 216], tall: { cam: [-40, 80, 60], at: [-180, 22, 216] } },   // from here the stage stands clear beside LH-3
   sports: { cam: [-200, 22, -30], at: [-137, 3, 29] },
   food: { cam: [-160, 26, 40], at: [-93, 4, 79] },
 };
 const CLOSE = ['crowd', 'parade', 'entrance'], STILL = ['crowd', 'gate', 'parade', 'entrance'];
-// festival zones; where they sit on campus is illustrative
-export const MARKS = { ...FEST_MARKS, sports: [-137, 14, 29] };
+// festival zones (the sports one is low, so that seen from the gate its label leaves the stage behind it in view)
+export const MARKS = { ...FEST_MARKS, sports: [-130, 3, 27] };
 // morning sun from the east-south-east, 34 degrees up: the same sun as the Blender render
 const SUN = new THREE.Vector3(Math.sin(1.955) * .829, .559, -Math.cos(1.955) * .829).normalize();
 
 import { grab } from './grab.js';
-const where = () => { const small = Math.min(screen.width, screen.height) < 700 || matchMedia('(pointer: coarse)').matches; return { small, E: U + (small && 'DecompressionStream' in window ? 'ez/m/' : 'ez/') }; };
+import { gpu } from '../../../src/lib/gpu.ts';
+const where = () => { const small = Math.min(screen.width, screen.height) < 700 || matchMedia('(pointer: coarse)').matches || gpu() !== 'fine'; /* a weak laptop gets the phones' lighter campus */ return { small, E: U + (small && 'DecompressionStream' in window ? 'ez/m/' : 'ez/') }; };
 // everything the first picture needs, all at once: campus, trees, textures, then the festival's files and the crowd
 // (from the home page only the campus itself: the festival's files and the crowd wait until someone opens it)
 export function warm(full = false) { const { small, E } = where(), F = U + (small && 'DecompressionStream' in window ? 'people/m/' : 'people/');
@@ -152,41 +155,42 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
   const ctl = new OrbitControls(cam, canvas); Object.assign(ctl, { enableDamping: true, dampingFactor: .06, zoomSpeed: .7, rotateSpeed: .8, maxPolarAngle: 1.62, minDistance: 8, maxDistance: 900, enablePan: false, autoRotateSpeed: .35, autoRotate: !reduced });
   if (small) canvas.style.touchAction = 'pan-y'; // a sideways drag turns the view, an upward one scrolls the page
   let flight = null, hot = 0; ctl.addEventListener('start', () => { flight?.kill(); flight = null; ctl.autoRotate = false; hot = Infinity; }); ctl.addEventListener('end', () => { hot = performance.now() + 1200; });   // hot: the view is moving, or gliding to a stop, until then. A stopped flight still says it is active, so it is let go of
-  const v3 = a => new THREE.Vector3(...a), shot = (s, k) => { const at = v3(s.at), f = cam.aspect < 1 && !CLOSE.includes(k) ? 1.4 : 1; return { at, p: v3(s.cam).sub(at).multiplyScalar(f).add(at) }; };
+  const v3 = a => new THREE.Vector3(...a), shot = (s, k) => { if (s.tall && cam.aspect < 1.15) return { at: v3(s.tall.at), p: v3(s.tall.cam) }; const at = v3(s.at), f = cam.aspect < 1 && !CLOSE.includes(k) ? 1.4 : 1; return { at, p: v3(s.cam).sub(at).multiplyScalar(f).add(at) }; };
   function flyTo(key, first) {
     const s = shot(STOPS[key], key), spin = !STILL.includes(key); flight?.kill(); ctl.autoRotate = false;
     if (reduced) { cam.position.copy(s.p); ctl.target.copy(s.at); ctl.update(); return; }
     const p0 = cam.position.clone(), a0 = ctl.target.clone(), mid = p0.clone().lerp(s.p, .5); mid.y = Math.max(p0.y, s.p.y, 45) + p0.distanceTo(s.p) * .14;
-    // the opening: in at the gate, low down the avenue over the rally, past the stage, then up and back for the whole campus
+    // the opening: in at the gate, low down the avenue over the rally, past the flag, then up and back for the whole campus
     const path = first ? new THREE.CatmullRomCurve3([p0, v3(O(6, 6, 222)), v3(O(7, 7.5, 190)), v3(O(4, 10, 135)), v3(O(-14, 22, 92)), v3(O(-70, 62, 130)), s.p]) : new THREE.QuadraticBezierCurve3(p0, mid, s.p), k = { v: 0 };
     flight = gsap.to(k, { v: 1, duration: first ? 13 : 3.4, ease: 'sine.inOut', onUpdate() { first ? path.getPointAt(k.v, cam.position) : path.getPoint(k.v, cam.position); ctl.target.lerpVectors(a0, s.at, k.v); }, onComplete() { ctl.autoRotate = spin; ctl.autoRotateSpeed = 0; gsap.to(ctl, { autoRotateSpeed: .35, duration: 2.5, overwrite: true }); } });
   }
   const zoom = f => { flight?.kill(); flight = null; hot = performance.now() + 1200; const v = cam.position.clone().sub(ctl.target); v.setLength(THREE.MathUtils.clamp(v.length() * f, 8, 900)); gsap.to(cam.position, { ...ctl.target.clone().add(v), duration: reduced ? 0 : .8, ease: 'power3.out', overwrite: true }); };
 
-  let bw = 1, bh = 1; const size = () => { const w = bw = box.clientWidth || 1, h = bh = box.clientHeight || 1, r = renderer.getPixelRatio(); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const W = Math.floor(w * r), H = Math.floor(h * r); rt.setSize(W, H); aoRT.setSize(W >> 1, H >> 1); P.px.value.set(1 / W, 1 / H); if (!small) { fxM.uniforms.tDiffuse.value?.dispose(); const f = fxM.uniforms.tDiffuse.value = new THREE.FramebufferTexture(W, H); f.minFilter = f.magFilter = THREE.LinearFilter; fxM.uniforms.resolution.value.set(1 / W, 1 / H); } P.pr.value.set(cam.projectionMatrix.elements[0] / 2, cam.projectionMatrix.elements[5] / 2); P.iP.value.copy(cam.projectionMatrixInverse); };
+  let bw = 1, bh = 1; const size = () => { hot = Math.max(hot, performance.now() + 400); const w = bw = box.clientWidth || 1, h = bh = box.clientHeight || 1, r = renderer.getPixelRatio(); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const W = Math.floor(w * r), H = Math.floor(h * r); rt.setSize(W, H); aoRT.setSize(W >> 1, H >> 1); P.px.value.set(1 / W, 1 / H); if (!small) { fxM.uniforms.tDiffuse.value?.dispose(); const f = fxM.uniforms.tDiffuse.value = new THREE.FramebufferTexture(W, H); f.minFilter = f.magFilter = THREE.LinearFilter; fxM.uniforms.resolution.value.set(1 / W, 1 / H); } P.pr.value.set(cam.projectionMatrix.elements[0] / 2, cam.projectionMatrix.elements[5] / 2); P.iP.value.copy(cam.projectionMatrixInverse); };
   const ro = new ResizeObserver(size); let visible = true; const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); ro.observe(box); io.observe(box); size();
   cam.position.set(...O(14, 5, 262)); ctl.target.set(...O(0, 8, 60)); cam.lookAt(ctl.target);
   const v = new THREE.Vector3(), project = ([x, y, z]) => { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * bw, (1 - v.y) / 2 * bh, v.z < 1]; };
   scene.updateMatrixWorld();
 
-  let raf = 0, last = performance.now(), prev = last, t = 0, warmN = 0, q = 0, ft = 0, fn = 0; let cap = small ? -1 : 0, c0 = 0, cf = 0; const goal = small ? 24 : 40;
+  let raf = 0, tk = 0, last = performance.now(), prev = last, t = 0, warmN = 0, q = 0, ft = 0, fn = 0, rare = false, again = 0, pause = 1600; const born = last, chip = gpu() !== 'none'; let cap = small ? -1 : 12, lim = cap, c0 = 0, cf = 0; const goal = small ? 24 : 40;
   const tick = now => {
     raf = requestAnimationFrame(tick); if (!visible || document.hidden) { last = prev = now; cf = 0; return; }
-    // computers: 60 frames a second while the view moves, 30 while it only turns slowly
-    if (!small) { const c = flight?.isActive() || now < hot ? 12 : 28; if (c !== cap) { cap = c; ft = fn = 0; } }
-    if (cap > 0 && now - last < cap) return;
+    // least time between frames: 60 a second while the view moves, 30 while it turns slowly or is still (fewer than that looks jerky: the crowd and the flags keep moving)
+    if (cap > 0) { const c = Math.max(cap, flight?.isActive() || now < hot ? 0 : 28); if (c !== lim) { lim = c; ft = fn = 0; } if (now - last < lim) return; }
+    if (rare) { if (flight?.isActive()) flight.progress(1); else if (now > hot) { if (!chip || now < again) return; rare = false; q = 4; ft = fn = 0; prev = now; } } // far too slow to keep moving: it goes straight to the place, and is drawn again when someone moves it. With a graphics chip it may only have been busy, so it tries again, later each time
     // phones try full speed first and settle at 30 frames a second only if they cannot keep it up
     if (cap < 0 && warmN > 40) { if (!cf++) c0 = now; else if (cf > 90) cap = (now - c0) / 90 > 20 ? 28 : 15; }
-    const dt = Math.min(.05, (now - last) / 1000); last = now; if (!reduced) t += dt; uT.value = t;
+    const dt = Math.min(.1, (now - last) / 1000); last = now; if (!reduced) t += dt; uT.value = t;
     ctl.dampingFactor = 1 - Math.exp(-4 * dt); if (!flight?.isActive()) ctl.update(dt); if (cam.position.y < 1.7) cam.position.y = 1.7; cam.lookAt(ctl.target); cam.updateMatrixWorld();
     fest.update(t, cam);
     // if frames come too slowly, step down: fewer pixels, then no contact shadows, then fewer pixels again
-    if (q < 4 && warmN > 90 && ++fn && (ft += now - prev) > (small ? 1200 : 2500)) { if (fn / ft * 1000 < (cap === 28 ? 24 : goal)) { q++; if (q === 1 || q === 3) { renderer.setPixelRatio(Math.max(small ? .85 : 0, renderer.getPixelRatio() * (q === 1 ? .8 : .75))); size(); } else if (q === 2) P.ao.value = 0; } ft = fn = 0; } prev = now;
+    if (q < 5 && (warmN > 90 || now - born > 3500) && ++fn && (ft += now - prev) > (small ? 1200 : 2500)) { const fps = fn / ft * 1000; if (q < 4 && fps < 10) { q = 4; renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), .6)); P.ao.value = 0; size(); } else if (q === 4) { if (fps < 12) { q = 5; rare = true; again = now + (pause *= 2.5); } } else if (fps < (lim === 28 ? 24 : goal)) { q++; if (q === 1 || q === 3) { renderer.setPixelRatio(Math.max(small ? .85 : 0, renderer.getPixelRatio() * (q === 1 ? .8 : .75))); size(); } else if (q === 2) P.ao.value = 0; } ft = fn = 0; } prev = now;
     renderer.setRenderTarget(rt); renderer.render(scene, cam); if (++warmN > 2) renderer.shadowMap.autoUpdate = false; // nothing that casts a real shadow moves
     if (P.ao.value) { full.material = aoM; renderer.setRenderTarget(aoRT); renderer.render(fs, ocam); } full.material = outM; renderer.setRenderTarget(null); renderer.render(fs, ocam);
     if (!small && q < 2) { renderer.copyFramebufferToTexture(fxM.uniforms.tDiffuse.value); full.material = fxM; renderer.render(fs, ocam); }
-    onFrame?.(project);
-    let shown = 0; for (const g of tags) { const [x, y, ok] = project(g.p), on = ok && cam.position.y > 70 && !(x < 420 && y < 420) && x > 20 && x < bw - 20 && y > 90 && y < bh - 90 && shown < 16; if (on) { shown++; g.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } if (on !== g.on) g.e.classList.toggle('on', g.on = on); }
+    // names go where the page has room for them, the nearest buildings first
+    const room = onFrame?.(project), high = cam.position.y > 70; if (high && tk++ % 30 === 0) { for (const g of tags) { g.d = (g.p[0] - cam.position.x) ** 2 + (g.p[2] - cam.position.z) ** 2; g.w ||= g.e.offsetWidth; g.h ||= g.e.offsetHeight; } tags.sort((a, b) => a.d - b.d); }
+    let shown = 0; for (const g of tags) { const [x, y, ok] = high ? project(g.p) : [0, 0, false], on = ok && !!g.w && shown < 16 && (!room || room(x, y, g.w, g.h)); if (on) { shown++; g.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } if (on !== g.on) g.e.classList.toggle('on', g.on = on); }
   };
   // shaders compile in the background and pictures go to the graphics chip a few at a time, then the first frame is quick
   renderer.setRenderTarget(rt); await renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await step(.92);

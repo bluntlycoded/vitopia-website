@@ -13,7 +13,7 @@ npm run setup:local
 npm run dev
 ```
 
-Open http://localhost:3000. The dashboard is at http://localhost:3000/admin.
+Open http://localhost:3000. The dashboard is at http://localhost:3000/vitapadmins.
 Sign in as `super@vitopia.test` with the `LOCAL_ADMIN_PASSWORD` that `setup:local` wrote to `.env.local`.
 `events@`, `media@`, `content@` and `norole@vitopia.test` use the same password and show what the other roles see.
 

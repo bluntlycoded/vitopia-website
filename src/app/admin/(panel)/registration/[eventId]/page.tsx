@@ -13,5 +13,5 @@ export default async function Page({ params }: { params: Promise<{ eventId: stri
   const [event] = await asUser(user.id, (sql) => sql<{ title: string; slug: string }>("select title, slug from public.events where id = $1", [eventId]));
   if (!event) notFound();
   const [row] = await asUser(user.id, (sql) => sql<Row>("select * from public.registration_settings where event_id = $1", [eventId]));
-  return <><p className="crumbs"><Link href="/admin/registration">Registration</Link></p><Head title={`Registration for ${event.title}`} /><RecordForm target={{ kind: "registration", eventId }} values={row ? toForm(REGISTRATION_FIELDS, row) : emptyValues(REGISTRATION_FIELDS)} view={`/events/${event.slug}`} /></>;
+  return <><p className="crumbs"><Link href="/vitapadmins/registration">Registration</Link></p><Head title={`Registration for ${event.title}`} /><RecordForm target={{ kind: "registration", eventId }} values={row ? toForm(REGISTRATION_FIELDS, row) : emptyValues(REGISTRATION_FIELDS)} view={`/events/${event.slug}`} /></>;
 }

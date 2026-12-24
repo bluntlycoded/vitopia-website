@@ -14,8 +14,8 @@ it("can have a domain of its own", () => {
 it("can be a page address on the main website", () => {
   vi.stubEnv("PORTAL_URL", "https://fest.test/private-name/"); expect(portalUrl()).toBe("https://fest.test/private-name"); expect([at("/"), at("/me"), at("/staff/login?scan")]).toEqual(["/private-name", "/private-name/me", "/private-name/staff/login?scan"]);
   expect([insidePortal("fest.test", "/private-name"), insidePortal("fest.test", "/private-name/me")]).toEqual(["/", "/me"]);
-  for (const p of ["/", "/me", "/staff", "/private-names", "/x/private-name", "/admin"]) expect(insidePortal("fest.test", p)).toBeNull();
+  for (const p of ["/", "/me", "/staff", "/private-names", "/x/private-name", "/vitapadmins"]) expect(insidePortal("fest.test", p)).toBeNull();
   expect(insidePortal("other.test", "/private-name")).toBeNull();
 });
 it("has a default address on a developer's computer", () => { vi.stubEnv("VITOPIA_BACKEND", "local"); vi.stubEnv("SITE_URL", "http://localhost:3200"); expect(portalUrl()).toBe("http://localhost:3200/sportsportal"); });
-it("maps its addresses and nothing else", () => { expect([portalPath("/"), portalPath("/me"), portalPath("/admin"), portalPath("/api/digilocker/start"), portalPath("/api/view")]).toEqual(["/portal", "/portal/me", "/portal/admin", "/api/digilocker/start", "/portal/api/view"]); expect([isPortalOnly("/portal"), isPortalOnly("/portal/staff"), isPortalOnly("/api/digilocker/callback"), isPortalOnly("/portals"), isPortalOnly("/sports")]).toEqual([true, true, true, false, false]); });
+it("maps its addresses and nothing else", () => { expect([portalPath("/"), portalPath("/me"), portalPath("/vitapadmins"), portalPath("/api/digilocker/start"), portalPath("/api/view")]).toEqual(["/portal", "/portal/me", "/portal/vitapadmins", "/api/digilocker/start", "/portal/api/view"]); expect([isPortalOnly("/portal"), isPortalOnly("/portal/staff"), isPortalOnly("/api/digilocker/callback"), isPortalOnly("/portals"), isPortalOnly("/sports")]).toEqual([true, true, true, false, false]); });

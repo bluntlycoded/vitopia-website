@@ -59,7 +59,8 @@
 /* tablets: three boxes share one row; the narrowest phones: one box to a row */
 @media (min-width: 561px) and (max-width: 860px) { .filters:not(.filters-chips):has(> label:nth-of-type(4)) { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 339px) { .filters:not(.filters-chips) { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 400px) { .filters { gap: .75rem; } .filters select { padding-inline: .5rem; font-size: .92rem; } }
+/* never under 16px: an iPhone zooms the whole page in when a smaller box is tapped */
+@media (max-width: 400px) { .filters { gap: .75rem; } .filters select { padding-inline: .5rem; font-size: max(1rem, 16px); } }
 
 /* countdown, banners */
 .countdown { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; } .countdown div { display: grid; justify-items: start; } .countdown b { font-family: var(--font-heading); font-size: calc(clamp(2rem, 5vw, 3.6rem) * var(--heading-scale)); line-height: 1; font-weight: 400; font-variant-numeric: tabular-nums; min-width: 1.5ch; } .countdown span { font-size: .85em; } .countdown i { display: none; }
@@ -120,3 +121,12 @@
 .motes { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* headings that slide in need room to slide; phones and tablets have none */
 @media (max-width: 1100px) { [data-slide] { transform: none !important; } }
+
+/* no connection: said on the page itself (Offline.tsx) */
+.site p.offline { position: fixed; z-index: 60; top: calc(max(.75rem, env(safe-area-inset-top)) + 76px); left: 50%; translate: -50% 0; width: max-content; max-width: min(26rem, 100vw - 2rem); margin: 0; padding: .7rem 1.1rem; border-radius: 14px; background: #10201f; border: 1.5px solid #ffc24d; color: #fff8ea; font-size: .95rem; line-height: 1.4; text-align: center; box-shadow: 0 10px 30px #04100f; }
+.site p.offline:empty { display: none; }
+/* another page is on its way (Offline.tsx): quick pages arrive before the line shows */
+html[data-going]::before { content: ""; position: fixed; z-index: 70; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, #6fe0d4, #ffc24d); transform-origin: 0 50%; transform: scaleX(0); animation: going 9s cubic-bezier(.1, .7, .2, 1) .15s forwards; pointer-events: none; }
+@keyframes going { to { transform: scaleX(.94); } }
+/* the choice boxes are drawn here, arrow included: Safari's own were white, with our white words on them */
+.site .filters.filters select, .site .sf-field.sf-field select { -webkit-appearance: none; appearance: none; padding-right: 1.9rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-size: 6px 6px; background-position: right 15px center, right 9px center; background-repeat: no-repeat; }

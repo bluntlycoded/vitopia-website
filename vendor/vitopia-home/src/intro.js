@@ -2,27 +2,31 @@
    1. a drone tows the VITopia flag across the dawn sky
    2. "Welcome to the world of VITopia 2027"; the song starts (as soon as the browser allows it) and
       "Click here to enter" opens the site. Skip intro jumps straight to the site. */
+import { gpu } from '../../../src/lib/gpu.ts';
 import * as THREE from 'three';
 import { TOW, LEN, TALL, NU, NV, flagTexture, buildDrone } from './intro-model.js';
+import { welcomeFilm } from './welcome.js';
 
-const TIME = 1.7;
+const TIME = 1.7;   // seconds in the air
 
 // ready: what to wait for before take-off. wake: start the site's own 3D behind. welcome: the last beat is up. done: show the site.
-export async function playIntro({ el, ready, wake, welcome, done }) {
+export async function playIntro({ el, ready, wake, welcome, done, patience }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .1, 80); let gl, raf = 0, over = false, half = 8, fit = 1;
   const size = () => { gl?.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.position.z = 15; cam.updateProjectionMatrix(); half = Math.tan(cam.fov * Math.PI / 360) * 15 * cam.aspect; fit = Math.min(1, half / 5.6); };
   const key = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); finish(); } };
   const tidy = () => { cancelAnimationFrame(raf); if (!gl) return; scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); gl.dispose(); gl.forceContextLoss(); gl = null; };
-  const finish = () => { if (over) return; over = true; removeEventListener('keydown', key); removeEventListener('resize', size); setTimeout(tidy, 400); upright.removeEventListener('change', reel); setTimeout(() => { film.pause(); film.removeAttribute('src'); film.load(); }, 1200); done(); };
+  const finish = () => { if (over) return; over = true; removeEventListener('keydown', key); removeEventListener('resize', size); setTimeout(tidy, 400); clearTimeout(late); film.stop(); done(); };
   const sleep = ms => new Promise(r => setTimeout(r, ms)), beat = b => { el.dataset.beat = b; };
   // the welcome picture is a silent film that repeats until "Click here to enter"; its first frame shows until it can play. The sound is the VITopia song.
-  const film = el.querySelector('.wvid'), upright = matchMedia('(max-aspect-ratio: 6 / 5)'), reel = () => { film.muted = true; film.src = upright.matches ? '/art/welcome_m.mp4' : '/art/welcome.mp4'; film.preload = 'auto'; if (el.dataset.beat === 'welcome') film.play().catch(() => {}); };
-  reel(); upright.addEventListener('change', reel);
+  // it starts loading with the flight, not before: on one connection it held up everything the flight and the site need
+  const film = welcomeFilm(el);
+  const hello = () => { beat('welcome'); film.play(); el.classList.add('held'); wake(); welcome?.(); el.querySelector('.enter').focus({ preventScroll: true }); };
+  let flying = false, gone = false; const late = setTimeout(() => { if (over || flying) return; gone = true; hello(); }, patience), stop = () => { if (gone) tidy(); return over || gone; };
   el.querySelector('.skipb').onclick = finish; el.querySelector('.enter').onclick = finish; addEventListener('keydown', key);
   let flown; const flight = new Promise(r => { flown = r; });
   try {
-    const img = new Image(); img.src = '/art/flaglogo.webp'; await img.decode(); if (over) return;
-    gl = new THREE.WebGLRenderer({ canvas: el.querySelector('canvas'), alpha: true, antialias: true }); gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.toneMapping = THREE.NeutralToneMapping; size(); addEventListener('resize', size);
+    const img = new Image(); img.src = '/art/flaglogo.webp'; await img.decode(); if (stop()) return;
+    gl = new THREE.WebGLRenderer({ canvas: el.querySelector('canvas'), alpha: true, antialias: true }); gl.setPixelRatio(Math.min(devicePixelRatio, gpu() === 'fine' ? 2 : 1)); gl.toneMapping = THREE.NeutralToneMapping; size(); addEventListener('resize', size);
     scene.add(new THREE.HemisphereLight('#f4fbff', '#6d8fb0', 1.9)); const sun = new THREE.DirectionalLight('#fff0d6', 2.9), rim = new THREE.DirectionalLight('#4fd8c8', 2.2); sun.position.set(9, 4, 5); rim.position.set(-6, 3, -5); scene.add(sun, rim);
     const { g: drone, props } = buildDrone(); scene.add(drone);
     const geo = new THREE.PlaneGeometry(LEN, TALL, NU, NV), pos = geo.attributes.position, uv = geo.attributes.uv; // u runs from the mast to the fly end
@@ -58,9 +62,9 @@ export async function playIntro({ el, ready, wake, welcome, done }) {
       if (k >= 1 && !woke) { woke = true; cancelAnimationFrame(raf); flown(); }
     };
     await gl.compileAsync(scene, cam);
-    beat('dawn'); await Promise.all([ready, sleep(200)]); if (over) return;
+    if (stop()) return; beat('dawn'); await Promise.all([ready, sleep(200)]); if (stop()) return; flying = true; film.load();
     frame(0); await sleep(30); if (over) return; last = 0; el.classList.add('flying'); raf = requestAnimationFrame(frame);
     await flight; if (over) return; tidy();
-    beat('welcome'); film.play().catch(() => {}); el.classList.add('held'); wake(); welcome?.(); el.querySelector('.enter').focus({ preventScroll: true });
-  } catch (e) { console.warn('Opening skipped', e); finish(); }
+    hello();
+  } catch (e) { if (gone) return; console.warn('Opening skipped', e); finish(); }
 }

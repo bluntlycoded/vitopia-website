@@ -7,9 +7,9 @@ import { useSitePath } from "@/components/shared/SiteContext";
 let ready = false;
 const watch = (f: () => void) => { const o = new MutationObserver(f); o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-vx-ready"] }); return () => o.disconnect(); };
 
-/** Maya's 3D sky. On the home page it waits for the opening, which covers it, so the two do not slow each other down. */
+/** Maya's sky: a drifting picture of it, there on every device from the first moment, and the 3D one over it where that can run. On the home page the 3D waits for the opening, which covers it, so the two do not slow each other down. */
 export function Sky({ colors, framed }: { colors: string[]; framed: boolean }) {
   const waits = useSitePath() === "/" && framed;
   const go = useSyncExternalStore(watch, () => (ready ||= !waits || "vxReady" in document.documentElement.dataset), () => false);
-  return go ? <SceneSlot colors={colors} /> : null;
+  return <><div className="my-still" aria-hidden />{go && <SceneSlot colors={colors} />}</>;
 }

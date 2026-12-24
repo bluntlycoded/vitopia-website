@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { EffectsRuntime } from "@/components/effects/EffectsRuntime";
+import { Offline } from "@/components/shared/Offline";
 import { SiteProvider, type SiteInfo } from "@/components/shared/SiteContext";
 import { ThemeWatcher, ViewBeacon } from "@/components/shared/ThemeWatcher";
 import { getSite } from "@/lib/content/site";
@@ -47,7 +48,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         {site.preview && <p className="preview-flag" role="status">Preview of {THEMES[theme].name}. Visitors do not see this.</p>}
         <kit.Shell site={site}>{children}</kit.Shell>
         {vx && <><VxStage start={atHome} /><SongDock /></>}
-        <EffectsRuntime /><ThemeWatcher /><ViewBeacon />
+        <EffectsRuntime /><Offline /><ThemeWatcher /><ViewBeacon />
       </div>
     </SiteProvider>
   );

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { SceneProps } from "@/components/effects/SceneSlot";
+import { gpu } from "@/lib/gpu";
 import { median, nextPace, type Pace } from "@/lib/pace";
 import { BEAM_FRAG, HUSH_FRAG, NEBULA_FRAG, NEBULA_VERT, UV_VERT } from "@/shaders/nebula";
 import { CHAKRA_SVG, RIM } from "./chakraArt";
@@ -14,15 +15,16 @@ const END = -46; // the camera flies from z = 9 to here as the page scrolls
 function seeded(seed: number) { const state = { s: seed }; return () => { state.s = (state.s * 16807) % 2147483647; return state.s / 2147483647; }; }
 
 /** Behind the home page's opening, and behind its painting while that fills the screen, the sky gets ready and then rests, unseen. The marks on <html> come from themes/vx (Home.tsx, Stage.tsx). */
-function useRest() {
+function useRest(built: boolean) {
   const [rest, setRest] = useState(false);
   useEffect(() => {
+    if (!built) return; // its first pictures come first
     const d = document.documentElement; let timer: ReturnType<typeof setTimeout> | undefined;
     const read = () => { if ("vxDisc" in d.dataset) return setRest(true); // the song's disc covers everything
       if (["vxOpening", "vxEnter", "vxHero"].some((k) => k in d.dataset)) timer ??= setTimeout(() => setRest(true), 1200); else { clearTimeout(timer); timer = undefined; setRest(false); } };
     const o = new MutationObserver(read); o.observe(d, { attributes: true, attributeFilter: ["data-vx-opening", "data-vx-enter", "data-vx-hero", "data-vx-disc"] }); read();
     return () => { clearTimeout(timer); o.disconnect(); };
-  }, []);
+  }, [built]);
   return rest;
 }
 function Rig({ motion }: { motion: number }) {
@@ -129,30 +131,48 @@ function Hush({ color }: { color: string }) {
   useFrame(({ camera }) => { if (mat.current) mat.current.uniforms.uAlpha!.value = 0.84 * THREE.MathUtils.clamp((camera.position.z - 1) / 6, 0, 1); });
   return <mesh position={[0, 0, -0.9]} renderOrder={5}><circleGeometry args={[3.2, 64]} /><shaderMaterial ref={mat} vertexShader={UV_VERT} fragmentShader={HUSH_FRAG} uniforms={uniforms} transparent depthWrite={false} /></mesh>;
 }
-/** Times real frames once loading has settled and asks for a lighter picture when this device cannot keep up. */
-function PaceKeeper({ pace, page, onPace }: { pace: Pace; page: string; onPace: (p: Pace) => void }) {
+/**
+ * Times real frames once loading has settled and asks for a lighter picture when this device cannot keep up.
+ * On phones it also calls for the pictures, 30 a second: the sky drifts slowly, and the time saved goes to the finger that scrolls.
+ * While the sky rests (useRest) none are drawn, and none are timed.
+ */
+function PaceKeeper({ pace, page, half, rest, onPace }: { pace: Pace; page: string; half: boolean; rest: boolean; onPace: (p: Pace) => void }) {
+  const draw = useThree((s) => s.invalidate), keep = useRef(onPace); useEffect(() => { keep.current = onPace; }, [onPace]);
   const seen = useRef({ from: 0, last: 0, frames: [] as number[] });
-  useEffect(() => { seen.current = { from: performance.now() + 2500, last: 0, frames: [] }; }, [pace, page]); // changing page is slow for a moment on any device, so that is never counted
-  useFrame(() => {
-    const s = seen.current, now = performance.now(), gap = now - s.last; s.last = now;
-    if (now < s.from || gap > 5000) return; // still loading, or back from another tab
-    s.frames.push(gap); if (now - s.from < 2000 || s.frames.length < 5) return;
-    const next = nextPace(pace, median(s.frames)); s.frames = []; s.from = now; if (next !== pace) onPace(next);
-  });
+  useEffect(() => { seen.current = { from: performance.now() + 1500, last: 0, frames: [] }; }, [pace, page]); // changing page is slow for a moment on any device, so that is never counted
+  useEffect(() => {
+    let id = 0, drawn = 0;
+    const beat = (now: number) => {
+      id = requestAnimationFrame(beat);
+      const s = seen.current; if (rest) { s.from = Math.max(s.from, now + 1000); s.frames = []; return; }
+      if (half && now - drawn > 28) { drawn = now; draw(); }
+      const gap = now - s.last; s.last = now;
+      if (now < s.from || gap > 5000) return; // still loading, or back from another tab
+      s.frames.push(gap); if (s.frames.length < 5 || (now - s.from < 2000 && (s.frames.length < 9 || median(s.frames) < 60))) return; // a page that is far too slow is not kept waiting
+      const next = nextPace(pace, median(s.frames)); s.frames = []; s.from = now; if (next !== pace) keep.current(next);
+    };
+    id = requestAnimationFrame(beat); return () => cancelAnimationFrame(id);
+  }, [pace, half, rest, draw]);
   return null;
 }
 export default function Scene({ quality, colors }: SceneProps) {
-  const rest = useRest();
-  const [pace, setPace] = useState<Pace>(0), page = usePathname(), [was, setWas] = useState(page), chakra = useChakra();
+  const [pace, setPace] = useState<Pace>(gpu() === "weak" ? 1 : 0), [built, setBuilt] = useState(false), half = quality.small || quality.coarse, page = usePathname(), [was, setWas] = useState(page), chakra = useChakra();
+  const rest = useRest(built);
   // the home page draws a second 3D scene of its own: a sky that had to stop there gets another try, lightened, on the pages without it
   if (page !== was) { setWas(page); if (was === "/" && pace === 3) setPace(2); }
   useEffect(() => { const d = document.documentElement.dataset; d.pace = String(pace); if (pace >= 2) d.calm = "on"; return () => { delete d.calm; delete d.pace; }; }, [pace]);
-  if (pace === 3) return null; // the painted sky underneath takes over
+  // data-sky puts away the picture of the sky (.my-still) while this one is drawn over it
+  useEffect(() => { if (!built || pace === 3) return; const d = document.documentElement.dataset; d.sky = "3d"; return () => { delete d.sky; }; }, [built, pace]);
+  // a slow moment may have been the computer being busy: the 3D gets another try, later each time
+  const tries = useRef(0);
+  useEffect(() => { if (pace !== 3) return; const t = setTimeout(() => { tries.current++; setPace(2); }, 20_000 * 4 ** tries.current); return () => clearTimeout(t); }, [pace]);
+  if (pace === 3) return null; // the picture of the sky takes over
   const high = quality.tier === "high" && !quality.small, steel = "#8f7ad6", far = "#5b4a9c", farGold = "#a9803a", gold = colors[1]!;
-  return <Canvas frameloop={rest ? "never" : "always"} dpr={pace === 0 ? quality.dpr : pace === 1 ? 0.75 : 0.5} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
+  // the graphics chip builds the materials in the background, and the first picture is drawn when they are ready: drawn at once, a first visit froze for a second or more
+  return <Canvas frameloop={!built || rest ? "never" : half ? "demand" : "always"} onCreated={({ gl, scene, camera }) => { gl.domElement.addEventListener("webglcontextlost", () => setPace(3)); gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; void gl.compileAsync(scene, camera).catch(() => undefined).then(() => setBuilt(true)); }} dpr={pace === 0 ? quality.dpr : pace === 1 ? 0.75 : 0.5} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
     <fog attach="fog" args={[colors[0]!, 14, 52]} /><ambientLight intensity={0.85} color="#a99cff" /><directionalLight position={[6, 9, 8]} intensity={2.4} color="#ffdf9e" /><directionalLight position={[-8, -4, -6]} intensity={1.4} color={colors[3]} />
-    <PaceKeeper pace={pace} page={page} onPace={setPace} /><Rig motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
-    {quality.on("particles") && <Sparkles count={Math.round(90 * quality.particles)} scale={[16, 9, 60]} position={[0, 0, -20]} size={high ? 4 : 2.5} speed={0.35 * quality.motion} color={gold} opacity={0.75} />}
+    <PaceKeeper pace={pace} page={page} half={half && built} rest={rest} onPace={setPace} /><Rig motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars key={`stars-${high}`} count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
+    {quality.on("particles") && <Sparkles key={`dots-${quality.particles}`} count={Math.round(90 * quality.particles)} scale={[16, 9, 60]} position={[0, 0, -20]} size={high ? 4 : 2.5} speed={0.35 * quality.motion} color={gold} opacity={0.75} />}
     <Hush color={colors[0]!} /><Portal z={-15} r={3.4} map={chakra} turn={-0.07} /><Portal z={-30} r={3.8} map={chakra} turn={0.06} /><Portal z={-51} r={4.6} map={chakra} turn={-0.04} />
     <Landmark kind="floodlight" position={[-13.2, -4.6, -16]} rotation={[0.04, 0.45, 0.05]} scale={1.3} steel={far} gold={farGold} /><Landmark kind="mic" position={[13.4, -4.4, -16]} rotation={[0, -0.4, 0]} scale={1.4} steel={far} gold={farGold} />
     <Landmark kind="dhol" position={[-7, 0, -23]} rotation={[0.2, 0.6, 0.2]} scale={1.5} steel={steel} gold={gold} />{high && <><Landmark kind="trophy" position={[7.4, -2.6, -33]} rotation={[0, -0.4, -0.06]} scale={1.9} steel={steel} gold={gold} /><Landmark kind="floodlight" position={[-9, -3, -43]} rotation={[0, 0.5, 0.06]} scale={1.2} steel={steel} gold={gold} /></>}

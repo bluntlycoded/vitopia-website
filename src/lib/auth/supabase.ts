@@ -32,11 +32,28 @@ export async function supabaseVerifyCode(email: string, token: string): Promise<
 }
 /** The dashboard shows errors with this code as they are written. */
 const refuse = (message: string) => Object.assign(new Error(message), { code: "22023" });
+/** For code that has already checked who is asking. The secret key never leaves the server. */
+export function supabaseAdmin() {
+  const secret = env.supabaseSecret();
+  if (!secret) throw refuse("This cannot be done yet: SUPABASE_SECRET_KEY is not set on the server.");
+  return createClient(env.supabaseUrl(), secret, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+/** A sports player signing in with Google for the first time. No password and no role. */
+export async function supabaseAddPlayer(email: string): Promise<void> {
+  const { error } = await supabaseAdmin().auth.admin.createUser({ email, email_confirm: true });
+  if (error && error.code !== "email_exists") throw new Error(error.message);
+}
+/** A new first password for someone who already signs in as a player. It also replaces any password set on that account before, whoever set it. */
+export async function supabaseFirstPassword(userId: string, email: string): Promise<string> {
+  const { auth } = supabaseAdmin(), { data } = await auth.admin.getUserById(userId);
+  if (data.user?.email?.toLowerCase() !== email.toLowerCase()) throw refuse("That account could not be checked. Try again.");
+  const password = randomBytes(12).toString("base64url"), { error } = await auth.admin.updateUserById(userId, { password, email_confirm: true });
+  if (error) throw refuse(error.message);
+  return password;
+}
 /** Creates the account with a first password for the Super Admin to pass on. Uses the secret key, so it must only ever be called after authorise("users"). */
 export async function supabaseInvite(email: string, name: string): Promise<string> {
-  const secret = env.supabaseSecret();
-  if (!secret) throw refuse("Accounts cannot be added yet: SUPABASE_SECRET_KEY is not set on the server.");
-  const admin = createClient(env.supabaseUrl(), secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = supabaseAdmin();
   const password = randomBytes(12).toString("base64url");
   const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: name } });
   if (error) throw refuse(error.code === "email_exists" ? "That email address already has an account. If it is in the list below, change its role there." : error.message);

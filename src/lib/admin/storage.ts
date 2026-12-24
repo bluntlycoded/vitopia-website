@@ -2,12 +2,18 @@ import "server-only";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp, { type OutputInfo } from "sharp";
+import { googleUserId } from "@/lib/auth/google-session";
 import { backend, env } from "@/lib/env";
 
 const MAX = 8 * 1024 * 1024;
 type Saved = { path: string; url: string; width: number; height: number; bytes: number };
 const folder = () => path.join(/* turbopackIgnore: true */ process.cwd(), env.localDir(), "uploads");
 
+/** Someone signed in with Google has no Supabase session of their own, so the server stores the picture for them. Every caller has already checked their role. */
+async function store() {
+  const { supabaseAdmin, supabaseServer } = await import("@/lib/auth/supabase");
+  return ((await googleUserId()) ? supabaseAdmin() : await supabaseServer()).storage.from("media");
+}
 /** Decodes and re-encodes every upload, so what we store is always a real image with its metadata (and location) stripped. */
 export async function storeImage(file: File, name: string): Promise<Saved | { error: string }> {
   if (file.size > MAX) return { error: "Pictures can be up to 8 MB." };
@@ -24,8 +30,7 @@ export async function storeImage(file: File, name: string): Promise<Saved | { er
     await writeFile(path.join(folder(), key), out.data);
     return { path: key, url: `/media/${key}`, ...size };
   }
-  const { supabaseServer } = await import("@/lib/auth/supabase");
-  const bucket = (await supabaseServer()).storage.from("media");
+  const bucket = await store();
   const { error } = await bucket.upload(key, out.data, { contentType: "image/webp", cacheControl: "31536000" });
   if (error) throw new Error(error.message);
   return { path: key, url: bucket.getPublicUrl(key).data.publicUrl, ...size };
@@ -33,6 +38,5 @@ export async function storeImage(file: File, name: string): Promise<Saved | { er
 export async function removeImage(key: string): Promise<void> {
   if (!/^[a-z0-9-]+\.webp$/.test(key)) return;
   if (backend() === "local") { await unlink(path.join(folder(), key)).catch(() => {}); return; }
-  const { supabaseServer } = await import("@/lib/auth/supabase");
-  await (await supabaseServer()).storage.from("media").remove([key]);
+  await (await store()).remove([key]);
 }
