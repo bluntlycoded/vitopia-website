@@ -291,6 +291,8 @@ const wake = () => { opening = false; scene?.sleep(current().view !== 'home' || 
 let away = false;
 try { if (window.frameElement?.hasAttribute('data-away')) { away = true; lenis?.stop(); } } catch {}
 window.__vxAway = (on) => { away = on; scene?.sleep(on || opening || current().view !== 'home'); if (on) lenis?.stop(); else { lenis?.start(); if (!zooming) { scrollTo(0); scene?.flyTo('home', true); } } };
+// the song's disc covers this page: its 3D rests until the disc closes
+window.__vxRest = (on) => scene?.sleep(on || opening || away || current().view !== 'home');
 const clear = () => { root.classList.remove('intro-on', 'intro-out', 'towing'); $('#intro')?.remove(); };
 if (opening) {
   const el = $('#intro'); behind(true);

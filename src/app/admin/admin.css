@@ -34,3 +34,4 @@
 .staffbar { justify-content: flex-start; } .staffbar .adm-logo img { width: 92px; margin: 0; } .staffbar .local { margin: 0; } .staffbar nav { display: flex; gap: 1.2rem; margin-right: auto; font-weight: 600; } .staffbar nav a, .staffbar > a { min-height: 40px; } .staffmain { margin-inline: auto; width: 100%; }
 .radio-desk { display: grid; gap: 1rem; } .radio-desk h2 { margin: 0; } .rows { display: contents; }
 @media (max-width: 640px) { .radio-list table, .radio-list tbody, .radio-list tr, .radio-list td { display: block; min-width: 0; width: 100%; } .radio-list thead { display: none; } .radio-list tr { padding: .8rem 1rem; border-bottom: 1px solid #e3e5ea; } .radio-list td { padding: .2rem 0; border: 0; text-align: left; } }
+.gate-or { text-align: center; margin: .9rem 0; color: var(--mut); } .gate form .b.main { justify-content: center; } .gate-google { width: 100%; justify-content: center; gap: .6rem; background: #fff; }

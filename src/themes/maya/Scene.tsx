@@ -18,8 +18,9 @@ function useRest() {
   const [rest, setRest] = useState(false);
   useEffect(() => {
     const d = document.documentElement; let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = () => { if (["vxOpening", "vxEnter", "vxHero"].some((k) => k in d.dataset)) timer ??= setTimeout(() => setRest(true), 1200); else { clearTimeout(timer); timer = undefined; setRest(false); } };
-    const o = new MutationObserver(read); o.observe(d, { attributes: true, attributeFilter: ["data-vx-opening", "data-vx-enter", "data-vx-hero"] }); read();
+    const read = () => { if ("vxDisc" in d.dataset) return setRest(true); // the song's disc covers everything
+      if (["vxOpening", "vxEnter", "vxHero"].some((k) => k in d.dataset)) timer ??= setTimeout(() => setRest(true), 1200); else { clearTimeout(timer); timer = undefined; setRest(false); } };
+    const o = new MutationObserver(read); o.observe(d, { attributes: true, attributeFilter: ["data-vx-opening", "data-vx-enter", "data-vx-hero", "data-vx-disc"] }); read();
     return () => { clearTimeout(timer); o.disconnect(); };
   }, []);
   return rest;

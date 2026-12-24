@@ -141,3 +141,7 @@ test("a radio coordinator's update reaches the website, and they can do nothing 
   await r.getByRole("link", { name: "Stage is live" }).click(); await r.waitForURL(/radio\/[0-9a-f-]{36}$/); await r.getByLabel("Visibility").selectOption("archived"); await r.getByRole("button", { name: "Save changes" }).click(); await expect(r.getByText("Unsaved changes")).toHaveCount(0); await expect.poll(async () => (await feed()).some((n) => n.title === "Stage is live")).toBe(false);
   await p.goto("/admin/activity"); await expect(p.locator(".lines")).toContainText("radio@vitopia.test added Stage is live in radio updates");
 });
+test("Google sign-in never opens the dashboard by itself", async ({ browser }) => {
+  const p = await (await browser.newContext()).newPage(); await p.goto("/admin/login"); await p.getByRole("link", { name: "Sign in with Google" }).click(); await expect(p.getByRole("alert").filter({ hasText: "only on the live website" })).toBeVisible();
+  for (const u of ["/auth/google/done", "/auth/google/done?code=made-up", "/auth/google/done?error_code=signup_disabled"]) { await p.goto(u); await expect(p).toHaveURL(/admin\/login\?error=/); await p.goto("/admin/users"); await expect(p).toHaveURL(/admin\/login/); }
+});

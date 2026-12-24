@@ -9,11 +9,26 @@ import { BPM, songAt } from "./song-beat";
  * disc runs down, when it is paused.
  */
 const TURN = (360 * BPM) / 60 / 24, BARS = 84, COLORS = ["#6fe0d4", "#ffc24d", "#ff5fa2", "#9b6bff"], TAU = Math.PI * 2;
+const touch = () => matchMedia("(pointer: coarse)").matches;
+/** The turning rays, painted once at a small size. The graphics chip stretches that picture; a live gradient this large is more than a phone can hold. */
+function paintRays(c: HTMLCanvasElement) {
+  const g = c.getContext("2d"), r = c.width / 2; if (!g?.createConicGradient) return;
+  const rays = g.createConicGradient(-Math.PI / 2, r, r), at = (deg: number, color: string) => rays.addColorStop(Math.min(1, deg / 360), color);
+  for (let k = 0; k < 6; k++) { const d = k * 60; at(d, "#6fe0d400"); at(d + 9, "#6fe0d400"); at(d + 14, "#6fe0d466"); at(d + 19, "#6fe0d400"); at(d + 30, "#ff5fa200"); at(d + 35, "#ff5fa266"); at(d + 40, "#ff5fa200"); at(d + 51, "#ffc24d00"); at(d + 56, "#ffc24d59"); at(d + 60, "#ffc24d00"); }
+  g.fillStyle = rays; g.fillRect(0, 0, c.width, c.height);
+  const fade = g.createRadialGradient(r, r, 0, r, r, r); fade.addColorStop(.17, "#000"); fade.addColorStop(1, "#0000");
+  g.globalCompositeOperation = "destination-in"; g.fillStyle = fade; g.fillRect(0, 0, c.width, c.height);
+}
+/** While the disc covers the page, the 3D scenes under it rest ("" while it opens and closes, "full" once it covers everything). */
+function rest(v: "" | "full" | null) {
+  const d = document.documentElement; if (v === null) delete d.dataset.vxDisc; else d.dataset.vxDisc = v;
+  try { (document.querySelector<HTMLIFrameElement>(".vx-frame")?.contentWindow as (Window & { __vxRest?: (on: boolean) => void }) | null | undefined)?.__vxRest?.(v !== null); } catch { /* not loaded */ }
+}
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; size: number; color: string }
 interface Props { from: DOMRect | null; playing: boolean; held: boolean; onToggle(): void; onClose(): void; progress(): number; position(): number }
 
 export function SongDisc({ from, playing, held, onToggle, onClose, progress, position }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null), spot = useRef<HTMLDivElement>(null), disc = useRef<HTMLDivElement>(null), arm = useRef<SVGSVGElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), beams = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null), spot = useRef<HTMLDivElement>(null), disc = useRef<HTMLDivElement>(null), arm = useRef<SVGSVGElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), beams = useRef<HTMLCanvasElement>(null);
   const on = useRef(playing), leaving = useRef(false);
   useEffect(() => { on.current = playing; }, [playing]);
 
@@ -21,8 +36,9 @@ export function SongDisc({ from, playing, held, onToggle, onClose, progress, pos
   const grow = useCallback((back: boolean) => {
     const d = dialog.current!, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const x = from ? from.x + from.width / 2 : 90, y = from ? from.y + from.height / 2 : innerHeight - 40, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    const o: KeyframeAnimationOptions = { duration: still ? 200 : back ? 560 : 900, easing: back ? "cubic-bezier(.35,.1,.3,1)" : "cubic-bezier(.2,.75,.2,1)", direction: back ? "reverse" : "normal", fill: "both" };
-    const a = d.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ clipPath: `circle(22px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.ceil(r)}px at ${x}px ${y}px)` }], o);
+    const plain = still || touch(); // a growing circle repaints the whole screen every frame: phones fade instead
+    const o: KeyframeAnimationOptions = { duration: still ? 200 : back ? (plain ? 380 : 560) : plain ? 640 : 900, easing: back ? "cubic-bezier(.35,.1,.3,1)" : "cubic-bezier(.2,.75,.2,1)", direction: back ? "reverse" : "normal", fill: "both" };
+    const a = d.animate(plain ? [{ opacity: 0 }, { opacity: 1, offset: still ? 1 : .5 }, { opacity: 1 }].slice(0, still ? 2 : 3) : [{ clipPath: `circle(22px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.ceil(r)}px at ${x}px ${y}px)` }], o);
     if (!still && spot.current) {
       const b = spot.current.getBoundingClientRect();
       spot.current.animate([{ transform: `translate(${x - b.x - b.width / 2}px, ${y - b.y - b.height / 2}px) scale(.08) rotate(-300deg)` }, { transform: "none" }], { ...o, fill: back ? "both" : "backwards" });
@@ -30,34 +46,41 @@ export function SongDisc({ from, playing, held, onToggle, onClose, progress, pos
     return a;
   }, [from]);
   const shut = useCallback(() => {
-    if (leaving.current) return; leaving.current = true;
+    if (leaving.current) return; leaving.current = true; rest("");
     grow(true).finished.catch(() => undefined).then(() => { dialog.current?.close(); onClose(); });
   }, [grow, onClose]);
 
   useEffect(() => {
-    const d = dialog.current!; if (!d.open) d.showModal();
-    const a = grow(false); a.finished.then(() => a.cancel()).catch(() => undefined);
+    const d = dialog.current!; if (beams.current) paintRays(beams.current); rest(""); if (!d.open) d.showModal();
+    const a = grow(false); a.finished.then(() => { a.cancel(); if (!leaving.current) rest("full"); }).catch(() => undefined);
+    return () => rest(null);
   }, [grow]);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const c = canvas.current!, g = c.getContext("2d")!, sparks: Spark[] = [], rings: number[] = [];
-    let raf = 0, last = performance.now(), turn = 0, speed = 0, power = 0, clock = position(), beats = -1, w = 0, h = 0;
-    const size = () => { const k = Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.25 : 1.75); w = innerWidth; h = innerHeight; c.width = w * k; c.height = h * k; g.setTransform(k, 0, 0, k, 0, 0); };
+    const phone = touch(), most = phone ? 90 : 200;
+    let raf = 0, last = performance.now(), turn = 0, speed = 0, power = 0, clock = position(), beats = -1, w = 0, h = 0, cx = 0, cy = 0, R = 0;
+    const size = () => {
+      const el = spot.current; if (!el) return;
+      cx = el.offsetLeft + el.offsetWidth / 2; cy = el.offsetTop + el.offsetHeight / 2; R = el.offsetWidth / 2;
+      // a phone's address bar sliding in or out also counts as a resize: the canvas is wiped only for a real one
+      if (innerWidth === w && Math.abs(c.clientHeight - h) < 1) return;
+      const k = Math.min(devicePixelRatio, phone ? 1.25 : 1.75); w = innerWidth; h = c.clientHeight; c.width = w * k; c.height = h * k; g.setTransform(k, 0, 0, k, 0, 0);
+    };
     size(); addEventListener("resize", size);
     const frame = (now: number) => {
-      const el = spot.current; if (!el) return;   // closed
+      if (!spot.current) return;   // closed
       raf = requestAnimationFrame(frame); const dt = Math.min(50, now - last) / 1000; last = now;
       const target = on.current ? 1 : 0; speed += (target - speed) * Math.min(1, dt * (target ? 1.6 : 1.1)); power += (target - power) * Math.min(1, dt * 3);
       turn = (turn + speed * dt * TURN) % 360;
       // the player reports its position in steps: the clock runs evenly between them, and jumps only when the song does
       const at = position(), off = at - clock; clock = !on.current || Math.abs(off) > .35 ? at : clock + dt + off * Math.min(1, dt * 2);
       const s = songAt(clock), kick = Math.exp(-s.past * 3.4) * (.3 + .7 * s.low) * (s.strong ? 1 : .8), bands = [s.low, s.mid, s.high];
-      const cx = el.offsetLeft + el.offsetWidth / 2, cy = el.offsetTop + el.offsetHeight / 2, R = el.offsetWidth / 2;
       if (s.beat !== beats) {
         beats = s.beat; if (on.current) {
           if (s.strong || s.low > .75) rings.push(0);
-          for (let i = 0, n = Math.round((s.strong ? 18 : 6) + 22 * s.high); i < n && sparks.length < 200; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 260; sparks.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: Math.cos(a + .7) * v, vy: Math.sin(a + .7) * v, life: 1, size: 1 + Math.random() * 2.4, color: COLORS[i % 4]! }); }
+          for (let i = 0, n = Math.round((s.strong ? 18 : 6) + 22 * s.high); i < n && sparks.length < most; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 260; sparks.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: Math.cos(a + .7) * v, vy: Math.sin(a + .7) * v, life: 1, size: 1 + Math.random() * 2.4, color: COLORS[i % 4]! }); }
         }
       }
       disc.current!.style.transform = `rotate(${turn}deg)`; plate.current!.style.transform = `scale(${(1 + kick * power * .035).toFixed(4)})`; glow.current!.style.opacity = (.35 + kick * power * .65).toFixed(3);
@@ -83,7 +106,7 @@ export function SongDisc({ from, playing, held, onToggle, onClose, progress, pos
   }, [progress, position]);
 
   return <dialog ref={dialog} className="vd" aria-label="VITopia song" onCancel={(e) => { e.preventDefault(); shut(); }} onClick={(e) => { if (e.target === e.currentTarget) shut(); }}>
-    <div ref={beams} className="vd-beams" aria-hidden /><canvas ref={canvas} className="vd-fx" aria-hidden />
+    <canvas ref={beams} width={640} height={640} className="vd-beams" aria-hidden /><canvas ref={canvas} className="vd-fx" aria-hidden />
     <div ref={spot} className="vd-spot" aria-hidden>
       <div ref={glow} className="vd-glow" /><div ref={plate} className="vd-plate"><div ref={disc} className="vd-disc" /><div className="vd-sheen" /><div className="vd-hub" /></div>
       <svg ref={arm} className="vd-arm" viewBox="0 0 100 220"><circle cx="70" cy="26" r="20" /><circle className="in" cx="70" cy="26" r="9" /><path d="M70 26 L70 138 L46 188" /><rect x="33" y="180" width="17" height="27" rx="4" transform="rotate(26 41 193)" /></svg>

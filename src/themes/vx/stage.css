@@ -14,6 +14,10 @@ html[data-vx-opening]:has(.vx-mark) :is(.my-orbit, .my-dock, .vx-song button) { 
 html[data-vx-enter]:has(.vx-mark) :is(.my-orbit, .my-dock, .vx-song) { animation: vx-in .45s .7s ease-out both; }
 @keyframes vx-in { from { opacity: 0; } }
 html[data-vx-menu]:has(.vx-mark) .my-orbit { opacity: 0; pointer-events: none; }
+/* VITopia Radio opens where the right menu stands: the menu slides away, and comes back when the radio closes */
+.my-orbit-r { transition: opacity .35s ease, transform .45s cubic-bezier(.3,.7,.2,1), visibility 0s; }
+html[data-vx-radio]:has(.vx-mark) .my-orbit-r { opacity: 0; transform: translateX(110%); visibility: hidden; transition-delay: 0s, 0s, .45s; }
+@media (prefers-reduced-motion: reduce) { .my-orbit-r { transition: none; } }
 html[data-vx-opening]:has(.vx-mark) .vx-song { opacity: 0; pointer-events: none; }
 /* after a zoom into a zone of the painting, that zone's page rises in under it instead of the usual wipe */
 /* after a zoom the wipe must still run to its end, unseen and at once: hidden with display:none it never ends, and played the
@@ -69,9 +73,12 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 .vd[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(46px, 9svh, 92px); }
 .vd::backdrop { background: none; }
 .vd-beams, .vd-fx { position: absolute; pointer-events: none; }
-.vd-beams { left: 50%; top: 42%; width: 190vmax; height: 190vmax; margin: -95vmax; opacity: .6; will-change: rotate, opacity; background: repeating-conic-gradient(#6fe0d400 0 9deg, #6fe0d466 14deg, #6fe0d400 19deg 30deg, #ff5fa266 35deg, #ff5fa200 40deg 51deg, #ffc24d59 56deg, #ffc24d00 60deg); -webkit-mask-image: radial-gradient(circle, #000 8%, transparent 46%); mask-image: radial-gradient(circle, #000 8%, transparent 46%); animation: vd-turn 38s linear infinite reverse; }
+.vd-beams { left: 50%; top: 42%; width: 124vmax; height: 124vmax; margin: -62vmax; opacity: .6; will-change: rotate, opacity; animation: vd-turn 38s linear infinite reverse; }
 @keyframes vd-turn { to { rotate: 1turn; } }
 .vd-fx { inset: 0; width: 100%; height: 100%; }
+/* phones: as tall as the screen without its address bar, so the bar sliding does not resize it; and a drag on it does not scroll the page beneath */
+@media (pointer: coarse) { .vd-fx { height: 100lvh; } .vd { touch-action: none; overscroll-behavior: none; } .vd button { touch-action: manipulation; }
+  html[data-vx-disc="full"] :is(.vx-frame, .my-sky) { visibility: hidden; } }
 .vd-spot { position: relative; flex: none; width: min(56svh, 68vw, 560px); aspect-ratio: 1; }
 .vd-plate { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px #9b6bff, 0 26px 60px #04050f; will-change: transform; }
 .vd-glow { position: absolute; inset: -24%; border-radius: 50%; background: radial-gradient(circle closest-side, #ff5fa2 62%, #9b6bffb3 72%, #9b6bff00 100%); opacity: .5; will-change: opacity; }

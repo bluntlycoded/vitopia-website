@@ -79,6 +79,9 @@ function follow(w: Window) {
   // its open menu covers the screen: the side menus over it step aside
   const burger = w.document.querySelector(".burger");
   if (burger) new MutationObserver(() => { document.documentElement.toggleAttribute("data-vx-menu", burger.getAttribute("aria-expanded") === "true"); }).observe(burger, { attributes: true, attributeFilter: ["aria-expanded"] });
+  // so does the menu on the right while VITopia Radio, which opens over it, is open
+  const radio = w.document.getElementById("radio");
+  if (radio) { const mark = () => { document.documentElement.toggleAttribute("data-vx-radio", !radio.hidden); }; new MutationObserver(mark).observe(radio, { attributes: true, attributeFilter: ["hidden"] }); mark(); }
   w.addEventListener("pointermove", (e) => dispatchEvent(new PointerEvent("pointermove", { clientX: e.clientX, clientY: e.clientY })), { passive: true });
 }
 const hooked = new WeakSet<Document>();

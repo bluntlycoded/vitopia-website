@@ -1,3 +1,4 @@
+import { isCampusEmail } from "@/lib/auth/campus-email";
 import { describe, expect, it } from "vitest";
 import { slugify, schemaFor, registrationSchema, emptyValues } from "@/lib/admin/schema";
 import { RESOURCES, REGISTRATION_FIELDS, resource } from "@/lib/admin/resources";
@@ -91,5 +92,11 @@ describe("words that stay whole on the home page", () => {
     expect(keepWhole('<p title="VIT-AP">At VIT-AP, <b>VIT-AP</b></p>')).toBe('<p title="VIT-AP">At <span class="vx-nb">VIT-AP</span>, <b><span class="vx-nb">VIT-AP</span></b></p>');
     expect(keepWhole("<li>Power Lifting 59-64 kg</li>")).toBe('<li>Power Lifting <span class="vx-nb">59-64 kg</span></li>'); expect(keepWhole('<a href="/x">VIT-AP University</a>')).toBe('<a href="/x">VIT-AP University</a>');
     expect(keepWhole('<a href="mailto:a@b.in">a@b.in</a>')).toBe('<a href="mailto:a@b.in">a@<wbr>b.in</a>');
+  });
+});
+describe("Google sign-in", () => {
+  it("accepts only the two campus domains, exactly", () => {
+    for (const e of ["a@vitap.ac.in", "A.B@VITAPSTUDENT.ac.in "]) expect(isCampusEmail(e), e).toBe(true);
+    for (const e of ["a@gmail.com", "a@vit.ac.in", "a@evilvitap.ac.in", "a@x.vitap.ac.in", "a@vitap.ac.in.evil.com", "a@evil.com@vitap.ac.in", "@vitap.ac.in", "", null, undefined]) expect(isCampusEmail(e), String(e)).toBe(false);
   });
 });
