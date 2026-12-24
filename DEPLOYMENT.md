@@ -42,7 +42,7 @@ The portal is part of the same project. Its address can be a page on the main we
 
 1. Run `npm run db:migrate` before the new version goes live. The Users page needs it.
 2. Choose the address. Only for a domain of its own, add that domain to the same project on the host and add its DNS record.
-3. Set `PORTAL_URL` to that address on the server and deploy again.
+3. Set `PORTAL_URL` to that address in `.env.production` and deploy again. A value set in the hosting dashboard replaces it.
 4. In Supabase, open Authentication and set up your own SMTP server. The built-in email service is only for testing.
 5. In the Magic Link and Confirm signup email templates, include `{{ .Token }}`. Players type that code.
 6. For DigiLocker, the university applies through its partner portal. Register `PORTAL_URL/api/digilocker/callback` as the redirect address, then set `DIGILOCKER_CLIENT_ID` and `DIGILOCKER_CLIENT_SECRET` on the server and test with a real account.
