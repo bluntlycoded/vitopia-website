@@ -3,9 +3,11 @@ import * as THREE from 'three';
 /* Real people, many at once. Each avatar is drawn with instancing; its motion-captured bone
    matrices live in a texture, so the graphics card does the skinning and the blending between frames.
    Avatars and motion: Microsoft Rocketbox (MIT). */
-// files in campus/m are gzipped on disk; some hosts unpack them on the way, so look before unpacking
+const gunzip = async b => ('DecompressionStream' in window ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  : (await import('three/addons/libs/fflate.module.js')).gunzipSync(new Uint8Array(b)).buffer);   // browsers from before 2023
+// the .bin files are gzipped on disk; some hosts unpack them on the way, so look before unpacking
 export async function unpack(blob) {
-  const b = await (await blob).arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;
+  const b = await (await blob).arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? gunzip(b) : b;
 }
 
 // the people and their clips, enough to place everyone; fillCrowd adds bodies, skins and motion later

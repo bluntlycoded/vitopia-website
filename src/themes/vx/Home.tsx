@@ -7,7 +7,7 @@ import { LIGHT_MODE, MODE_BOOT } from "@/lib/theme/mode";
 import { Boot, Ours } from "./Boot";
 import { homeData } from "./data";
 import M from "./markup.json";
-import { PAGES, applyData } from "./server/pages.mjs";
+import { home, applyData } from "./server/pages.mjs";
 import { hasClass, keepWhole, split } from "./split";
 
 export { isVxHome } from "./when";
@@ -27,7 +27,7 @@ export function VxHome({ site }: { site: Site }) {
   // its templates read the values set here; building the page is synchronous, so no other request comes between
   applyData(data);
   // that site's page names which this website calls differently (the same list as OURS in its main.js)
-  let parts = split(keepWhole(PAGES.home()).replace(/href="(\/[a-z-]*)([?#][^"]*)?"/g, (all, p: string, rest = "") => (OURS[p] ? `href="${OURS[p]}${rest}"` : all)));
+  let parts = split(keepWhole(home()).replace(/href="(\/[a-z-]*)([?#][^"]*)?"/g, (all, p: string, rest = "") => (OURS[p] ? `href="${OURS[p]}${rest}"` : all)));
   if (!h.showCountdown) parts = parts.filter((p) => !hasClass(p, "count")).map((p) => p.props.id === "hero" ? { ...p, html: p.html.replace(/<aside class="hud launch">[\s\S]*?<\/aside>/, "") } : p);
   if (!h.showSports && !h.showCulturals) parts = parts.filter((p) => !hasClass(p, "zones"));
 
