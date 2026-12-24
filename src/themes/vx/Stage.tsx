@@ -148,9 +148,14 @@ export function VxStage({ start: first }: { start: boolean }) {
     if (!out) return;
     const t = setTimeout(() => { setAway(true); setOut(false); setZoom(false); }, FADE + (zoom ? 500 : 0)); return () => clearTimeout(t);
   }, [out, zoom]);
-  // opened on another page first: the home page loads quietly once this page has settled
+  // opened on another page first: the home page loads quietly once this page has settled. Not on phones or with data saving on,
+  // where its 1.7 MB of pictures would cost more than the wait: there it loads when the visitor goes to it.
   useEffect(() => {
     if (shown) return;
+    if (matchMedia("(max-width: 860px)").matches || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+      try { sessionStorage.setItem("vx:intro", "1"); } catch { /* storage blocked */ } // coming from another page, the home page opens without its welcome screen
+      return;
+    }
     const idle = (cb: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 1500));
     const t = setTimeout(() => idle(() => setShown(true)), 2500); return () => clearTimeout(t);
   }, [shown]);

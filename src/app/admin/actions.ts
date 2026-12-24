@@ -84,7 +84,7 @@ export async function deleteRecord(key: string, recordId: string): Promise<Resul
     if (!r) return bad("Unknown content type.");
     const user = await authorise(r.area);
     const gone = await asUser(user.id, (sql) => sql(`delete from public.${r.table} where id = $1 returning id`, [id.parse(recordId)]));
-    return gone.length ? good(`Deleted the ${r.one}. You can bring it back from Publishing.`) : bad("This record no longer exists.");
+    return gone.length ? good(`Deleted the ${r.one}. ${r.undo ?? "You can bring it back from Publishing."}`) : bad("This record no longer exists.");
   });
 }
 export async function setStatus(table: string, recordId: string, status: "draft" | "published" | "archived"): Promise<Result> {
@@ -266,10 +266,8 @@ export async function inviteUser(_: Result | null, form: FormData): Promise<Resu
     const p = z.object({ email: z.email("That email address looks incomplete").max(200), name: z.string().trim().min(1, "Add their name").max(80), role: z.enum(ROLES) }).safeParse(Object.fromEntries(form));
     if (!p.success) return invalid(p.error);
     const { email, name, role } = p.data;
-    let secret: string | undefined;
-    if (backend() === "local") secret = await (await import("@/lib/auth/local")).localInvite(email, name);
-    else await (await import("@/lib/auth/supabase")).supabaseInvite(email, name);
+    const secret = backend() === "local" ? await (await import("@/lib/auth/local")).localInvite(email, name) : await (await import("@/lib/auth/supabase")).supabaseInvite(email, name);
     await asUser(user.id, async (sql) => { const [row] = await sql<{ id: string }>("select id from public.profiles where email = $1", [email.toLowerCase()]); await sql("select app.set_user_access($1, $2, true)", [row!.id, role]); });
-    return good(secret ? "Account created. Pass on this one-time password, then ask them to change it." : "Invitation sent.", { secret });
+    return good("Account created. Pass on this first password yourself: it is shown only now. They sign in at /admin/login and change it under Password.", { secret });
   });
 }

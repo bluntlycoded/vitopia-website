@@ -8,7 +8,7 @@ export interface Field {
 }
 export interface Resource {
   key: string; table: string; area: Area; title: string; one: string; blurb: string; labelField: string;
-  fields: Field[]; columns: { field: string; label: string }[]; order: string; view?: string;
+  fields: Field[]; columns: { field: string; label: string }[]; order: string; view?: string; undo?: string;
 }
 const opts = (o: Record<string, string>) => Object.entries(o).map(([value, label]) => ({ value, label }));
 const status: Field = { name: "status", label: "Visibility", type: "select", initial: "draft", options: opts({ draft: "Draft, only staff can see it", published: "Published, on the website", archived: "Archived, hidden" }) };
@@ -55,6 +55,10 @@ export const RESOURCES: Resource[] = [
   { key: "announcements", table: "announcements", area: "announcements", title: "Announcements", one: "announcement", labelField: "title", order: "sort, created_at desc", blurb: "Banners across the top of every page.",
     columns: [{ field: "title", label: "Announcement" }, { field: "starts_at", label: "From" }, { field: "ends_at", label: "Until" }, vis],
     fields: [ { name: "title", label: "Title", type: "text", required: true, max: 120 }, { name: "body", label: "Message", type: "textarea", max: 300, wide: true }, { name: "link_url", label: "Link", type: "link" }, { name: "link_label", label: "Link text", type: "text", max: 40 }, { name: "tone", label: "Tone", type: "select", initial: "info", options: opts({ info: "Information", highlight: "Good news", urgent: "Urgent" }) }, { name: "starts_at", label: "Show from", type: "datetime" }, { name: "ends_at", label: "Show until", type: "datetime" }, status, sort ] },
+  { key: "radio", table: "radio_updates", area: "radio", title: "Radio updates", one: "radio update", labelField: "title", order: "published_at desc nulls first, created_at desc", undo: "An admin can bring it back from Preview and publishing.",
+    blurb: "What you publish here shows in VITopia Radio on the home page within about a minute. The newest five are on show.",
+    columns: [{ field: "title", label: "Update" }, { field: "body", label: "Message" }, vis],
+    fields: [ { name: "title", label: "Title", type: "text", required: true, max: 80 }, { name: "body", label: "Message", type: "textarea", required: true, max: 400, wide: true, help: "Read aloud to people listening to the radio. Changing it later does not announce it again." }, status ] },
   { key: "faqs", table: "faqs", area: "faqs", title: "FAQs", one: "question", labelField: "question", order: "topic, sort", view: "/faqs", blurb: "Questions people keep asking.",
     columns: [{ field: "question", label: "Question" }, { field: "topic", label: "Topic" }, vis],
     fields: [ { name: "question", label: "Question", type: "text", required: true, max: 200, wide: true }, { name: "answer", label: "Answer", type: "textarea", required: true, max: 3000, wide: true }, { name: "topic", label: "Topic", type: "text", required: true, max: 60, initial: "General" }, status, sort ] },

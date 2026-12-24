@@ -20,7 +20,7 @@ beforeAll(async () => {
   await pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8"));
   for (const f of readdirSync("supabase/migrations").sort()) await pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8"));
   await pg.exec(readFileSync("supabase/seed.sql", "utf8"));
-  for (const r of ["super_admin", "event_admin", "media_admin", "content_admin", "none"]) {
+  for (const r of ["super_admin", "event_admin", "media_admin", "content_admin", "radio_coordinator", "none"]) {
     const { rows } = await pg.query<{ id: string }>("insert into auth.users(email, raw_user_meta_data) values ($1, $2) returning id", [`${r}@x.test`, { role: "super_admin", role_id: "x" }]);
     ids[r] = rows[0]!.id;
     if (r !== "none") await pg.query("update public.profiles set role_id = (select id from public.roles where slug = $1) where id = $2", [r, ids[r]]);
@@ -102,4 +102,17 @@ describe("audit and content", () => {
     await pg.query("delete from public.merchandise");
   });
   it("turns row security on for every table", async () => expect((await pg.query("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity")).rows).toEqual([]));
+});
+describe("the radio desk", () => {
+  const add = (who: string, status: string) => as(who, (q) => q<{ published_at: Date | null }>("insert into public.radio_updates(title, body, status) values ('T', 'B', $1) returning published_at", [status]));
+  it("lets radio coordinators and content admins publish, and stamps the time", async () => { for (const who of ["radio_coordinator", "content_admin"]) { expect((await add(who, "published"))[0]!.published_at).not.toBeNull(); expect((await add(who, "draft"))[0]!.published_at).toBeNull(); } });
+  it("keeps everyone else out, and drafts away from visitors", async () => { for (const who of ["event_admin", "none"]) await expect(add(who, "published")).rejects.toThrow(/row-level security/); expect(await as(null, (q) => q("select 1 from public.radio_updates where status <> 'published'"))).toHaveLength(0); });
+  it("gives a radio coordinator nothing else", async () => {
+    await pg.query("insert into public.faqs(question, answer, status) values ('Another draft?', 'x', 'draft')");
+    expect(await as("radio_coordinator", (q) => q("select 1 from public.faqs where status = 'draft'"))).toHaveLength(0);
+    for (const t of ["artists", "activity_logs", "content_revisions", "page_views", "registration_clicks", "coordinator_events"]) expect(await as("radio_coordinator", (q) => q(`select 1 from public.${t}`)), t).toHaveLength(0);
+    expect(await as("radio_coordinator", (q) => q("select 1 from public.profiles"))).toHaveLength(1); // their own
+    for (const r of RESOURCES.filter((x) => x.key !== "radio")) expect(await as("radio_coordinator", (q) => q(`delete from public.${r.table} returning id`)), r.table).toHaveLength(0);
+    await expect(as("radio_coordinator", (q) => q("select app.set_user_access(auth.uid(), 'super_admin', true)"))).rejects.toThrow(/Super Admin/);
+  });
 });

@@ -222,7 +222,7 @@ export let ABOUT = [
 export let CONVENOR = { name: 'Dr. Sambhudutta Nanda', role: 'Convenor, VITopia 2027', mail: CONVENOR_MAIL, tagline: 'See you on the VIT-AP campus in February.' };
 
 /* WEB RADIO (src/webradio.js).
-   feed:   the bulletins. Edit public/radio/updates.json and redeploy, or point this at any address that
+   feed:   the bulletins, written in the dashboard under Radio updates. It can point at any address that
            returns the same JSON (for example a file the festival desk can edit online).
            Each bulletin: { "id": unique text, "time": "2027-02-19T10:00+05:30", "title": "...", "text": "..." }
    stream: the live show. Paste the internet-radio address here (an MP3 or AAC stream from Icecast,

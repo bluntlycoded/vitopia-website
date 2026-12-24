@@ -1,6 +1,6 @@
 /* VITopia web radio: the festival's own channel for news, on top of the music stations.
    Two parts, both set in src/data.js (RADIO):
-   - Bulletins: short updates in public/radio/updates.json (or any URL in RADIO.feed). The site checks
+   - Bulletins: short updates typed in the dashboard under Radio updates (or any URL in RADIO.feed). The site checks
      every minute; a new bulletin pops up on screen, and if the radio is playing it is announced on air:
      a chime, the music dips, the bulletin is read out, the music comes back.
    - Live show: when RADIO.stream holds an internet-radio address (Icecast, AzuraCast, Zeno.fm and the

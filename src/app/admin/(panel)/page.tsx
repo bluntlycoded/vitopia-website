@@ -1,5 +1,6 @@
 import { Check, Circle } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Head } from "@/components/admin/server";
 import { currentEdition } from "@/lib/admin/data";
 import { can, type Area } from "@/lib/auth/permissions";
@@ -10,6 +11,7 @@ import { THEMES } from "@/lib/theme/definitions";
 import { formatRange } from "@/lib/time";
 export default async function Overview() {
   const user = await requireStaff();
+  if (!can(user.role, "overview")) redirect("/admin/radio"); // a radio coordinator has one page
   const state = await getSiteState(), ed = await currentEdition(user.id);
   const n = (await asUser(user.id, (sql) => sql<Record<string, number>>(`select ${["events", "artists", "schedules", "teams", "contacts", "sponsors", "merchandise"].map((t) => `(select count(*)::int from public.${t} where edition_id = $1 and status = 'published') as ${t}, (select count(*)::int from public.${t} where edition_id = $1 and status = 'draft') as ${t}_draft`).join(", ")},
     (select count(*)::int from public.artists where edition_id = $1 and status = 'published' and not is_revealed and coalesce(reveal_at > now(), true)) as hidden,

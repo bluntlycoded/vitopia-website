@@ -20,7 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug?: s
   const h = req.headers;
   const isPrefetch = h.get("purpose") === "prefetch" || h.get("sec-purpose")?.includes("prefetch") || h.get("next-router-prefetch");
   const preview = new URL(req.url).searchParams.has("preview");
-  if (!isPrefetch && !preview && rateLimit(`click:${clientIp(h)}`, 30, 60_000)) {
+  if (!isPrefetch && !preview && rateLimit(`click:${clientIp(h)}`, 600, 60_000)) {
     let from = "";
     try { from = new URL(h.get("referer") ?? "").pathname; } catch { /* no referrer */ }
     const device = /Mobi|Android/i.test(h.get("user-agent") ?? "") ? "mobile" : "desktop";

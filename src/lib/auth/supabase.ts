@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -29,11 +30,15 @@ export async function supabaseSendCode(email: string): Promise<boolean> {
 export async function supabaseVerifyCode(email: string, token: string): Promise<boolean> {
   return !(await (await supabaseServer()).auth.verifyOtp({ email, token, type: "email" })).error;
 }
-/** Uses the secret key, so it must only ever be called after authorise("users"). */
-export async function supabaseInvite(email: string, name: string): Promise<void> {
+/** The dashboard shows errors with this code as they are written. */
+const refuse = (message: string) => Object.assign(new Error(message), { code: "22023" });
+/** Creates the account with a first password for the Super Admin to pass on. Uses the secret key, so it must only ever be called after authorise("users"). */
+export async function supabaseInvite(email: string, name: string): Promise<string> {
   const secret = env.supabaseSecret();
-  if (!secret) throw new Error("Set SUPABASE_SECRET_KEY on the server to invite people.");
+  if (!secret) throw refuse("Accounts cannot be added yet: SUPABASE_SECRET_KEY is not set on the server.");
   const admin = createClient(env.supabaseUrl(), secret, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { error } = await admin.auth.admin.inviteUserByEmail(email, { data: { display_name: name }, redirectTo: `${env.siteUrl()}/auth/confirm?next=/admin/password` });
-  if (error) throw new Error(error.message);
+  const password = randomBytes(12).toString("base64url");
+  const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: name } });
+  if (error) throw refuse(error.code === "email_exists" ? "That email address already has an account. If it is in the list below, change its role there." : error.message);
+  return password;
 }

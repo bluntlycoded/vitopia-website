@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { RecordTable, type Cell } from "@/components/admin/Table";
 import { ActionButton } from "@/components/admin/Chrome";
+import { RadioDesk } from "@/components/admin/RadioDesk";
 import { makeCurrent } from "../../actions";
 import { currentEdition, loadOptions } from "@/lib/admin/data";
 import { EVENT_VIEWS, resource } from "@/lib/admin/resources";
@@ -33,8 +34,9 @@ export default async function Page({ params }: Props) {
     return { text: v == null ? "" : String(v) };
   };
   const base = `/admin/${section}`;
-  return <><Head title={ev?.title ?? r.title} action={<Link className="b main" href={`${base}/new`}><Plus size={17} aria-hidden />Add {r.one}</Link>}><p>{ev?.blurb ?? r.blurb}</p></Head>
+  return <><Head title={ev?.title ?? r.title} action={section !== "radio" && <Link className="b main" href={`${base}/new`}><Plus size={17} aria-hidden />Add {r.one}</Link>}><p>{ev?.blurb ?? r.blurb}</p></Head>
     {section === "editions" && <section className="card row between"><p>The site promotes <b>{current?.name ?? "no edition"}</b>.</p><div className="row">{rows.filter((e) => e.status === "published" && e.id !== current?.id && Number(e.year) > (current?.year ?? 0)).map((e) => <ActionButton key={String(e.id)} run={makeCurrent.bind(null, String(e.id))} confirm={{ title: `Promote ${String(e.name)}?`, body: "The homepage, countdown and registration switch to this edition for everyone.", yes: "Make it current" }}>Promote {String(e.name)}</ActionButton>)}</div></section>}
-    <RecordTable table={r.table} columns={r.columns.map((c) => c.label)} editions={r.fields.some((f) => f.name === "edition_id") ? options.edition.map((e) => e.label) : []}
-      rows={rows.map((row) => ({ id: String(row.id), href: `${base}/${String(row.id)}`, edition: editionName(row.edition_id), status: String(row.status), cells: r.columns.map((c) => cell(row, c.field)) }))} /></>;
+    {section === "radio" && <RadioDesk />}
+    <div className={section === "radio" ? "rows radio-list" : "rows"}><RecordTable table={r.table} columns={r.columns.map((c) => c.label)} editions={r.fields.some((f) => f.name === "edition_id") ? options.edition.map((e) => e.label) : []}
+      rows={rows.map((row) => ({ id: String(row.id), href: `${base}/${String(row.id)}`, edition: editionName(row.edition_id), status: String(row.status), cells: r.columns.map((c) => cell(row, c.field)) }))} /></div></>;
 }

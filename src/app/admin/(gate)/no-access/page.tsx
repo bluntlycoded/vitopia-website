@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { isOrganiser } from "@/lib/auth/permissions";
+import { usesDashboard } from "@/lib/auth/permissions";
 import { getUser } from "@/lib/auth/session";
 import { portalUrl } from "@/lib/portal";
 import { signOut } from "../../actions";
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "No access yet" };
 export default async function Page() {
   const user = await getUser();
   if (!user) redirect("/admin/login");
-  if (isOrganiser(user.role)) redirect("/admin");
+  if (usesDashboard(user.role)) redirect("/admin");
   const portal = user.role ? portalUrl() : null;
   return <main className="gate"><div className="gate-brand"><Image src="/brand/vitopia-logo.webp" alt="VITopia" width={485} height={191} preload /><Image src="/brand/vitap-university.webp" alt="VIT-AP University" width={300} height={80} /></div><section>{user.role ? <><h1>Coordinators work in the sports portal</h1><p>Check entries and scan tickets there, with this same account.</p>{portal ? <p><a className="b main" href={`${portal}/staff`}>Open the sports portal</a></p> : <p>Its address has not been set up yet. Ask a Super Admin.</p>}</> : <><h1>Your account has no role yet</h1><p>You are signed in as {user.email}. Ask a Super Admin to give you access, then reload this page.</p></>}<form action={signOut}><button className="b">Sign out</button></form></section></main>;
 }

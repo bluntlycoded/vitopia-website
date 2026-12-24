@@ -37,7 +37,7 @@ export function RecordForm({ target, values, options, media, view, back }: { tar
     <div className="grid">{fields.map((f) => <FieldInput key={f.name} f={f} form={form} options={options} media={media} isNew={target.kind === "record" && !target.id} error={errors[f.name]?.message as string | undefined} />)}</div>
     <div className="savebar"><button className="b main" disabled={isSubmitting}>{isSubmitting ? "Saving" : target.kind === "record" && !target.id ? `Add ${r!.one}` : "Save changes"}</button>{isDirty && <span>Unsaved changes</span>}
       {view && <a className="b" href={view} target="_blank">See it on the site <ExternalLink size={15} aria-hidden /></a>}
-      {target.kind === "record" && target.id && <ActionButton className="danger push" run={() => deleteRecord(target.resource, target.id!)} then={back ?? `/admin/${target.resource}`} confirm={{ title: `Delete this ${r!.one}?`, body: "It disappears from the website straight away. You can bring it back from Preview and publishing.", yes: "Delete" }}>Delete</ActionButton>}
+      {target.kind === "record" && target.id && <ActionButton className="danger push" run={() => deleteRecord(target.resource, target.id!)} then={back ?? `/admin/${target.resource}`} confirm={{ title: `Delete this ${r!.one}?`, body: `It disappears from the website straight away. ${r!.undo ?? "You can bring it back from Preview and publishing."}`, yes: "Delete" }}>Delete</ActionButton>}
     </div></form>;
 }
 
