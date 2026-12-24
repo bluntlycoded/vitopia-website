@@ -30,5 +30,6 @@ export function useItinerary() {
   const saved = useSyncExternalStore(subscribe, read, () => EMPTY);
   const toggle = useCallback((slug: string) => { const now = read(); write(now.includes(slug) ? now.filter((s) => s !== slug) : [...now, slug]); }, []);
   const addAll = useCallback((slugs: string[]) => write([...new Set([...read(), ...slugs])]), []);
-  return { saved, toggle, addAll, clear: useCallback(() => write([]), []) };
+  const ready = useSyncExternalStore(subscribe, () => true, () => false); // false until this device's list has been read
+  return { saved, ready, toggle, addAll, clear: useCallback(() => write([]), []) };
 }

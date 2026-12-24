@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { TOW, LEN, TALL, NU, NV, flagTexture, buildDrone } from './intro-model.js';
 
-const TIME = 2.6;
+const TIME = 1.7;
 
 // ready: what to wait for before take-off. wake: start the site's own 3D behind. welcome: the last beat is up. done: show the site.
 export async function playIntro({ el, ready, wake, welcome, done }) {
@@ -38,7 +38,7 @@ export async function playIntro({ el, ready, wake, welcome, done }) {
     const P = new THREE.Vector3(), Q = new THREE.Vector3(); let t = 0, last = 0, woke = false;
     const frame = now => {
       if (!gl) return; if (now) raf = requestAnimationFrame(frame);
-      const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, t / TIME), a = -(half + 1.8), b = half + (TOW + LEN + 1.6) * fit;
+      const dt = last ? Math.min(.8, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, t / TIME), a = -(half + 1.8), b = half + (TOW + LEN + 1.6) * fit;
       const x = a + (b - a) * (k + .42 * Math.sin(k * Math.PI * 2) / (Math.PI * 2)), pace = 1 + .42 * Math.cos(k * Math.PI * 2);   // quick in, unhurried past the middle, quick out
       line(x, P); line(x + .2, Q); drone.position.copy(P); drone.position.y += Math.sin(t * 9) * .025; drone.scale.setScalar(fit * 1.3);
       drone.rotation.set(Math.sin(t * 3.1) * .07 + .2, -.34 + Math.sin(t * 1.7) * .06, -.1 - pace * .11 + Math.atan2(Q.y - P.y, .2)); for (const [p, dir] of props) p.rotation.y = t * 47 * dir;
@@ -58,7 +58,7 @@ export async function playIntro({ el, ready, wake, welcome, done }) {
       if (k >= 1 && !woke) { woke = true; cancelAnimationFrame(raf); flown(); }
     };
     await gl.compileAsync(scene, cam);
-    beat('dawn'); await Promise.all([ready, sleep(400)]); if (over) return;
+    beat('dawn'); await Promise.all([ready, sleep(200)]); if (over) return;
     frame(0); await sleep(30); if (over) return; last = 0; el.classList.add('flying'); raf = requestAnimationFrame(frame);
     await flight; if (over) return; tidy();
     beat('welcome'); film.play().catch(() => {}); el.classList.add('held'); wake(); welcome?.(); el.querySelector('.enter').focus({ preventScroll: true });

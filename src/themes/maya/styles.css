@@ -203,3 +203,5 @@ html:has(.site[data-theme="maya"]) { font-size: clamp(100%, calc(100% + (min(100
 /* a phone held sideways, with reduced motion: the guest page's button stands clear of the bottom bar */
 @media (max-width: 1179px) and (max-height: 520px) { .mg:not([data-live]) .mg-stage { min-height: calc(100svh - 4.7rem); padding-block: .4rem 5.4rem; } .mg:not([data-live]) .mg-end { gap: .6rem; } .mg:not([data-live]) .mg-end h1 { font-size: calc(clamp(2rem, 11svh, 3rem) * var(--heading-scale)); } }
 [data-theme="maya"] .sheet > .lead + h2 { margin-top: .8rem; }
+/* an email address inside a sentence: a finger-sized target, without moving the text */
+main a[href^="mailto:"]:not(.contact a) { padding-block: .65rem; }

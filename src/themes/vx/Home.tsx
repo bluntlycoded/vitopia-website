@@ -17,7 +17,7 @@ const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/
 
 /** Tells the site around the frame when the opening is on screen (data-vx-opening) and when its 3D sky may start (data-vx-ready). It runs as the page arrives. */
 const OPENING = `{const r=document.documentElement;let d;try{d=parent!==window&&parent.document.documentElement.dataset}catch{}
-if(d){const s=()=>{const on=r.classList.contains("intro-on");if(on&&!r.classList.contains("intro-out"))d.vxOpening="";else delete d.vxOpening;
+if(d){const s=()=>{const on=r.classList.contains("intro-on");if(on&&!r.classList.contains("intro-out"))d.vxOpening="";else delete d.vxOpening;if(on&&r.classList.contains("intro-out"))d.vxEnter="";else delete d.vxEnter;
 if(!on||document.getElementById("intro")?.dataset.beat==="welcome")d.vxReady="";if(!on)o.disconnect()},o=new MutationObserver(s);
 o.observe(r,{attributes:true,subtree:true,attributeFilter:["class","data-beat"]});s()}}`;
 
@@ -97,7 +97,7 @@ ${LIGHT_MODE ? "" : ".nav .theme,"}.mode{display:none!important}
 @media (min-width:1180px){main#page>:not(.hero):not(.vx-ours):not(.marquee):not(.vx-belt),#foot{padding-inline:220px}main#page>.wrap{max-width:1760px}
 main#page>:is(.marquee,.vx-belt){margin-inline:220px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}.vx-ours .my-merch{padding-inline:calc(var(--pad) + 220px)}/* the map sits against the side menu, above the song card, so the player beside it is in full view */
 .hero.home .hud.map{left:200px;bottom:84px;width:clamp(148px,calc(50vw - 555px),270px);padding:10px}.hero.home .map h2{font-size:clamp(.74rem,1vw,1rem);margin-bottom:8px;text-align:center}.hero.home .map .go3d{margin-top:9px;min-height:42px;gap:8px;font-size:clamp(.86rem,1vw,1.05rem);letter-spacing:.03em}.hero.home .map .go3d svg{width:20px;height:20px}
-.hero.home::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px),linear-gradient(270deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px)}
+.hero.home .hud{z-index:4}.hero.home::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px),linear-gradient(270deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px)}
 /* the three sections whose words ran under the old bar are centred as well, and the story takes the full width between the bars */
 main#page :is(.legacy .lgrid>div:last-child,.cta .wrap,.touch .wrap),main#page :is(.legacy,.cta,.touch) :is(p,dd,dt,li){text-align:center}
 main#page :is(.legacy,.cta,.touch) p{margin-inline:auto}main#page .legacy .lgrid{grid-template-columns:minmax(0,1fr);max-width:1080px}
@@ -110,6 +110,8 @@ main#page :is(.agrid,.hgrid,.count) p,#foot p{text-align:start;hyphens:manual}ma
 /* the hero fills the screen it is on: their painting was sized by width only, so laptops got a 540px strip */
 @media (min-width:861px) and (min-aspect-ratio:1.15){:root{--hero:100svh}}
 @media (min-width:861px) and (max-width:1179px) and (min-aspect-ratio:1.15){:root{--hero:calc(100svh - 96px)}}
+/* small tablets upright: the painting leaves room for the two cards above the song and the bottom bar */
+@media (min-width:761px) and (max-width:860px) and (max-aspect-ratio:1.15){:root{--hero:clamp(400px,calc(100svh - 440px),760px)}}
 /* tablets upright: the map and the countdown side by side under the painting, instead of one card the width of the screen */
 @media (min-width:761px) and (max-aspect-ratio:1.15){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;padding:var(--hero) 20px 28px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:180px;object-fit:cover}.hero.home .map>p{display:none}.hero.home .launch{margin:0;height:100%;align-content:center}}
 /* the hero painting melts into the sky below it instead of ending on a hard edge */

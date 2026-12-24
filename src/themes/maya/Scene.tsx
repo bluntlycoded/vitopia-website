@@ -13,6 +13,17 @@ const END = -46; // the camera flies from z = 9 to here as the page scrolls
 /** Small seeded generator, so the sky is the same on every visit. */
 function seeded(seed: number) { const state = { s: seed }; return () => { state.s = (state.s * 16807) % 2147483647; return state.s / 2147483647; }; }
 
+/** Behind the home page's opening, and behind its painting while that fills the screen, the sky gets ready and then rests, unseen. The marks on <html> come from themes/vx (Home.tsx, Stage.tsx). */
+function useRest() {
+  const [rest, setRest] = useState(false);
+  useEffect(() => {
+    const d = document.documentElement; let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = () => { if (["vxOpening", "vxEnter", "vxHero"].some((k) => k in d.dataset)) timer ??= setTimeout(() => setRest(true), 1200); else { clearTimeout(timer); timer = undefined; setRest(false); } };
+    const o = new MutationObserver(read); o.observe(d, { attributes: true, attributeFilter: ["data-vx-opening", "data-vx-enter", "data-vx-hero"] }); read();
+    return () => { clearTimeout(timer); o.disconnect(); };
+  }, []);
+  return rest;
+}
 function Rig({ motion }: { motion: number }) {
   const pointer = useRef({ x: 0, y: 0 });
   useEffect(() => { const m = (e: PointerEvent) => { pointer.current = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; }; window.addEventListener("pointermove", m, { passive: true }); return () => window.removeEventListener("pointermove", m); }, []);
@@ -130,13 +141,14 @@ function PaceKeeper({ pace, page, onPace }: { pace: Pace; page: string; onPace: 
   return null;
 }
 export default function Scene({ quality, colors }: SceneProps) {
+  const rest = useRest();
   const [pace, setPace] = useState<Pace>(0), page = usePathname(), [was, setWas] = useState(page), chakra = useChakra();
   // the home page draws a second 3D scene of its own: a sky that had to stop there gets another try, lightened, on the pages without it
   if (page !== was) { setWas(page); if (was === "/" && pace === 3) setPace(2); }
   useEffect(() => { const d = document.documentElement.dataset; d.pace = String(pace); if (pace >= 2) d.calm = "on"; return () => { delete d.calm; delete d.pace; }; }, [pace]);
   if (pace === 3) return null; // the painted sky underneath takes over
   const high = quality.tier === "high" && !quality.small, steel = "#8f7ad6", far = "#5b4a9c", farGold = "#a9803a", gold = colors[1]!;
-  return <Canvas dpr={pace === 0 ? quality.dpr : pace === 1 ? 0.75 : 0.5} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
+  return <Canvas frameloop={rest ? "never" : "always"} dpr={pace === 0 ? quality.dpr : pace === 1 ? 0.75 : 0.5} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
     <fog attach="fog" args={[colors[0]!, 14, 52]} /><ambientLight intensity={0.85} color="#a99cff" /><directionalLight position={[6, 9, 8]} intensity={2.4} color="#ffdf9e" /><directionalLight position={[-8, -4, -6]} intensity={1.4} color={colors[3]} />
     <PaceKeeper pace={pace} page={page} onPace={setPace} /><Rig motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
     {quality.on("particles") && <Sparkles count={Math.round(90 * quality.particles)} scale={[16, 9, 60]} position={[0, 0, -20]} size={high ? 4 : 2.5} speed={0.35 * quality.motion} color={gold} opacity={0.75} />}

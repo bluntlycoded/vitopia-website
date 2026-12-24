@@ -42,7 +42,7 @@ const line = $('.pline i'), up = $('#totop'), ring = $('.ring', up), pct = $('b'
 const measure = () => { run = root.scrollHeight - innerHeight; progress(); };
 function progress() {
   const p = run > 4 ? Math.min(1, Math.max(0, scrollY / run)) : 0, n = Math.round(p * 100);
-  line.style.transform = `scaleX(${p})`; up.classList.toggle('on', scrollY > 240);
+  line.style.transform = `scaleX(${p})`; up.classList.toggle('on', scrollY > 240); root.classList.toggle('past', scrollY > innerHeight * .6);
   if (n !== shown) { shown = n; ring.style.strokeDasharray = `${n} 100`; pct.textContent = n + '%'; up.setAttribute('aria-label', `Back to top. ${n}% of the page seen`); }
 }
 addEventListener('scroll', progress, { passive: true }); addEventListener('resize', measure); new ResizeObserver(measure).observe(page);
@@ -101,6 +101,15 @@ const measureGap = () => { gap = null; const m = $('.hero.home .map'), l = $('.h
 let foot = null; addEventListener('resize', () => { foot = null; if (upright.matches) who.forEach(w => { w._w = null; }); requestAnimationFrame(measureGap); });
 const upright = matchMedia('(max-width: 760px) and (orientation: portrait)');
 const WHO = { sports: [905, 1130], stage: [1290, 1130], vasudaikam: [1700, 1130] };   // at the characters' feet, clear of their faces
+// wide screens: the buttons share one line, nudged sideways just enough not to touch. False when there is no room, or one is out of the picture
+const level = at => {
+  const row = [...at].sort((a, b) => a.x - b.x), half = a => a.hw / 1.05, lo = gap ? gap[0] + 9 : 8, hi = gap ? gap[1] - 9 : innerWidth - 8;
+  if (row.some(a => a.x - a.hw < 1 || a.x + a.hw > innerWidth - 1) || row.reduce((n, a) => n + half(a) * 2 + 8, -8) > hi - lo) return false;
+  const y = Math.min(...row.map(a => a.y)); let edge = lo;
+  for (const a of row) { a.y = y; a.x = Math.max(a.x, edge + half(a)); edge = a.x + half(a) + 8; }
+  edge = hi; for (const a of row.reverse()) { a.x = Math.min(a.x, edge - half(a)); edge = a.x - half(a) - 8; }
+  return true;
+};
 const put = (el, css, off) => { if (el._css !== css) { el._css = css; el.style.cssText = css; el.classList.toggle('off', off); } };   // touch the page only when something moved
 const frames = n => new Promise(r => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
 const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolve().then(() => import('./scene.js')).then(m => m.createScene($('#gl'), {
@@ -114,6 +123,7 @@ const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolv
       const row = [...at].sort((a, b) => WHO[a.w.dataset.who][0] - WHO[b.w.dataset.who][0]), wide = a => a.hw * 2 / 1.05, space = (innerWidth - row.reduce((n, a) => n + wide(a), 0)) / (row.length + 1); let x = space;
       for (const a of row) { a.x = x + wide(a) / 2; a.hw = wide(a) / 2; a.y = foot - (a.w._h || 30) / 2 - 9; x += wide(a) + space; }
     }
+    else if (level(at)) { /* one even row */ }
     else for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) { const a = at[i], c = at[j], need = ((a.w._h || 40) + (c.w._h || 40)) / 2 + 6; if (Math.abs(a.x - c.x) < a.hw + c.hw + 6 && Math.abs(a.y - c.y) < need) a.y = c.y + (a.y <= c.y ? -need : need); }   // small laptops: a button that would land on another one steps above it (they stand at the foot of the painting, so below would be out of sight)
     if (!upright.matches && innerWidth < 1180) { const over = Math.max(0, ...at.map(a => a.y + (a.w._h || 40) / 2 - (innerHeight - 82))); for (const a of at) a.y -= over; }   // phones held sideways: all three move up together, clear of the bar at the bottom
     for (const { w, x, y, hw } of at) put(w, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`, x - hw < 1 || x + hw > innerWidth - 1);   // only buttons that fit whole on the screen (upright phones see the whole painting, so theirs are kept on it)
@@ -286,8 +296,11 @@ if (opening) {
   const el = $('#intro'); behind(true);
   // "Click here to enter" (or Skip) is a click, so the song may start with sound right here
   try { sessionStorage.setItem('vx:intro', '1'); } catch {}
-  const done = () => { (song.enter ?? song.play)(); wake(); behind(false); root.classList.add('intro-out'); setTimeout(clear, 1300); };
-  import('./intro.js').then(m => m.playIntro({ el, ready: Promise.race([boot, wait(1600)]), wake, welcome: () => { song.prepare(); const a = el.querySelector('.waudio'), box = $('#song'); let sync = () => a.setAttribute('aria-pressed', String(!box.classList.contains('on'))); a.onclick = () => { song.toggle ? song.toggle() : box.querySelector('.mute')?.click(); setTimeout(sync, 60); }; if (song.isOn) { sync = () => a.setAttribute('aria-pressed', String(!song.isOn())); const iv = setInterval(() => { if (!a.isConnected) clearInterval(iv); else sync(); }, 300); } else new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['class'] }); sync(); }, done })).catch(done);
+  // the site's 3D draws its first pictures behind the opening, then rests until the visitor enters, so nothing unseen slows the welcome down
+  let entered = false; boot.then(() => setTimeout(() => { if (!entered) scene?.sleep(true); }, 500)).catch(() => {});
+  // the move itself comes first; the work of opening the page up again waits until it is over
+  const done = () => { entered = true; (song.enter ?? song.play)(); root.classList.add('intro-out'); setTimeout(wake, 450); setTimeout(() => { clear(); behind(false); }, 1200); };
+  import('./intro.js').then(m => m.playIntro({ el, ready: Promise.race([boot, wait(1200)]), wake: () => {}, welcome: () => { song.prepare(); const a = el.querySelector('.waudio'), box = $('#song'); let sync = () => a.setAttribute('aria-pressed', String(!box.classList.contains('on'))); a.onclick = () => { song.toggle ? song.toggle() : box.querySelector('.mute')?.click(); setTimeout(sync, 60); }; if (song.isOn) { sync = () => a.setAttribute('aria-pressed', String(!song.isOn())); const iv = setInterval(() => { if (!a.isConnected) clearInterval(iv); else sync(); }, 300); } else new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['class'] }); sync(); }, done })).catch(done);
 } else { const el = $('#intro'); if (SKIN) setTimeout(() => el.remove(), 1900); else el.remove(); song.open?.(); song.prepare(); }
 
 // ---------- the Vasudaikam film: opens whenever someone goes to the Vasudaikam page

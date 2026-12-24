@@ -67,13 +67,15 @@ let resumes = 0, stopped = false, at = 0, tick: ReturnType<typeof setInterval> |
 const QUIET = "vx:song-off";
 const quiet = (v?: boolean) => { try { if (v === undefined) return !!sessionStorage.getItem(QUIET); if (v) sessionStorage.setItem(QUIET, "1"); else sessionStorage.removeItem(QUIET); } catch { /* storage blocked: this page only */ } return !!v; };
 const GESTURES = ["pointerdown", "keydown", "touchstart"] as const;
+/** Marks <html> while the home page's painting fills the whole screen, so the sky hidden behind it can rest (themes/maya/Scene.tsx). The query is the one that makes the painting that tall in Home.tsx. */
+const heroMark = (on: boolean) => { document.documentElement.toggleAttribute("data-vx-hero", on && matchMedia("(min-width: 861px) and (min-aspect-ratio: 1.15)").matches); };
 /** The home page scrolls in its own frame: Maya's sky behind it follows that scroll, and the pointer, as on every other page. */
 function follow(w: Window) {
   const top = window as Window & { __vxScroll?: number }, d = w.document.documentElement;
   let queued = 0;
   // resting behind another page it says nothing: that page's own scroll moves the sky
-  const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(1, Math.max(0, w.scrollY / max)) : 0; };
-  w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); read();
+  const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(1, Math.max(0, w.scrollY / max)) : 0; heroMark(w.scrollY < 8); };
+  w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); w.addEventListener("resize", () => { queued ||= w.requestAnimationFrame(read); }); read();
   // its open menu covers the screen: the side menus over it step aside
   const burger = w.document.querySelector(".burger");
   if (burger) new MutationObserver(() => { document.documentElement.toggleAttribute("data-vx-menu", burger.getAttribute("aria-expanded") === "true"); }).observe(burger, { attributes: true, attributeFilter: ["aria-expanded"] });
@@ -157,8 +159,9 @@ export function VxStage({ start: first }: { start: boolean }) {
     hook(w); // a frame that finished loading before this ran has already sent its load event
     try { w?.__vxAway?.(away); } catch { /* not loaded yet: it starts as the page it is on says */ }
     // other pages use their own scroll for the sky; home comes back at its top
-    const top = window as Window & { __vxScroll?: number }; if (away || !shown) delete top.__vxScroll; else top.__vxScroll = 0;
+    const top = window as Window & { __vxScroll?: number }; if (away || !shown) delete top.__vxScroll; else { top.__vxScroll = 0; heroMark(true); }
   }, [away, shown]);
+  useEffect(() => { if (!home) heroMark(false); return () => heroMark(false); }, [home]);
   // the home page's keyboard focus starts inside the frame
   useEffect(() => { if (home && shown) frame.current?.focus({ preventScroll: true }); }, [home, shown]);
   if (!shown) return null;

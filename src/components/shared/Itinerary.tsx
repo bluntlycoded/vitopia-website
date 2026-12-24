@@ -19,7 +19,7 @@ function calendar(events: ItineraryEvent[]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function Itinerary({ events }: { events: ItineraryEvent[] }) {
-  const { saved, toggle, addAll, clear } = useItinerary();
+  const { saved, ready, toggle, addAll, clear } = useItinerary();
   const shared = (useSearchParams().get("events") ?? "").split(",").filter((s) => events.some((e) => e.slug === s)).slice(0, 60);
   const extra = shared.filter((s) => !saved.includes(s));
   const mine = events.filter((e) => saved.includes(e.slug)).sort((a, b) => (a.starts_at ?? "9").localeCompare(b.starts_at ?? "9"));
@@ -32,13 +32,13 @@ export function Itinerary({ events }: { events: ItineraryEvent[] }) {
     <div className="itinerary">
       {extra.length > 0 && <section className="sheet"><h2>Shared with you</h2><ul className="agenda">{events.filter((e) => extra.includes(e.slug)).map((e) => row(e, false))}</ul>
         <button type="button" className="btn" onClick={() => addAll(extra)}>Add {extra.length === 1 ? "it" : `all ${extra.length}`} to my itinerary</button></section>}
-      <section className="sheet"><h2>{mine.length ? `${mine.length} saved ${mine.length === 1 ? "event" : "events"}` : "Nothing saved yet"}</h2>
+      {!ready ? <section className="sheet" aria-busy="true"><h2>Your saved events</h2></section> : <section className="sheet"><h2>{mine.length ? `${mine.length} saved ${mine.length === 1 ? "event" : "events"}` : "Nothing saved yet"}</h2>
         {mine.length ? <><ul className="agenda">{mine.map((e) => row(e, true))}</ul>
           <div className="actions"><ShareButton title="My VITopia itinerary" path={`/itinerary?events=${mine.map((e) => e.slug).join(",")}`} />
             {timed && <button type="button" className="btn btn-quiet" onClick={() => calendar(mine)}><CalendarPlus size={18} aria-hidden /> Add to calendar</button>}
             <button type="button" className="btn btn-quiet" onClick={clear}>Clear all</button></div></>
           : <><p>Press the bookmark on any event to add it here. Your list stays on this device.</p><SiteLink className="btn" href="/events">Browse events</SiteLink></>}
-      </section>
+      </section>}
     </div>
   );
 }
