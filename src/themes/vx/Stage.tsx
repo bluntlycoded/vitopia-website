@@ -97,7 +97,8 @@ function autoStart(target: Window) {
 const start = (p: YTPlayer) => { want = true; if (held) return; if (primed) { primed = false; p.seekTo?.(0, true); } p.setVolume(80); if (state.muted) p.mute(); else p.unMute(); p.playVideo(); };
 /** What the home page's own script uses in place of its song player (see song.js in vendor/vitopia-home). */
 export const song = {
-  prepare: () => prepare().catch(() => undefined),
+  /** Loads YouTube's player early; not for a visitor who paused the song, until they press Play. */
+  prepare: () => (stopped ? Promise.resolve(undefined) : prepare().catch(() => undefined)),
   /** "Click here to enter" (or Skip) was pressed. */
   enter() { waiting = false; song.play(); },
   /** There is no welcome screen this time. */
@@ -151,16 +152,15 @@ export function VxStage({ start: first }: { start: boolean }) {
     if (!out) return;
     const t = setTimeout(() => { setAway(true); setOut(false); setZoom(false); }, FADE + (zoom ? 500 : 0)); return () => clearTimeout(t);
   }, [out, zoom]);
-  // opened on another page first: the home page loads quietly once this page has settled. Not on phones or with data saving on,
-  // where its 1.7 MB of pictures would cost more than the wait: there it loads when the visitor goes to it.
+  // opened on another page first: the home page (1.7 MB of pictures and its 3D) loads only when the visitor heads for it, with a
+  // head start when they point at a link to it. Coming from another page, it opens without its welcome screen.
   useEffect(() => {
     if (shown) return;
-    if (matchMedia("(max-width: 860px)").matches || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
-      try { sessionStorage.setItem("vx:intro", "1"); } catch { /* storage blocked */ } // coming from another page, the home page opens without its welcome screen
-      return;
-    }
-    const idle = (cb: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 1500));
-    const t = setTimeout(() => idle(() => setShown(true)), 2500); return () => clearTimeout(t);
+    try { sessionStorage.setItem("vx:intro", "1"); } catch { /* storage blocked */ }
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const near = (e: Event) => { if ((e.target as Element | null)?.closest?.('a[href="/"]')) setShown(true); };
+    addEventListener("pointerover", near, { passive: true }); addEventListener("focusin", near);
+    return () => { removeEventListener("pointerover", near); removeEventListener("focusin", near); };
   }, [shown]);
   useEffect(() => {
     const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null | undefined;

@@ -40,13 +40,12 @@ const SUN = new THREE.Vector3(Math.sin(1.955) * .829, .559, -Math.cos(1.955) * .
 import { grab } from './grab.js';
 const where = () => { const small = Math.min(screen.width, screen.height) < 700 || matchMedia('(pointer: coarse)').matches; return { small, E: U + (small && 'DecompressionStream' in window ? 'ez/m/' : 'ez/') }; };
 // everything the first picture needs, all at once: campus, trees, textures, then the festival's files and the crowd
-// (from the home page only the campus itself: the festival's files and the crowd wait until someone opens it)
-export function warm(full = false) { const { small, E } = where(), F = U + (small && 'DecompressionStream' in window ? 'people/m/' : 'people/');
-  for (const u of [U + 'campus.glb', U + 'trees.json', U + 'labels.json', E + 'trees.json', E + 'trees.bin', E + 'sky.webp', ...(full ? [E + 'bark.webp', E + 'leaf_oak.webp', E + 'leaf_ash.webp', E + 'grass_d.webp', ...(small ? [] : [U + 'ground.webp']),
-    F + 'people.json', F + 'seal.webp', F + 'name.webp', '/art/mark.webp', '/art/poster.webp', U + 'ez/bark.webp', F + 'people.bin'] : [])]) grab(u).catch(() => {}); }
+function warm() { const { small, E } = where(), F = U + (small && 'DecompressionStream' in window ? 'people/m/' : 'people/');
+  for (const u of [U + 'campus.glb', U + 'trees.json', U + 'labels.json', E + 'trees.json', E + 'trees.bin', E + 'sky.webp', E + 'bark.webp', E + 'leaf_oak.webp', E + 'leaf_ash.webp', E + 'grass_d.webp', ...(small ? [] : [U + 'ground.webp']),
+    F + 'people.json', F + 'seal.webp', F + 'name.webp', '/art/mark.webp', '/art/poster.webp', U + 'ez/bark.webp', F + 'people.bin']) grab(u).catch(() => {}); }
 
 export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive }) {
-  warm(true); const { small, E } = where(), box = canvas.parentElement;
+  warm(); const { small, E } = where(), box = canvas.parentElement;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.15 : 1.5)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
@@ -128,12 +127,14 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
   const rt = new THREE.WebGLRenderTarget(4, 4, { samples: small ? 2 : 4, type: THREE.HalfFloatType, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type) }); rt.depthTexture.format = THREE.DepthStencilFormat;
   const aoRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), tri3 = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), ocam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsv = 'varying vec2 u; void main(){ u = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
   const P = { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, tA: { value: aoRT.texture }, iP: { value: new THREE.Matrix4() }, pr: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() }, ao: { value: small ? 0 : 1 } };
+  // depth is read at the centre of its pixels (snap): this pass is half the size, so its own centres fall between them, and flat ground would shade itself in dark bars
   const aoM = new THREE.ShaderMaterial({ depthTest: false, uniforms: P, vertexShader: fsv, fragmentShader: `varying vec2 u; uniform sampler2D tD; uniform mat4 iP; uniform vec2 pr, px;
+    vec2 snap(vec2 q){ return (floor(q / px) + .5) * px; }
     vec3 vp(vec2 q){ vec4 c = iP * vec4(q * 2. - 1., texture2D(tD, q).r * 2. - 1., 1.); return c.xyz / c.w; }
-    void main(){ vec3 p = vp(u); float z = -p.z; if (z > 900.) { gl_FragColor = vec4(1., z, 0., 1.); return; }
-      vec3 a = vp(u + vec2(px.x, 0.)) - p, b = p - vp(u - vec2(px.x, 0.)), c = vp(u + vec2(0., px.y)) - p, d = p - vp(u - vec2(0., px.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d));
+    void main(){ vec2 e = snap(u); vec3 p = vp(e); float z = -p.z; if (z > 900.) { gl_FragColor = vec4(1., z, 0., 1.); return; }
+      vec3 a = vp(e + vec2(px.x, 0.)) - p, b = p - vp(e - vec2(px.x, 0.)), c = vp(e + vec2(0., px.y)) - p, d = p - vp(e - vec2(0., px.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d));
       float R = clamp(z * .05, .5, 5.), th = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) * 6.283, o = 0.;
-      for (int i = 0; i < 14; i++){ float k = (float(i) + .5) / 14., an = th + float(i) * 2.4; vec2 q = u + vec2(cos(an), sin(an)) * k * R * pr / z; vec3 v = vp(q) - p; float l = length(v); o += max(0., dot(v / l, n) - .06) * smoothstep(R * 1.6, R * .3, l); }
+      for (int i = 0; i < 14; i++){ float k = (float(i) + .5) / 14., an = th + float(i) * 2.4; vec2 q = snap(e + vec2(cos(an), sin(an)) * k * R * pr / z); vec3 v = vp(q) - p; float l = length(v); o += max(0., dot(v / l, n) - .06) * smoothstep(R * 1.6, R * .3, l); }
       gl_FragColor = vec4(clamp(1. - o / 14. * 2.5, 0., 1.), z, 0., 1.); }` });
   const outM = new THREE.ShaderMaterial({ depthTest: false, uniforms: P, vertexShader: fsv, fragmentShader: `varying vec2 u; uniform sampler2D tC, tA; uniform vec2 px; uniform float ao;
     void main(){ vec3 c = texture2D(tC, u).rgb; if (ao > .5) { vec2 m = texture2D(tA, u).rg; float s = 0., w = 0.; for (int x = -2; x < 2; x++) for (int y = -2; y < 2; y++){ vec2 a = texture2D(tA, u + (vec2(x, y) + .5) * px * 2.).rg; float k = step(abs(a.g - m.g), m.g * .04 + .05) + .001; s += a.r * k; w += k; } float o = mix(s / w, 1., smoothstep(250., 800., m.g)); c *= mix(vec3(.30, .32, .40), vec3(1.), o); }
@@ -149,7 +150,7 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
   canvas.addEventListener('wheel', e => { if (!e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true }); // plain scrolling still scrolls the page
   const ctl = new OrbitControls(cam, canvas); Object.assign(ctl, { enableDamping: true, dampingFactor: .06, zoomSpeed: .7, rotateSpeed: .8, maxPolarAngle: 1.62, minDistance: 8, maxDistance: 900, enablePan: false, autoRotateSpeed: .35, autoRotate: !reduced });
   if (small) canvas.style.touchAction = 'pan-y'; // a sideways drag turns the view, an upward one scrolls the page
-  let flight = null; ctl.addEventListener('start', () => { flight?.kill(); ctl.autoRotate = false; });
+  let flight = null, hot = 0; ctl.addEventListener('start', () => { flight?.kill(); flight = null; ctl.autoRotate = false; hot = Infinity; }); ctl.addEventListener('end', () => { hot = performance.now() + 1200; });   // hot: the view is moving, or gliding to a stop, until then. A stopped flight still says it is active, so it is let go of
   const v3 = a => new THREE.Vector3(...a), shot = (s, k) => { const at = v3(s.at), f = cam.aspect < 1 && !CLOSE.includes(k) ? 1.4 : 1; return { at, p: v3(s.cam).sub(at).multiplyScalar(f).add(at) }; };
   function flyTo(key, first) {
     const s = shot(STOPS[key], key), spin = !STILL.includes(key); flight?.kill(); ctl.autoRotate = false;
@@ -159,7 +160,7 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
     const path = first ? new THREE.CatmullRomCurve3([p0, v3(O(6, 6, 222)), v3(O(7, 7.5, 190)), v3(O(4, 10, 135)), v3(O(-14, 22, 92)), v3(O(-70, 62, 130)), s.p]) : new THREE.QuadraticBezierCurve3(p0, mid, s.p), k = { v: 0 };
     flight = gsap.to(k, { v: 1, duration: first ? 13 : 3.4, ease: 'sine.inOut', onUpdate() { first ? path.getPointAt(k.v, cam.position) : path.getPoint(k.v, cam.position); ctl.target.lerpVectors(a0, s.at, k.v); }, onComplete() { ctl.autoRotate = spin; ctl.autoRotateSpeed = 0; gsap.to(ctl, { autoRotateSpeed: .35, duration: 2.5, overwrite: true }); } });
   }
-  const zoom = f => { flight?.kill(); const v = cam.position.clone().sub(ctl.target); v.setLength(THREE.MathUtils.clamp(v.length() * f, 8, 900)); gsap.to(cam.position, { ...ctl.target.clone().add(v), duration: reduced ? 0 : .8, ease: 'power3.out', overwrite: true }); };
+  const zoom = f => { flight?.kill(); flight = null; hot = performance.now() + 1200; const v = cam.position.clone().sub(ctl.target); v.setLength(THREE.MathUtils.clamp(v.length() * f, 8, 900)); gsap.to(cam.position, { ...ctl.target.clone().add(v), duration: reduced ? 0 : .8, ease: 'power3.out', overwrite: true }); };
 
   let bw = 1, bh = 1; const size = () => { const w = bw = box.clientWidth || 1, h = bh = box.clientHeight || 1, r = renderer.getPixelRatio(); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const W = Math.floor(w * r), H = Math.floor(h * r); rt.setSize(W, H); aoRT.setSize(W >> 1, H >> 1); P.px.value.set(1 / W, 1 / H); if (!small) { fxM.uniforms.tDiffuse.value?.dispose(); const f = fxM.uniforms.tDiffuse.value = new THREE.FramebufferTexture(W, H); f.minFilter = f.magFilter = THREE.LinearFilter; fxM.uniforms.resolution.value.set(1 / W, 1 / H); } P.pr.value.set(cam.projectionMatrix.elements[0] / 2, cam.projectionMatrix.elements[5] / 2); P.iP.value.copy(cam.projectionMatrixInverse); };
   const ro = new ResizeObserver(size); let visible = true; const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); ro.observe(box); io.observe(box); size();
@@ -169,14 +170,17 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
 
   let raf = 0, last = performance.now(), prev = last, t = 0, warmN = 0, q = 0, ft = 0, fn = 0; let cap = small ? -1 : 0, c0 = 0, cf = 0; const goal = small ? 24 : 40;
   const tick = now => {
-    raf = requestAnimationFrame(tick); if (!visible || document.hidden) { last = prev = now; cf = 0; return; } if (cap > 0 && now - last < cap) return;
+    raf = requestAnimationFrame(tick); if (!visible || document.hidden) { last = prev = now; cf = 0; return; }
+    // computers: 60 frames a second while the view moves, 30 while it only turns slowly
+    if (!small) { const c = flight?.isActive() || now < hot ? 12 : 28; if (c !== cap) { cap = c; ft = fn = 0; } }
+    if (cap > 0 && now - last < cap) return;
     // phones try full speed first and settle at 30 frames a second only if they cannot keep it up
     if (cap < 0 && warmN > 40) { if (!cf++) c0 = now; else if (cf > 90) cap = (now - c0) / 90 > 20 ? 28 : 15; }
     const dt = Math.min(.05, (now - last) / 1000); last = now; if (!reduced) t += dt; uT.value = t;
     ctl.dampingFactor = 1 - Math.exp(-4 * dt); if (!flight?.isActive()) ctl.update(dt); if (cam.position.y < 1.7) cam.position.y = 1.7; cam.lookAt(ctl.target); cam.updateMatrixWorld();
     fest.update(t, cam);
     // if frames come too slowly, step down: fewer pixels, then no contact shadows, then fewer pixels again
-    if (q < 4 && warmN > 90 && ++fn && (ft += now - prev) > (small ? 1200 : 2500)) { if (fn / ft * 1000 < goal) { q++; if (q === 1 || q === 3) { renderer.setPixelRatio(Math.max(small ? .85 : 0, renderer.getPixelRatio() * (q === 1 ? .8 : .75))); size(); } else if (q === 2) P.ao.value = 0; } ft = fn = 0; } prev = now;
+    if (q < 4 && warmN > 90 && ++fn && (ft += now - prev) > (small ? 1200 : 2500)) { if (fn / ft * 1000 < (cap === 28 ? 24 : goal)) { q++; if (q === 1 || q === 3) { renderer.setPixelRatio(Math.max(small ? .85 : 0, renderer.getPixelRatio() * (q === 1 ? .8 : .75))); size(); } else if (q === 2) P.ao.value = 0; } ft = fn = 0; } prev = now;
     renderer.setRenderTarget(rt); renderer.render(scene, cam); if (++warmN > 2) renderer.shadowMap.autoUpdate = false; // nothing that casts a real shadow moves
     if (P.ao.value) { full.material = aoM; renderer.setRenderTarget(aoRT); renderer.render(fs, ocam); } full.material = outM; renderer.setRenderTarget(null); renderer.render(fs, ocam);
     if (!small && q < 2) { renderer.copyFramebufferToTexture(fxM.uniforms.tDiffuse.value); full.material = fxM; renderer.render(fs, ocam); }
