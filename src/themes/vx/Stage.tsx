@@ -85,7 +85,7 @@ function empty(x: number, y: number, w: number, h: number) {
 let still = 0;
 function room(moving: boolean) {
   const mark = (on: boolean) => document.documentElement.toggleAttribute("data-vx-wide", on);
-  if (!matchMedia("(max-width: 760px)").matches) return mark(false);
+  if (!matchMedia("(max-width: 760px)").matches) { clearTimeout(still); return mark(false); }
   if (moving) mark(false); clearTimeout(still);
   still = window.setTimeout(() => {
     const song = document.querySelector<HTMLElement>(".vx-song"); if (!song || !matchMedia("(max-width: 760px)").matches) return mark(false);
