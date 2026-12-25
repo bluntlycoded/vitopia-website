@@ -23,7 +23,8 @@ create table if not exists auth.local_sessions (
   expires_at timestamptz not null,
   created_at timestamptz not null default now()
 );
+-- Word for word what Supabase runs: an empty "sub" is an error there, so it has to be one here too.
 create or replace function auth.uid() returns uuid language sql stable as $$
-  select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid
+  select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'))::uuid
 $$;
 grant execute on function auth.uid() to anon, authenticated, service_role;

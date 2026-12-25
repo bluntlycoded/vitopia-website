@@ -3,13 +3,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { resource, RESOURCES } from "@/lib/admin/resources";
+import { claims } from "@/lib/database/claims";
 
 let pg: PGlite;
 const ids: Record<string, string> = {};
 type Q = <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T[]>;
 async function as<T>(who: string | null, fn: (q: Q) => Promise<T>): Promise<T> {
   return pg.transaction(async (t) => {
-    await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", [JSON.stringify({ sub: who ? ids[who] : "" }), who ? "authenticated" : "anon"]);
+    await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", ((role) => [claims({ role, userId: who ? ids[who]! : null }), role])(who ? "authenticated" : "anon"));
     return fn(async (s, p) => (await t.query(s, p)).rows as never);
   });
 }

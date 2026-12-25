@@ -3,6 +3,7 @@ import { generateKeyPairSync, createSign, type KeyObject } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { readGoogle, seal, unseal } from "@/lib/vote/token";
+import { claims } from "@/lib/database/claims";
 
 describe("a voter's cookie", () => {
   const S = "s".repeat(40);
@@ -46,7 +47,7 @@ describe("the vote", () => {
   let pg: PGlite; const who: Record<string, string> = {}, d: string[] = [], h: string[] = [];
   type Q = <T = Record<string, unknown>>(sql: string, p?: unknown[]) => Promise<T[]>;
   const as = <T,>(role: string, fn: (q: Q) => Promise<T>) => pg.transaction(async (t) => {
-    await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", [JSON.stringify({ sub: who[role] ?? "" }), who[role] ? "authenticated" : role]);
+    await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", ((r) => [claims({ role: r, userId: who[role] ?? null }), r])(who[role] ? "authenticated" : role));
     return fn(async (s, p) => (await t.query(s, p)).rows as never);
   });
   const vote = async (id: string, email: string, picks: readonly (string | undefined)[], kind = "tshirt") => (await as("vote_desk", (q) => q<{ r: string }>("select app.cast_shirt_vote($1,$2,$3::text::uuid[],$4) as r", [id, email, `{${picks.join(",")}}`, kind])))[0]!.r;

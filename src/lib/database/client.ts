@@ -1,5 +1,6 @@
 import "server-only";
 import { backend, env } from "@/lib/env";
+import { claims } from "./claims";
 
 export type Row = Record<string, unknown>;
 export type Sql = <T = Row>(text: string, params?: unknown[]) => Promise<T[]>;
@@ -10,8 +11,6 @@ interface Driver {
 }
 
 const SESSION_SQL = "select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)";
-/** No one signed in means no "sub" at all: Supabase's auth.uid() fails on an empty one. */
-const claims = (s: { role: string; userId: string | null }) => JSON.stringify({ ...(s.userId && { sub: s.userId }), role: s.role });
 
 async function supabaseDriver(): Promise<Driver> {
   const { default: postgres } = await import("postgres");
