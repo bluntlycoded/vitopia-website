@@ -109,7 +109,7 @@ export function Vote() {
     <div className="vt-stage">
       <header>
         {/* eslint-disable @next/next/no-img-element -- tiny, already WebP */}
-        <span className="vt-plate"><img src="/brand/vitopia-logo.webp" alt="VITopia" width={90} height={36} /><img src="/brand/vitap-university.webp" alt="VIT-AP University" width={90} height={28} /></span>
+        <span className="vt-plate"><img src="/brand/vitopia-logo-2027.webp" alt="VITopia" width={90} height={36} /><img src="/brand/vitap-university.webp" alt="VIT-AP University" width={90} height={28} /></span>
         <img className="vt-ring" src="/vote/ring.svg" alt="" width={600} height={600} />
         {/* eslint-enable @next/next/no-img-element */}
         {me?.email && <span className="vt-who"><span>{me.email}</span><button type="button" onClick={() => void leave()}><LogOut size={16} aria-hidden />Sign out</button></span>}

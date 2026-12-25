@@ -71,7 +71,7 @@ export async function leave(): Promise<Reply> {
 // No redirect() in these: the server would fetch the next page from its own address, which is the public website.
 export async function staffSignIn(_: Reply | null, f: FormData): Promise<Reply> {
   if (!(await here())) return ELSEWHERE;
-  const wrong = await organiserSignIn(f);
+  const wrong = await organiserSignIn(f, "sports");
   if (wrong) return bad(wrong);
   return { ok: true, message: "Signed in." };
 }

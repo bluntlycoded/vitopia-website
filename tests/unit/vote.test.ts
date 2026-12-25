@@ -4,6 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { readGoogle, seal, unseal } from "@/lib/vote/token";
 import { claims } from "@/lib/database/claims";
+import { unlock } from "./unlock";
 
 describe("a voter's cookie", () => {
   const S = "s".repeat(40);
@@ -56,7 +57,7 @@ describe("the vote", () => {
   beforeAll(async () => {
     pg = await PGlite.create(); await pg.exec("create schema if not exists app"); await pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8"));
     for (const f of readdirSync("supabase/migrations").sort()) await pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8"));
-    await pg.exec(readFileSync("supabase/seed.sql", "utf8"));
+    await pg.exec(readFileSync("supabase/seed.sql", "utf8")); await unlock(pg);
     for (const r of ["super_admin", "media_admin", "event_admin", "viewer", "radio_coordinator", "none"]) { who[r] = (await pg.query<{ id: string }>("insert into auth.users(email) values ($1) returning id", [`${r}@x.test`])).rows[0]!.id; if (r !== "none") await pg.query("update public.profiles set role_id = (select id from public.roles where slug = $1) where id = $2", [r, who[r]]); }
     const m = (await pg.query<{ id: string }>("insert into public.media(path, url, mime) values ('a.webp','/media/a.webp','image/webp') returning id")).rows[0]!.id;
     for (let i = 0; i < 5; i++) d.push((await as("media_admin", (q) => q<{ id: string }>("insert into public.shirt_designs(title, front_id, status) values ($1,$2,$3) returning id", [`Design by Person ${i}`, m, i < 4 ? "published" : "draft"])))[0]!.id);

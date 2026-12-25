@@ -7,11 +7,25 @@ There are two ways to sign in: your email and password, or **Sign in with Google
 | Role | Can change |
 |---|---|
 | Super Admin | Everything, including themes, users, website settings and the activity log |
+| Admin | Everything the Event, Media and Content Admins can. Not themes, users, website settings, the activity log or control of the votes |
 | Event Admin | Events, categories, artists, schedule, registration |
 | Media Admin | Media library, gallery, sponsors, merchandise |
 | Viewer | Nothing. Sees every page here, including drafts and the live vote counts, but not who voted or the details of sports players |
 | Coordinator | Nothing here. Works in the sports portal, only on the sports a Super Admin gives them |
 | Content Admin | Homepage, editions, announcements, FAQs, team, contacts, accommodation, transport |
+
+### Who signed in
+
+**Activity log**, then **Sign-ins**, shows Super Admins who signed in to the dashboard or the sports staff pages, who tried and was not let in, how, and when. It never holds passwords. Entries are deleted after 180 days.
+
+### Approvals
+
+Nothing changes on the website until a Super Admin says yes. When anyone else saves, publishes, deletes or restores something, it becomes a request.
+
+- **Super Admins** see every request under **Approvals**, with the old and the new wording side by side, and press Approve or Decline. Their own changes take effect at once.
+- **Everyone else** sees their requests under **My requests**, and can take one back while it waits.
+- Two things do not wait: adding a picture to the media library, which shows nowhere until a change that uses it is approved, and scanning tickets at the gate.
+- For sports entries, a player's ID check has to be approved before a coordinator can ask to confirm the entry.
 
 ## Adding VITopia 2027
 

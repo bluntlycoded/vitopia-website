@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/admin/Chrome";
+import { Pending } from "@/components/admin/Approvals";
 import { RecordForm } from "@/components/admin/RecordForm";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { currentEdition, loadMedia, loadOptions, toForm } from "@/lib/admin/data";
@@ -30,6 +31,7 @@ export default async function Page({ params }: { params: Promise<{ section: stri
   const view = row && r.view ? `/preview/${theme}${r.view.replace(":slug", String(row.slug ?? ""))}` : undefined, back = `/vitapadmins/${section}`;
   const seen = row ? new Date(row.updated_at as string).toISOString() : null;
   return <><p className="crumbs"><Link href={back}>{isView ? EVENT_VIEWS[section]!.title : r.title}</Link></p><Head title={row ? String(row[r.labelField] || `Edit ${r.one}`) : `Add ${/^[aeiou]/.test(r.one) ? "an" : "a"} ${r.one}`} />
+    {row && <Pending user={user} targets={[`${r.table}:${id}`]} />}
     <RecordForm key={seen ?? "new"} target={{ kind: "record", resource: r.key, id: isNew ? null : id, seen }} values={values} options={options} media={media} view={view} back={back} />
     {revisions.length > 1 && <details className="card"><summary>Earlier versions</summary><ul className="lines">{revisions.map((v, i) => <li key={v.id}><span>{formatIst(v.created_at, "dateTime")}, {v.name ?? "someone"}</span>{i === 0 ? <em>Current</em> : <ActionButton run={restoreRevision.bind(null, v.id)}>Restore</ActionButton>}</li>)}</ul></details>}</>;
 }

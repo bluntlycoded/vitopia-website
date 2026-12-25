@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { claims } from "@/lib/database/claims";
+import { unlock } from "./unlock";
 
 let pg: PGlite;
 const id: Record<string, string> = {};
@@ -26,7 +27,7 @@ beforeAll(async () => {
   pg = await PGlite.create();
   await pg.exec("create schema if not exists app"); await pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8"));
   for (const f of readdirSync("supabase/migrations").sort()) await pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8"));
-  await pg.exec(readFileSync("supabase/seed.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/seed.sql", "utf8")); await unlock(pg);
   await user("super", "super_admin"); await user("events", "event_admin"); await user("media", "media_admin"); await user("viewer", "viewer"); await user("kabaddi", "coordinator"); await user("chess", "coordinator");
   for (const p of ["a", "b", "c", "d", "e", "w", "w2", "far", "minor", "solo", "other", "stranger"]) await user(p);
   for (const c of ["north", "south"]) id[c] = (await as("events", "insert into public.campuses(name) values ($1) returning id", [c]))[0]!.id;

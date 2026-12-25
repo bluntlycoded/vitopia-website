@@ -10,6 +10,7 @@ const sqlDir = path.join(root, "supabase");
 
 export const LOCAL_ACCOUNTS = [
   ["super@vitopia.test", "Local Super Admin", "super_admin"],
+  ["admin@vitopia.test", "Local Admin", "admin"],
   ["events@vitopia.test", "Local Event Admin", "event_admin"],
   ["media@vitopia.test", "Local Media Admin", "media_admin"],
   ["content@vitopia.test", "Local Content Admin", "content_admin"],

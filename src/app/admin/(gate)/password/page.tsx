@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "Choose a password" };
 
 export default async function Page() {
   if (!(await getUser())) redirect("/vitapadmins/login");
-  return <main className="gate"><div className="gate-brand"><Image src="/brand/vitopia-logo.webp" alt="VITopia" width={485} height={191} preload /><Image src="/brand/vitap-university.webp" alt="VIT-AP University" width={300} height={80} /></div><section><h1>Choose a password</h1><PasswordForm home="/vitapadmins" /></section></main>;
+  return <main className="gate"><div className="gate-brand"><Image src="/brand/vitopia-logo-2027.webp" alt="VITopia" width={485} height={191} preload /><Image src="/brand/vitap-university.webp" alt="VIT-AP University" width={300} height={80} /></div><section><h1>Choose a password</h1><PasswordForm home="/vitapadmins" /></section></main>;
 }

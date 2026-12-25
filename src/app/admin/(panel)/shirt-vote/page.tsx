@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { findShirtVoters, openShirtVote, publishShirtResults } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/Chrome";
-import { Live, NewRound, Voters, VoteSettings, WhoSees } from "@/components/admin/ShirtVote";
+import { DownloadResults, Live, NewRound, Voters, VoteSettings, WhoSees } from "@/components/admin/ShirtVote";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { can, canView } from "@/lib/auth/permissions";
 import { asUser } from "@/lib/database/client";
@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   return <><Head title={`${capital(one)} vote`} action={boss && <ActionButton key={kind} className={live.is_open ? "danger" : "main"} run={openShirtVote.bind(null, kind, !live.is_open)} confirm={live.is_open ? { title: `Close voting for the ${many}?`, body: "Nobody can vote after this. You can open it again until you publish the results.", yes: "Close voting" } : { title: `Open voting for the ${many}?`, body: `People choose their top three from ${published} ${many}. The designs and the way votes count lock now.`, yes: "Open voting" }}>{live.is_open ? "Close voting" : "Open voting"}</ActionButton>}><p>Voting is {state}. People sign in with a campus Google account, then see the {many} and vote once, for three of them.</p></Head>
     <nav className="seg" aria-label="The two votes">{KINDS.map((k) => <Link key={k} href={`/vitapadmins/shirt-vote?vote=${k}`} aria-current={k === kind || undefined}>{capital(KIND[k].many)}{rounds.some((x) => x.kind === k && x.is_current && x.is_open) && ", open"}</Link>)}</nav>
     {url ? wants.length > 0 && <p className="note bad">Nobody can vote yet. The server still needs {wants.join(", ")}.</p> : <p className="note bad">The vote has no address yet. Set VOTE_URL on the server.</p>}
-    <section className="card"><div className="row between"><h2>Results: {p.title}{!p.is_current && " (earlier round)"}</h2>{counts && p.is_current && p.is_open && <Live />}</div>
+    <section className="card"><div className="row between"><h2>Results: {p.title}{!p.is_current && " (earlier round)"}</h2>{counts && <div className="row">{p.is_current && p.is_open && <Live />}<DownloadResults key={p.id} poll={p.id} /></div>}</div>
       {!counts ? <p>The results of this round are not shared with your role. Ask a Super Admin.</p> : <div className="stack">
         <dl className="stats"><div><dt>People who voted</dt><dd>{num.format(counts.turnout.voters)}</dd></div><div><dt>Student accounts</dt><dd>{num.format(counts.turnout.voters - counts.turnout.staff)}</dd></div><div><dt>Staff accounts</dt><dd>{num.format(counts.turnout.staff)}</dd></div>{counts.turnout.last_vote && <div><dt>Last vote</dt><dd className="when">{formatIst(iso(counts.turnout.last_vote)!, "dateTime")}</dd></div>}</dl>
         {counts.turnout.voters !== counts.turnout.ballots && <p className="note bad">The number of voters and votes differ. Stop and check before using these results.</p>}

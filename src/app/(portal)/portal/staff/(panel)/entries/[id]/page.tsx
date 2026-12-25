@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { reissueTicket } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/Chrome";
+import { Pending } from "@/components/admin/Approvals";
 import { EntryBadge } from "@/components/admin/entry";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { Decide, IdCheck } from "@/components/admin/Sports";
@@ -24,6 +25,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const live = ["submitted", "confirmed"].includes(entry.status), ready = players.length > 0 && players.every((p) => p.id_status === "checked"), left = players.filter((p) => p.id_status !== "checked").length;
   return <><p className="crumbs"><Link href={at("/staff")}>Entries</Link></p>
     <Head title={entry.name || players[0]?.full_name || "Entry"} action={<Decide id={id} status={entry.status} team={!!entry.name} ready={ready} />}><p>{entry.sport}, {entry.campus} <EntryBadge status={entry.status} /></p></Head>
+    <Pending user={user} targets={[`sport_entries:${id}`, ...players.flatMap((p) => [`sport_members:${p.id}`, `sport_tickets:${p.ticket}`])]} />
     <section className="card"><dl className="defs"><div><dt>Sent</dt><dd>{entry.submitted_at ? formatIst(entry.submitted_at, "dateTime") : "Not sent"}</dd></div><div><dt>Fee</dt><dd>{entry.fee || "None listed"}</dd></div><div><dt>Payment reference</dt><dd>{entry.payment_ref || "None given"}. Check it on events.vitap.ac.in</dd></div>{entry.note && <div><dt>Reason given</dt><dd>{entry.note}</dd></div>}</dl>{entry.status === "submitted" && left > 0 && <p className="note">Check {left} more {left === 1 ? "ID" : "IDs"} before you can confirm this entry.</p>}</section>
     {players.length ? <ul className="players">{players.map((p) => <li className="card" key={p.id}><div className="row between"><h2>{p.full_name}{p.captain && entry.name && ", captain"}</h2><span className={`badge ${p.id_status === "checked" ? "published" : "draft"}`}>{ID_LABEL[p.id_status]}</span></div>
       <dl className="defs"><div><dt>College ID number</dt><dd>{p.college_number}</dd></div><div><dt>Date of birth</dt><dd>{p.date_of_birth}</dd></div><div><dt>Gender</dt><dd>{GENDER[p.gender]}</dd></div><div><dt>Phone</dt><dd><a href={`tel:${p.phone}`}>{p.phone}</a></dd></div><div><dt>DigiLocker</dt><dd>{p.digilocker_at ? "Confirmed name, date of birth and gender" : "Not verified"}</dd></div>{p.guardian_name && <div><dt>Under 18, guardian</dt><dd>{p.guardian_name}, <a href={`tel:${p.guardian_phone}`}>{p.guardian_phone}</a></dd></div>}{p.id_note && <div><dt>What did not match</dt><dd>{p.id_note}</dd></div>}{p.ticket && <div><dt>Ticket</dt><dd>{p.ticket_status === "used" && p.used_at ? `Used ${formatIst(p.used_at, "dateTime")}` : "Ready, not used"}</dd></div>}</dl>

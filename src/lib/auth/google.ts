@@ -9,6 +9,7 @@ import { hostCookie, openSession as openVoter, signingSecret } from "@/lib/vote/
 import { readGoogle, seal, unseal, type Refusal, type Voter } from "@/lib/vote/token";
 import { isCampusEmail } from "./campus-email";
 import { openGoogleSession } from "./google-session";
+import { recordSignIn } from "./sign-in-log";
 
 /*
  * One Google sign-in for everything: the T-shirt vote, the dashboard, and the sports portal for coordinators and players.
@@ -55,16 +56,23 @@ export async function googleAnswer(req: Request, lost: string): Promise<Response
   jar.set(hostCookie("google-nonce"), "", { ...NOTE, maxAge: 0 }); // one try each
   if (!asked) return go(lost); // whoever this is did not come from one of our buttons, so they learn nothing about where those are
   const [nonce, door] = asked;
-  let no: No | null = "google";
+  let no: No | null = "google", refused = "";
   if (Number(req.headers.get("content-length") ?? 0) < 20_000) try {
     const jwt = (await req.formData()).get("id_token"), client = env.voteGoogleId();
-    if (typeof jwt === "string" && client) { const who = await readGoogle(jwt, { client, nonce: digest(nonce), key: googleKey, anyone: door === "player" }); no = typeof who === "string" ? who : await enter(door, who); }
+    if (typeof jwt === "string" && client) { const who = await readGoogle(jwt, { client, nonce: digest(nonce), key: googleKey, anyone: door === "player", refused: (email) => { refused = email; } }); if (refused && DESKS[door]) await recordSignIn(DESKS[door], "google", refused, "refused"); no = typeof who === "string" ? who : await enter(door, who); }
   } catch (e) { console.error("Google sign-in:", e instanceof Error ? e.message : "failed"); no = "google"; }
   return go(no ? DOORS[door].no(no) : DOORS[door].yes());
 }
 /** Lets a person in whom Google has vouched for. Roles come only from the database, never from Google. */
 export async function enter(door: Door, who: Voter): Promise<No | null> {
   if (door === "vote") { await openVoter(who); return null; }
+  const no = await letIn(door, who), desk = DESKS[door];
+  if (desk) await recordSignIn(desk, "google", who.email, no ? "refused" : "in");
+  return no;
+}
+/** The doors whose visits are logged. Voters and players are not staff. */
+const DESKS: Partial<Record<Door, "dashboard" | "sports">> = { desk: "dashboard", staff: "sports" };
+async function letIn(door: Exclude<Door, "vote">, who: Voter): Promise<No | null> {
   const campus = isCampusEmail(who.email), staff = door !== "player";
   if (staff && !campus) return "domain";
   let r = await openGoogleSession(who.email, staff, campus);

@@ -17,7 +17,7 @@ export function Intro() {
           <div className="intro-rays" />
           <div className="intro-uni"><Image src="/brand/vitap-university.webp" alt="" width={1000} height={267} sizes="(max-width: 768px) 78vw, 560px" preload /><span>presents</span></div>
           <div className="intro-cast">{CAST.map((n, i) => <Person key={n} name={n} style={{ animationDelay: `${1.55 + i * 0.09}s` }} />)}</div>
-          <Image className="intro-logo" src="/brand/vitopia-logo.webp" alt="" width={970} height={382} sizes="(max-width: 768px) 92vw, 900px" preload />
+          <Image className="intro-logo" src="/brand/vitopia-logo-2027.webp" alt="" width={970} height={382} sizes="(max-width: 768px) 92vw, 900px" preload />
         </div>
         <SkipIntro />
       </div>

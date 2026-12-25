@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 export const PASSWORD = () => /LOCAL_ADMIN_PASSWORD=(.*)/.exec(readFileSync(".env.local", "utf8"))![1]!.trim();
 export const state = (who: string) => `test-results/auth/${who}.json`;
 export const THEMES = ["rangverse", "navarasa", "maya"] as const;
@@ -12,3 +12,9 @@ export function watch(page: Page) {
   return out;
 }
 export const quietIntro = (page: Page) => page.addInitScript(() => { try { sessionStorage.setItem("vitopia:intro", "1"); } catch { /* storage blocked */ } });
+/** A Super Admin approves everything that is waiting. Returns the titles, oldest first. */
+export async function approveAll(browser: Browser) {
+  const c = await browser.newContext({ storageState: state("super") }), p = await c.newPage(), done: string[] = []; await p.goto("/vitapadmins/approvals");
+  while (await p.locator(".request").count()) { const n = await p.locator(".request").count(), first = p.locator(".request").first(); done.push(await first.locator("> h2").innerText()); await first.getByRole("button", { name: "Approve" }).click(); await expect(p.locator(".toasts")).toContainText("Approved. The change is made"); await expect(p.locator(".request")).toHaveCount(n - 1); }
+  await c.close(); return done;
+}

@@ -1,10 +1,14 @@
-export const ROLES = ["super_admin", "event_admin", "media_admin", "content_admin", "viewer", "coordinator", "radio_coordinator"] as const;
+export const ROLES = ["super_admin", "admin", "event_admin", "media_admin", "content_admin", "viewer", "coordinator", "radio_coordinator"] as const;
 export type Role = (typeof ROLES)[number];
 export const ROLE_LABELS: Record<Role, string> = {
-  super_admin: "Super Admin", event_admin: "Event Admin", media_admin: "Media Admin", content_admin: "Content Admin", viewer: "Viewer (view only)", coordinator: "Coordinator", radio_coordinator: "Radio Coordinator",
+  super_admin: "Super Admin", admin: "Admin", event_admin: "Event Admin", media_admin: "Media Admin", content_admin: "Content Admin", viewer: "Viewer (view only)", coordinator: "Coordinator", radio_coordinator: "Radio Coordinator",
 };
 
-/** Areas of the dashboard and who may change them. RLS enforces the same rules in the database. A viewer is in none of them: see canView. */
+/**
+ * Areas of the dashboard and who may change them. RLS enforces the same rules in the database. A viewer is in none of them: see canView.
+ * An Admin works in every area that has a name in its list; the empty ones belong to Super Admins alone.
+ * "Change" means "ask for a change" for everyone below a Super Admin: see lib/admin/approvals.
+ */
 export const AREAS = {
   themes: [], users: [], settings: [], activity: [],
   homepage: ["content_admin"], editions: ["content_admin"], announcements: ["content_admin"], faqs: ["content_admin"],
@@ -12,16 +16,18 @@ export const AREAS = {
   events: ["event_admin"], categories: ["event_admin"], artists: ["event_admin"], schedule: ["event_admin"], registration: ["event_admin"],
   sponsors: ["content_admin", "media_admin"], merchandise: ["content_admin", "media_admin"], shirts: ["content_admin", "media_admin"], gallery: ["media_admin"], media: ["media_admin"],
   overview: ["event_admin", "media_admin", "content_admin"], entries: ["event_admin", "coordinator"], radio: ["content_admin", "radio_coordinator"],
-  publishing: ["event_admin", "media_admin", "content_admin"], analytics: ["event_admin", "media_admin", "content_admin"],
+  approvals: ["event_admin", "media_admin", "content_admin", "radio_coordinator"], publishing: ["event_admin", "media_admin", "content_admin"], analytics: ["event_admin", "media_admin", "content_admin"],
 } as const satisfies Record<string, readonly Role[]>;
 export type Area = keyof typeof AREAS;
 
 /** Who may change something in this area. */
 export function can(role: Role | null | undefined, area: Area): boolean {
   if (!role) return false;
-  return role === "super_admin" || (AREAS[area] as readonly Role[]).includes(role);
+  return role === "super_admin" || (role === "admin" && AREAS[area].length > 0) || (AREAS[area] as readonly Role[]).includes(role);
 }
-/** Who may open its page. A viewer opens them all, except the sports portal's entries: players' details stay with the coordinators. */
-export const canView = (role: Role | null | undefined, area: Area) => (role === "viewer" ? area !== "entries" : can(role, area));
+/** Who may open its page. A viewer opens them all, except the sports portal's entries and the requests, which name players: those details stay with the people who need them. */
+export const canView = (role: Role | null | undefined, area: Area) => (role === "viewer" ? area !== "entries" && area !== "approvals" : can(role, area));
 /** Who the dashboard opens for. Sport coordinators work in the sports portal; a radio coordinator gets the Radio updates page alone. */
 export const usesDashboard = (role: Role | null | undefined) => canView(role, "overview") || role === "radio_coordinator";
+/** Whose changes wait until a Super Admin approves them. */
+export const asksFirst = (role: Role | null | undefined) => !!role && role !== "super_admin" && role !== "viewer";

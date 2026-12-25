@@ -1,9 +1,10 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { state, watch } from "./helpers";
 const V = "/merchvoting", O = "http://localhost:3100";
 type Kind = "tshirt" | "hoodie";
-const id = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, LOGO = "/brand/vitopia-logo.webp";
+const id = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, LOGO = "/brand/vitopia-logo-2027.webp";
 /** Hoodies get ids from 501 on. Every design but the first has a registration number. */
 const designs = (kind: Kind, n: number) => Array.from({ length: n }, (_, i) => ({ id: id((kind === "hoodie" ? 501 : 1) + i), kind, n: i + 1, reg: i ? `25MIS${7001 + i}` : null, front: LOGO, back: null as string | null, frontFit: "print", backFit: "print", shape: null, original: null as string | null }));
 const round = { title: "Test", open: true, soon: false, opens: null, closes: null, ranked: true, announced: false }, board = { ready: true, siteKey: null, votes: { tshirt: round, hoodie: round } };
@@ -95,10 +96,12 @@ test.describe("The votes, Super Admin", () => {
   test("run from the dashboard, one page for each", async ({ page }) => {
     const h1 = page.getByRole("heading", { level: 1 }), open = async (what: string) => { await page.getByRole("button", { name: "Open voting" }).first().click(); const box = page.getByRole("dialog"); await expect(box.getByRole("heading", { name: `Open voting for the ${what}?` })).toBeVisible(); await box.getByRole("button", { name: "Open voting" }).click(); await expect(page.locator(".toasts p:not([inert])")).toHaveText("Publish at least three designs first."); await page.waitForTimeout(500); }; // the message fades in, while an earlier one (inert) may still be fading out
     await page.goto("/vitapadmins"); await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: "Voting and results" }).click(); await expect(h1).toHaveText("T-shirt vote"); await expect(page.getByRole("heading", { name: /^Who voted/ })).toBeVisible(); await expect(page.getByText("Nobody has voted yet.")).toBeVisible(); await open("T-shirts"); await clean(page);
+    const wait = page.waitForEvent("download"); await page.getByRole("button", { name: "Download results" }).click(); const file = await wait; expect(file.suggestedFilename()).toMatch(/^vitopia-tshirt-vote-.*\.csv$/); const csv = readFileSync(await file.path(), "utf8"); expect(csv).toMatch(/^\uFEFFRank,Design number,Name,Registration number,Points/); expect(csv).toContain("People who voted,0"); expect(csv).not.toContain("@");
+    await page.setViewportSize({ width: 390, height: 844 }); await expect(page.getByRole("navigation", { name: "The two votes" })).toBeVisible(); await page.setViewportSize({ width: 1280, height: 720 }); // the tabs once went away on phones
     await page.getByRole("navigation", { name: "The two votes" }).getByRole("link", { name: "Hoodies" }).click(); await expect(h1).toHaveText("Hoodie vote"); await expect(page.getByText("Nobody has voted yet.")).toBeVisible(); await open("hoodies"); await clean(page);
   });
 });
 test.describe("The votes, Event Admin", () => {
   test.use({ storageState: state("events") });
-  test("show no results or switches unless they are shared", async ({ page }) => { for (const v of ["", "?vote=hoodie"]) { await page.goto(`/vitapadmins/shirt-vote${v}`); await expect(page.getByText("not shared with your role")).toBeVisible(); await expect(page.getByRole("heading", { name: /^Who voted/ })).toHaveCount(0); await expect(page.getByRole("button", { name: /voting/ })).toHaveCount(0); } await page.goto("/vitapadmins/shirts"); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not part of your role"); });
+  test("show no results or switches unless they are shared", async ({ page }) => { for (const v of ["", "?vote=hoodie"]) { await page.goto(`/vitapadmins/shirt-vote${v}`); await expect(page.getByText("not shared with your role")).toBeVisible(); await expect(page.getByRole("button", { name: "Download results" })).toHaveCount(0); await expect(page.getByRole("heading", { name: /^Who voted/ })).toHaveCount(0); await expect(page.getByRole("button", { name: /voting/ })).toHaveCount(0); } await page.goto("/vitapadmins/shirts"); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not part of your role"); });
 });

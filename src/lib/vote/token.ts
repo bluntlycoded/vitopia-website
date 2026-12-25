@@ -25,7 +25,7 @@ type Jwk = JsonWebKey & { kid?: string };
 const part = (s: string) => JSON.parse(Buffer.from(s, "base64url").toString()) as Record<string, unknown>;
 /** Checks everything Google says to check: signature, issuer, audience, expiry and nonce, then that a campus Google account is behind it.
  *  With "anyone" (sports players) any account passes whose address Google itself looks after: Gmail, or one run by a university. */
-export async function readGoogle(jwt: string, want: { client: string; nonce: string; key: (kid: string) => Promise<Jwk | undefined>; now?: number; anyone?: boolean }): Promise<Voter | Refusal> {
+export async function readGoogle(jwt: string, want: { client: string; nonce: string; key: (kid: string) => Promise<Jwk | undefined>; now?: number; anyone?: boolean; /** Hears the address when Google vouches for it but it is not one we take. */ refused?: (email: string) => void }): Promise<Voter | Refusal> {
   try {
     const now = (want.now ?? Date.now()) / 1000, pieces = jwt.split(".");
     if (jwt.length > 8000 || pieces.length !== 3) return "google";
@@ -41,7 +41,7 @@ export async function readGoogle(jwt: string, want: { client: string; nonce: str
     if (typeof c.sub !== "string" || !c.sub || typeof c.email !== "string") return "google";
     // hd is only there for accounts an organisation runs, so a private Google account opened with a campus address does not pass
     const run = typeof c.hd === "string" && !!c.hd;
-    if (c.email_verified !== true || !(want.anyone ? run || /^[^@\s]+@gmail\.com$/i.test(c.email) : run && isCampusEmail(c.email))) return "domain";
+    if (c.email_verified !== true || !(want.anyone ? run || /^[^@\s]+@gmail\.com$/i.test(c.email) : run && isCampusEmail(c.email))) { want.refused?.(c.email); return "domain"; }
     return { id: c.sub, email: c.email.trim().toLowerCase() };
   } catch { return "google"; }
 }

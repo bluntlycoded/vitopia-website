@@ -4,6 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { resource, RESOURCES } from "@/lib/admin/resources";
 import { claims } from "@/lib/database/claims";
+import { unlock } from "./unlock";
 
 let pg: PGlite;
 const ids: Record<string, string> = {};
@@ -20,7 +21,7 @@ beforeAll(async () => {
   await pg.exec("create schema if not exists app");
   await pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8"));
   for (const f of readdirSync("supabase/migrations").sort()) await pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8"));
-  await pg.exec(readFileSync("supabase/seed.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/seed.sql", "utf8")); await unlock(pg);
   for (const r of ["super_admin", "event_admin", "media_admin", "content_admin", "viewer", "radio_coordinator", "none"]) {
     const { rows } = await pg.query<{ id: string }>("insert into auth.users(email, raw_user_meta_data) values ($1, $2) returning id", [`${r}@x.test`, { role: "super_admin", role_id: "x" }]);
     ids[r] = rows[0]!.id;
@@ -134,12 +135,12 @@ describe("a viewer", () => {
     const same: string[] = [];
     for (const t of await tables()) {
       if (CLOSED.includes(t)) { expect(await rows("viewer", t), t).toBeLessThanOrEqual(0); continue; }
-      const where = t === "profiles" ? "role_id is not null" : t === "activity_logs" ? "entity not in ('shirt_votes','sport_members','sport_entries','sport_tickets','portal_emails')" : t === "content_revisions" ? "entity <> 'portal_emails'" : "true";
+      const where = t === "profiles" ? "role_id is not null" : t === "activity_logs" ? "entity not in ('shirt_votes','sport_members','sport_entries','sport_tickets','portal_emails','approvals')" : t === "content_revisions" ? "entity <> 'portal_emails'" : "true";
       expect(await rows("viewer", t), t).toBe(await rows("super_admin", t, where)); same.push(t);
     }
     expect(same.length).toBeGreaterThan(25); for (const t of ["faqs", "activity_logs", "content_revisions", "profiles", "theme_history"]) expect(await rows("viewer", t), t).toBeGreaterThan(0);
     expect(await as("viewer", (q) => q("select 1 from public.faqs where status = 'draft'"))).not.toHaveLength(0);
-    for (const t of ["activity_logs", "content_revisions"]) { const hidden = "entity in ('shirt_votes','sport_members','sport_entries','sport_tickets','portal_emails')"; expect(await rows("super_admin", t, hidden), t).toBeGreaterThan(0); expect(await rows("viewer", t, hidden), t).toBe(0); }
+    for (const t of ["activity_logs", "content_revisions"]) { const hidden = "entity in ('shirt_votes','sport_members','sport_entries','sport_tickets','portal_emails','approvals')"; expect(await rows("super_admin", t, hidden), t).toBeGreaterThan(0); expect(await rows("viewer", t, hidden), t).toBe(0); }
   });
   it("cannot add, change or delete a row in any table", async () => {
     const before = await whole();
@@ -154,7 +155,7 @@ describe("a viewer", () => {
   it("is refused by every action that changes something", async () => {
     const actions = (await pg.query<{ n: string; a: string[] }>("select p.proname as n, array(select format_type(x, null) from unnest(p.proargtypes) x) as a from pg_proc p where p.pronamespace = 'app'::regnamespace and p.provolatile = 'v' and has_function_privilege('authenticated', p.oid, 'execute')")).rows.filter((f) => !EVERYONE.includes(f.n));
     expect(actions.length).toBeGreaterThan(20); const before = await whole();
-    for (const f of actions) await expect(as("viewer", (q) => q(`select app.${f.n}(${f.a.map((x) => `null::${x}`).join()})`)), f.n).rejects.toThrow(/Only a Super Admin|Not allowed|no longer exists/); // sports.test.ts tries the entry and ticket actions with real ones
+    for (const f of actions) await expect(as("viewer", (q) => q(`select app.${f.n}(${f.a.map((x) => `null::${x}`).join()})`)), f.n).rejects.toThrow(/Only a Super Admin|Not allowed|no longer exists|already settled/); // sports.test.ts tries the entry and ticket actions with real ones
     for (const s of ["set_user_access(auth.uid(), 'super_admin', true)", "activate_theme('maya')", "open_shirt_poll(true, 'hoodie')", "delete_shirt_vote((select id from public.shirt_polls limit 1), 'x@vitap.ac.in')", "open_sports_registration(true)"]) await expect(as("viewer", (q) => q(`select app.${s}`)), s).rejects.toThrow(/Only a Super Admin|Not allowed/);
     expect(await whole()).toEqual(before);
   });

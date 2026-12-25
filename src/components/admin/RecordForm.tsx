@@ -10,7 +10,7 @@ import type { MediaRow, Options } from "@/lib/admin/data";
 import { GENERAL_FIELDS, HOMEPAGE_FIELDS, REGISTRATION_FIELDS, resource, type Field } from "@/lib/admin/resources";
 import { registrationSchema, schemaFor, slugify, type FormValues } from "@/lib/admin/schema";
 import { formatIst, istToUtc } from "@/lib/time";
-import { ActionButton, useToast, useViewOnly } from "./Chrome";
+import { ActionButton, useAsks, useToast, useViewOnly } from "./Chrome";
 import { MediaPicker } from "./MediaPicker";
 
 export type Target = { kind: "record"; resource: string; id: string | null; seen: string | null } | { kind: "setting"; key: "homepage" | "general" } | { kind: "registration"; eventId: string | null };
@@ -38,7 +38,7 @@ function Editor({ target, values, options, media, view, back }: Props) {
   const schema = useMemo(() => (target.kind === "registration" ? registrationSchema : schemaFor(fieldsFor(target))), [target]);
   const form = useForm<FormValues>({ defaultValues: values, resolver: zodResolver(schema as never) as never });
   const { formState: { errors, isSubmitting, isDirty } } = form;
-  const toast = useToast(), router = useRouter();
+  const toast = useToast(), router = useRouter(), asks = useAsks();
   const send = form.handleSubmit(async () => {
     const v = form.getValues(); // the server parses the raw values again with the same schema
     let r: Result;
@@ -47,6 +47,11 @@ function Editor({ target, values, options, media, view, back }: Props) {
     toast(r);
     for (const [k, message] of Object.entries(r.fields ?? {})) form.setError(k, { message });
     if (!r.ok) return;
+    if (r.waiting) { // nothing is saved yet, so the form goes back to what is on the website, and the request shows above it
+      form.reset(values);
+      if (target.kind === "record" && !target.id) router.push(back ?? `/vitapadmins/${target.resource}`);
+      return router.refresh();
+    }
     form.reset(v);
     if (target.kind === "record" && !target.id && r.id) router.push(`${back ?? `/vitapadmins/${target.resource}`}/${r.id}`);
     router.refresh();
@@ -54,7 +59,7 @@ function Editor({ target, values, options, media, view, back }: Props) {
   const r = target.kind === "record" ? resource(target.resource)! : null;
   return <form onSubmit={send} noValidate className="record">
     <div className="grid">{fields.map((f) => <FieldInput key={f.name} f={f} form={form} options={options} media={media} isNew={target.kind === "record" && !target.id} error={errors[f.name]?.message as string | undefined} />)}</div>
-    <div className="savebar"><button className="b main" disabled={isSubmitting}>{isSubmitting ? "Saving" : target.kind === "record" && !target.id ? `Add ${r!.one}` : "Save changes"}</button>{isDirty && <span>Unsaved changes</span>}
+    <div className="savebar"><button className="b main" disabled={isSubmitting}>{isSubmitting ? "Saving" : target.kind === "record" && !target.id ? `Add ${r!.one}` : asks ? "Send for approval" : "Save changes"}</button>{isDirty && <span>Unsaved changes</span>}
       {view && <SeeIt view={view} />}
       {target.kind === "record" && target.id && <ActionButton className="danger push" run={() => deleteRecord(target.resource, target.id!)} then={back ?? `/vitapadmins/${target.resource}`} confirm={{ title: `Delete this ${r!.one}?`, body: `It disappears from the website straight away. ${r!.undo ?? "You can bring it back from Preview and publishing."}`, yes: "Delete" }}>Delete</ActionButton>}
     </div></form>;

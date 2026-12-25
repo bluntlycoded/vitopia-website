@@ -7,19 +7,22 @@ import { authorise, ForbiddenError, getUser } from "@/lib/auth/session";
 import { endSession, organiserSignIn } from "@/lib/auth/sign-in";
 import { ROLES } from "@/lib/auth/permissions";
 import { rateLimit } from "@/lib/auth/rate-limit";
-import { asUser } from "@/lib/database/client";
+import { asUser, type Row, type Sql } from "@/lib/database/client";
 import { backend } from "@/lib/env";
 import { SETTINGS } from "@/lib/content/settings";
+import { carryOut, changed, inWords, save, type Ask, type Change } from "@/lib/admin/approvals";
+import { optionsWith, toForm } from "@/lib/admin/data";
 import { contrast, resolveColors, themeConfigSchema } from "@/lib/theme/config";
 import { isThemeSlug } from "@/lib/theme/definitions";
-import { RESOURCES, resource, resourceByTable } from "@/lib/admin/resources";
-import { registrationSchema, schemaFor, type FormValues } from "@/lib/admin/schema";
+import { HOMEPAGE_FIELDS, REGISTRATION_FIELDS, RESOURCES, resource, resourceByTable, type Field, type Resource } from "@/lib/admin/resources";
+import { emptyValues, registrationSchema, schemaFor, slugify, type FormValues } from "@/lib/admin/schema";
 import { istToUtc } from "@/lib/time";
 import { storeImage, removeImage } from "@/lib/admin/storage";
 import { googleUserId } from "@/lib/auth/google-session";
 import { isKind, type Kind } from "@/lib/vote/kinds";
+import { resultsCsv, type Tally } from "@/lib/vote/csv";
 
-export interface Result { ok: boolean; message: string; fields?: Record<string, string>; id?: string; secret?: string }
+export interface Result { ok: boolean; message: string; fields?: Record<string, string>; id?: string; secret?: string; /** Nothing has changed yet: a Super Admin has to approve it. */ waiting?: boolean }
 const good = (message: string, more: Partial<Result> = {}): Result => ({ ok: true, message, ...more });
 const bad = (message: string, fields?: Record<string, string>): Result => ({ ok: false, message, fields });
 const invalid = (e: z.ZodError) => bad("Some fields need attention.", Object.fromEntries(e.issues.map((i) => [String(i.path[0] ?? ""), i.message]).reverse()));
@@ -41,9 +44,18 @@ async function run(fn: () => Promise<Result>): Promise<Result> {
 }
 const id = z.uuid();
 
+/* ---------- what a Super Admin reads before approving ---------- */
+const quote = (v: unknown) => `“${String(v ?? "").trim().slice(0, 120) || "Untitled"}”`;
+const nameOf = async (sql: Sql, r: Resource, recordId: string) => quote((await sql<{ n: string }>(`select ${r.labelField}::text as n from public.${r.table} where id = $1`, [recordId]))[0]?.n);
+async function words(sql: Sql, fields: Field[], next: FormValues, now: FormValues | null): Promise<Change[]> {
+  const pics = fields.filter((f) => f.type === "media").flatMap((f) => [next[f.name], now?.[f.name]]).filter((v) => v && id.safeParse(v).success);
+  return inWords(fields, next, now, fields.some((f) => f.ref) ? await optionsWith(sql) : null, pics.length ? await sql<{ id: string; url: string; alt: string }>("select id, url, alt from public.media where id = any($1)", [pics]) : []);
+}
+const plain = (action: string, args: unknown[], title: string | ((sql: Sql) => Promise<string>), target?: string, changes?: Change[]): Ask => ({ action, target, about: async (sql) => ({ args, changes, title: typeof title === "string" ? title : await title(sql) }) });
+
 /* ---------- sign in ---------- */
 export async function signIn(_: Result | null, form: FormData): Promise<Result> {
-  const wrong = await organiserSignIn(form);
+  const wrong = await organiserSignIn(form, "dashboard");
   if (wrong) return bad(wrong);
   redirect("/vitapadmins");
 }
@@ -69,7 +81,11 @@ export async function saveRecord(key: string, recordId: string | null, values: F
     const p = schemaFor(r.fields).safeParse(values);
     if (!p.success) return invalid(p.error);
     const names = r.fields.map((f) => f.name), params = names.map((n) => (p.data as Record<string, unknown>)[n]); // column names come from our own definitions, never from the request
-    return asUser(user.id, async (sql) => {
+    const ask: Ask = recordId ? { action: "editRecord", target: `${r.table}:${recordId}`, about: async (sql) => {
+      const [row] = await sql<Row>(`select * from public.${r.table} where id = $1`, [id.parse(recordId)]), now = row ? toForm(r.fields, row) : {}, next = changed(r.fields, now, values);
+      return { title: `Change ${quote(row?.[r.labelField])} in ${r.title}`, args: [key, recordId, next], changes: await words(sql, r.fields, next, now), same: !!row && !Object.keys(next).length };
+    } } : { action: "addRecord", target: `${r.table}:new`, about: async (sql) => ({ title: `Add ${quote(values[r.labelField])} to ${r.title}`, args: [key, Object.fromEntries(names.map((n) => [n, values[n]]))], changes: await words(sql, r.fields, values, null) }) };
+    return save(user, ask, async (sql) => {
       if (!recordId) {
         const [row] = await sql<{ id: string }>(`insert into public.${r.table} (${names.join(", ")}) values (${names.map((_n, i) => `$${i + 1}`).join(", ")}) returning id`, params);
         return good(`Added the ${r.one}.`, { id: row!.id });
@@ -87,8 +103,7 @@ export async function deleteRecord(key: string, recordId: string): Promise<Resul
     const r = resource(key);
     if (!r) return bad("Unknown content type.");
     const user = await authorise(r.area);
-    const gone = await asUser(user.id, (sql) => sql(`delete from public.${r.table} where id = $1 returning id`, [id.parse(recordId)]));
-    return gone.length ? good(`Deleted the ${r.one}. ${r.undo ?? "You can bring it back from Publishing."}`) : bad("This record no longer exists.");
+    return save(user, plain("deleteRecord", [key, recordId], async (sql) => `Delete ${await nameOf(sql, r, id.parse(recordId))} from ${r.title}`, `${r.table}:${recordId}`), async (sql) => (await sql(`delete from public.${r.table} where id = $1 returning id`, [id.parse(recordId)])).length ? good(`Deleted the ${r.one}. ${r.undo ?? "You can bring it back from Publishing."}`) : bad("This record no longer exists."));
   });
 }
 export async function setStatus(table: string, recordId: string, status: "draft" | "published" | "archived"): Promise<Result> {
@@ -97,25 +112,29 @@ export async function setStatus(table: string, recordId: string, status: "draft"
     if (!r) return bad("Unknown content type.");
     const user = await authorise(r.area);
     const s = z.enum(["draft", "published", "archived"]).parse(status);
-    const rows = await asUser(user.id, (sql) => sql(`update public.${r.table} set status = $2 where id = $1 returning id`, [id.parse(recordId), s]));
-    return rows.length ? good({ draft: "Moved back to drafts.", published: "Published.", archived: "Archived." }[s]) : bad("This record no longer exists.");
+    return save(user, plain("setStatus", [table, recordId, s], async (sql) => `${{ draft: "Unpublish", published: "Publish", archived: "Archive" }[s]} ${await nameOf(sql, r, id.parse(recordId))} in ${r.title}`, `${r.table}:${recordId}`), async (sql) =>
+      (await sql(`update public.${r.table} set status = $2 where id = $1 returning id`, [id.parse(recordId), s])).length ? good({ draft: "Moved back to drafts.", published: "Published.", archived: "Archived." }[s]) : bad("This record no longer exists."));
   });
 }
 export async function restoreRevision(revisionId: string): Promise<Result> {
   return run(async () => {
     const user = await authorise("overview");
-    const [rev] = await asUser(user.id, (sql) => sql<{ entity: string; snapshot: unknown }>("select entity, snapshot from public.content_revisions where id = $1", [id.parse(revisionId)]));
+    const [rev] = await asUser(user.id, (sql) => sql<{ entity: string; snapshot: Row }>("select entity, snapshot from public.content_revisions where id = $1", [id.parse(revisionId)]));
     const r = rev && RESOURCES.find((x) => x.table === rev.entity);
     if (!r) return bad("That version cannot be restored here.");
     await authorise(r.area);
     const cols = ["id", ...r.fields.map((f) => f.name)];
-    await asUser(user.id, (sql) => sql(`insert into public.${r.table} (${cols.join(", ")}) select ${cols.map((c) => `s.${c}`).join(", ")} from jsonb_populate_record(null::public.${r.table}, $1::text::jsonb) s
-      on conflict (id) do update set ${cols.slice(1).map((c) => `${c} = excluded.${c}`).join(", ")}`, [JSON.stringify(rev.snapshot)]));
-    return good("Restored that version.");
+    const target = `${r.table}:${rev.snapshot.id}`;
+    return save(user, { action: "restoreRevision", target, about: async (sql) => {
+      const [row] = await sql<Row>(`select * from public.${r.table} where id = $1`, [rev.snapshot.id]), now = row ? toForm(r.fields, row) : null, then = toForm(r.fields, rev.snapshot), next = now ? changed(r.fields, now, then) : then;
+      return { title: `${row ? "Go back to an earlier version of" : "Bring back"} ${quote(rev.snapshot[r.labelField])} in ${r.title}`, args: [revisionId], changes: await words(sql, r.fields, next, now), same: !!row && !Object.keys(next).length };
+    } }, async (sql) => { await sql(`insert into public.${r.table} (${cols.join(", ")}) select ${cols.map((c) => `s.${c}`).join(", ")} from jsonb_populate_record(null::public.${r.table}, $1::text::jsonb) s
+      on conflict (id) do update set ${cols.slice(1).map((c) => `${c} = excluded.${c}`).join(", ")}`, [JSON.stringify(rev.snapshot)]);
+      return good("Restored that version."); });
   });
 }
 export async function makeCurrent(editionId: string): Promise<Result> {
-  return run(async () => { const user = await authorise("editions"); await asUser(user.id, (sql) => sql("select app.set_current_edition($1)", [id.parse(editionId)])); return good("The site now promotes this edition."); });
+  return run(async () => { const user = await authorise("editions"), r = resource("editions")!; return save(user, plain("makeCurrent", [editionId], async (sql) => `Promote ${await nameOf(sql, r, id.parse(editionId))} on the whole site`, `${r.table}:${editionId}`), async (sql) => { await sql("select app.set_current_edition($1)", [id.parse(editionId)]); return good("The site now promotes this edition."); }); });
 }
 
 /* ---------- settings and registration ---------- */
@@ -125,28 +144,34 @@ export async function saveSetting(key: "homepage" | "general", values: FormValue
     const user = await authorise(key === "homepage" ? "homepage" : "settings");
     const p = SETTINGS[key].safeParse(values);
     if (!p.success) return invalid(p.error);
-    await asUser(user.id, (sql) => sql("insert into public.site_settings(key, value) values ($1, $2::text::jsonb) on conflict (key) do update set value = excluded.value", [key, JSON.stringify(p.data)]));
-    return good("Saved. The website is up to date.");
+    const ask: Ask | null = key !== "homepage" ? null : { action: "editHomepage", target: "site_settings:homepage", about: async (sql) => { const now = await homepageNow(sql), next = changed(HOMEPAGE_FIELDS, now, values); return { title: "Change the homepage", args: [next], changes: await words(sql, HOMEPAGE_FIELDS, next, now), same: !Object.keys(next).length }; } };
+    return save(user, ask, async (sql) => { await sql("insert into public.site_settings(key, value) values ($1, $2::text::jsonb) on conflict (key) do update set value = excluded.value", [key, JSON.stringify(p.data)]); return good("Saved. The website is up to date."); });
   });
 }
+async function homepageNow(sql: Sql) { const [row] = await sql<{ value: unknown }>("select value from public.site_settings where key = 'homepage'"); return (SETTINGS.homepage.safeParse(row?.value ?? {}).data ?? SETTINGS.homepage.parse({})) as FormValues; }
+async function registrationNow(sql: Sql, eventId: string | null) { const [row] = await sql<Row>("select * from public.registration_settings where event_id is not distinct from $1::uuid", [eventId]); return row ? toForm(REGISTRATION_FIELDS, row) : emptyValues(REGISTRATION_FIELDS); }
 export async function saveRegistration(eventId: string | null, values: FormValues): Promise<Result> {
   return run(async () => {
     const user = await authorise("registration");
     const p = registrationSchema.safeParse(values);
     if (!p.success) return invalid(p.error);
     const v = p.data as Record<string, unknown>, params = [eventId && id.parse(eventId), v.status, v.url, v.opens_at, v.closes_at, v.note];
-    await asUser(user.id, async (sql) => {
+    const ask: Ask = { action: "editRegistration", target: `registration_settings:${eventId ?? "all"}`, about: async (sql) => {
+      const now = await registrationNow(sql, eventId), next = changed(REGISTRATION_FIELDS, now, values);
+      return { title: eventId ? `Change registration for ${await nameOf(sql, resource("events")!, eventId)}` : "Change registration for the whole festival", args: [eventId, next], changes: await words(sql, REGISTRATION_FIELDS, next, now), same: !Object.keys(next).length };
+    } };
+    return save(user, ask, async (sql) => {
       const done = await sql("update public.registration_settings set status = $2, url = $3, opens_at = $4, closes_at = $5, note = $6 where event_id is not distinct from $1::uuid returning id", params);
       if (!done.length) await sql("insert into public.registration_settings(event_id, status, url, opens_at, closes_at, note) values ($1::uuid,$2,$3,$4,$5,$6)", params);
+      return good("Registration updated.");
     });
-    return good("Registration updated.");
   });
 }
 
 /* ---------- media ---------- */
 export async function uploadMedia(form: FormData): Promise<Result> {
   return run(async () => {
-    const user = await authorise("overview"); // anyone who edits something may add a picture for it
+    const user = await authorise("overview"); // anyone who edits something may add a picture for it. This does not wait: a picture shows nowhere until a change that uses it is approved
     if (!rateLimit(`upload:${user.id}`, 60, 10 * 60_000)) return bad("That is a lot of uploads. Wait a few minutes.");
     const meta = z.object({ alt: z.string().trim().min(3, "Describe the picture for people who cannot see it").max(300), credit: z.string().trim().max(120), rights: z.literal("on", "Confirm that we may use this picture") }).safeParse({ alt: form.get("alt") ?? "", credit: form.get("credit") ?? "", rights: form.get("rights") });
     if (!meta.success) return invalid(meta.error);
@@ -165,17 +190,21 @@ export async function editMedia(mediaId: string, alt: string, credit: string): P
     const user = await authorise("media");
     const p = z.object({ alt: z.string().trim().min(3, "Describe the picture").max(300), credit: z.string().trim().max(120) }).safeParse({ alt, credit });
     if (!p.success) return invalid(p.error);
-    await asUser(user.id, (sql) => sql("update public.media set alt = $2, credit = $3 where id = $1", [id.parse(mediaId), p.data.alt, p.data.credit]));
-    return good("Saved.");
+    return save(user, { action: "editMedia", target: `media:${mediaId}`, about: async (sql) => { const [m] = await sql<{ alt: string; credit: string; url: string }>("select alt, credit, url from public.media where id = $1", [id.parse(mediaId)]); return { title: `Change the picture ${quote(m?.alt)}`, args: [mediaId, p.data.alt, p.data.credit], changes: [{ label: "Description", from: m?.alt || "Empty", to: p.data.alt, image: m?.url }, { label: "Photographer", from: m?.credit || "Empty", to: p.data.credit || "Empty" }].filter((c) => c.from !== c.to) }; } },
+      async (sql) => { await sql("update public.media set alt = $2, credit = $3 where id = $1", [id.parse(mediaId), p.data.alt, p.data.credit]); return good("Saved."); });
   });
 }
 export async function deleteMedia(mediaId: string): Promise<Result> {
   return run(async () => {
     const user = await authorise("media");
-    const [row] = await asUser(user.id, (sql) => sql<{ path: string }>("delete from public.media where id = $1 returning path", [id.parse(mediaId)]));
-    if (!row) return bad("This picture no longer exists.");
-    await removeImage(row.path);
-    return good("Deleted the picture.");
+    let file = "";
+    const r = await save(user, { action: "deleteMedia", target: `media:${mediaId}`, about: async (sql) => { const [m] = await sql<{ alt: string; url: string }>("select alt, url from public.media where id = $1", [id.parse(mediaId)]); return { title: `Delete the picture ${quote(m?.alt)} for good`, args: [mediaId], changes: m ? [{ label: "Picture", to: m.alt, image: m.url }] : [] }; } }, async (sql) => {
+      const [row] = await sql<{ path: string }>("delete from public.media where id = $1 returning path", [id.parse(mediaId)]);
+      file = row?.path ?? "";
+      return row ? good("Deleted the picture.") : bad("This picture no longer exists.");
+    });
+    if (r.ok && !r.waiting) await removeImage(file);
+    return r;
   });
 }
 
@@ -205,9 +234,15 @@ export async function saveThemeConfig(slug: string, config: unknown, publish: bo
 }
 
 /* ---------- sports registration: the database functions check the sport and the role again ---------- */
-async function sports(area: "entries" | "registration" | "users", fn: string, args: unknown[], message: string): Promise<Result> {
-  return run(async () => { const user = await authorise(area); await asUser(user.id, (sql) => sql(`select app.${fn}`, args)); return good(message); });
+async function sports(area: "entries" | "registration" | "users", fn: string, args: unknown[], message: string, ask: Ask | null = null): Promise<Result> {
+  return run(async () => { const user = await authorise(area); return save(user, ask, async (sql) => { await sql(`select app.${fn}`, args); return good(message); }); });
 }
+const eventName = (eventId: string) => (sql: Sql) => nameOf(sql, resource("events")!, eventId);
+const campusName = async (sql: Sql, campusId: string) => quote((await sql<{ name: string }>("select name from public.campuses where id = $1", [campusId]))[0]?.name);
+const playerName = async (sql: Sql, member: string) => (await sql<{ n: string }>("select full_name as n from public.sport_members where user_id = $1", [member]))[0]?.n ?? "a player";
+const entryName = async (sql: Sql, entry: string) => { const [e] = await sql<{ name: string; captain: string | null; sport: string }>("select x.name, m.full_name as captain, e.title as sport from public.sport_entries x join public.events e on e.id = x.event_id left join public.sport_members m on m.user_id = x.captain_id where x.id = $1", [entry]); return e ? `${quote(e.name || e.captain)}, ${e.sport}` : "an entry"; };
+/** A ticket's request belongs to its entry, so that it shows on the entry's page. */
+const ticketAsk = (action: string, ticket: string, verb: string): Ask => ({ action, target: `sport_tickets:${ticket}`, about: async (sql) => { const [t] = await sql<{ m: string; e: string }>("select member_id as m, entry_id as e from public.sport_tickets where id = $1", [ticket]); return { args: [ticket], title: t ? `${verb} ${await playerName(sql, t.m)}, ${await entryName(sql, t.e)}` : verb }; } });
 /* ---------- T-shirt vote and hoodie vote: every action says which of the two it is for ---------- */
 const NO_VOTE = bad("Choose the T-shirt vote or the hoodie vote.");
 export async function openShirtVote(kind: Kind, open: boolean) { return isKind(kind) ? sports("users", "open_shirt_poll($1, $2)", [open === true, kind], open ? "Voting is open." : "Voting is closed.") : NO_VOTE; }
@@ -219,7 +254,7 @@ export async function findShirtVoters(poll: string, search: string, page: number
   const user = await authorise("users"), q = z.object({ poll: z.uuid(), search: z.string().max(120), page: z.number().int().min(0).max(100_000) }).parse({ poll, search, page });
   return asUser(user.id, async (sql) => (await sql<{ email: string; voted_at: string }>("select * from app.shirt_voter_list($1, $2, $3)", [q.poll, q.search, q.page])).map((r) => ({ email: r.email, at: new Date(r.voted_at).toISOString() })));
 }
-export async function shareShirtCounts(kind: Kind, roles: string[]) { const r = z.array(z.enum(["event_admin", "media_admin", "content_admin"])).max(3).safeParse(roles); return !isKind(kind) ? NO_VOTE : r.success ? sports("users", "share_shirt_counts($1::text::text[], $2)", [`{${r.data.join(",")}}`, kind], "Saved who can see the results.") : bad("Choose from the listed roles."); }
+export async function shareShirtCounts(kind: Kind, roles: string[]) { const r = z.array(z.enum(["admin", "event_admin", "media_admin", "content_admin"])).max(4).safeParse(roles); return !isKind(kind) ? NO_VOTE : r.success ? sports("users", "share_shirt_counts($1::text::text[], $2)", [`{${r.data.join(",")}}`, kind], "Saved who can see the results.") : bad("Choose from the listed roles."); }
 export async function saveShirtVote(kind: Kind, v: { title: string; opens: string; closes: string; ranked: boolean }) {
   const t = z.string().trim().min(1).max(80).safeParse(v.title), opens = v.opens ? istToUtc(v.opens) : null, closes = v.closes ? istToUtc(v.closes) : null;
   if (!isKind(kind)) return NO_VOTE;
@@ -228,21 +263,32 @@ export async function saveShirtVote(kind: Kind, v: { title: string; opens: strin
   if (opens && closes && closes <= opens) return bad("Voting has to close after it opens.");
   return sports("users", "save_shirt_poll($1,$2,$3,$4,$5)", [t.data, opens, closes, v.ranked === true, kind], "Saved.");
 }
+/** The counts of one round as a spreadsheet. The database refuses anyone who may not see them. It never names a voter. */
+export async function downloadShirtResults(poll: string): Promise<{ name: string; csv: string } | null> {
+  try {
+    const user = await authorise("overview").catch(async (e) => { const u = await getUser(); if (u?.role === "viewer") return u; throw e; });
+    return await asUser(user.id, async (sql) => {
+      const [p] = await sql<{ title: string; kind: Kind }>("select title, kind from public.shirt_polls where id = $1", [id.parse(poll)]);
+      if (!p) return null;
+      const rows = await sql<Tally>("select t.*, d.title, d.reg_no from app.shirt_tally($1) with ordinality t join public.shirt_designs d on d.id = t.design_id order by t.ordinality", [poll]), [t] = await sql<{ voters: number; staff: number }>("select voters, staff from app.shirt_turnout($1)", [poll]);
+      return { name: `vitopia-${p.kind}-vote-${slugify(p.title) || "round"}.csv`, csv: resultsCsv(p.title, rows, t!, new Date()) };
+    });
+  } catch (e) { if (!(e instanceof ForbiddenError)) console.error(e); return null; }
+}
 const NO_SUCH = bad("That no longer exists. Reload the page.");
 const isId = (v: unknown) => id.safeParse(v).success;
-export async function openSports(open: boolean) { return sports("registration", "open_sports_registration($1)", [open === true], open ? "Sports registration is open." : "Sports registration is closed."); }
-export async function saveSport(eventId: string, open: boolean, min: number, max: number) { return isId(eventId) && Number.isInteger(min) && Number.isInteger(max) ? sports("registration", "save_sport_settings($1,$2,$3,$4)", [eventId, open === true, min, max], "Saved.") : bad("Enter the number of players."); }
+export async function openSports(open: boolean) { return sports("registration", "open_sports_registration($1)", [open === true], open ? "Sports registration is open." : "Sports registration is closed.", plain("openSports", [open === true], open ? "Open sports registration" : "Close sports registration", "sports_registration")); }
+export async function saveSport(eventId: string, open: boolean, min: number, max: number) { return isId(eventId) && Number.isInteger(min) && Number.isInteger(max) ? sports("registration", "save_sport_settings($1,$2,$3,$4)", [eventId, open === true, min, max], "Saved.", plain("saveSport", [eventId, open === true, min, max], async (sql) => `Change sports registration for ${await eventName(eventId)(sql)}`, "sports_registration", [{ label: "Taking entries", to: open ? "Yes" : "No" }, { label: "Players", to: min === max ? String(min) : `${min} to ${max}` }])) : bad("Enter the number of players."); }
 export async function saveCampus(campusId: string | null, name: string, active: boolean): Promise<Result> {
   return run(async () => {
     const user = await authorise("registration"), n = z.string().trim().min(2, "Enter the campus name").max(120).safeParse(name);
     if (!n.success) return invalid(n.error);
-    try { await asUser(user.id, (sql) => campusId ? sql("update public.campuses set name = $2, is_active = $3, listed = listed or $3 where id = $1", [id.parse(campusId), n.data, active === true]) : sql("insert into public.campuses(name) values ($1)", [n.data])); }
+    try { return await save(user, plain("saveCampus", [campusId, n.data, active === true], async (sql) => campusId ? `Change the campus ${await campusName(sql, id.parse(campusId))}` : `Add the campus ${quote(n.data)}`, "sports_registration", campusId ? [{ label: "Name", to: n.data }, { label: "In the list", to: active ? "Yes" : "No" }] : []), async (sql) => { await (campusId ? sql("update public.campuses set name = $2, is_active = $3, listed = listed or $3 where id = $1", [id.parse(campusId), n.data, active === true]) : sql("insert into public.campuses(name) values ($1)", [n.data])); return good(campusId ? "Saved." : "Campus added."); }); }
     catch (e) { if ((e as { code?: string }).code === "23505") return bad("That campus is already in the list."); throw e; }
-    return good(campusId ? "Saved." : "Campus added.");
   });
 }
-export async function mergeCampus(from: string, into: string) { return isId(from) && isId(into) ? sports("registration", "merge_campus($1,$2)", [from, into], "Moved the players and teams across.") : bad("Choose the campus it belongs to."); }
-export async function allowAnyEmail(any: boolean) { return sports("registration", "allow_any_email($1)", [any === true], any ? "Anyone can register." : "Only approved email addresses can register."); }
+export async function mergeCampus(from: string, into: string) { return isId(from) && isId(into) ? sports("registration", "merge_campus($1,$2)", [from, into], "Moved the players and teams across.", plain("mergeCampus", [from, into], async (sql) => `Move every player and team of ${await campusName(sql, from)} to ${await campusName(sql, into)}`, "sports_registration")) : bad("Choose the campus it belongs to."); }
+export async function allowAnyEmail(any: boolean) { return sports("registration", "allow_any_email($1)", [any === true], any ? "Anyone can register." : "Only approved email addresses can register.", plain("allowAnyEmail", [any === true], any ? "Let any email address register for sports" : "Let only approved email addresses register for sports", "sports_registration")); }
 const FREE_MAIL = /@(gmail|googlemail|outlook|hotmail|live|yahoo|ymail|icloud|me|proton|protonmail|rediffmail|zoho)\.[a-z.]+$/;
 export async function approveEmail(entry: string): Promise<Result> {
   return run(async () => {
@@ -250,19 +296,19 @@ export async function approveEmail(entry: string): Promise<Result> {
     const domain = v.startsWith("@");
     if (!z.email().max(200).safeParse(domain ? `someone${v}` : v).success) return bad("Enter a whole email address, or a college domain such as @college.edu.");
     if (domain && FREE_MAIL.test(v)) return bad("That would let in anyone with a free email account. Add those people one by one instead.");
-    try { await asUser(user.id, (sql) => sql("insert into public.portal_emails(name) values ($1)", [v])); }
+    try { return await save(user, plain("approveEmail", [v], domain ? `Let everyone with an ${v} address register for sports` : `Let ${v} register for sports`, "sports_registration"), async (sql) => { await sql("insert into public.portal_emails(name) values ($1)", [v]); return good(domain ? `Everyone with an ${v} address can register.` : "That person can register."); }); }
     catch (e) { if ((e as { code?: string }).code === "23505") return bad("That is already approved."); throw e; }
-    return good(domain ? `Everyone with an ${v} address can register.` : "That person can register.");
   });
 }
 export async function unapproveEmail(entryId: string): Promise<Result> {
-  return run(async () => { const user = await authorise("registration"); await asUser(user.id, (sql) => sql("delete from public.portal_emails where id = $1", [id.parse(entryId)])); return good("Removed. People who already registered keep their access."); });
+  return run(async () => { const user = await authorise("registration"); return save(user, plain("unapproveEmail", [entryId], async (sql) => `Stop ${(await sql<{ name: string }>("select name from public.portal_emails where id = $1", [id.parse(entryId)]))[0]?.name ?? "an address"} from registering for sports`, "sports_registration"), async (sql) => { await sql("delete from public.portal_emails where id = $1", [id.parse(entryId)]); return good("Removed. People who already registered keep their access."); }); });
 }
-export async function checkId(member: string, ok: boolean, note = "") { return isId(member) ? sports("entries", "check_member_id($1,$2,$3)", [member, ok === true, String(note)], ok ? "Marked as checked." : "The player has been asked to correct it.") : NO_SUCH; }
-export async function decideEntry(entry: string, decision: "confirmed" | "rejected" | "returned" | "cancelled", note = "") { return isId(entry) ? sports("entries", "decide_entry($1,$2,$3)", [entry, String(decision), String(note)], ({ confirmed: "Confirmed. Every player now has a QR ticket.", rejected: "Entry rejected.", returned: "Sent back to the captain.", cancelled: "Entry cancelled. Its tickets no longer work." })[decision] ?? "Saved.") : NO_SUCH; }
-export async function reissueTicket(ticket: string) { return isId(ticket) ? sports("entries", "reissue_ticket($1)", [ticket], "New ticket made. The old one no longer works.") : NO_SUCH; }
-export async function undoScan(ticket: string) { return isId(ticket) ? sports("entries", "undo_scan($1)", [ticket], "Check-in undone. The ticket works again.") : NO_SUCH; }
+export async function checkId(member: string, ok: boolean, note = "") { return isId(member) ? sports("entries", "check_member_id($1,$2,$3)", [member, ok === true, String(note)], ok ? "Marked as checked." : "The player has been asked to correct it.", plain("checkId", [member, ok === true, String(note)], async (sql) => `${ok ? "ID checked and correct for" : "ID does not match for"} ${await playerName(sql, member)}`, `sport_members:${member}`, ok ? [] : [{ label: "Reason", to: String(note).slice(0, 300) }])) : NO_SUCH; }
+export async function decideEntry(entry: string, decision: "confirmed" | "rejected" | "returned" | "cancelled", note = "") { return isId(entry) ? sports("entries", "decide_entry($1,$2,$3)", [entry, String(decision), String(note)], ({ confirmed: "Confirmed. Every player now has a QR ticket.", rejected: "Entry rejected.", returned: "Sent back to the captain.", cancelled: "Entry cancelled. Its tickets no longer work." })[decision] ?? "Saved.", plain("decideEntry", [entry, String(decision), String(note)], async (sql) => `${{ confirmed: "Confirm", rejected: "Reject", returned: "Send back to the captain:", cancelled: "Cancel" }[decision] ?? "Change"} ${await entryName(sql, entry)}`, `sport_entries:${entry}`, note ? [{ label: "Reason", to: String(note).slice(0, 300) }] : [])) : NO_SUCH; }
+export async function reissueTicket(ticket: string) { return isId(ticket) ? sports("entries", "reissue_ticket($1)", [ticket], "New ticket made. The old one no longer works.", ticketAsk("reissueTicket", ticket, "Replace the ticket of")) : NO_SUCH; }
+export async function undoScan(ticket: string) { return isId(ticket) ? sports("entries", "undo_scan($1)", [ticket], "Check-in undone. The ticket works again.", ticketAsk("undoScan", ticket, "Undo the check-in of")) : NO_SUCH; }
 export interface Scan { result: "valid" | "used" | "invalid"; message: string; ticket?: string; name?: string; college_number?: string; campus?: string; team?: string; sport?: string; used_at?: string; used_by?: string }
+/** Marking a ticket as used does not wait: people are standing at the gate, and the ticket itself was approved. */
 export async function scanTicket(code: string): Promise<Scan | null> {
   try {
     const user = await authorise("entries");
@@ -271,6 +317,34 @@ export async function scanTicket(code: string): Promise<Scan | null> {
   } catch (e) { if (!(e instanceof ForbiddenError)) console.error(e); return null; }
 }
 export async function setCoordinatorSports(userId: string, events: string[]) { return isId(userId) && z.array(z.uuid()).max(200).safeParse(events).success ? sports("users", "set_coordinator_sports($1,$2::text::uuid[])", [userId, `{${events.join()}}`], "Sports updated. It applies immediately.") : NO_SUCH; }
+
+/* ---------- approvals ---------- */
+/** Only the changed fields were stored, so whatever else changed in the meantime stays as it is. */
+const editRecord = (key: string, recordId: string, next: FormValues) => run(async () => {
+  const r = resource(key), user = await authorise("users");
+  const [row] = r ? await asUser(user.id, (sql) => sql<Row>(`select * from public.${r.table} where id = $1`, [id.parse(recordId)])) : [];
+  return r && row ? saveRecord(key, recordId, { ...toForm(r.fields, row), ...next }, new Date(row.updated_at as string).toISOString()) : bad("This record no longer exists.");
+});
+const editHomepage = (next: FormValues) => run(async () => { const user = await authorise("users"); return saveSetting("homepage", { ...(await asUser(user.id, homepageNow)), ...next }); });
+const editRegistration = (eventId: string | null, next: FormValues) => run(async () => { const user = await authorise("users"); return saveRegistration(eventId, { ...(await asUser(user.id, (sql) => registrationNow(sql, eventId))), ...next }); });
+const addRecord = (key: string, values: FormValues) => saveRecord(key, null, values, null);
+const APPROVED: Record<string, (...args: never[]) => Promise<Result>> = { addRecord, editRecord, editHomepage, editRegistration, deleteRecord, setStatus, restoreRevision, makeCurrent, editMedia, deleteMedia, openSports, saveSport, saveCampus, mergeCampus, allowAnyEmail, approveEmail, unapproveEmail, checkId, decideEntry, reissueTicket, undoScan };
+export async function approveRequest(requestId: string): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("users");
+    const [a] = await asUser(user.id, (sql) => sql<{ action: string; args: unknown[] }>("select action, args from public.approvals where id = $1 and status = 'waiting'", [id.parse(requestId)]));
+    if (!a) return bad("This request is already settled. Reload the page.");
+    if (!Object.hasOwn(APPROVED, a.action)) return bad("This kind of change cannot be approved here. Decline it and make the change yourself.");
+    const r = await carryOut(requestId, () => APPROVED[a.action]!(...(a.args as never[])));
+    return r.ok ? good("Approved. The change is made.") : bad(`This could not be approved: ${r.message}`);
+  });
+}
+export async function declineRequest(requestId: string, note: string): Promise<Result> {
+  return run(async () => { const user = await authorise("users"); await asUser(user.id, (sql) => sql("select app.settle_approval($1, false, $2)", [id.parse(requestId), String(note)])); return good("Declined. The person who asked can see your reason."); });
+}
+export async function withdrawRequest(requestId: string): Promise<Result> {
+  return run(async () => { const user = await getUser(); if (!user) throw new ForbiddenError(); await asUser(user.id, (sql) => sql("select app.withdraw_approval($1)", [id.parse(requestId)])); return good("Taken back. Nothing was changed."); });
+}
 
 /* ---------- people ---------- */
 export async function setUserAccess(userId: string, role: string, active: boolean): Promise<Result> {

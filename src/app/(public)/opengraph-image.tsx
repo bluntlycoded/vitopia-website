@@ -10,7 +10,7 @@ const png = async (n: string) => `data:image/png;base64,${(await readFile(path.j
 export default async function Image() {
   const site = await getSite();
   const c = resolveColors(site.theme, site.config);
-  const [logo, uni] = await Promise.all([png("vitopia-logo.png"), png("vitap-university.png")]);
+  const [logo, uni] = await Promise.all([png("vitopia-logo-2027.png"), png("vitap-university.png")]);
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: `linear-gradient(120deg, ${c.primary}, ${c.secondary} 55%, ${c.accent})` }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", background: "#FFF8EA", borderRadius: 40, padding: "36px 70px" }}>

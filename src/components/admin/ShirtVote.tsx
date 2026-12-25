@@ -1,10 +1,11 @@
 "use client";
+import { Download } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { deleteShirtVote, findShirtVoters, newShirtRound, saveShirtVote, shareShirtCounts } from "@/app/admin/actions";
+import { deleteShirtVote, downloadShirtResults, findShirtVoters, newShirtRound, saveShirtVote, shareShirtCounts } from "@/app/admin/actions";
 import { formatIst } from "@/lib/time";
 import type { Kind } from "@/lib/vote/kinds";
-import { ActionButton, useViewOnly } from "./Chrome";
+import { ActionButton, useToast, useViewOnly } from "./Chrome";
 
 /** Fetches the counts again every ten seconds while the page is on screen. */
 export function Live() {
@@ -12,7 +13,17 @@ export function Live() {
   useEffect(() => { const t = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) router.refresh(); }, 10_000); return () => clearInterval(t); }, [router]);
   return <span className="quiet">Updates every 10 seconds</span>;
 }
-const ROLES = [["event_admin", "Event Admins"], ["media_admin", "Media Admins"], ["content_admin", "Content Admins"]] as const;
+/** Saves the counts of one round as a file that Excel and Google Sheets open. */
+export function DownloadResults({ poll }: { poll: string }) {
+  const [busy, start] = useTransition(), toast = useToast();
+  return <button type="button" className="b" disabled={busy} onClick={() => start(async () => {
+    const f = await downloadShirtResults(poll).catch(() => null);
+    if (!f) return toast({ ok: false, message: "The results did not download. Try again." });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([f.csv], { type: "text/csv;charset=utf-8" })), download: f.name });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  })}><Download size={16} aria-hidden />{busy ? "Preparing" : "Download results"}</button>;
+}
+const ROLES = [["admin", "Admins"], ["event_admin", "Event Admins"], ["media_admin", "Media Admins"], ["content_admin", "Content Admins"]] as const;
 export function WhoSees({ kind, now }: { kind: Kind; now: string[] }) {
   const look = useViewOnly(), [on, setOn] = useState(now), same = on.length === now.length && on.every((r) => now.includes(r));
   return <div className="stack"><fieldset className="checks" disabled={look}><legend className="sr-only">Roles that can see the live results</legend>{ROLES.map(([r, label]) => <label key={r} className="check"><input type="checkbox" checked={on.includes(r)} onChange={(e) => setOn(e.target.checked ? [...on, r] : on.filter((x) => x !== r))} /> {label}</label>)}</fieldset><div className="row"><ActionButton disabled={same} run={() => shareShirtCounts(kind, on)}>Save who can see</ActionButton></div></div>;

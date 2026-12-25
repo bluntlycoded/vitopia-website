@@ -4,7 +4,8 @@ import { isCampusEmail } from "@/lib/auth/campus-email";
 import { describe, expect, it } from "vitest";
 import { slugify, schemaFor, registrationSchema, emptyValues } from "@/lib/admin/schema";
 import { RESOURCES, REGISTRATION_FIELDS, resource } from "@/lib/admin/resources";
-import { AREAS, can, canView, ROLES, usesDashboard } from "@/lib/auth/permissions";
+import { resultsCsv } from "@/lib/vote/csv";
+import { AREAS, asksFirst, can, canView, ROLES, usesDashboard } from "@/lib/auth/permissions";
 import { eventsOnShow, filterEvents, groupByDay, nowAndNext, readFilters } from "@/lib/content/queries";
 import { resolveRegistration, type RegistrationRow } from "@/lib/registration";
 import { contrast, defaultThemeConfig, readThemeConfig, resolveColors, themeTokens } from "@/lib/theme/config";
@@ -76,11 +77,23 @@ describe("admin forms", () => {
   it("only takes portal links for registration", () => { const r = (url: string) => registrationSchema.safeParse(emptyValues(REGISTRATION_FIELDS, { url })).success; expect(r("https://events.vitap.ac.in/x")).toBe(true); expect(r("https://example.com/")).toBe(false); });
   it("makes tidy addresses", () => expect(slugify("  V-Glam: Boys & Gîrls! ")).toBe("v-glam-boys-girls"));
 });
+describe("the results file", () => {
+  it("opens cleanly in a spreadsheet, and runs nothing", () => {
+    const row = (number: number, title: string, points: number, firsts = 0) => ({ design_id: String(number), number, title, reg_no: number === 1 ? "24BCE1" : null, points, firsts, seconds: 0, thirds: 0 });
+    const lines = resultsCsv("Round, one", [row(2, "=HYPERLINK(1)", 9, 3), row(1, 'A "B", C', 3, 1), row(3, "D", 3, 1), row(4, "E", 0)], { voters: 5, staff: 1 }, new Date("2026-12-25T00:00:00Z")).split("\r\n");
+    expect(lines[0]!.startsWith("\uFEFFRank,")).toBe(true); expect(lines[1]).toBe("1,2,'=HYPERLINK(1),,9,3,0,0,3"); expect(lines[2]).toBe('2,1,"A ""B"", C",24BCE1,3,1,0,0,1'); expect(lines[3]!.startsWith("2,3,")).toBe(true); expect(lines[4]!.startsWith(",4,")).toBe(true); // a tie shares a rank, no votes means none
+    expect(lines).toContain('Round,"Round, one"'); expect(lines).toContain("Student accounts,4");
+  });
+});
 describe("roles", () => {
-  it("keeps themes, users, settings and activity with Super Admins", () => { for (const a of ["themes", "users", "settings", "activity"] as const) { expect(AREAS[a]).toEqual([]); expect(can("super_admin", a)).toBe(true); expect(can("event_admin", a)).toBe(false); } expect(can(null, "events")).toBe(false); });
+  it("keeps themes, users, settings and activity with Super Admins", () => { for (const a of ["themes", "users", "settings", "activity"] as const) { expect(AREAS[a]).toEqual([]); expect(can("super_admin", a)).toBe(true); for (const r of ["admin", "event_admin"] as const) expect(can(r, a)).toBe(false); } expect(can(null, "events")).toBe(false); });
+  it("lets an Admin work everywhere else, and makes everyone below a Super Admin ask first", () => {
+    for (const [a, who] of Object.entries(AREAS)) expect(can("admin", a as keyof typeof AREAS), a).toBe(who.length > 0);
+    expect(ROLES.filter(asksFirst)).toEqual(["admin", "event_admin", "media_admin", "content_admin", "coordinator", "radio_coordinator"]);
+  });
   it("lets a viewer open every page but the players' entries, and change none", () => {
-    for (const a of Object.keys(AREAS) as (keyof typeof AREAS)[]) { expect(can("viewer", a), a).toBe(false); expect(canView("viewer", a), a).toBe(a !== "entries"); for (const r of ROLES) if (r !== "viewer") expect(canView(r, a), `${r} ${a}`).toBe(can(r, a)); }
-    expect(ROLES.filter(usesDashboard)).toEqual(["super_admin", "event_admin", "media_admin", "content_admin", "viewer", "radio_coordinator"]);
+    for (const a of Object.keys(AREAS) as (keyof typeof AREAS)[]) { expect(can("viewer", a), a).toBe(false); expect(canView("viewer", a), a).toBe(a !== "entries" && a !== "approvals"); for (const r of ROLES) if (r !== "viewer") expect(canView(r, a), `${r} ${a}`).toBe(can(r, a)); }
+    expect(ROLES.filter(usesDashboard)).toEqual(["super_admin", "admin", "event_admin", "media_admin", "content_admin", "viewer", "radio_coordinator"]);
   });
 });
 describe("sport loaders", () => {

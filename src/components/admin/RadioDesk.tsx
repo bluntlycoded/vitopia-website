@@ -14,7 +14,7 @@ export function RadioDesk() {
     let r: Result;
     try { r = await saveRecord("radio", null, { title, body, status }, null); } catch { r = { ok: false, message: "The server did not answer. Your update is still here, so try again." }; }
     setErrors(r.fields ?? {});
-    toast(r.ok ? { ...r, message: status === "published" ? "Published. It reaches the website within about a minute." : "Saved as a draft. Only staff can see it." } : r);
+    toast(r.ok && !r.waiting ? { ...r, message: status === "published" ? "Published. It reaches the website within about a minute." : "Saved as a draft. Only staff can see it." } : r);
     if (r.ok) { setTitle(""); setBody(""); first.current?.focus(); router.refresh(); }
   });
   return <form className="card record radio-desk" noValidate onSubmit={(e) => { e.preventDefault(); if (!busy) send("published"); }}><h2>New update</h2>
