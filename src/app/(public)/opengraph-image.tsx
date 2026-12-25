@@ -14,9 +14,7 @@ export default async function Image() {
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: `linear-gradient(120deg, ${c.primary}, ${c.secondary} 55%, ${c.accent})` }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", background: "#FFF8EA", borderRadius: 40, padding: "36px 70px" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logo} width={720} height={284} alt="" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={uni} width={360} height={96} alt="" style={{ marginTop: 26 }} />
       </div>
     </div>, size);

@@ -270,7 +270,7 @@ export async function saveShirtVote(kind: Kind, v: { title: string; opens: strin
 /** The counts of one round as a spreadsheet. The database refuses anyone who may not see them. It never names a voter. */
 export async function downloadShirtResults(poll: string): Promise<{ name: string; csv: string } | null> {
   try {
-    const user = await authorise("overview").catch(async (e) => { const u = await getUser(); if (u?.role === "viewer") return u; throw e; });
+    const user = await authorise("overview").catch(async (e) => { if (!(e instanceof ForbiddenError)) throw e; const u = await getUser(); if (u?.role === "viewer") return u; throw e; });
     return await asUser(user.id, async (sql) => {
       const [p] = await sql<{ title: string; kind: Kind }>("select title, kind from public.shirt_polls where id = $1", [id.parse(poll)]);
       if (!p) return null;
