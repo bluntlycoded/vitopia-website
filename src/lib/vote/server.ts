@@ -1,8 +1,10 @@
 import "server-only";
 import { cookies } from "next/headers";
+import type { Fit, Shape } from "@/components/vote/fit";
 import { asPublic, asVoteDesk } from "@/lib/database/client";
 import { backend, env } from "@/lib/env";
 import { voteUrl } from "./address";
+import { forEachKind, KINDS, type Kind } from "./kinds";
 import { seal, unseal, type Voter } from "./token";
 
 const secure = () => voteUrl()?.startsWith("https:") ?? true;
@@ -39,30 +41,40 @@ export async function human(pass: string): Promise<boolean> {
 }
 
 export type Outcome = "counted" | "already" | "closed" | "picks" | "account";
-export const castVote = async (who: Voter, picks: string[]) => (await asVoteDesk((sql) => sql<{ r: Outcome }>("select app.cast_shirt_vote($1, $2, $3::text::uuid[]) as r", [who.id, who.email, `{${picks.join(",")}}`])))[0]!.r;
-/** The vote this person has saved, first to third, or null. */
-export const myVote = async (who: Voter) => { const r = (await asVoteDesk((sql) => sql<{ r: string | null }>("select array_to_string(app.my_shirt_vote($1, $2), ',') as r", [who.id, who.email])))[0]!.r; return r ? r.split(",") : null; };
-
-export interface Shirt { id: string; n: number; front: string; back: string | null; frontFull: boolean; backFull: boolean }
-/** What anyone may know before signing in. */
-export interface Board { title: string; open: boolean; soon: boolean; opens: string | null; closes: string | null; ranked: boolean; ready: boolean; siteKey: string | null; announced: boolean }
-export async function board(): Promise<Board> {
-  return asPublic(async (sql) => {
-    const [p] = await sql<{ title: string; is_open: boolean; opens_at: string | Date | null; closes_at: string | Date | null; ranked: boolean; show_results: boolean }>("select title, is_open, opens_at, closes_at, ranked, show_results from public.shirt_polls where is_current");
-    const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null), opens = iso(p?.opens_at ?? null), closes = iso(p?.closes_at ?? null), now = Date.now(), ready = !missing().length;
-    const over = !!closes && Date.parse(closes) <= now, early = !!opens && Date.parse(opens) > now;
-    return { title: p?.title ?? "T-shirt", open: !!p?.is_open && !over && !early && ready, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, ready, siteKey: env.turnstile()?.site ?? null, announced: !!p?.show_results };
-  });
+export const castVote = async (who: Voter, kind: Kind, picks: string[]) => (await asVoteDesk((sql) => sql<{ r: Outcome }>("select app.cast_shirt_vote($1, $2, $3::text::uuid[], $4) as r", [who.id, who.email, `{${picks.join(",")}}`, kind])))[0]!.r;
+/** What this person has saved in each vote, first to third, or null. */
+export async function myVotes(who: Voter): Promise<Record<Kind, string[] | null>> {
+  const rows = await asVoteDesk((sql) => sql<{ kind: Kind; r: string | null }>("select k as kind, array_to_string(app.my_shirt_vote($1, $2, k), ',') as r from unnest($3::text::text[]) k", [who.id, who.email, `{${KINDS.join(",")}}`]));
+  return forEachKind((k) => rows.find((x) => x.kind === k)?.r?.split(",") ?? null);
 }
-/** The shirts, and the results once they are published. Only for someone who has signed in. */
+
+/** reg: the designer's registration number. shape: the outline of the shirt in the designer's own picture. original: that picture, whole. */
+export interface Shirt { id: string; kind: Kind; n: number; reg?: string | null; front: string; back: string | null; frontFit: Fit; backFit: Fit; shape?: Shape | null; original?: string | null }
+/** What anyone may know about a vote before signing in. */
+export interface Round { title: string; open: boolean; soon: boolean; opens: string | null; closes: string | null; ranked: boolean; announced: boolean }
+export interface Board { ready: boolean; siteKey: string | null; votes: Record<Kind, Round> }
+export async function board(): Promise<Board> {
+  const ready = !missing().length;
+  const polls = await asPublic((sql) => sql<{ kind: Kind; title: string; is_open: boolean; opens_at: string | Date | null; closes_at: string | Date | null; ranked: boolean; show_results: boolean }>("select kind, title, is_open, opens_at, closes_at, ranked, show_results from public.shirt_polls where is_current"));
+  const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null), now = Date.now();
+  return { ready, siteKey: env.turnstile()?.site ?? null, votes: forEachKind((k) => {
+    const p = polls.find((x) => x.kind === k), opens = iso(p?.opens_at ?? null), closes = iso(p?.closes_at ?? null), over = !!closes && Date.parse(closes) <= now, early = !!opens && Date.parse(opens) > now;
+    return { title: p?.title ?? "", open: !!p?.is_open && !over && !early && ready, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, announced: !!p?.show_results };
+  }) };
+}
+/** The designs of a vote, and its results once they are published. Only for someone who has signed in. */
 export interface Rack { shirts: Shirt[]; results: { id: string; points: number; firsts: number }[] | null }
-let held: { until: number; rack: Promise<Rack> } | undefined;
-export function rack(): Promise<Rack> {
-  if (held && held.until > Date.now()) return held.rack; // the same for every voter, so a rush asks the database once every few seconds
+let held: { until: number; racks: Promise<Record<Kind, Rack>> } | undefined;
+export function racks(): Promise<Record<Kind, Rack>> {
+  if (held && held.until > Date.now()) return held.racks; // the same for every voter, so a rush asks the database once every few seconds
   const now = asVoteDesk(async (sql) => {
-    const shirts = await sql<Shirt>(`select id, n, front, back, front_full as "frontFull", back_full as "backFull" from app.shirt_rack()`), results = await sql<{ id: string; points: number; firsts: number }>("select design_id as id, points, firsts from app.shirt_results()");
-    return { shirts, results: results.length ? results : null };
+    const all = {} as Record<Kind, Rack>;
+    for (const k of KINDS) {
+      const shirts = await sql<Shirt>(`select id, $1::text as kind, n, reg, front, back, front_fit as "frontFit", back_fit as "backFit", shape, original from app.shirt_rack($1)`, [k]), results = await sql<{ id: string; points: number; firsts: number }>("select design_id as id, points, firsts from app.shirt_results($1)", [k]);
+      all[k] = { shirts, results: results.length ? results : null };
+    }
+    return all;
   });
-  held = { until: Date.now() + 5000, rack: now }; now.catch(() => { held = undefined; });
+  held = { until: Date.now() + 5000, racks: now }; now.catch(() => { held = undefined; });
   return now;
 }

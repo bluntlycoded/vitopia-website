@@ -43,13 +43,13 @@ describe("Google's answer", () => {
 });
 
 describe("the vote", () => {
-  let pg: PGlite; const who: Record<string, string> = {}, d: string[] = [];
+  let pg: PGlite; const who: Record<string, string> = {}, d: string[] = [], h: string[] = [];
   type Q = <T = Record<string, unknown>>(sql: string, p?: unknown[]) => Promise<T[]>;
   const as = <T,>(role: string, fn: (q: Q) => Promise<T>) => pg.transaction(async (t) => {
     await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", [JSON.stringify({ sub: who[role] ?? "" }), who[role] ? "authenticated" : role]);
     return fn(async (s, p) => (await t.query(s, p)).rows as never);
   });
-  const vote = async (id: string, email: string, picks: (string | undefined)[]) => (await as("vote_desk", (q) => q<{ r: string }>("select app.cast_shirt_vote($1,$2,$3::text::uuid[]) as r", [id, email, `{${picks.join(",")}}`])))[0]!.r;
+  const vote = async (id: string, email: string, picks: readonly (string | undefined)[], kind = "tshirt") => (await as("vote_desk", (q) => q<{ r: string }>("select app.cast_shirt_vote($1,$2,$3::text::uuid[],$4) as r", [id, email, `{${picks.join(",")}}`, kind])))[0]!.r;
   const boss = (sql: string, p?: unknown[]) => as("super_admin", (q) => q(sql, p));
   const count = async (t: string) => (await pg.query<{ n: number }>(`select count(*)::int n from public.${t}`)).rows[0]!.n;
   beforeAll(async () => {
@@ -59,8 +59,10 @@ describe("the vote", () => {
     for (const r of ["super_admin", "media_admin", "event_admin", "radio_coordinator", "none"]) { who[r] = (await pg.query<{ id: string }>("insert into auth.users(email) values ($1) returning id", [`${r}@x.test`])).rows[0]!.id; if (r !== "none") await pg.query("update public.profiles set role_id = (select id from public.roles where slug = $1) where id = $2", [r, who[r]]); }
     const m = (await pg.query<{ id: string }>("insert into public.media(path, url, mime) values ('a.webp','/media/a.webp','image/webp') returning id")).rows[0]!.id;
     for (let i = 0; i < 5; i++) d.push((await as("media_admin", (q) => q<{ id: string }>("insert into public.shirt_designs(title, front_id, status) values ($1,$2,$3) returning id", [`Design by Person ${i}`, m, i < 4 ? "published" : "draft"])))[0]!.id);
+    for (let i = 0; i < 4; i++) h.push((await as("media_admin", (q) => q<{ id: string }>("insert into public.shirt_designs(kind, title, front_id, status) values ('hoodie',$1,$2,'published') returning id", [`Hoodie by Person ${i}`, m])))[0]!.id);
   });
-  beforeEach(async () => { await boss("select app.open_shirt_poll(false)"); if ((await pg.query<{ n: number }>("select count(*)::int n from public.shirt_ballots b join public.shirt_polls p on p.id = b.poll_id and p.is_current")).rows[0]!.n) await boss("select app.new_shirt_round('Next')"); await boss("select app.save_shirt_poll('Shirt', null, null, true)"); await boss("select app.open_shirt_poll(true)"); });
+  beforeEach(async () => { await boss("select app.open_shirt_poll(false)"); if ((await pg.query<{ n: number }>("select count(*)::int n from public.shirt_ballots b join public.shirt_polls p on p.id = b.poll_id and p.is_current and p.kind = 'tshirt'")).rows[0]!.n) await boss("select app.new_shirt_round('Next')"); await boss("select app.save_shirt_poll('Shirt', null, null, true)"); await boss("select app.open_shirt_poll(true)"); });
+  const current = async (kind = "tshirt") => (await pg.query<{ id: string }>("select id from public.shirt_polls where is_current and kind = $1", [kind])).rows[0]!.id;
 
   it("counts one vote for each person, however they try again", async () => {
     const before = await count("shirt_ballots");
@@ -96,7 +98,7 @@ describe("the vote", () => {
   });
   it("lets only the vote desk cast, and lets the vote desk do nothing else", async () => {
     for (const r of ["anon", "none", "media_admin", "super_admin"]) await expect(as(r, (q) => q("select app.cast_shirt_vote('x','x@vitap.ac.in','{}')")), r).rejects.toThrow(/permission denied/);
-    for (const s of ["select * from public.profiles", "select * from public.shirt_designs", "select app.open_shirt_poll(true)", "select * from public.site_state"]) await expect(as("vote_desk", (q) => q(s)), s).rejects.toThrow(/permission denied/);
+    for (const s of ["select * from public.profiles", "select * from public.shirt_designs", "select app.open_shirt_poll(true, 'hoodie')", "select app.shirts_frozen('hoodie')", "select * from public.site_state"]) await expect(as("vote_desk", (q) => q(s)), s).rejects.toThrow(/permission denied/);
   });
   it("locks the shirts once voting starts", async () => {
     for (const s of ["update public.shirt_designs set status = 'archived' where id = $1", "update public.shirt_designs set back_fit = 'full' where id = $1", "delete from public.shirt_designs where id = $1"]) await expect(as("media_admin", (q) => q(s, [d[0]]))).rejects.toThrow(/locked/);
@@ -108,7 +110,7 @@ describe("the vote", () => {
   });
   it("adds up, and stays secret until a Super Admin publishes it", async () => {
     await vote("a", "a@vitap.ac.in", [d[0], d[1], d[2]]); await vote("b", "b@vitap.ac.in", [d[0], d[2], d[1]]); await vote("c", "c@vitapstudent.ac.in", [d[1], d[0], d[3]]);
-    const poll = (await pg.query<{ id: string }>("select id from public.shirt_polls where is_current")).rows[0]!.id, points = (r: Record<string, unknown>[]) => r.map((x) => [d.indexOf(x.design_id as string), x.points]);
+    const poll = await current(), points = (r: Record<string, unknown>[]) => r.map((x) => [d.indexOf(x.design_id as string), x.points]);
     expect(points(await boss("select * from app.shirt_tally($1)", [poll]))).toEqual([[0, 8], [1, 6], [2, 3], [3, 1]]);
     expect(await boss("select voters, ballots, staff from app.shirt_turnout($1)", [poll])).toEqual([{ voters: 3, ballots: 3, staff: 2 }]);
     const seen = () => as("vote_desk", (q) => q("select * from app.shirt_results()"));
@@ -118,7 +120,7 @@ describe("the vote", () => {
     await expect(boss("select app.open_shirt_poll(true)")).rejects.toThrow(/results are public/);
   });
   it("shares the live counts only with the roles a Super Admin chose", async () => {
-    await vote("s", "s@vitap.ac.in", d.slice(0, 3)); const poll = (await pg.query<{ id: string }>("select id from public.shirt_polls where is_current")).rows[0]!.id, tally = (r: string) => as(r, (q) => q("select * from app.shirt_tally($1)", [poll]));
+    await vote("s", "s@vitap.ac.in", d.slice(0, 3)); const poll = await current(), tally = (r: string) => as(r, (q) => q("select * from app.shirt_tally($1)", [poll]));
     await expect(as("event_admin", (q) => q("select app.share_shirt_counts('{event_admin}')"))).rejects.toThrow(/Super Admin/);
     await boss("select app.share_shirt_counts('{event_admin}')"); expect(await tally("event_admin")).toHaveLength(4);
     for (const r of ["media_admin", "radio_coordinator", "none"]) await expect(tally(r), r).rejects.toThrow(/not shared/); await expect(tally("anon")).rejects.toThrow(/permission denied/);
@@ -127,7 +129,7 @@ describe("the vote", () => {
   });
   it("lets only a Super Admin see who voted and delete one person's vote, and logs it", async () => {
     await vote("x1", "x1@vitap.ac.in", [d[0], d[1], d[2]]); await vote("x2", "x2@vitapstudent.ac.in", [d[1], d[0], d[2]]); await vote("x3", "x3@vitapstudent.ac.in", [d[2], d[1], d[3]]);
-    const poll = (await pg.query<{ id: string }>("select id from public.shirt_polls where is_current")).rows[0]!.id, before = await count("shirt_ballots");
+    const poll = await current(), before = await count("shirt_ballots");
     const wipe = (r: string, mail: string) => as(r, (q) => q("select app.delete_shirt_vote($1, $2)", [poll, mail])), list = (r: string, s = "", page = 0) => as(r, (q) => q("select * from app.shirt_voter_list($1, $2, $3)", [poll, s, page])), tally = async () => Object.fromEntries((await boss("select * from app.shirt_tally($1)", [poll])).map((x) => [d.indexOf(x.design_id as string), x.points]));
     for (const r of ["event_admin", "media_admin", "radio_coordinator", "none"]) { await expect(wipe(r, "x2@vitapstudent.ac.in"), r).rejects.toThrow(/Super Admin/); await expect(list(r), r).rejects.toThrow(/Super Admin/); }
     for (const r of ["anon", "vote_desk"]) { await expect(wipe(r, "x2@vitapstudent.ac.in"), r).rejects.toThrow(/permission denied/); await expect(list(r), r).rejects.toThrow(/permission denied/); }
@@ -144,13 +146,50 @@ describe("the vote", () => {
   it("shows the shirts only through the voting desk, never to visitors, and never with a name or a draft", async () => {
     for (const r of ["anon", "none", "media_admin", "super_admin"]) for (const f of ["shirt_rack", "shirt_results"]) await expect(as(r, (q) => q(`select * from app.${f}()`)), `${r} ${f}`).rejects.toThrow(/permission denied/);
     for (const c of ["id", "title", "front_id"]) await expect(as("anon", (q) => q(`select ${c} from public.shirt_designs`)), c).rejects.toThrow(/permission denied/); expect(await as("none", (q) => q("select title from public.shirt_designs"))).toEqual([]);
-    const rack = await as("vote_desk", (q) => q("select * from app.shirt_rack()")); expect(rack.map((r) => r.id)).toEqual(d.slice(0, 4)); expect(Object.keys(rack[0]!)).toEqual(["id", "n", "front", "back", "front_full", "back_full"]);
+    const rack = await as("vote_desk", (q) => q("select * from app.shirt_rack()")); expect(rack.map((r) => r.id)).toEqual(d.slice(0, 4)); expect(Object.keys(rack[0]!)).toEqual(["id", "n", "front", "back", "front_full", "back_full", "reg", "front_fit", "back_fit", "shape", "original"]);
   });
   it("keeps shirt pictures out of the public picture list, unless they are used elsewhere too", async () => {
     const pic = (await pg.query<{ id: string }>("select front_id as id from public.shirt_designs where id = $1", [d[0]])).rows[0]!.id, list = async (r: string) => (await as(r, (q) => q("select id from public.media where id = $1", [pic]))).length;
     expect([await list("anon"), await list("none"), await list("media_admin")]).toEqual([0, 0, 1]);
     const other = (await pg.query<{ id: string }>("insert into public.media(path, url, alt, mime, width, height, bytes, rights_confirmed) select 'other.webp', 'https://x.test/other.webp', 'Other', mime, width, height, bytes, true from public.media where id = $1 returning id", [pic])).rows[0]!.id;
     expect(await as("anon", (q) => q("select id from public.media where id = $1", [other]))).toHaveLength(1);
+    const own = (await as("media_admin", (q) => q<{ id: string }>("insert into public.shirt_designs(title, front_id, original_id) values ('Sent in', $1, $2) returning id", [pic, other])))[0]!.id; expect(await as("anon", (q) => q("select id from public.media where id = $1", [other]))).toEqual([]); // a picture as it was sent is as private as the design
+    await as("media_admin", (q) => q("delete from public.shirt_designs where id = $1", [own])); expect(await as("anon", (q) => q("select id from public.media where id = $1", [other]))).toHaveLength(1);
     const cat = (await pg.query<{ id: string }>("select id from public.festival_editions limit 1")).rows[0]!.id; await pg.query("update public.festival_editions set cover_id = $1 where id = $2", [pic, cat]); expect(await list("anon")).toBe(1); await pg.query("update public.festival_editions set cover_id = null where id = $1", [cat]);
+  });
+
+  /* two votes, side by side */
+  const hoodies = async (open: boolean) => { await boss("select app.open_shirt_poll(false, 'hoodie')"); if ((await pg.query<{ n: number }>("select count(*)::int n from public.shirt_ballots where poll_id = $1", [await current("hoodie")])).rows[0]!.n) await boss("select app.new_shirt_round('Next hoodie', 'hoodie')"); await boss("select app.save_shirt_poll('Hoodie', null, null, true, 'hoodie')"); if (open) await boss("select app.open_shirt_poll(true, 'hoodie')"); };
+  it("keeps the T-shirt vote and the hoodie vote apart: one vote each, and only for that vote's designs", async () => {
+    await hoodies(true); const mine = async (kind: string) => (await as("vote_desk", (q) => q("select array_to_string(app.my_shirt_vote('k1', 'k1@vitap.ac.in', $1), ',') as r", [kind])))[0]!.r;
+    for (const [kind, p] of [["tshirt", h.slice(0, 3)], ["hoodie", d.slice(0, 3)], ["tshirt", [d[0], d[1], h[0]]], ["hoodie", [h[0], h[1], d[0]]]] as const) expect(await vote("k1", "k1@vitap.ac.in", p, kind), kind).toBe("picks");
+    expect(await vote("k1", "k1@vitap.ac.in", d.slice(0, 3))).toBe("counted"); expect([await mine("tshirt"), await mine("hoodie")]).toEqual([d.slice(0, 3).join(), null]);
+    expect(await vote("k1", "k1@vitap.ac.in", [h[3], h[1], h[0]], "hoodie")).toBe("counted"); expect(await vote("k1", "k1@vitap.ac.in", h.slice(0, 3), "hoodie")).toBe("already"); expect(await vote("k1", "k1@vitap.ac.in", d.slice(1, 4))).toBe("already");
+    expect([await mine("tshirt"), await mine("hoodie")]).toEqual([d.slice(0, 3).join(), [h[3], h[1], h[0]].join()]); expect(await vote("k1", "k1@vitap.ac.in", h.slice(0, 3), "cap")).toBe("closed");
+    const tally = async (kind: string) => (await boss("select * from app.shirt_tally($1)", [await current(kind)])).map((r) => [r.design_id, r.points]);
+    expect(await tally("tshirt")).toEqual([[d[0], 3], [d[1], 2], [d[2], 1], [d[3], 0]]); expect(await tally("hoodie")).toEqual([[h[3], 3], [h[1], 2], [h[0], 1], [h[2], 0]]); // nothing crosses over
+    const rack = async (kind: string) => (await as("vote_desk", (q) => q("select * from app.shirt_rack($1)", [kind]))).map((r) => r.id); expect([await rack("tshirt"), await rack("hoodie")]).toEqual([d.slice(0, 4), h]);
+  });
+  it("opens, closes, shares and publishes each vote on its own", async () => {
+    await hoodies(false); expect(await vote("o1", "o1@vitap.ac.in", h.slice(0, 3), "hoodie")).toBe("closed"); expect(await vote("o1", "o1@vitap.ac.in", d.slice(0, 3))).toBe("counted");
+    await as("media_admin", (q) => q("update public.shirt_designs set title = 'Hoodie can change' where id = $1", [h[0]])); await expect(as("media_admin", (q) => q("update public.shirt_designs set title = 'x' where id = $1", [d[0]]))).rejects.toThrow(/locked/); // only the vote that has started is locked
+    await expect(as("media_admin", (q) => q("update public.shirt_designs set kind = 'tshirt' where id = $1", [h[0]]))).rejects.toThrow(/locked/); await expect(as("media_admin", (q) => q("update public.shirt_designs set kind = 'hoodie' where id = $1", [d[0]]))).rejects.toThrow(/locked/);
+    await hoodies(true); await boss("select app.open_shirt_poll(false)"); expect(await vote("o2", "o2@vitap.ac.in", d.slice(0, 3))).toBe("closed"); expect(await vote("o2", "o2@vitap.ac.in", h.slice(0, 3), "hoodie")).toBe("counted");
+    const seen = async (kind: string) => (await as("vote_desk", (q) => q("select * from app.shirt_results($1)", [kind]))).length; await boss("select app.show_shirt_results(true)"); expect([await seen("tshirt"), await seen("hoodie")]).toEqual([4, 0]); await expect(boss("select app.show_shirt_results(true, 'hoodie')")).rejects.toThrow(/Close voting/);
+    await boss("select app.share_shirt_counts('{event_admin}', 'hoodie')"); const tally = async (kind: string) => { const poll = await current(kind); return as("event_admin", (q) => q("select * from app.shirt_tally($1)", [poll])); };
+    expect(await tally("hoodie")).toHaveLength(4); await expect(tally("tshirt")).rejects.toThrow(/not shared/); await boss("select app.share_shirt_counts('{}', 'hoodie')"); await boss("select app.show_shirt_results(false)");
+    for (const s of ["open_shirt_poll(false, 'hoodie')", "show_shirt_results(false, 'hoodie')", "new_shirt_round('x', 'hoodie')", "share_shirt_counts('{}', 'hoodie')", "save_shirt_poll('x', null, null, true, 'hoodie')"]) await expect(as("event_admin", (q) => q(`select app.${s}`)), s).rejects.toThrow(/Super Admin/);
+    await hoodies(false); expect((await pg.query("select kind, count(*)::int n from public.shirt_polls where is_current group by 1 order by 1")).rows).toEqual([{ kind: "hoodie", n: 1 }, { kind: "tshirt", n: 1 }]);
+  });
+  it("keeps a designer's number, registration number and outline straight", async () => {
+    await hoodies(false); const pic = (await pg.query<{ id: string }>("select front_id as id from public.shirt_designs where id = $1", [d[0]])).rows[0]!.id, other = (await pg.query<{ id: string }>("select id from public.media where id <> $1 limit 1", [pic])).rows[0]!.id, shape = JSON.stringify({ f: { at: [0, 0, 1, 1], o: [1, 2], c: "#111111" }, b: { at: [0, 0, 1, 1], o: [1, 2], c: "#111111" } });
+    const add = (kind: string, number: number, reg: string | null, sh: string | null = null) => pg.query<{ id: string }>("insert into public.shirt_designs(kind, number, title, front_id, reg_no, shape) overriding system value values ($1,$2,'Same entry',$3,$4,$5) returning id", [kind, number, pic, reg, sh]).then((r) => r.rows[0]!.id);
+    const one = await add("tshirt", 924, " 24bce1234 ", shape), two = await add("hoodie", 924, "24BCE1234"); await expect(add("hoodie", 924, null)).rejects.toThrow(/duplicate key/); // the same entry, in both votes
+    const read = async (id: string) => (await pg.query<{ reg_no: string | null; shape: unknown }>("select reg_no, shape from public.shirt_designs where id = $1", [id])).rows[0]!;
+    expect(await read(one)).toMatchObject({ reg_no: "24BCE1234", shape: { f: { o: [1, 2] } } }); for (const bad of ["24BCE", "BCE1234", "24BCE1234<b>", "someone@vitap.ac.in"]) await expect(add("tshirt", 925, bad), bad).rejects.toThrow(/reg_no/);
+    await as("media_admin", (q) => q("update public.shirt_designs set title = 'New name' where id = $1", [one])); expect((await read(one)).shape).not.toBeNull(); await as("media_admin", (q) => q("update public.shirt_designs set front_id = $2 where id = $1", [one, other])); expect((await read(one)).shape).toBeNull(); // the outline belonged to the old picture
+    await as("media_admin", (q) => q("update public.shirt_designs set reg_no = '' where id = $1", [one])); expect((await read(one)).reg_no).toBeNull(); await expect(add("tshirt", 926, null, '{"f":{}}')).rejects.toThrow(/shape/);
+    await pg.query("update public.shirt_designs set status = 'published' where id = $1", [two]); const rack = await as("vote_desk", (q) => q("select n, reg, front_fit from app.shirt_rack('hoodie') where n = 924")); expect(rack).toEqual([{ n: 924, reg: "24BCE1234", front_fit: "whole" }]); // no 3D view without an outline
+    for (const id of [one, two]) await as("media_admin", (q) => q("delete from public.shirt_designs where id = $1", [id]));
   });
 });

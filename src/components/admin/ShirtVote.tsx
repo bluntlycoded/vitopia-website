@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { deleteShirtVote, findShirtVoters, newShirtRound, saveShirtVote, shareShirtCounts } from "@/app/admin/actions";
 import { formatIst } from "@/lib/time";
+import type { Kind } from "@/lib/vote/kinds";
 import { ActionButton } from "./Chrome";
 
 /** Fetches the counts again every ten seconds while the page is on screen. */
@@ -12,21 +13,21 @@ export function Live() {
   return <span className="quiet">Updates every 10 seconds</span>;
 }
 const ROLES = [["event_admin", "Event Admins"], ["media_admin", "Media Admins"], ["content_admin", "Content Admins"]] as const;
-export function WhoSees({ now }: { now: string[] }) {
+export function WhoSees({ kind, now }: { kind: Kind; now: string[] }) {
   const [on, setOn] = useState(now), same = on.length === now.length && on.every((r) => now.includes(r));
-  return <div className="stack"><fieldset className="checks"><legend className="sr-only">Roles that can see the live results</legend>{ROLES.map(([r, label]) => <label key={r} className="check"><input type="checkbox" checked={on.includes(r)} onChange={(e) => setOn(e.target.checked ? [...on, r] : on.filter((x) => x !== r))} /> {label}</label>)}</fieldset><div className="row"><ActionButton disabled={same} run={() => shareShirtCounts(on)}>Save who can see</ActionButton></div></div>;
+  return <div className="stack"><fieldset className="checks"><legend className="sr-only">Roles that can see the live results</legend>{ROLES.map(([r, label]) => <label key={r} className="check"><input type="checkbox" checked={on.includes(r)} onChange={(e) => setOn(e.target.checked ? [...on, r] : on.filter((x) => x !== r))} /> {label}</label>)}</fieldset><div className="row"><ActionButton disabled={same} run={() => shareShirtCounts(kind, on)}>Save who can see</ActionButton></div></div>;
 }
-export function VoteSettings({ p, locked }: { p: { title: string; opens: string; closes: string; ranked: boolean }; locked: boolean }) {
+export function VoteSettings({ kind, p, locked }: { kind: Kind; p: { title: string; opens: string; closes: string; ranked: boolean }; locked: boolean }) {
   const [v, setV] = useState(p);
   return <div className="record stack"><div className="grid"><div className="field wide"><label htmlFor="sv-t">Name of this round</label><input id="sv-t" value={v.title} maxLength={80} onChange={(e) => setV({ ...v, title: e.target.value })} /></div>
     <div className="field"><label htmlFor="sv-o">Opens (IST)</label><input id="sv-o" type="datetime-local" value={v.opens} onChange={(e) => setV({ ...v, opens: e.target.value })} /><small>Empty means as soon as you press Open voting.</small></div>
     <div className="field"><label htmlFor="sv-c">Closes by itself (IST)</label><input id="sv-c" type="datetime-local" value={v.closes} onChange={(e) => setV({ ...v, closes: e.target.value })} /><small>Empty means when you press Close voting.</small></div>
     <div className="field wide"><label htmlFor="sv-r">How votes count</label><select id="sv-r" disabled={locked} value={v.ranked ? "ranked" : "equal"} onChange={(e) => setV({ ...v, ranked: e.target.value === "ranked" })}><option value="ranked">1st gets 3 points, 2nd gets 2, 3rd gets 1</option><option value="equal">Every pick gets 1 point</option></select>{locked && <small>Locked, because voting has started.</small>}</div></div>
-    <div className="row"><ActionButton className="main" disabled={JSON.stringify(v) === JSON.stringify(p)} run={() => saveShirtVote(v)}>Save</ActionButton></div></div>;
+    <div className="row"><ActionButton className="main" disabled={JSON.stringify(v) === JSON.stringify(p)} run={() => saveShirtVote(kind, v)}>Save</ActionButton></div></div>;
 }
-export function NewRound({ disabled }: { disabled: boolean }) {
+export function NewRound({ kind, disabled }: { kind: Kind; disabled: boolean }) {
   const [t, setT] = useState("");
-  return <div className="tools"><label>Name of the new round<input value={t} maxLength={80} onChange={(e) => setT(e.target.value)} /></label><ActionButton disabled={disabled || !t.trim()} run={async () => { const r = await newShirtRound(t); if (r.ok) setT(""); return r; }} confirm={{ title: "Start a new round?", body: "Everyone can vote again. This round's votes are kept and stay visible here, and the shirts unlock so you can change them.", yes: "Start new round" }}>Start a new round</ActionButton></div>;
+  return <div className="tools"><label>Name of the new round<input value={t} maxLength={80} onChange={(e) => setT(e.target.value)} /></label><ActionButton disabled={disabled || !t.trim()} run={async () => { const r = await newShirtRound(kind, t); if (r.ok) setT(""); return r; }} confirm={{ title: "Start a new round?", body: "Everyone can vote again. This round's votes are kept and stay visible here, and the designs unlock so you can change them.", yes: "Start new round" }}>Start a new round</ActionButton></div>;
 }
 type Voter = { email: string; at: string };
 /** Everyone who voted, with a Delete button for one vote at a time. The list asks for 26 and shows 25, so it knows whether more follow. */

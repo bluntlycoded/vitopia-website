@@ -1,12 +1,15 @@
 "use client";
-import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, LogOut, Plus, RotateCw, Undo2, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, ImageIcon, LogOut, Plus, RotateCw, Shirt as ShirtIcon, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as Drag } from "react";
+import { capital, forEachKind, isKind, KIND, KINDS, type Kind } from "@/lib/vote/kinds";
 import type { Board, Rack, Shirt as Design } from "@/lib/vote/server";
 import { CLOSE, pictureUrl, RACK, SPOT } from "./pictures";
 import { Shirt, type Pose3D } from "./Shirt";
+import { ease, home, moving, rest, type Turn } from "./turn";
 
 const PLACES = ["1st", "2nd", "3rd"] as const, WORDS = ["first", "second", "third"] as const;
-interface Me extends Rack { email: string | null; vote: string[] | null; privacy?: string }
+/** votes: what this person saved in each vote, and its designs. Nothing until they sign in. */
+interface Me { email: string | null; votes: Record<Kind, Rack & { vote: string[] | null }> | null; privacy?: string }
 type Picks = [string | null, string | null, string | null];
 const NONE: Picks = [null, null, null];
 const when = (iso: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
@@ -14,11 +17,14 @@ const keep = { get: (k: string) => { try { return sessionStorage.getItem(k); } c
 const REFUSED: Record<string, string> = {
   domain: "That is not a campus Google account. Sign in with your @vitap.ac.in or @vitapstudent.ac.in address.",
   google: "Google sign-in did not finish. Try again.", setup: "Voting is not switched on yet.",
-  signin: "Your sign-in has run out. Sign in again; your three shirts are still here.", closed: "Voting is closed.", slow: "Too many tries. Wait a minute, then try again.",
-  human: "The robot check did not pass. Try again.", picks: "One of these shirts is no longer in the vote. Pick another.", account: "This Google account cannot vote.",
+  signin: "Your sign-in has run out. Sign in again; your picks are still here.", closed: "Voting is closed.", slow: "Too many tries. Wait a minute, then try again.",
+  human: "The robot check did not pass. Try again.", picks: "One of these designs is no longer in the vote. Pick another.", account: "This Google account cannot vote.",
   refused: "The vote was not sent from this page. Reload it and try again.", unsaved: "Your vote was not saved. Try again.", offline: "No connection. Your vote was not sent. Try again.",
 };
-/** How many shirts are on the rack at a time: fills rows of two, three and four. */
+/** A design is known by its number, then its designer's registration number. The designer's name is never sent to this page. */
+const called = (d: Design) => (d.reg ? `${d.n}, ${d.reg}` : `${d.n}`), named = (d: Design) => `${KIND[d.kind].one} ${called(d)}`;
+const Name = ({ d }: { d: Design }) => <><b>No. {d.n}</b>{d.reg && <span className="vt-reg"><i> · </i>{d.reg}</span>}</>;
+/** How many designs are on the rack at a time: fills rows of two, three and four. */
 const PAGE = 12;
 /** Everyone sees the designs in a different order, and a new one each time they open the page, so being first on the rack helps no design. */
 let seed = 0;
@@ -32,103 +38,119 @@ async function fetchAll(at: string): Promise<{ got: Board; who: Me } | null> {
   try {
     const [b, m] = await Promise.all([fetch(`${at}/board.json`), fetch(`${at}/me`, { cache: "no-store" })]);
     if (!b.ok || !m.ok) return null;
-    const got = (await b.json()) as Board, who = (await m.json()) as Me; return { got, who: { ...who, shirts: shuffle(who.shirts) } };
+    const got = (await b.json()) as Board, who = (await m.json()) as Me; const { votes } = who; return { got, who: { ...who, votes: votes && forEachKind((k) => ({ ...votes[k], shirts: shuffle(votes[k].shirts) })) } };
   } catch { return null; }
 }
 
+/** The vote an address asks for. */
+const asked = () => KINDS.find((k) => KIND[k].hash === location.hash);
 export function Vote() {
-  const [base, setBase] = useState(""), [board, setBoard] = useState<Board | null>(null), [me, setMe] = useState<Me | null>(null), [down, setDown] = useState(false);
-  const [picks, setPicks] = useState<Picks>(NONE), [held, setHeld] = useState<number | null>(null), [close, setClose] = useState<string | null>(null), [note, setNote] = useState(""), [bad, setBad] = useState(""), [ask, setAsk] = useState(false), [won, setWon] = useState(false), [again, setAgain] = useState(false), [page, setPage] = useState(0);
-  const rack = useRef<HTMLDivElement>(null);
-  const from = useRef(new Map<string, DOMRect>());
+  const [base, setBase] = useState(""), [board, setBoard] = useState<Board | null>(null), [me, setMe] = useState<Me | null>(null), [down, setDown] = useState(false), [kind, setKind] = useState<Kind>("tshirt"), [all, setAll] = useState(() => forEachKind(() => NONE));
+  const [held, setHeld] = useState<number | null>(null), [close, setClose] = useState<string | null>(null), [note, setNote] = useState(""), [bad, setBad] = useState(""), [ask, setAsk] = useState(false), [won, setWon] = useState(false), [again, setAgain] = useState<Kind[]>([]), [page, setPage] = useState(0);
+  const rack = useRef<HTMLDivElement>(null), head = useRef<HTMLHeadingElement>(null);
+  const from = useRef(new Map<string, DOMRect>()), plain = useRef<Kind>("tshirt"); // plain: the vote shown at the address that names none
   const take = useCallback((r: Awaited<ReturnType<typeof fetchAll>>) => { setDown(!r); if (r) { setBoard(r.got); setMe(r.who); } }, []);
   const load = async (at: string) => take(await fetchAll(at));
-  const save = (p: Picks) => { setPicks(p); keep.set("shirt-picks", JSON.stringify(p)); };
+  const save = (p: Picks) => setAll((a) => ({ ...a, [kind]: p })), one = KIND[kind].one, many = KIND[kind].many;
   useEffect(() => {
     const at = location.pathname.replace(/\/$/, ""), q = new URLSearchParams(location.search);
     void fetchAll(at).then((r) => {
       setBase(at); take(r); if (!r) return;
-      let saved = NONE; try { const v = JSON.parse(keep.get("shirt-picks") ?? "null") as unknown; if (Array.isArray(v) && v.length === 3) saved = v.map((x) => (r.who.shirts.some((s) => s.id === x) ? (x as string) : null)) as Picks; } catch { /* start fresh */ }
-      if (r.who.vote) { saved = NONE; keep.set("shirt-picks", JSON.stringify(NONE)); setAgain(q.has("in")); } // a saved vote is final, so new picks are thrown away
-      setPicks(saved);
+      const { votes } = r.who, been = q.has("in") || q.has("no") ? keep.get("vote-kind") : null, k = asked() ?? (isKind(been) ? been : (KINDS.find((x) => r.got.votes[x].open) ?? "tshirt"));
+      let saved: Partial<Record<Kind, unknown>> = {}; try { saved = (JSON.parse(keep.get("vote-picks") || "null") as Partial<Record<Kind, unknown>> | null) ?? {}; } catch { /* start fresh */ }
+      const mine = forEachKind((x) => { const v = saved[x], my = votes?.[x]; return my && !my.vote && Array.isArray(v) && v.length === 3 ? (v.map((id) => (my.shirts.some((s) => s.id === id) ? (id as string) : null)) as Picks) : NONE; }); // a saved vote is final, so new picks are thrown away
+      plain.current = k; setKind(k); setAll(mine); if (q.has("in")) setAgain(KINDS.filter((x) => votes?.[x].vote));
       if (q.has("no")) setBad(REFUSED[q.get("no")!] ?? REFUSED.google!);
-      else if (q.has("in") && r.who.email && !r.who.vote && r.got.open && saved.every(Boolean)) setAsk(true); // they had picked all three when their sign-in ran out
-      if (location.search) history.replaceState(null, "", location.pathname);
+      else if (q.has("in") && votes && !votes[k].vote && r.got.votes[k].open && mine[k].every(Boolean)) setAsk(true); // they had picked all three when their sign-in ran out
+      if (location.search) history.replaceState(null, "", location.pathname + location.hash);
     });
   }, [take]);
+  useEffect(() => { if (me?.email) keep.set("vote-picks", JSON.stringify(all)); }, [all, me]);
+  useEffect(() => { keep.set("vote-kind", kind); }, [kind]);
+  // the two votes have addresses of their own, so Back and a shared link work
+  useEffect(() => {
+    const go = () => { const k = asked() ?? (location.hash ? null : plain.current); if (!k) return; setKind(k); setHeld(null); setClose(null); setBad(""); setAsk(false); setWon(false); setPage(0); setNote(`These are the ${KIND[k].many}.`); scrollTo(0, 0); };
+    addEventListener("hashchange", go); return () => removeEventListener("hashchange", go);
+  }, []);
 
-  const list = useMemo(() => { const all = me?.shirts ?? []; return me?.results ? me.results.map((r) => all.find((s) => s.id === r.id)).filter((d): d is Design => !!d) : all; }, [me]);
+  const round = board?.votes[kind], my = me?.votes?.[kind], picks = all[kind];
+  const list = useMemo(() => { const every = my?.shirts ?? []; return my?.results ? my.results.map((r) => every.find((s) => s.id === r.id)).filter((d): d is Design => !!d) : every; }, [my]);
   const shirts = useMemo(() => new Map(list.map((s) => [s.id, s])), [list]);
-  const voted = !!me?.vote, mine = voted ? (me!.vote as Picks) : picks, results = me?.results, inside = !!me?.email, playing = inside && !!board?.open && !voted, left = picks.filter((p) => !p).length;
+  const voted = !!my?.vote, mine = voted ? (my!.vote as Picks) : picks, results = my?.results, inside = !!me?.email, playing = inside && !!round?.open && !voted, left = picks.filter((p) => !p).length, late = again.includes(kind);
+  const other = KINDS.find((k) => k !== kind && inside && board?.votes[k].open && !me?.votes?.[k].vote && me?.votes?.[k].shirts.length); // the vote that still waits for this person
   const toggle = (d: Design, el?: Element | null) => {
     const at = picks.indexOf(d.id), p = [...picks] as Picks; setBad(""); setHeld(null);
-    if (at >= 0) { p[at] = null; save(p); return setNote(`No. ${d.n} taken back. ${PLACES[at]} is free.`); }
+    if (at >= 0) { p[at] = null; save(p); return setNote(`No. ${called(d)} taken back. ${PLACES[at]} is free.`); }
     const free = p.indexOf(null);
-    if (free < 0) return setNote("All three spotlights are full. Take one shirt back first.");
+    if (free < 0) return setNote("All three spotlights are full. Take one back first.");
     if (el) from.current.set(d.id, el.getBoundingClientRect());
-    p[free] = d.id; save(p); setNote(`No. ${d.n} is ${WORDS[free]}.`);
+    p[free] = d.id; save(p); setNote(`No. ${called(d)} is ${WORDS[free]}.`);
   };
-  const swap = (a: number, b: number) => { setHeld(null); if (a === b) return; const p = [...picks] as Picks; [p[a], p[b]] = [p[b]!, p[a]!]; save(p); const d = shirts.get(p[b] ?? ""); if (d) setNote(`No. ${d.n} moved to ${WORDS[b]}.`); };
+  const swap = (a: number, b: number) => { setHeld(null); if (a === b) return; const p = [...picks] as Picks; [p[a], p[b]] = [p[b]!, p[a]!]; save(p); const d = shirts.get(p[b] ?? ""); if (d) setNote(`No. ${called(d)} moved to ${WORDS[b]}.`); };
   const top = results?.length ? (results.slice(0, 3).map((r) => r.id) as Picks) : null, shown = top ?? mine;
   const pages = Math.max(1, Math.ceil(list.length / PAGE)), now = Math.min(page, pages - 1), first = now * PAGE;
   // the next page's small pictures come in while this one is being looked at, unless the visitor is saving data
   useEffect(() => {
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    const t = setTimeout(() => { for (const d of list.slice(first + PAGE, first + 2 * PAGE)) new Image().src = pictureUrl(d.front, RACK); }, 2500); return () => clearTimeout(t);
+    const t = setTimeout(() => { for (const d of list.slice(first + PAGE, first + 2 * PAGE)) new Image().src = pictureUrl(d.back ?? d.front, RACK); }, 2500); return () => clearTimeout(t);
   }, [list, first]);
   const leaf = (to: number) => { setPage(to); setNote(`Page ${to + 1} of ${pages}.`); rack.current?.scrollIntoView({ block: "start" }); rack.current?.querySelector("h2")?.focus({ preventScroll: true }); };
   const settled = (r: string) => {
-    if (r === "counted") { setMe((m) => m && { ...m, vote: picks as string[] }); save(NONE); setAsk(false); setWon(true); setNote("Your vote is in."); return; }
-    setAsk(false); if (r === "already") { save(NONE); setAgain(true); setNote("You have already voted."); void load(base); return; }
-    setBad(REFUSED[r] ?? REFUSED.unsaved!); if (r === "signin") setMe((m) => m && { ...m, email: null }); if (r === "closed" || r === "picks") void load(base);
+    if (r === "counted") { setMe((m) => m && m.votes && { ...m, votes: { ...m.votes, [kind]: { ...m.votes[kind], vote: picks as string[] } } }); save(NONE); setAsk(false); setWon(true); setNote("Your vote is in."); return; }
+    setAsk(false); if (r === "already") { save(NONE); setAgain((a) => [...a, kind]); setNote("You have already voted."); void load(base); return; }
+    setBad(REFUSED[r] ?? REFUSED.unsaved!); if (r === "signin") setMe((m) => m && { ...m, email: null, votes: null }); if (r === "closed" || r === "picks") void load(base);
   };
-  const title = !board || !me ? "Your T-shirt, your vote" : !inside ? (board.announced ? "The campus has chosen" : board.open ? "Your T-shirt, your vote" : board.soon ? "Voting opens soon" : "Voting is closed") : results ? "The campus has chosen" : voted ? (again ? "You have already voted" : "Your vote is in") : board.open ? "Put your top three in the spotlight" : board.soon ? "Voting opens soon" : "Voting is closed";
-  const line = !board || !me ? "" : !inside ? (board.announced ? "The votes are counted." : board.open ? `Sign in, look at every design, then choose your top three.${board.closes ? ` Voting closes ${when(board.closes)}.` : ""}` : board.soon && board.opens ? `Come back on ${when(board.opens)}.` : "Nobody can vote right now.") : results ? `The ${top?.length === 3 ? "three most loved designs" : "results"}, picked by VIT-AP.` : voted ? (again ? "Your first vote stands and cannot be changed. These are the three you chose. Nothing you picked after that was counted." : "Thank you. These are the three you chose. A vote cannot be changed.") : board.open ? `Pick three shirts, put your favourite first, then lock them in. You vote once.${board.closes ? ` Voting closes ${when(board.closes)}.` : ""}` : board.soon && board.opens ? `Come back on ${when(board.opens)}. You can look around until then.` : me.shirts.length ? "You can still look at the shirts." : "The shirts are not here yet.";
+  const leave = async () => { await fetch(`${base}/leave`, { method: "POST" }).catch(() => {}); setAll(forEachKind(() => NONE)); keep.set("vote-picks", ""); setWon(false); setAgain([]); void load(base); };
+  const until = round?.closes ? ` Voting closes ${when(round.closes)}.` : "", start = round?.soon && round.opens ? `Come back on ${when(round.opens)}.` : "";
+  const title = !round || !me ? "Your VITopia, your vote" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : results ? "The campus has chosen" : voted ? (late ? "You have already voted" : "Your vote is in") : round.open ? "Put your top three in the spotlight" : round.soon ? "Voting opens soon" : "Voting is closed";
+  const line = !round || !me ? "" : !inside ? (round.announced ? "The votes are counted." : round.open ? `Sign in, look at every ${one}, then choose your top three.${until}` : start || `Nobody can vote for the ${many} right now.`) : results ? `The ${top?.length === 3 ? `three most loved ${many}` : "results"}, picked by VIT-AP.` : voted ? (late ? "Your first vote stands and cannot be changed. These are the three you chose. Nothing you picked after that was counted." : `Thank you. These are the three ${many} you chose. A vote cannot be changed.`) : round.open ? `Pick three ${many}, put your favourite first, then lock them in. You vote once.${until}` : start ? `${start} You can look around until then.` : list.length ? `You can still look at the ${many}.` : `The ${many} are not here yet.`;
 
-  return <main className="vt" data-won={won || undefined}>
+  return <main className="vt" data-won={won || undefined} data-kind={kind}>
     <div className="vt-stage">
       <header>
         {/* eslint-disable @next/next/no-img-element -- tiny, already WebP */}
         <span className="vt-plate"><img src="/brand/vitopia-logo.webp" alt="VITopia" width={90} height={36} /><img src="/brand/vitap-university.webp" alt="VIT-AP University" width={90} height={28} /></span>
         <img className="vt-ring" src="/vote/ring.svg" alt="" width={600} height={600} />
         {/* eslint-enable @next/next/no-img-element */}
-        {me?.email && <span className="vt-who"><span>{me.email}</span><button type="button" onClick={async () => { await fetch(`${base}/leave`, { method: "POST" }).catch(() => {}); save(NONE); setWon(false); setAgain(false); void load(base); }}><LogOut size={16} aria-hidden />Sign out</button></span>}
+        {me?.email && <span className="vt-who"><span>{me.email}</span><button type="button" onClick={() => void leave()}><LogOut size={16} aria-hidden />Sign out</button></span>}
       </header>
-      <div className="vt-say"><h1>{title}</h1><p>{line}</p></div>
-      {!inside ? <Waiting /> : <Stage picks={shown} shirts={shirts} held={held} setHeld={setHeld} swap={swap} drop={(d) => toggle(d)} look={(id) => setClose(id)} play={playing} from={from} hidden={voted && !shown.some(Boolean)} />}
+      <nav className="vt-kinds" aria-label="The two votes">{KINDS.map((k) => <a key={k} href={KIND[k].hash} aria-current={k === kind || undefined}>{capital(KIND[k].many)}{me?.votes?.[k].vote && <><Check size={20} strokeWidth={2.6} aria-hidden /><span className="sr-only">(you have voted)</span></>}</a>)}</nav>
+      <div className="vt-say"><h1 ref={head} tabIndex={-1}>{title}</h1><p>{line}</p></div>
+      {!inside ? <Waiting /> : <Stage key={kind} picks={shown} shirts={shirts} held={held} setHeld={setHeld} swap={swap} drop={(d) => toggle(d)} look={(id) => setClose(id)} play={playing} from={from} hidden={voted && !shown.some(Boolean)} />}
       <div className="vt-act">
         {inside && bad && <p className="vt-bad" role="alert">{bad}</p>}
-        {down ? <p className="vt-bad" role="alert">The shirts did not load. <button type="button" className="vt-b" onClick={() => void load(base || location.pathname.replace(/\/$/, ""))}><RotateCw size={18} aria-hidden />Try again</button></p>
-          : playing && (left ? <p className="vt-left">{left === 3 ? "Three spotlights are waiting." : `${left} more to pick.`}</p>
-            : <button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Lock in my top 3</button>)}
+        {down ? <p className="vt-bad" role="alert">The designs did not load. <button type="button" className="vt-b" onClick={() => void load(base || location.pathname.replace(/\/$/, ""))}><RotateCw size={18} aria-hidden />Try again</button></p>
+          : playing ? (left ? <p className="vt-left">{left === 3 ? "Three spotlights are waiting." : `${left} more to pick.`}</p>
+            : <button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Lock in my top 3</button>)
+          : voted && other && <a className="vt-b" href={KIND[other].hash} onClick={() => head.current?.focus({ preventScroll: true })}>Now choose your top 3 {KIND[other].many}</a>}
       </div>
       <p className="sr-only" role="status">{note}</p>
       {won && <Confetti />}
     </div>
     <div className="vt-rack" id="shirts" ref={rack}>
-      {board && me && !inside && <Gate board={board} me={me} base={base} bad={bad} />}
-      {inside && list.length > 0 && <><div className="vt-rackhead"><h2 tabIndex={-1}>{results ? "Every shirt" : `${list.length} shirts`}</h2><p>{results ? "In order of points." : "Tap a shirt to turn it around. The order is random each time."}</p></div>
-        <ul key={now}>{list.slice(first, first + PAGE).map((d, i) => <Card key={d.id} d={d} i={i} place={results ? -1 : mine.indexOf(d.id)} play={playing} full={!left} points={results?.find((r) => r.id === d.id)?.points} open={() => setClose(d.id)} pick={(el) => toggle(d, el)} />)}</ul>
-        {pages > 1 && <nav className="vt-pages" aria-label="More shirts"><button type="button" className="vt-b vt-quiet" disabled={now === 0} onClick={() => leaf(now - 1)}><ChevronLeft size={20} aria-hidden />Back</button><span>Page {now + 1} of {pages}</span><button type="button" className="vt-b" disabled={now === pages - 1} onClick={() => leaf(now + 1)}>Next<ChevronRight size={20} aria-hidden /></button></nav>}</>}
+      {board && me && !inside && <Gate board={board} kind={kind} me={me} base={base} bad={bad} />}
+      {inside && list.length > 0 && <><div className="vt-rackhead"><h2 tabIndex={-1}>{results ? `Every ${one}` : `${list.length} ${many}`}</h2><p>{results ? "In order of points." : "Tap one to see it up close. The order is random each time."}</p></div>
+        <ul key={`${kind}${now}`}>{list.slice(first, first + PAGE).map((d, i) => <Card key={d.id} d={d} i={i} place={results ? -1 : mine.indexOf(d.id)} play={playing} full={!left} points={results?.find((r) => r.id === d.id)?.points} open={() => setClose(d.id)} pick={(el) => toggle(d, el)} />)}</ul>
+        {pages > 1 && <nav className="vt-pages" aria-label={`More ${many}`}><button type="button" className="vt-b vt-quiet" disabled={now === 0} onClick={() => leaf(now - 1)}><ChevronLeft size={20} aria-hidden />Back</button><span>Page {now + 1} of {pages}</span><button type="button" className="vt-b" disabled={now === pages - 1} onClick={() => leaf(now + 1)}>Next<ChevronRight size={20} aria-hidden /></button></nav>}</>}
     </div>
-    {close && shirts.get(close) && board && <Close d={shirts.get(close)!} list={list} place={mine.indexOf(close)} play={playing} full={!left} go={(id) => { setClose(id); const at = list.findIndex((d) => d.id === id); if (at >= 0) setPage(Math.floor(at / PAGE)); }} pick={(d) => { toggle(d); setClose(null); }} />}
-    {ask && inside && board && <Cast picks={picks.map((p) => shirts.get(p ?? "")).filter((d): d is Design => !!d)} ranked={board.ranked} siteKey={board.siteKey} base={base} email={me?.email ?? ""} settled={settled} close={() => setAsk(false)} />}
+    {close && shirts.get(close) && <Close d={shirts.get(close)!} list={list} place={mine.indexOf(close)} play={playing} full={!left} go={(id) => { setClose(id); const at = list.findIndex((d) => d.id === id); if (at >= 0) setPage(Math.floor(at / PAGE)); }} pick={(d) => { toggle(d); setClose(null); }} />}
+    {ask && inside && board && round && <Cast kind={kind} picks={picks.map((p) => shirts.get(p ?? "")).filter((d): d is Design => !!d)} ranked={round.ranked} siteKey={board.siteKey} base={base} email={me?.email ?? ""} settled={settled} close={() => setAsk(false)} />}
   </main>;
 }
 
 function Card({ d, i, place, play, full, points, open, pick }: { d: Design; i: number; place: number; play: boolean; full: boolean; points?: number; open: () => void; pick: (el: Element | null) => void }) {
-  const box = useRef<HTMLLIElement>(null), over = useRef(false), yaw = useRef(0);
-  const pose = useRef<Pose3D>((t, still) => { const p = i * 1.7, to = over.current && d.back ? Math.PI : 0; yaw.current = still ? to : yaw.current + (to - yaw.current) * 0.13; return { yaw: yaw.current + (still ? (i % 2 ? 0.3 : -0.3) : Math.sin(t * 0.55 + p) * 0.34), pitch: still ? 0 : Math.sin(t * 0.4 + p) * 0.04, roll: still ? 0 : Math.sin(t * 0.5 + p) * 0.02, lift: still ? 0 : Math.sin(t * 0.9 + p) * 0.035, time: t + p }; });
+  const box = useRef<HTMLLIElement>(null), over = useRef(false), turn = useRef<Turn>({ at: home(d), speed: 0 }); // pointing at a design turns it to its front
+  const pose = useRef<Pose3D>((t, still, dt) => { const p = i * 1.7, s = turn.current, to = over.current ? 0 : home(d); ease(s, to, 6, dt); return { fast: moving(s, to), yaw: s.at + (still ? (i % 2 ? 0.3 : -0.3) : Math.sin(t * 0.55 + p) * 0.34), pitch: still ? 0 : Math.sin(t * 0.4 + p) * 0.04, roll: still ? 0 : Math.sin(t * 0.5 + p) * 0.02, lift: still ? 0 : Math.sin(t * 0.9 + p) * 0.035, time: t + p }; });
   return <li ref={box} className="vt-card" data-design={d.id} data-in={(play && place >= 0) || undefined} style={{ "--d": `${(i % 7) * -0.9}s` } as CSSProperties}>
-    <button type="button" className="vt-look" aria-label={`Look at shirt ${d.n}`} onClick={open} onPointerEnter={(e) => { if (e.pointerType === "mouse") over.current = true; }} onPointerLeave={() => { over.current = false; }}><Shirt design={d} width={RACK} rack pose={pose} /></button>
-    <div><b>No. {d.n}</b>{points !== undefined && <span>{points} {points === 1 ? "point" : "points"}</span>}
-      {play && (place >= 0 ? <button type="button" className="vt-pick" aria-label={`Take back shirt ${d.n}`} onClick={() => pick(null)}><Undo2 size={18} aria-hidden />{PLACES[place]}</button>
-        : <button type="button" className="vt-pick" aria-label={`Pick shirt ${d.n}`} disabled={full} onClick={() => pick(box.current?.querySelector(".sh") ?? null)}><Plus size={18} aria-hidden />Pick</button>)}</div></li>;
+    <button type="button" className="vt-look" aria-label={`Look at ${named(d)}`} onClick={open} onPointerEnter={(e) => { if (e.pointerType === "mouse") over.current = true; }} onPointerLeave={() => { over.current = false; }}><Shirt design={d} width={RACK} rack pose={pose} /></button>
+    <div><p><Name d={d} /></p>{points !== undefined && <span>{points} {points === 1 ? "point" : "points"}</span>}
+      {play && (place >= 0 ? <button type="button" className="vt-pick" aria-label={`Take back ${named(d)}`} onClick={() => pick(null)}><Undo2 size={18} aria-hidden />{PLACES[place]}</button>
+        : <button type="button" className="vt-pick" aria-label={`Pick ${named(d)}`} disabled={full} onClick={() => pick(box.current?.querySelector(".sh") ?? null)}><Plus size={18} aria-hidden />Pick</button>)}</div></li>;
 }
 
 function Stage({ picks, shirts, held, setHeld, swap, drop, look, play, from, hidden }: { picks: Picks; shirts: Map<string, Design>; held: number | null; setHeld: (i: number | null) => void; swap: (a: number, b: number) => void; drop: (d: Design) => void; look: (id: string) => void; play: boolean; from: React.RefObject<Map<string, DOMRect>>; hidden: boolean }) {
   const spots = useRef<HTMLOListElement>(null), next = picks.indexOf(null);
-  // Each shirt flies from wherever it was a moment ago: its place on the rack, or another spotlight
+  // Each design flies from wherever it was a moment ago: its place on the rack, or another spotlight
   useLayoutEffect(() => {
     const seen = from.current, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     for (const el of spots.current?.querySelectorAll<HTMLElement>("[data-shirt]") ?? []) {
@@ -151,13 +173,13 @@ function Stage({ picks, shirts, held, setHeld, swap, drop, look, play, from, hid
   if (hidden) return <div className="vt-thanks" aria-hidden><Check size={64} strokeWidth={2.5} /></div>;
   return <ol className="vt-spots" ref={spots}>{picks.map((id, i) => { const d = shirts.get(id ?? ""); return <li key={i} data-place={i + 1} data-lit={!!d || undefined} data-shirt-in={(!!d && play) || undefined} data-next={(play && i === next) || undefined} data-held={held === i || undefined}>
     <span className="vt-beam" aria-hidden /><span className="vt-pool" aria-hidden />
-    <button type="button" className="vt-spot" disabled={!d && held === null} aria-label={d ? (play ? (held === null ? `${PLACES[i]}: shirt ${d.n}. Move it` : held === i ? "Leave it here" : `Swap with shirt ${d.n}`) : `${PLACES[i]}: shirt ${d.n}`) : held === null ? `${PLACES[i]} is empty` : `Move to ${WORDS[i]}`} onClick={() => tap(i)} onPointerDown={start(i)} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <button type="button" className="vt-spot" disabled={!d && held === null} aria-label={d ? (play ? (held === null ? `${PLACES[i]}: ${named(d)}. Move it` : held === i ? "Leave it here" : `Swap with ${named(d)}`) : `${PLACES[i]}: ${named(d)}`) : held === null ? `${PLACES[i]} is empty` : `Move to ${WORDS[i]}`} onClick={() => tap(i)} onPointerDown={start(i)} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       {d ? <span key={d.id} data-shirt={d.id} className="vt-hang"><Spot d={d} i={i} /></span> : <span className="vt-num" aria-hidden>{i + 1}</span>}</button>
-    <span className="vt-tag"><b>{PLACES[i]}</b>{d && <span>No. {d.n}</span>}{d && play && <button type="button" aria-label={`Take back shirt ${d.n}`} onClick={() => drop(d)}><X size={16} aria-hidden /></button>}</span></li>; })}
+    <span className="vt-tag"><b>{PLACES[i]}</b>{d && <span>No. {d.n}</span>}{d && play && <button type="button" aria-label={`Take back ${named(d)}`} onClick={() => drop(d)}><X size={16} aria-hidden /></button>}<span className="vt-reg">{d?.reg}</span></span></li>; })}
     {play && held !== null && <li className="vt-hint"><ArrowLeftRight size={17} aria-hidden />Tap another spotlight to swap</li>}</ol>;
 }
 function Spot({ d, i }: { d: Design; i: number }) {
-  const [spun] = useState(() => performance.now()), pose = useRef<Pose3D>((t, still) => ({ yaw: still ? 0.2 : Math.sin(t * 0.5 + i) * 0.42, pitch: still ? 0 : Math.sin(t * 0.4 + i) * 0.03, lift: still ? 0 : Math.sin(t * 0.85 + i * 2) * 0.03, time: t + i, zoom: 1.14 }));
+  const [spun] = useState(() => performance.now()), pose = useRef<Pose3D>((t, still) => ({ yaw: home(d) + (still ? 0.2 : Math.sin(t * 0.5 + i) * 0.42), pitch: still ? 0 : Math.sin(t * 0.4 + i) * 0.03, lift: still ? 0 : Math.sin(t * 0.85 + i * 2) * 0.03, time: t + i, zoom: 1.14 }));
   return <Shirt design={d} width={SPOT} pose={pose} spun={spun} />;
 }
 
@@ -168,24 +190,34 @@ function Sheet({ label, close, className = "", children }: { label: string; clos
   return <dialog ref={box} className={`vt-sheet ${className}`} aria-label={label} onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => { if (e.target === box.current) close(); }}><div><button type="button" className="vt-x" aria-label="Close" onClick={close}><X size={22} aria-hidden /></button>{children}</div></dialog>;
 }
 
-/** The close view: turn the shirt with a finger, the mouse or the arrow keys. */
+const TILT = 0.2, GLIDE = 5.5; // a little to one side, so a design is seen to be solid; and how quickly it comes to rest
+/** The close view: turn the design with a finger, the mouse or the button. Each one opens on its back. */
 function Close({ d, list, place, play, full, go, pick }: { d: Design; list: Design[]; place: number; play: boolean; full: boolean; go: (id: string | null) => void; pick: (d: Design) => void }) {
-  const s = useRef({ yaw: 0.25, to: 0.25, pitch: 0, speed: 0, held: false, x: 0, y: 0, since: 0 }), at = list.indexOf(d), step = (n: number) => go(list[(at + n + list.length) % list.length]!.id), [back, setBack] = useState(false);
-  const pose = useRef<Pose3D>((t, still) => { const v = s.current; if (!v.held) { v.to += v.speed; v.speed *= 0.94; v.pitch *= 0.95; } v.yaw += (v.to - v.yaw) * (still ? 1 : 0.16); return { yaw: v.yaw + (still || v.held ? 0 : Math.sin(t * 0.6) * 0.16), pitch: v.pitch, lift: still ? 0 : Math.sin(t * 0.9) * 0.02, time: t, zoom: 1.06 }; });
-  const flip = () => { const v = s.current, b = !back; v.speed = 0; v.to = (Math.round(v.to / (2 * Math.PI)) + (b ? 0.5 : 0)) * 2 * Math.PI + 0.2; setBack(b); };
-  return <Sheet label={`Shirt ${d.n}`} close={() => go(null)} className="vt-close">
-    <div className="vt-turn" role="img" aria-label={`Shirt ${d.n}, ${back ? "back" : "front"}`} onPointerDown={(e) => { const v = s.current; v.held = true; v.speed = 0; v.x = e.clientX; v.y = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
-      onPointerMove={(e) => { const v = s.current; if (!v.held) return; const dx = (e.clientX - v.x) * 0.011; v.to += dx; v.speed = dx * 0.5; v.pitch = Math.max(-0.5, Math.min(0.5, v.pitch + (e.clientY - v.y) * 0.004)); v.x = e.clientX; v.y = e.clientY; }} onPointerUp={() => { s.current.held = false; }} onPointerCancel={() => { s.current.held = false; }}>
-      <span className="vt-pool" aria-hidden /><Shirt key={d.id} design={d} width={CLOSE} pose={pose} /></div>
-    <div className="vt-row"><button type="button" className="vt-i" aria-label="Previous shirt" onClick={() => step(-1)}><ChevronLeft aria-hidden /></button><h2>No. {d.n}</h2><button type="button" className="vt-i" aria-label="Next shirt" onClick={() => step(1)}><ChevronRight aria-hidden /></button></div>
-    <div className="vt-row"><button type="button" className="vt-b vt-quiet" onClick={flip}><RotateCw size={18} aria-hidden />{back ? "See the front" : "See the back"}</button>
+  const s = useRef({ turn: { at: home(d) + TILT, speed: 0 }, tip: { at: 0, speed: 0 }, sway: { at: 1, speed: 0 }, to: home(d) + TILT, lean: 0, held: false, x: 0, y: 0 }), at = list.indexOf(d), [back, setBack] = useState(!!d.back), [sent, setSent] = useState(false), whole = d.frontFit === "whole", picture = d.original ?? d.front;
+  const pose = useRef<Pose3D>((t, still, dt) => {
+    const v = s.current, fast = v.held || moving(v.turn, v.to) || moving(v.tip, v.lean);
+    ease(v.turn, v.to, v.held ? 34 : GLIDE, dt); ease(v.tip, v.lean, v.held ? 34 : GLIDE, dt); ease(v.sway, fast ? 0 : 1, fast ? 9 : 2, dt); // it stops floating while it is turned
+    return { yaw: v.turn.at + (still ? 0 : Math.sin(t * 0.6) * 0.16 * v.sway.at), pitch: v.tip.at, lift: still ? 0 : Math.sin(t * 0.9) * 0.02, time: t, zoom: 1.06, fast };
+  });
+  const flip = () => { const v = s.current, half = Math.round((v.to - TILT) / Math.PI) + 1; v.to = half * Math.PI + TILT; setBack(half % 2 !== 0); };
+  const letGo = () => { const v = s.current; if (!v.held) return; v.held = false; v.lean = 0; v.to = rest(v.turn, GLIDE); setBack(Math.cos(v.to - TILT) < 0); };
+  const step = (n: number) => { const next = list[(at + n + list.length) % list.length]!, v = s.current; v.to = v.turn.at = home(next) + TILT; v.turn.speed = 0; setBack(!!next.back); go(next.id); };
+  return <Sheet label={capital(named(d))} close={() => go(null)} className="vt-close">
+    {whole || sent ? <a className="vt-sent" href={picture} target="_blank" rel="noopener" aria-label={`${capital(named(d))}, the picture as it was sent. Open it in full size`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- resized by the site itself */}
+      <img key={d.id} src={pictureUrl(picture, CLOSE)} alt="" /></a> : <div className="vt-turn" role="img" aria-label={`${capital(named(d))}, ${back ? "back" : "front"}`} onPointerDown={(e) => { const v = s.current; v.held = true; v.to = v.turn.at; v.x = e.clientX; v.y = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
+      onPointerMove={(e) => { const v = s.current; if (!v.held) return; v.to += (e.clientX - v.x) * 0.011; v.lean = Math.max(-0.5, Math.min(0.5, v.lean + (e.clientY - v.y) * 0.004)); v.x = e.clientX; v.y = e.clientY; }} onPointerUp={letGo} onPointerCancel={letGo}>
+      <span className="vt-pool" aria-hidden /><Shirt key={d.id} design={d} width={CLOSE} pose={pose} front={!back} /></div>}
+    <div className="vt-row"><button type="button" className="vt-i" aria-label={`Previous ${KIND[d.kind].one}`} onClick={() => step(-1)}><ChevronLeft aria-hidden /></button><h2>No. {d.n}{d.reg && <span className="vt-reg">{d.reg}</span>}</h2><button type="button" className="vt-i" aria-label={`Next ${KIND[d.kind].one}`} onClick={() => step(1)}><ChevronRight aria-hidden /></button></div>
+    <div className="vt-row">{!whole && !sent && d.back && <button type="button" className="vt-b vt-quiet" onClick={flip}><RotateCw size={18} aria-hidden />{back ? "See the front" : "See the back"}</button>}
+      {!whole && d.original && <button type="button" className="vt-b vt-quiet" onClick={() => setSent(!sent)}>{sent ? <ShirtIcon size={18} aria-hidden /> : <ImageIcon size={18} aria-hidden />}{sent ? "See it in 3D" : "See the original"}</button>}
       {play && <button type="button" className="vt-b" disabled={place < 0 && full} onClick={() => pick(d)}>{place >= 0 ? `Take back from ${PLACES[place]}` : full ? "Spotlights are full" : "Put it in the spotlight"}</button>}</div></Sheet>;
 }
 
-/** What people see first. The shirts are not on the page, or sent to it, until someone signs in. */
-function Gate({ board, me, base, bad }: { board: Board; me: Me; base: string; bad: string }) {
-  return <section className="vt-gate"><h2>{board.announced ? "Sign in to see the results" : "Sign in to see the shirts"}</h2>
-    {board.ready ? <><p>Use your @vitap.ac.in or @vitapstudent.ac.in Google account. Each person votes once.</p>
+/** What people see first. The designs are not on the page, or sent to it, until someone signs in. */
+function Gate({ board, kind, me, base, bad }: { board: Board; kind: Kind; me: Me; base: string; bad: string }) {
+  return <section className="vt-gate"><h2>{board.votes[kind].announced ? "Sign in to see the results" : `Sign in to see the ${KIND[kind].many}`}</h2>
+    {board.ready ? <><p>Use your @vitap.ac.in or @vitapstudent.ac.in Google account. You sign in once for both votes, and vote once in each.</p>
       {bad && <p className="vt-bad" role="alert">{bad}</p>}
       <a className="vt-b" href={`${base}/google`}>Continue with Google</a></> : <p>Voting is not switched on yet.</p>}
     {me.privacy && <p className="vt-fine"><a href={me.privacy} target="_blank" rel="noopener">What we keep about you</a></p>}</section>;
@@ -193,7 +225,7 @@ function Gate({ board, me, base, bad }: { board: Board; me: Me; base: string; ba
 const Waiting = () => <ol className="vt-spots" aria-hidden>{[1, 2, 3].map((n) => <li key={n} data-place={n} data-lit><span className="vt-beam" /><span className="vt-pool" /><span className="vt-spot"><span className="vt-ghost"><span>?</span></span></span><span className="vt-tag"><b>{PLACES[n - 1]}</b></span></li>)}</ol>;
 
 interface Turnstile { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id: string) => void; remove: (id: string) => void }
-function Cast({ picks, ranked, siteKey, base, email, settled, close }: { picks: Design[]; ranked: boolean; siteKey: string | null; base: string; email: string; settled: (r: string) => void; close: () => void }) {
+function Cast({ kind, picks, ranked, siteKey, base, email, settled, close }: { kind: Kind; picks: Design[]; ranked: boolean; siteKey: string | null; base: string; email: string; settled: (r: string) => void; close: () => void }) {
   const [pass, setPass] = useState(""), [busy, setBusy] = useState(false), [stuck, setStuck] = useState(false), slot = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!siteKey) return; let id = "", gone = false; const w = window as unknown as { turnstile?: Turnstile };
@@ -203,14 +235,14 @@ function Cast({ picks, ranked, siteKey, base, email, settled, close }: { picks: 
   }, [siteKey]);
   const send = async () => {
     setBusy(true); let r = "offline";
-    try { r = ((await (await fetch(`${base}/cast`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ picks: picks.map((d) => d.id), pass }) })).json()) as { result: string }).result; } catch { /* a second try is safe: the database counts one vote for each person */ }
+    try { r = ((await (await fetch(`${base}/cast`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vote: kind, picks: picks.map((d) => d.id), pass }) })).json()) as { result: string }).result; } catch { /* a second try is safe: the database counts one vote for each person */ }
     settled(r);
   };
-  return <Sheet label="Lock in your vote" close={() => { if (!busy) close(); }}><h2>Lock in these three?</h2><p>You are voting as {email}. A vote is final and cannot be changed afterwards.</p>
-    <ol className="vt-final">{picks.map((d, i) => <li key={d.id}><b>{PLACES[i]}</b><Still d={d} /><span>No. {d.n}{ranked && <small>{3 - i} {i === 2 ? "point" : "points"}</small>}</span></li>)}</ol>
+  return <Sheet label="Lock in your vote" close={() => { if (!busy) close(); }}><h2>Lock in these three {KIND[kind].many}?</h2><p>You are voting as {email}. A vote is final and cannot be changed afterwards.</p>
+    <ol className="vt-final">{picks.map((d, i) => <li key={d.id}><b>{PLACES[i]}</b><Still d={d} /><span>No. {d.n}{d.reg && <span className="vt-reg">{d.reg}</span>}{ranked && <small>{3 - i} {i === 2 ? "point" : "points"}</small>}</span></li>)}</ol>
     {siteKey && <div className="vt-check" ref={slot} />}{stuck && <p role="alert" className="vt-bad">The robot check did not load. Turn off any ad blocker for this page, then open this again.</p>}
     <div className="vt-row"><button type="button" className="vt-b vt-quiet" disabled={busy} onClick={close}>Go back</button><button type="button" className="vt-b" disabled={busy || picks.length !== 3 || (!!siteKey && !pass)} onClick={send}>{busy ? "Sending" : siteKey && !pass ? "Checking" : "Cast my vote"}</button></div></Sheet>;
 }
-function Still({ d }: { d: Design }) { const pose = useRef<Pose3D>((t, still) => ({ yaw: still ? 0.2 : Math.sin(t * 0.6 + d.n) * 0.3, time: t })); return <Shirt design={d} width={RACK} pose={pose} />; }
+function Still({ d }: { d: Design }) { const pose = useRef<Pose3D>((t, still) => ({ yaw: home(d) + (still ? 0.2 : Math.sin(t * 0.6 + d.n) * 0.3), time: t })); return <Shirt design={d} width={RACK} pose={pose} />; }
 
 const Confetti = () => <span className="vt-confetti" aria-hidden>{Array.from({ length: 46 }, (_, i) => <i key={i} style={{ "--x": `${(i * 37) % 100}%`, "--w": `${((i * 53) % 40) - 20}vw`, "--t": `${1.9 + ((i * 29) % 16) / 10}s`, "--r": `${(i * 97) % 720}deg`, "--e": `${((i * 13) % 9) / 14}s` } as CSSProperties} />)}</span>;

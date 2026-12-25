@@ -17,6 +17,7 @@ import { registrationSchema, schemaFor, type FormValues } from "@/lib/admin/sche
 import { istToUtc } from "@/lib/time";
 import { storeImage, removeImage } from "@/lib/admin/storage";
 import { googleUserId } from "@/lib/auth/google-session";
+import { isKind, type Kind } from "@/lib/vote/kinds";
 
 export interface Result { ok: boolean; message: string; fields?: Record<string, string>; id?: string; secret?: string }
 const good = (message: string, more: Partial<Result> = {}): Result => ({ ok: true, message, ...more });
@@ -209,23 +210,25 @@ export async function saveThemeConfig(slug: string, config: unknown, publish: bo
 async function sports(area: "entries" | "registration" | "users", fn: string, args: unknown[], message: string): Promise<Result> {
   return run(async () => { const user = await authorise(area); await asUser(user.id, (sql) => sql(`select app.${fn}`, args)); return good(message); });
 }
-/* ---------- T-shirt vote ---------- */
-export async function openShirtVote(open: boolean) { return sports("users", "open_shirt_poll($1)", [open === true], open ? "Voting is open." : "Voting is closed."); }
-export async function publishShirtResults(show: boolean) { return sports("users", "show_shirt_results($1)", [show === true], show ? "Everyone who signs in can see the results now." : "The results are hidden again."); }
-export async function newShirtRound(title: string) { const t = z.string().trim().min(1).max(80).safeParse(title); return t.success ? sports("users", "new_shirt_round($1)", [t.data], "New round ready. It starts closed, with no votes.") : bad("Give the round a name."); }
+/* ---------- T-shirt vote and hoodie vote: every action says which of the two it is for ---------- */
+const NO_VOTE = bad("Choose the T-shirt vote or the hoodie vote.");
+export async function openShirtVote(kind: Kind, open: boolean) { return isKind(kind) ? sports("users", "open_shirt_poll($1, $2)", [open === true, kind], open ? "Voting is open." : "Voting is closed.") : NO_VOTE; }
+export async function publishShirtResults(kind: Kind, show: boolean) { return !isKind(kind) ? NO_VOTE : sports("users", "show_shirt_results($1, $2)", [show === true, kind], show ? "Everyone who signs in can see the results now." : "The results are hidden again."); }
+export async function newShirtRound(kind: Kind, title: string) { const t = z.string().trim().min(1).max(80).safeParse(title); return !isKind(kind) ? NO_VOTE : t.success ? sports("users", "new_shirt_round($1, $2)", [t.data, kind], "New round ready. It starts closed, with no votes.") : bad("Give the round a name."); }
 export async function deleteShirtVote(poll: string, email: string) { return z.uuid().safeParse(poll).success && email ? sports("users", "delete_shirt_vote($1, $2)", [poll, String(email)], `The vote of ${email} is deleted.`) : bad("Choose a vote from the list."); }
 /** Searches by email. An action, not a link, so nobody's address ends up in a web address or a server log. */
 export async function findShirtVoters(poll: string, search: string, page: number) {
   const user = await authorise("users"), q = z.object({ poll: z.uuid(), search: z.string().max(120), page: z.number().int().min(0).max(100_000) }).parse({ poll, search, page });
   return asUser(user.id, async (sql) => (await sql<{ email: string; voted_at: string }>("select * from app.shirt_voter_list($1, $2, $3)", [q.poll, q.search, q.page])).map((r) => ({ email: r.email, at: new Date(r.voted_at).toISOString() })));
 }
-export async function shareShirtCounts(roles: string[]) { const r = z.array(z.enum(["event_admin", "media_admin", "content_admin"])).max(3).safeParse(roles); return r.success ? sports("users", "share_shirt_counts($1::text::text[])", [`{${r.data.join(",")}}`], "Saved who can see the results.") : bad("Choose from the listed roles."); }
-export async function saveShirtVote(v: { title: string; opens: string; closes: string; ranked: boolean }) {
+export async function shareShirtCounts(kind: Kind, roles: string[]) { const r = z.array(z.enum(["event_admin", "media_admin", "content_admin"])).max(3).safeParse(roles); return !isKind(kind) ? NO_VOTE : r.success ? sports("users", "share_shirt_counts($1::text::text[], $2)", [`{${r.data.join(",")}}`, kind], "Saved who can see the results.") : bad("Choose from the listed roles."); }
+export async function saveShirtVote(kind: Kind, v: { title: string; opens: string; closes: string; ranked: boolean }) {
   const t = z.string().trim().min(1).max(80).safeParse(v.title), opens = v.opens ? istToUtc(v.opens) : null, closes = v.closes ? istToUtc(v.closes) : null;
+  if (!isKind(kind)) return NO_VOTE;
   if (!t.success) return bad("Give the round a name.");
   if ((v.opens && !opens) || (v.closes && !closes)) return bad("That date does not exist.");
   if (opens && closes && closes <= opens) return bad("Voting has to close after it opens.");
-  return sports("users", "save_shirt_poll($1,$2,$3,$4)", [t.data, opens, closes, v.ranked === true], "Saved.");
+  return sports("users", "save_shirt_poll($1,$2,$3,$4,$5)", [t.data, opens, closes, v.ranked === true, kind], "Saved.");
 }
 const NO_SUCH = bad("That no longer exists. Reload the page.");
 const isId = (v: unknown) => id.safeParse(v).success;

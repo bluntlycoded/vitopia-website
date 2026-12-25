@@ -33,13 +33,15 @@ const backAddress = (door: Door) => (door === "vote" || origin(voteUrl()) === or
 export function googleReady(door: Door): boolean {
   return !!env.voteGoogleId() && !!home(door) && origin(home(door)) === origin(backAddress(door)) && (backend() === "local" || (!!env.voteSecret() && !!env.supabaseSecret()));
 }
+/** Without a key to sign with, no sign-in can start or finish: people are told so instead of meeting an error page. */
+const canSign = () => backend() === "local" || !!env.voteSecret();
 const digest = (s: string) => createHash("sha256").update(s).digest("base64url");
 const go = (to: string) => new Response(null, { status: 303, headers: { Location: to, "Cache-Control": "no-store" } });
 const NOTE = { httpOnly: true, secure: true, sameSite: "none", path: "/" } as const; // Google comes back with a cross-site POST, which only carries SameSite=None cookies
 
 /** The "Continue with Google" link: off to Google's own page, where the person picks their account. */
 export async function googleStart(door: Door): Promise<Response> {
-  if (!env.voteGoogleId() || !home(door) || (door !== "vote" && !googleReady(door))) return go(door === "vote" ? `${voteUrl()}?no=setup` : DOORS[door].no("google"));
+  if (!env.voteGoogleId() || !home(door) || !canSign() || (door !== "vote" && !googleReady(door))) return go(door === "vote" ? `${voteUrl()}?no=setup` : DOORS[door].no("google"));
   const nonce = randomBytes(32).toString("base64url");
   (await cookies()).set(hostCookie("google-nonce"), seal(signingSecret(), "nonce", [nonce, door], 900), { ...NOTE, maxAge: 900 });
   const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -48,6 +50,7 @@ export async function googleStart(door: Door): Promise<Response> {
 }
 /** Where Google posts its signed answer. Nothing is believed until every check in readGoogle passes. */
 export async function googleAnswer(req: Request, lost: string): Promise<Response> {
+  if (!canSign()) return go(lost);
   const jar = await cookies(), asked = unseal<[string, Door]>(signingSecret(), "nonce", jar.get(hostCookie("google-nonce"))?.value);
   jar.set(hostCookie("google-nonce"), "", { ...NOTE, maxAge: 0 }); // one try each
   if (!asked) return go(lost); // whoever this is did not come from one of our buttons, so they learn nothing about where those are
