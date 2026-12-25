@@ -76,7 +76,7 @@ export const ACTS: Record<Act, Scene> = {
   band(c, t, k) {
     boards(c, k, t);
     const beat = wave(t, 2), rDown = Math.max(0, beat), lDown = Math.max(0, -beat);
-    const x = 160, shY = 92, hipY = 122, shW = 11, hipW = 8.5, headY = shY - 13;
+    const x = 160, shY = 92, hipY = 122, shW = 11, hipW = 8.5, headY = shY - 8;
     // front-facing drummer behind the kit: symmetric shoulders, torso and head facing the camera
     const g = c.createLinearGradient(x, shY, x, hipY); g.addColorStop(0, k.gold); g.addColorStop(1, k.violet);
     c.fillStyle = g; c.beginPath(); c.moveTo(x - shW, shY); c.lineTo(x + shW, shY); c.lineTo(x + hipW, hipY + 12); c.lineTo(x - hipW, hipY + 12); c.closePath(); c.fill();

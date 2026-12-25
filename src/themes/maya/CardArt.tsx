@@ -4,7 +4,7 @@ import { useQuality } from "@/components/effects/quality";
 import type { Ink } from "./sportScenes";
 import type { Act, Sport } from "./sports";
 
-const LOOP = 2600, W = 320, H = 208, STILL: Partial<Record<Sport | Act, number>> = { cricket: 0.44, volleyball: 0.4, throwball: 0.4, khokho: 0.36, football: 0.5, basketball: 0.55, longjump: 0.56, triplejump: 0.72, shotput: 0.6, discus: 0.6, lifting: 0.72, chess: 0.4, standup: 0.6, kabaddi: 0.45, sprint: 0.66, relay: 0.46, badminton: 0.04, tennis: 0.04, tabletennis: 0.04, hockey: 0.4, handball: 0.46, karate: 0.46, taekwondo: 0.46, yoga: 0.5 };
+const LOOP = 2600, W = 320, H = 208, STILL: Partial<Record<Sport | Act, number>> = { cricket: 0.44, volleyball: 0.4, throwball: 0.74, khokho: 0.36, football: 0.5, basketball: 0.55, longjump: 0.56, triplejump: 0.72, shotput: 0.6, discus: 0.6, lifting: 0.72, chess: 0.4, standup: 0.6, kabaddi: 0.45, sprint: 0.66, relay: 0.46, badminton: 0.04, tennis: 0.04, tabletennis: 0.04, hockey: 0.4, handball: 0.46, karate: 0.46, taekwondo: 0.46, yoga: 0.5 };
 /** The scene on a card. It is one still drawing until someone points at the card, or on a phone until it is in view, when it plays through once. */
 export function CardArt({ art, playing = false }: { art: Sport | Act; playing?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), q = useQuality(), moves = q.ready && !q.reduced;
