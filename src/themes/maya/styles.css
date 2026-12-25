@@ -213,3 +213,7 @@ html:has(.site[data-theme="maya"]) { font-size: clamp(100%, calc(100% + (min(100
 main a[href^="mailto:"]:not(.contact a) { padding-block: .65rem; }
 /* the schedule on a wide screen: two items side by side, one on each side of the line */
 @media (min-width: 821px) { .my-path ol { display: grid; grid-template-columns: 1fr 1fr; } .my-path li, .my-path li:nth-child(even) { width: auto; margin-left: 0; } }
+/* less empty space around a page's heading, so its content starts higher up */
+.my-head { padding-top: clamp(1.5rem, 5vh, 3rem); } .my-head h1 { line-height: 1.1; } .my-head + .page { padding-top: clamp(1.25rem, 2.6vw, 2.25rem); gap: clamp(1.25rem, 2.6vw, 2.25rem); }
+.my-head + .page .mcs { gap: clamp(2rem, 4vw, 3.25rem); }
+@media (max-width: 700px) { .my-head { padding-top: 1.75rem; } }
