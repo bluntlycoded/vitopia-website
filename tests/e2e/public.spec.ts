@@ -176,6 +176,16 @@ test.describe("phones", () => {
   test("no box is small enough to make an iPhone zoom the page", async ({ page }) => {
     await quietIntro(page); for (const p of ["/sports", "/events", "/culturals"]) { await page.goto(p); const first = page.locator(".filters select").first(); await expect(first).toBeHidden(); await page.getByRole("button", { name: "Filters", exact: true }).click(); await expect(first).toBeVisible(); for (const size of await page.locator("main input, main select").evaluateAll((all) => all.map((e) => parseFloat(getComputedStyle(e).fontSize)))) expect(size).toBeGreaterThanOrEqual(16); for (const look of await page.locator("main select").evaluateAll((all) => all.map((e) => getComputedStyle(e).appearance))) expect(look).toBe("none"); }
   });
+  test("the light and dark switch slides across, and does not jump", async ({ page }) => {
+    await quietIntro(page); await page.goto("/preview/maya/faqs"); const sw = page.getByRole("switch", { name: "Light mode" }); await expect(sw).toBeVisible(); await page.waitForLoadState("networkidle"); // it answers presses by now
+    // where the knob is halfway through its slide: counted from the animation itself, so a slow computer gives the same answer
+    const halfway = () => sw.evaluate(async (b: HTMLElement) => {
+      const was = document.documentElement.dataset.mode; b.click(); while (document.documentElement.dataset.mode === was) await new Promise((r) => setTimeout(r, 5));
+      const slide = b.getAnimations({ subtree: true }).find((a) => (a as CSSTransition).transitionProperty === "transform" && (a.effect as KeyframeEffect).pseudoElement === "::before"); if (!slide) return null;
+      slide.pause(); slide.currentTime = 110; const x = new DOMMatrix(getComputedStyle(b, "::before").transform).e; slide.finish(); return x;
+    });
+    for (const mode of ["light", "dark"]) { const x = await halfway(); await expect(page.locator("html")).toHaveAttribute("data-mode", mode); expect(x).toBeGreaterThan(2); expect(x).toBeLessThan(24); }
+  });
   test("losing the connection keeps the page, and the one asked for opens when it is back", async ({ page, context }) => {
     await quietIntro(page); await page.goto("/about"); await page.waitForLoadState("networkidle"); await context.setOffline(true);
     await page.locator("footer").getByRole("link", { name: "Accommodation" }).click(); await expect(page.locator(".offline")).toContainText("You are offline"); await expect(page).toHaveURL(/\/about$/); await expect(page.locator("h1")).toBeVisible();
