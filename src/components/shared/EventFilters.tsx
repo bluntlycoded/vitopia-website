@@ -1,5 +1,5 @@
 "use client";
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAddressFilters } from "@/hooks/useAddressFilters";
 
@@ -13,7 +13,9 @@ export function EventFilters({ categories, divisions = true, children, count, no
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   const current = (k: string) => params.get(k) ?? "";
-  const any = ["q", "category", "division", "type"].some((k) => params.get(k));
+  const any = ["q", "category", "division", "type"].some((k) => params.get(k)), chosen = ["category", "division", "type"].filter((k) => params.get(k)).length;
+  // phones only: the boxes wait behind a button, so the events themselves reach the first screen (shared.css)
+  const [open, setOpen] = useState(false);
   const select = (key: string, label: string, options: Option[]) => (
     <label className="filter-select"><span>{label}</span>
       <select value={current(key)} onChange={(e) => set(key, e.target.value)}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
@@ -21,12 +23,13 @@ export function EventFilters({ categories, divisions = true, children, count, no
   );
   return (
     <>
-      <form className="filters" role="search" onSubmit={(e) => { e.preventDefault(); clearTimeout(timer.current); set("q", q.trim()); }}>
+      <form className="filters filters-fold" data-open={open || undefined} role="search" onSubmit={(e) => { e.preventDefault(); clearTimeout(timer.current); set("q", q.trim()); }}>
         <label className="filter-search"><span>Search</span>
           <span className="field"><Search size={18} aria-hidden />
             <input type="search" value={q} placeholder={`Find an ${noun}`} maxLength={80} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onChange={(e) => { const v = e.target.value; setQ(v); clearTimeout(timer.current); timer.current = window.setTimeout(() => set("q", v.trim()), 300); }} />
           </span>
         </label>
+        <button type="button" className="filter-more" aria-expanded={open} onClick={() => setOpen(!open)}><SlidersHorizontal size={18} aria-hidden />Filters{chosen > 0 && <b>{chosen}<span className="sr-only"> chosen</span></b>}</button>
         {categories.length > 1 && select("category", "Category", [{ value: "", label: "All categories" }, ...categories])}
         {divisions && select("division", "Division", [{ value: "", label: "Everyone" }, { value: "men", label: "Men" }, { value: "women", label: "Women" }])}
         {select("type", "Entry", [{ value: "", label: "Solo and team" }, { value: "solo", label: "Solo" }, { value: "team", label: "Team" }])}

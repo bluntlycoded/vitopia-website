@@ -92,7 +92,7 @@ test.describe("visitors", () => {
   test("a filter the page does not know is left out", async ({ page }) => { await quietIntro(page); await page.goto("/sports"); const all = await page.locator(".filter-count").innerText(); await page.goto("/sports?category=gone&division=x"); await expect(page.locator(".filter-count")).toContainText(all.trim()); });
   // the arrow stands in the space on the right (shared.css)
   test("no filter box cuts off its own words", async ({ page }) => {
-    await quietIntro(page); await page.goto("/events");
+    await quietIntro(page); await page.setViewportSize({ width: 390, height: 800 }); await page.goto("/events"); await page.getByRole("button", { name: "Filters", exact: true }).click(); await expect(page.locator(".filters select").first()).toBeVisible();
     for (const width of [320, 360, 390, 768, 1024, 1180, 1366, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await page.locator(".filters select").evaluateAll((all) => all.filter((s) => { const c = getComputedStyle(s), pen = document.createElement("canvas").getContext("2d")!; pen.font = c.font; return pen.measureText((s as HTMLSelectElement).selectedOptions[0]!.text).width > s.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1; }).length), `at ${width}`).toBe(0);
@@ -174,7 +174,7 @@ test("the menu keeps every name on one line, and closes when the page changes", 
 test.describe("phones", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test("no box is small enough to make an iPhone zoom the page", async ({ page }) => {
-    await quietIntro(page); for (const p of ["/sports", "/events", "/culturals"]) { await page.goto(p); await expect(page.locator(".filters select").first()).toBeVisible(); for (const size of await page.locator("main input, main select").evaluateAll((all) => all.map((e) => parseFloat(getComputedStyle(e).fontSize)))) expect(size).toBeGreaterThanOrEqual(16); for (const look of await page.locator("main select").evaluateAll((all) => all.map((e) => getComputedStyle(e).appearance))) expect(look).toBe("none"); }
+    await quietIntro(page); for (const p of ["/sports", "/events", "/culturals"]) { await page.goto(p); const first = page.locator(".filters select").first(); await expect(first).toBeHidden(); await page.getByRole("button", { name: "Filters", exact: true }).click(); await expect(first).toBeVisible(); for (const size of await page.locator("main input, main select").evaluateAll((all) => all.map((e) => parseFloat(getComputedStyle(e).fontSize)))) expect(size).toBeGreaterThanOrEqual(16); for (const look of await page.locator("main select").evaluateAll((all) => all.map((e) => getComputedStyle(e).appearance))) expect(look).toBe("none"); }
   });
   test("losing the connection keeps the page, and the one asked for opens when it is back", async ({ page, context }) => {
     await quietIntro(page); await page.goto("/about"); await page.waitForLoadState("networkidle"); await context.setOffline(true);
