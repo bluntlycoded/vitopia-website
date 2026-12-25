@@ -57,3 +57,9 @@ export function Figure({ name, className, style }: { name: FigureName; className
   );
   return <svg viewBox="0 0 200 256" className={`figure ${className ?? ""}`} style={style} aria-hidden focusable="false">{layer(2)}{layer(1)}</svg>;
 }
+
+/** The same drawing as text, for the home page, whose templates are strings. The class names are styled there. */
+export function figureText(name: FigureName): string {
+  const p: Pose = POSES[name], layer = (n: 1 | 2) => `<g class="f${n}">${n === 1 ? `<circle cx="${p.head[0]}" cy="${p.head[1]}" r="${p.head[2]}"/>` : ""}${(p.extra ?? []).filter((e) => e.layer === n).map((e) => `<path d="${e.d}"/>`).join("")}${p.parts.filter((x) => (x[2] ?? 1) === n).map(([d, w]) => `<path d="${d}" class="limb" stroke-width="${w}"/>`).join("")}${(p.dots ?? []).filter((x) => (x[3] ?? 1) === n).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>`;
+  return `<svg class="pose" viewBox="0 0 200 256" aria-hidden="true">${layer(2)}${layer(1)}</svg>`;
+}

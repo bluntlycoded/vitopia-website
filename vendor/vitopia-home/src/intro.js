@@ -7,12 +7,13 @@ import * as THREE from 'three';
 import { TOW, LEN, TALL, NU, NV, flagTexture, buildDrone } from './intro-model.js';
 import { welcomeFilm } from './welcome.js';
 
-const TIME = 1.7;   // seconds in the air
+const TIME = 4.2;   // seconds in the air
+const EASE = .62;    // how much slower it goes past the middle, where the name is read (0 is one speed all the way)
 
 // ready: what to wait for before take-off. wake: start the site's own 3D behind. welcome: the last beat is up. done: show the site.
 export async function playIntro({ el, ready, wake, welcome, done, patience }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .1, 80); let gl, raf = 0, over = false, half = 8, fit = 1;
-  const size = () => { gl?.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.position.z = 15; cam.updateProjectionMatrix(); half = Math.tan(cam.fov * Math.PI / 360) * 15 * cam.aspect; fit = Math.min(1, half / 5.6); };
+  const size = () => { gl?.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.position.z = 15; cam.updateProjectionMatrix(); half = Math.tan(cam.fov * Math.PI / 360) * 15 * cam.aspect; fit = Math.min(1.42, half / 4.1); };
   const key = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); finish(); } };
   const tidy = () => { cancelAnimationFrame(raf); if (!gl) return; scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); gl.dispose(); gl.forceContextLoss(); gl = null; };
   const finish = () => { if (over) return; over = true; removeEventListener('keydown', key); removeEventListener('resize', size); setTimeout(tidy, 400); clearTimeout(late); film.stop(); done(); };
@@ -42,8 +43,8 @@ export async function playIntro({ el, ready, wake, welcome, done, patience }) {
     const P = new THREE.Vector3(), Q = new THREE.Vector3(); let t = 0, last = 0, woke = false;
     const frame = now => {
       if (!gl) return; if (now) raf = requestAnimationFrame(frame);
-      const dt = last ? Math.min(.8, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, t / TIME), a = -(half + 1.8), b = half + (TOW + LEN + 1.6) * fit;
-      const x = a + (b - a) * (k + .42 * Math.sin(k * Math.PI * 2) / (Math.PI * 2)), pace = 1 + .42 * Math.cos(k * Math.PI * 2);   // quick in, unhurried past the middle, quick out
+      const dt = last ? Math.min(.8, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, t / TIME), a = -(half + .5 + 1.8 * fit), b = half + (TOW + LEN + 1.6) * fit;
+      const x = a + (b - a) * (k + EASE * Math.sin(k * Math.PI * 2) / (Math.PI * 2)), pace = 1 + EASE * Math.cos(k * Math.PI * 2);   // quick in, unhurried past the middle, quick out
       line(x, P); line(x + .2, Q); drone.position.copy(P); drone.position.y += Math.sin(t * 9) * .025; drone.scale.setScalar(fit * 1.3);
       drone.rotation.set(Math.sin(t * 3.1) * .07 + .2, -.34 + Math.sin(t * 1.7) * .06, -.1 - pace * .11 + Math.atan2(Q.y - P.y, .2)); for (const [p, dir] of props) p.rotation.y = t * 47 * dir;
       for (let i = 0; i < pos.count; i++) {

@@ -1,3 +1,5 @@
+import { FIGURE_FOR, figureText } from "@/components/shared/Figures";
+import { splitTitle } from "@/themes/maya/cards";
 import { categoryOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
 import { groupByDay } from "@/lib/content/queries";
 import { formatIst, istDay } from "@/lib/time";
@@ -39,8 +41,11 @@ export function homeData(site: Site) {
   if (events.length) out.MARQUEE = [...new Set([...sports, ...stage].map((e) => esc(name(e.title))))];
   // the at-a-glance lists: sports by category, and the cultural categories as arches
   const cats = (g: string, list: typeof events) => site.categories.filter((c) => c.grouping === g).map((c) => ({ c, rows: [...new Set(list.filter((e) => e.category_id === c.id).map((e) => name(e.title)))] })).filter((x) => x.rows.length);
-  if (sports.length) out.SPORTS = cats("sports", sports).map(({ c, rows }) => ({ title: esc(c.name), rows: rows.map((r) => [esc(r)]) }));
-  if (stage.length) out.STAGE = cats("cultural_prime", stage).map(({ c, rows }) => ({ title: esc(c.name), blurb: esc(c.description || rows.join(", ")), fig: FIG.find(([re]) => re.test(c.name + " " + c.description))?.[1] ?? "dance", rows: rows.map((r) => [esc(r)]) }));
+  // each category in one line: its drawing, how many events it has, and the first few names
+  const line = (c: (typeof site.categories)[number], root: string, list: typeof events) => { const mine = list.filter((e) => e.category_id === c.id), names = [...new Set(mine.map((e) => esc(splitTitle(e.title).name)))], more = names.length - 2;
+    return { cat: esc(c.slug), href: `${root}?category=${encodeURIComponent(c.slug)}`, n: mine.length, pose: figureText(FIGURE_FOR[c.slug] ?? "actor"), names: more > 1 ? `${names.slice(0, 2).join(", ")} and ${more} more` : names.join(", ") }; };
+  if (sports.length) out.SPORTS = cats("sports", sports).map(({ c, rows }) => ({ ...line(c, "/sports", sports), title: esc(c.name), rows: rows.map((r) => [esc(r)]) }));
+  if (stage.length) out.STAGE = cats("cultural_prime", stage).map(({ c, rows }) => ({ ...line(c, "/culturals", stage), title: esc(c.name), blurb: esc(c.description || rows.join(", ")), fig: FIG.find(([re]) => re.test(c.name + " " + c.description))?.[1] ?? "dance", rows: rows.map((r) => [esc(r)]) }));
 
   // the schedule: this edition's festival days, day by day. What is played before them is on the Schedule page.
   const dated = current?.starts_at && (current.dates_confirmed || current.dates_tentative), from = dated ? istDay(current.starts_at!) : "", to = dated ? istDay(current.ends_at ?? current.starts_at!) : "9999";

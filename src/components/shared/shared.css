@@ -130,3 +130,7 @@ html[data-going]::before { content: ""; position: fixed; z-index: 70; top: 0; le
 @keyframes going { to { transform: scaleX(.94); } }
 /* the choice boxes are drawn here, arrow included: Safari's own were white, with our white words on them */
 .site .filters.filters select, .site .sf-field.sf-field select { -webkit-appearance: none; appearance: none; padding-right: 1.9rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-size: 6px 6px; background-position: right 15px center, right 9px center; background-repeat: no-repeat; }
+
+/* the culturals' two halves: a pair of wide buttons, the open one filled */
+.halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } .halves a { display: grid; align-content: center; gap: .15rem; min-height: 44px; padding: .9rem 1.2rem; border: 2px solid var(--primary); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; transition: background-color .2s, color .2s; } .halves b { font-family: var(--font-heading); font-weight: 400; font-size: clamp(1.4rem, 3.4vw, 2rem); line-height: 1.1; } .halves small { font-size: .95em; font-weight: 600; }
+.halves a[aria-current], .halves a:hover { background: var(--primary); color: var(--on-primary); text-shadow: none; } @media (max-width: 480px) { .halves { gap: .5rem; } .halves a { padding: .75rem .8rem; align-content: start; } .halves span { font-size: .92em; line-height: 1.3; } }

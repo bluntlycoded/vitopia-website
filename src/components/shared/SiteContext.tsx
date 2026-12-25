@@ -28,6 +28,7 @@ export function SiteLink({ href, ...rest }: Omit<ComponentProps<typeof Link>, "h
 }
 export function NavLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   const path = useSitePath();
-  const active = path === href || path.startsWith(href + "/");
+  // the non-prime events are the other half of the culturals
+  const active = path === href || path.startsWith(href + "/") || (href === "/culturals" && path === "/non-prime");
   return <SiteLink href={href} className={className} aria-current={active ? "page" : undefined}>{children}</SiteLink>;
 }

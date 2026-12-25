@@ -35,22 +35,17 @@
 .glance { position: relative; overflow: hidden; padding: clamp(60px, 8vw, 110px) 0; background: var(--night); }
 .glance .wrap { position: relative; z-index: 1; }
 .glance .gl1 { width: min(900px, 120vw); left: 50%; top: 30%; translate: -50% 0; }
-.scols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px clamp(18px, 3vw, 44px); }
-.scols h3 { color: var(--pink); font-size: 1.45rem; margin-bottom: 12px; }
-.scols li { position: relative; padding: 4px 0 4px 26px; font-size: 1.08rem; font-weight: 600; }
-.scols li::before { content: "✦"; position: absolute; left: 0; color: var(--amber); }
+.gboards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 32px); align-items: stretch; }
+.gboard { display: flex; flex-direction: column; padding: clamp(16px, 2vw, 26px); border-radius: 18px; background: #10203ae6; border: 1.5px solid #8a6c35; color: #fff8ea; }
+.gboard h2 { margin: 0 0 10px; font-size: clamp(1.7rem, 2.8vw, 2.4rem); line-height: 1.1; text-align: left; color: #ffc24d; } .gboard ul { flex: 1; }
+.gboard li { --cat: #5b34e0; } .gboard li + li { border-top: 1px solid #ffffff1f; } .gboard li:is([data-cat="racquet-and-board"], [data-cat="v-rhythm"]) { --cat: #0d8f9c; } .gboard li:is([data-cat="track-and-field"], [data-cat="v-stand-up"]) { --cat: #c2471f; } .gboard li:is([data-cat="strength"], [data-cat="v-glam"]) { --cat: #a8219c; } .gboard li:is([data-cat="martial-arts-and-yoga"], [data-cat="v-nukkad-natak"]) { --cat: #2f7a3c; }
+.gboard li a { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 9px 6px; border-radius: 10px; color: inherit; text-decoration: none; transition: background-color .2s; } .gboard li a:hover { background: #ffffff14; }
+.gpic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--cat); overflow: hidden; } .gpic svg { display: block; width: auto; height: 42px; color: #fff; overflow: visible; } .pose .f1 { fill: #fff; stroke: #fff; } .pose .f2 { fill: #ffc24d; stroke: #ffc24d; } .pose .limb { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.gwho b { display: block; font-size: 1.12rem; line-height: 1.25; } .gwho small { display: block; margin-top: 2px; font-size: .92rem; line-height: 1.35; color: #c9d4e4; } .gboard i { font: 400 1.5rem/1 'Lilita One', sans-serif; color: #ffc24d; } .gboard i { text-align: center; } .gboard i small { display: block; margin-top: 3px; font: 500 .85rem/1 'Roboto Condensed Variable', sans-serif; color: #c9d4e4; }
+#glance { padding-block: clamp(28px, 4vw, 56px); }
+.gboard > p { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; } @media (max-width: 760px) { .gboards { grid-template-columns: minmax(0, 1fr); } }
 .more { display: flex; justify-content: center; margin: 34px auto clamp(56px, 7vw, 90px); max-width: none; }
 .glance .more:last-child { margin-bottom: 0; }
-/* three, then two in the middle, on every screen. Each name is sized to its own door, so it stays on one line */
-.archs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 30px clamp(10px, 2vw, 26px); max-width: 680px; margin-inline: auto; }
-.archs li { container-type: inline-size; grid-column: span 2; } .archs li:nth-child(4) { grid-column: 2 / span 2; }
-.archs a { display: grid; justify-items: center; text-align: center; gap: 8px; text-decoration: none; }
-.door { position: relative; display: block; width: 100%; aspect-ratio: .78; border: 3px solid #f5c062; border-bottom-width: 5px; border-radius: 999px 999px 14px 14px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #2cc7b4, #1d5a8c 40%, #12244a 75%); transition: box-shadow .35s, transform .45s var(--ease); }
-.door .fig { position: absolute; left: 0; right: 0; margin-inline: auto; bottom: 6%; width: 58%; height: auto; color: #fff8ea; transition: transform .45s var(--ease); }
-.archs a:hover .door, .archs a:focus-visible .door { transform: translateY(-6px); box-shadow: 0 0 0 3px #0a1322, 0 0 0 5px #2cc7b4, 0 18px 30px #050a12; }
-.archs a:hover .fig { transform: translateY(-8px) rotate(-3deg); }
-.archs h3 { color: var(--amber); font-size: clamp(.75rem, 13.4cqi, 1.4rem); white-space: nowrap; margin-top: 6px; }
-.archs p { text-align: center; text-wrap: balance; margin-inline: auto; color: var(--dim); font-size: .98rem; line-height: 1.35; }
 html:not(.no-rise) [data-rise]:not(.in), html:not(.no-rise) .discs button:not(.in) { opacity: 0; transform: translateY(30px); }
 [data-rise], .discs button { transition: opacity .7s calc(var(--i, 0) * 90ms), transform .8s var(--ease) calc(var(--i, 0) * 90ms), box-shadow .3s, border-color .3s; }
 
@@ -78,15 +73,12 @@ html:not(.no-rise) [data-rise]:not(.in), html:not(.no-rise) .discs button:not(.i
 /* light theme: the guest teaser, doors and discs stay dark like the artwork */
 html.light .glance .halo .sp { fill: #eadcbc; } html.light .glance .halo .band { stroke: #efe4cb; } html.light .glance .halo .st { fill: #d9c391; }
 html.light .nights li { border-color: #d6e8e6; }
-html.light .scols h3 { color: #13857a; }
 
-@media (max-width: 1000px) { .scols { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 620px) {
   .guest { height: calc((var(--n) + 1.2) * 100svh); }
   .arch { width: min(40vh, 74vw); margin-top: -10vh; }
   .gq { bottom: 12vh; }
   .howto.plain { grid-template-columns: 1fr; }
-  .archs { row-gap: 22px; } .archs p { font-size: .84rem; } .scols { gap: 22px 16px; } .scols li { font-size: 1rem; }
   .discs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .discs span { font-size: .84rem; }
 }

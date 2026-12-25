@@ -186,7 +186,7 @@ footer { background: #0b121b; } .marquee { overflow: hidden; background: #17283d
 .intro { display: none; } .intro-on .intro { display: block; position: fixed; inset: 0; z-index: 100; overflow: hidden; animation: bail .4s 24s forwards; } @keyframes bail { to { opacity: 0; visibility: hidden; } }
 .intro-on { overflow: hidden; background: #445e81; } .intro-on.intro-out { overflow: visible; overflow-x: hidden; overflow-x: clip; background: none; }
 .dusk { position: absolute; inset: -60px; background: radial-gradient(130% 85% at 50% 112%, #ffd27a 0%, #f2b63e 16%, #2f97a0 42%, #11405e 72%, #081a2e 100%); scale: 1.04; will-change: scale, opacity; }
-.intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .flying .dusk { animation: drift 3.8s ease-out forwards; } @keyframes drift { to { scale: 1.12; } }
+.intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .flying .dusk { animation: drift 5s ease-out forwards; } @keyframes drift { to { scale: 1.12; } }
 .intro .skipb { position: absolute; z-index: 3; right: 24px; bottom: 24px; min-height: 44px; padding: 0 18px; border-radius: 9px; font-weight: 600; background: #141e2a; border: 1.5px solid var(--edge); }
 .intro-on.intro-out .intro { pointer-events: none; animation: none; background: none; }
 @keyframes push { from { scale: 1.12; opacity: 1; } to { scale: 1.7; opacity: 0; } } .intro-out :is(.dusk, .intro canvas, .intro .skipb, .waudio, .wuni) { opacity: 0 !important; transition: opacity .25s; }
@@ -725,3 +725,4 @@ html::before { content: ""; position: fixed; z-index: 39; inset: 0 0 auto; heigh
 /* inside the VITopia site the site's own top bar stands here, the same on every page; only the progress line under it is this page's */
 .framed .nav { visibility: hidden; pointer-events: none; height: 66px; top: 12px; } .framed .nav .pline { visibility: visible; left: 12px; right: 12px; top: calc(100% + 7px); height: 4px; }
 @media (min-width: 1381px) { .framed .nav { width: min(1720px, calc(100% - 48px)); } } @media (max-height: 500px) { .framed .nav { height: 54px; top: 8px; } }
+.y27 i img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; } .y27 i canvas { opacity: 0; } .y27 i.on canvas { opacity: 1; } .y27 i.on img { visibility: hidden; }

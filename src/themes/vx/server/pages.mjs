@@ -1155,13 +1155,9 @@ var guest = () => `<section class="guest" id="guest" aria-labelledby="guesth" st
     <div class="gend"><p class="kick">${SHOWS.length} pro-show nights · ${DATES}</p><h2 id="guesth">Who is the guest?</h2><p>The names will be revealed here.</p>
       <div class="btns"><a class="btn" href="#legacy">See who played before</a><a class="btn ghost" href="/stage#nights">The pro-show nights</a></div></div>
   </div></section>`;
+var board = (title, list, root, buttons) => `<div class="gboard" data-rise><h2>${title}</h2><ul>${list.map((g) => `<li${g.cat ? ` data-cat="${g.cat}"` : ""}><a href="${g.href ?? root}"><span class="gpic">${g.pose ?? fig(g.fig ?? "natak")}</span><span class="gwho"><b>${g.title}</b><small>${g.names ?? g.rows.slice(0, 3).map((r) => r[0]).join(", ")}</small></span><i>${g.n ?? g.rows.length}<small>${(g.n ?? g.rows.length) === 1 ? "event" : "events"}</small></i></a></li>`).join("")}</ul><p>${buttons}</p></div>`;
 var glance = () => `<section class="glance" id="glance">${ring("gl1")}
-  <div class="wrap"><div class="rule"><h2>Sports</h2></div>
-  <div class="scols">${SPORTS.map((g, i) => `<div data-rise style="--i:${i}"><h3>${g.title}</h3><ul>${g.rows.map((r) => `<li>${r[0]}</li>`).join("")}</ul></div>`).join("")}</div>
-  <p class="more"><a class="btn" href="/sports">All sports</a></p>
-  <div class="rule"><h2>Culturals</h2></div>
-  <ul class="archs">${STAGE.map((g, i) => `<li data-rise style="--i:${i}"><a href="/stage"><span class="door">${fig(g.fig)}</span><h3>${g.title}</h3><p>${g.blurb}</p></a></li>`).join("")}</ul>
-  <p class="more"><a class="btn" href="/stage">All cultural events</a></p></div></section>`;
+  <div class="wrap gboards">${board("Sports", SPORTS, "/sports", "<a class=\"btn\" href=\"/sports\">All sports</a>")}${board("Culturals", STAGE, "/stage", "<a class=\"btn\" href=\"/stage\">Prime</a><a class=\"btn ghost\" href=\"/non-prime\">Non-prime</a>")}</div></section>`;
 // vendor/vitopia-home/src/zones.js
 var Z$1 = ZONES;
 var ART = [2576, 1061];
@@ -1468,7 +1464,7 @@ ${!SCHEDULE.length ? "" : `<section class="wrap" id="schedule">${head("Three day
   <div class="tabs" role="tablist" aria-label="Festival day">${SCHEDULE.map((d, i) => `<button role="tab" id="t${i}" aria-controls="slots" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-day="${i}">${d.day}<i>${d.date}</i></button>`).join("")}</div>
   <div id="slots" role="tabpanel" aria-labelledby="t0"></div>${SCHEDULE_NOTE ? `<p class="note">${SCHEDULE_NOTE}</p>` : ""}</section>`}
 
-<section class="legacy" id="legacy"><div class="wrap lgrid"><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><canvas id="emblem"></canvas></i><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
+<section class="legacy" id="legacy"><div class="wrap lgrid"><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><img src="/art/gold_0.webp" alt="" width="660" height="660" loading="lazy" decoding="async"><canvas id="emblem"></canvas></i><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
   <div><h2>The VITopia story</h2><p>VIT-AP sits on 200 acres in Amaravati, with more than 21,000 students. For three days in February the whole campus turns into this.</p>
   ${HISTORY.length ? `<h3 class="edh">Previous editions</h3>${editions("hed")}` : ""}</div></div></section>
 

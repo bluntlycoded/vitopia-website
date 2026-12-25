@@ -245,7 +245,7 @@ function initHome() {
 
   count();
   { const mb = $('.map'); if (mb && false && fast()) { const mo = new IntersectionObserver(([en]) => { if (en.isIntersecting) { mo.disconnect(); warmCampus(); } }, { rootMargin: '200px' }); mo.observe(mb); cleanup.push(() => mo.disconnect()); } }
-  const cv = $('#emblem'); let dead = false, off; const io = new IntersectionObserver(([en]) => { if (!en.isIntersecting) return; io.disconnect(); import('./emblem.js').then(async m => { if (dead) return; off = await m.mountEmblem(cv, reduced); if (dead) off(); }).catch(() => { const z = document.createElement('b'); z.textContent = '0'; cv.parentElement.replaceWith(z); }); }, { rootMargin: lite ? '1500px' : '600px' });
+  const cv = $('#emblem'); let dead = false, off; const io = new IntersectionObserver(([en]) => { if (!en.isIntersecting) return; io.disconnect(); import('./emblem.js').then(async m => { if (dead) return; off = await m.mountEmblem(cv, reduced); cv.parentElement.classList.add('on'); if (dead) off(); }).catch(() => {}) /* the picture of the 0 stays */; }, { rootMargin: lite ? '1500px' : '600px' });
   io.observe(cv); cleanup.push(() => { dead = true; io.disconnect(); off?.(); });
 }
 

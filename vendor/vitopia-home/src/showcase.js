@@ -1,5 +1,5 @@
 /* Home-page showpieces: the "Who is the guest?" spotlight teaser (pinned while you scroll),
-   events at a glance (sports columns + cultural arches), the turning spiked rings behind them,
+   events at a glance (sports and culturals, a line for each category), the turning spiked rings behind them,
    and the past editions as discs that open each year's line-up. Also used on the Dance & Stage page. */
 import './showcase.css';
 import { SPORTS, STAGE, HISTORY, GUESSES, SHOWS, DATES } from './data.js';
@@ -40,14 +40,10 @@ export const guest = () => `<section class="guest" id="guest" aria-labelledby="g
       <div class="btns"><a class="btn" href="#legacy">See who played before</a><a class="btn ghost" href="/stage#nights">The pro-show nights</a></div></div>
   </div></section>`;
 
-// events at a glance: the four sports groups as columns, the cultural categories as arches
+// events at a glance: Sports and Culturals side by side, one line for each category
+const board = (title, list, root, buttons) => `<div class="gboard" data-rise><h2>${title}</h2><ul>${list.map(g => `<li${g.cat ? ` data-cat="${g.cat}"` : ''}><a href="${g.href ?? root}"><span class="gpic">${g.pose ?? fig(g.fig ?? 'natak')}</span><span class="gwho"><b>${g.title}</b><small>${g.names ?? g.rows.slice(0, 3).map(r => r[0]).join(', ')}</small></span><i>${g.n ?? g.rows.length}<small>${(g.n ?? g.rows.length) === 1 ? 'event' : 'events'}</small></i></a></li>`).join('')}</ul><p>${buttons}</p></div>`;
 export const glance = () => `<section class="glance" id="glance">${ring('gl1')}
-  <div class="wrap"><div class="rule"><h2>Sports</h2></div>
-  <div class="scols">${SPORTS.map((g, i) => `<div data-rise style="--i:${i}"><h3>${g.title}</h3><ul>${g.rows.map(r => `<li>${r[0]}</li>`).join('')}</ul></div>`).join('')}</div>
-  <p class="more"><a class="btn" href="/sports">All sports</a></p>
-  <div class="rule"><h2>Culturals</h2></div>
-  <ul class="archs">${STAGE.map((g, i) => `<li data-rise style="--i:${i}"><a href="/stage"><span class="door">${fig(g.fig)}</span><h3>${g.title}</h3><p>${g.blurb}</p></a></li>`).join('')}</ul>
-  <p class="more"><a class="btn" href="/stage">All cultural events</a></p></div></section>`;
+  <div class="wrap gboards">${board('Sports', SPORTS, '/sports', '<a class="btn" href="/sports">All sports</a>')}${board('Culturals', STAGE, '/stage', '<a class="btn" href="/stage">Prime</a><a class="btn ghost" href="/non-prime">Non-prime</a>')}</div></section>`;
 
 export function mountShowcase({ reduced }) {
   const offs = [];
