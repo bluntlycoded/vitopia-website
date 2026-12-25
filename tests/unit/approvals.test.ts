@@ -22,6 +22,16 @@ beforeAll(async () => {
   for (const r of ["super_admin", "viewer", "player", "captain", ...STAFF]) { id[r] = (await root("insert into auth.users(email) values ($1) returning id", [`${r}@x.test`]))[0]!.id; await root("update public.profiles set role_id = (select id from public.roles where slug = $1) where id = $2", [r, id[r]]); }
 });
 
+it("lets only a Super Admin clear a log, and keeps who did it", async () => {
+  const line = () => root("insert into public.activity_logs(actor_email, action, entity, summary) values ('x', 'update', 'faqs', 'A')"), n = async (t: string) => Number((await root(`select count(*) as n from public.${t}`))[0]!.n);
+  await line(); await line(); await root("insert into public.sign_ins(door, how, outcome, who) values ('dashboard','password','in','a@b.test')"); const kept = await n("content_revisions");
+  for (const who of ["viewer", "player", ...STAFF]) for (const w of ["changes", "sign-ins"]) await expect(as(who, (q) => q("select app.clear_log($1)", [w])), who).rejects.toThrow(); expect(await n("sign_ins")).toBe(1); expect(await n("activity_logs")).toBeGreaterThan(1);
+  await expect(as("super_admin", (q) => q("select app.clear_log('profiles')"))).rejects.toThrow(/Choose which log/);
+  for (const w of ["sign-ins", "changes", "changes"]) await as("super_admin", (q) => q("select app.clear_log($1)", [w])); // the second time there is nothing left to clear
+  expect(await n("sign_ins")).toBe(0); const left = await root("select actor_email, action, summary from public.activity_logs order by created_at"); expect(left.map((r) => [r.actor_email, r.action])).toEqual([["super_admin@x.test", "clear"], ["super_admin@x.test", "clear"]]); expect(left[0]!.summary).toBe("the list of sign-ins (1 entry)");
+  expect(await n("content_revisions")).toBe(kept); await root("delete from public.activity_logs");
+});
+
 it("logs sign-ins for Super Admins alone, and leaves out what is no address", async () => {
   const note = (typed: string, outcome: string) => pg.transaction(async (t) => { await t.query("set local role google_desk"); await t.query("select app.record_sign_in('dashboard','password',$1,$2)", [typed, outcome]); });
   await note(" ADMIN@x.test ", "in"); await note("player@x.test", "in"); await note("someone@else.test", "wrong"); await note("hunter2 secret", "wrong");

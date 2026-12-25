@@ -46,7 +46,7 @@ const where = () => { const small = Math.min(screen.width, screen.height) < 700 
 // (from the home page only the campus itself: the festival's files and the crowd wait until someone opens it)
 export function warm(full = false) { const { small, E } = where(), F = U + (small && 'DecompressionStream' in window ? 'people/m/' : 'people/');
   for (const u of [U + 'campus.glb', U + 'trees.json', U + 'labels.json', E + 'trees.json', E + 'trees.bin', E + 'sky.webp', ...(full ? [E + 'bark.webp', E + 'leaf_oak.webp', E + 'leaf_ash.webp', E + 'grass_d.webp', ...(small ? [] : [U + 'ground.webp']),
-    F + 'people.json', F + 'seal.webp', F + 'name.webp', '/art/mark.webp', '/art/poster.webp', U + 'ez/bark.webp', F + 'people.bin'] : [])]) grab(u).catch(() => {}); }
+    F + 'people.json', F + 'seal.webp', F + 'name.webp', '/art/mark-2027.webp', '/art/poster.webp', U + 'ez/bark.webp', F + 'people.bin'] : [])]) grab(u).catch(() => {}); }
 
 export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive }) {
   warm(true); const { small, E } = where(), box = canvas.parentElement;

@@ -34,7 +34,7 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
   const U = lite && 'DecompressionStream' in window ? '/campus3d/people/m/' : '/campus3d/people/';
   let seed = 4242; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rand() * a.length)];
   const tl = new THREE.TextureLoader(), tex = async u => { const src = URL.createObjectURL(await grab(u)), t = await tl.loadAsync(src); URL.revokeObjectURL(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
-  const [meta, led, mark, sealT, nameT] = await Promise.all([grab(U + 'people.json').then(b => b.text()).then(JSON.parse), tex('/art/poster.webp'), tex('/art/mark.webp'), tex(U + 'seal.webp'), tex(U + 'name.webp')]);
+  const [meta, led, mark, sealT, nameT] = await Promise.all([grab(U + 'people.json').then(b => b.text()).then(JSON.parse), tex('/art/poster.webp'), tex('/art/mark-2027.webp'), tex(U + 'seal.webp'), tex(U + 'name.webp')]);
   const crowdData = crowdModels(meta, lite && !U.endsWith('/m/'));
 
   const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...o });

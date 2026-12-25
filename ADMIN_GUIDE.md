@@ -6,7 +6,7 @@ There are two ways to sign in: your email and password, or **Sign in with Google
 
 | Role | Can change |
 |---|---|
-| Super Admin | Everything, including themes, users, website settings and the activity log |
+| Super Admin | Everything, including themes, users, website settings and the activity log, which only they can clear |
 | Admin | Everything the Event, Media and Content Admins can. Not themes, users, website settings, the activity log or control of the votes |
 | Event Admin | Events, categories, artists, schedule, registration |
 | Media Admin | Media library, gallery, sponsors, merchandise |

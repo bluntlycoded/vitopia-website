@@ -248,6 +248,10 @@ const NO_VOTE = bad("Choose the T-shirt vote or the hoodie vote.");
 export async function openShirtVote(kind: Kind, open: boolean) { return isKind(kind) ? sports("users", "open_shirt_poll($1, $2)", [open === true, kind], open ? "Voting is open." : "Voting is closed.") : NO_VOTE; }
 export async function publishShirtResults(kind: Kind, show: boolean) { return !isKind(kind) ? NO_VOTE : sports("users", "show_shirt_results($1, $2)", [show === true, kind], show ? "Everyone who signs in can see the results now." : "The results are hidden again."); }
 export async function newShirtRound(kind: Kind, title: string) { const t = z.string().trim().min(1).max(80).safeParse(title); return !isKind(kind) ? NO_VOTE : t.success ? sports("users", "new_shirt_round($1, $2)", [t.data, kind], "New round ready. It starts closed, with no votes.") : bad("Give the round a name."); }
+/** Empties one of the two logs for good. The database lets only Super Admins, and keeps a line that says who cleared it. */
+export async function clearLog(which: "changes" | "sign-ins"): Promise<Result> {
+  return run(async () => { const user = await authorise("activity"); return save(user, null, async (sql) => { const [{ n } = { n: 0 }] = await sql<{ n: number }>("select app.clear_log($1) as n", [which]); return good(n ? `Cleared ${n} ${n === 1 ? "entry" : "entries"}.` : "There was nothing to clear."); }); });
+}
 export async function deleteShirtVote(poll: string, email: string) { return z.uuid().safeParse(poll).success && email ? sports("users", "delete_shirt_vote($1, $2)", [poll, String(email)], `The vote of ${email} is deleted.`) : bad("Choose a vote from the list."); }
 /** Searches by email. An action, not a link, so nobody's address ends up in a web address or a server log. */
 export async function findShirtVoters(poll: string, search: string, page: number) {

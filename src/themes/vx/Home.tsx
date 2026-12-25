@@ -125,7 +125,7 @@ main#page .about .nums{grid-template-columns:repeat(2,minmax(0,1fr))}main#page .
 #song,.siderail,.socials,.mcta{display:none!important}
 .intro .skipb{color:#fff8ea}
 /* until the opening's first picture is ready: the logo, instead of an empty screen */
-.intro:not([data-beat])::before{content:"";position:absolute;inset:0;background:url(/art/mark.webp) 50% 46%/min(300px,62vw) auto no-repeat;animation:vx-wait 1.6s ease-in-out infinite alternate}
+.intro:not([data-beat])::before{content:"";position:absolute;inset:0;background:url(/art/mark-2027.webp) 50% 46%/min(300px,62vw) auto no-repeat;animation:vx-wait 1.6s ease-in-out infinite alternate}
 @keyframes vx-wait{from{opacity:.55}}
 /* white words on the teal and gold bands need a darker ground to be readable */
 .cta,.touch{background:linear-gradient(100deg,#17635c,#1f7a71 60%,#8a6216)!important}
