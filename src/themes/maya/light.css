@@ -10,10 +10,12 @@ html[data-mode="light"] .mode-switch i::before { opacity: 0; transform: translat
 .mode-switch:active::before { width: calc(var(--k) + 5px); } html[data-mode="light"] .mode-switch:active::before { transform: translateX(calc(var(--go) - 5px)); }
 @media (prefers-reduced-motion: reduce) { .mode-switch::before, .mode-switch i::before, .mode-switch i::after { transition: none; } }
 /* the page's colours fade; the switch keeps its own movement */
-html.theming, html.theming :not(.mode-switch, .mode-switch *), html.theming :not(.mode-switch, .mode-switch *)::before { transition: background-color .4s, color .4s, border-color .4s !important; }
+@media (prefers-reduced-motion: no-preference) {
+  html.theming, html.theming :not(.mode-switch, .mode-switch *), html.theming :not(.mode-switch, .mode-switch *)::before, html.theming :not(.mode-switch, .mode-switch *)::after { transition: background-color .4s, color .4s, border-color .4s !important; }
+}
 
 /* narrow phones: the logo keeps its size beside the switch and the menu button */
-@media (max-width: 380px) { .mode-switch { --k: 21px; --go: 20px; width: 50px; height: 30px; } .mode-switch i::after { left: 5px; } }
+@media (max-width: 380px) { .mode-switch { --k: 21px; --go: 20px; width: 50px; height: 30px; } .mode-switch i::after { left: 3px; } }
 
 html[data-mode="light"] { background: #FBF5E8; color-scheme: light; }
 html[data-mode="light"] [data-theme="maya"] { --bg: #FBF5E8 !important; --surface: #FFFFFF !important; --ink: #1B2440 !important; --muted: #525E78 !important; --primary: #8A5A06 !important; --secondary: #5B2BE0 !important; --accent: #005F59 !important; --highlight: #A8219C !important; --on-bg: #1B2440 !important; --on-surface: #1B2440 !important; --on-ink: #FFFFFF !important; --on-primary: #FFFFFF !important; --on-secondary: #FFFFFF !important; --on-accent: #FFFFFF !important; --on-highlight: #FFFFFF !important; }
@@ -39,7 +41,6 @@ html.light body::before { background: radial-gradient(120% 90% at 50% 50%, #fbf5
 html.light main#page :is(p, li, dd, span, small, address, h2, h3, b, strong) { text-shadow: none; }
 html.light main#page :is(.cta, .touch, .hero, .zcard) :is(p, li, dd, span, small, h2, h3, b, strong) { text-shadow: 0 1px 3px rgb(0 0 0 / .65); }
 @media (min-width: 1180px) { html.light .hero.home::after { background: linear-gradient(90deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px), linear-gradient(270deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px); } html.light .hero.home .hud { z-index: 4; } }
-html.light .archs a:is(:hover, :focus-visible) .door { box-shadow: 0 0 0 3px #fbf5e8, 0 0 0 5px #2cc7b4, 0 10px 18px #1b24404d; }
 html.light .faq details { background: #ffffffd9 !important; border-color: #d9cfb8; }
 html.light :is(.marquee.loop, .vx-belt-run) { background: #ffffffa6; border-color: #cdbf9d; } html.light .marquee.loop { color: #182535; }
 html.light .vx-belt-run li a { background: #fff; border-color: #d9cfb8; }
@@ -47,7 +48,7 @@ html.light .y27 b { background-image: linear-gradient(180deg, #ffd76a 14%, #f0a9
 /* "Who is the guest?" keeps its night: a dark stage in the middle of the day page */
 html.light .vx-ours .mg { --bg: #090B25; --ink: #F1ECFF; --muted: #B4B4DC; --primary: #EBC36B; --secondary: #642BFF; --accent: #00E5D4; --highlight: #D946EF; color: var(--ink); background: radial-gradient(ellipse at 50% 60%, #1b1650, #090b25 70%); }
 html.light[data-mode="light"] { --dim: #465166; --amber: #8A5A04; --pink: #0B6B63; } html.light[data-mode="light"] .nav .play { background: #ffb43c; color: #1b1430; }
-html.light main#page :is(.scols h3, .nights h4) { color: #0A5F58; } html.light .btn.ghost:not(:is(.hero, .cta, .campus, .touch) *) { color: #17574F; }
+html.light main#page .nights h4 { color: #0A5F58; } html.light .btn.ghost:not(:is(.hero, .cta, .campus, .touch) *) { color: #17574F; }
 html.light #foot .marquee { --cream: #182535; color: #182535; background: #ffffffa6; } html.light #foot .marquee span { text-shadow: none; }
 /* the gift box keeps its own purple and gold, with a warm glow in place of the night one */
 html[data-mode="light"] .mbox { --primary: #EBC36B; --secondary: #642BFF; } html[data-mode="light"] .mbox-glow { background: radial-gradient(ellipse at 50% 100%, #ffd97a, #ffc24d8c 34%, transparent 68%); } html[data-mode="light"] .mbox-floor { background: radial-gradient(closest-side, #1b244073, transparent); }

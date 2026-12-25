@@ -85,6 +85,7 @@ function empty(x: number, y: number, w: number, h: number) {
 let still = 0;
 function room(moving: boolean) {
   const mark = (on: boolean) => document.documentElement.toggleAttribute("data-vx-wide", on);
+  if (!matchMedia("(max-width: 760px)").matches) return mark(false);
   if (moving) mark(false); clearTimeout(still);
   still = window.setTimeout(() => {
     const song = document.querySelector<HTMLElement>(".vx-song"); if (!song || !matchMedia("(max-width: 760px)").matches) return mark(false);
@@ -102,7 +103,8 @@ function follow(w: Window) {
   let queued = 0;
   // resting behind another page it says nothing: that page's own scroll moves the sky
   const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; fold(w.scrollY); const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(1, Math.max(0, w.scrollY / max)) : 0; heroMark(w.scrollY < 8); };
-  w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); w.addEventListener("resize", () => { queued ||= w.requestAnimationFrame(read); }); read(); new ResizeObserver(() => room(false)).observe(w.document.body);
+  w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); w.addEventListener("resize", () => { queued ||= w.requestAnimationFrame(read); }); read();
+  const grown = new ResizeObserver(() => room(false)); grown.observe(w.document.body); w.addEventListener("pagehide", () => grown.disconnect(), { once: true });
   // its open menu covers the screen: the side menus over it step aside
   const burger = w.document.querySelector(".burger");
   if (burger) new MutationObserver(() => { document.documentElement.toggleAttribute("data-vx-menu", burger.getAttribute("aria-expanded") === "true"); }).observe(burger, { attributes: true, attributeFilter: ["aria-expanded"] });
@@ -177,7 +179,7 @@ export function VxStage({ start: first }: { start: boolean }) {
     const read = () => { if (!document.querySelector(".vx-mark")) fold(window.scrollY); };
     fold(0); window.addEventListener("scroll", read, { passive: true });
     // the page grew or shrank under the song: filters opened, a list arrived, the phone was turned
-    const grown = new ResizeObserver(() => room(false)); grown.observe(document.body); return () => { window.removeEventListener("scroll", read); grown.disconnect(); };
+    const grown = new ResizeObserver(() => room(false)); grown.observe(document.body); return () => { window.removeEventListener("scroll", read); grown.disconnect(); clearTimeout(still); };
   }, [path]);
   // arriving shows the frame; leaving fades it out over the next page, then keeps it loaded and resting, so coming back is instant
   const [was, setWas] = useState(home);

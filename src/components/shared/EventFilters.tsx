@@ -15,7 +15,7 @@ export function EventFilters({ categories, divisions = true, children, count, no
   const current = (k: string) => params.get(k) ?? "";
   const any = ["q", "category", "division", "type"].some((k) => params.get(k)), chosen = ["category", "division", "type"].filter((k) => params.get(k)).length;
   // phones only: the boxes wait behind a button, so the events themselves reach the first screen (shared.css)
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(chosen > 0);
   const select = (key: string, label: string, options: Option[]) => (
     <label className="filter-select"><span>{label}</span>
       <select value={current(key)} onChange={(e) => set(key, e.target.value)}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>

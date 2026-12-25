@@ -32,7 +32,7 @@
   .mc:first-child:nth-last-child(3n + 1) canvas { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: auto; height: 100%; aspect-ratio: 320 / 208; max-width: none; -webkit-mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); }
 }
 /* phones: the categories are one row to swipe, out to both edges of the screen */
-@media (max-width: 700px) { .mcs { grid-template-columns: minmax(0, 1fr); gap: 2.2rem; } .mc-jump { flex-wrap: nowrap; justify-content: flex-start; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .mc-jump::-webkit-scrollbar { display: none; } .mc-jump a { flex: none; white-space: nowrap; } }
+@media (max-width: 700px) { .mcs { grid-template-columns: minmax(0, 1fr); gap: 2.2rem; } .mc-jump { flex-wrap: nowrap; justify-content: flex-start; margin-inline: calc(var(--pad) * -1); margin-block: -6px; padding-inline: var(--pad); padding-block: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .mc-jump::-webkit-scrollbar { display: none; } .mc-jump a { flex: none; white-space: nowrap; } }
 /* phones: two in a row, and an odd one opens the section */
 @media (max-width: 700px) { .mc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } .mc { grid-column: span 1; --cut: 13px; } .mc:first-child:nth-last-child(odd) { grid-column: 1 / -1; } .mc-body { padding: .75rem .7rem .8rem .8rem; } .mc-body > :is(h3, h4) { font-size: 1.25rem; } .mc-facts { font-size: .88rem; } .mc-body li a > svg { display: none; } }
 @media (max-width: 339px) { .mc-list { grid-template-columns: minmax(0, 1fr); } .mc { grid-column: auto; } }
