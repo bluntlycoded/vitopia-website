@@ -7,3 +7,11 @@ const BY_TITLE: [RegExp, Sport][] = [
   [/shot ?put/i, "shotput"], [/discus|javelin|hammer/i, "discus"], [/lift|strength|weight/i, "lifting"], [/met(re|er)|sprint|\brun|marathon|\d ?m\b/i, "sprint"],
 ];
 export const loaderFor = (title: string, grouping: string): Sport | undefined => (grouping === "sports" ? BY_TITLE.find(([r]) => r.test(title))?.[1] ?? "torch" : undefined);
+
+/** The drawing on a cultural event's card. Something the list does not know gets the empty stage. */
+export type Act = "classicaldance" | "westerndance" | "classicalgroup" | "westerngroup" | "classicalmusic" | "westernmusic" | "band" | "acappella" | "glamboys" | "glamgirls" | "designers" | "standup" | "nukkad" | "stage";
+const ACT_BY_TITLE: [RegExp, Act][] = [
+  [/cappella|choir/i, "acappella"], [/\bbands?\b/i, "band"], [/classical.*(group|crew)/i, "classicalgroup"], [/(western|street|hip).*(group|crew)/i, "westerngroup"], [/classical.*danc/i, "classicaldance"], [/danc/i, "westerndance"],
+  [/classical.*(rhythm|music|sing|vocal)/i, "classicalmusic"], [/rhythm|music|sing|vocal|guitar/i, "westernmusic"], [/designer/i, "designers"], [/glam.*(girl|women)/i, "glamgirls"], [/glam|fashion|ramp/i, "glamboys"], [/stand.?up|comedy/i, "standup"], [/nukkad|natak|play|theatre|drama|mime|skit/i, "nukkad"],
+];
+export const artFor = (title: string, grouping: string): Sport | Act => loaderFor(title, grouping) ?? ACT_BY_TITLE.find(([r]) => r.test(title))?.[1] ?? "stage";

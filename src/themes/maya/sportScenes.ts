@@ -2,17 +2,17 @@ import type { Sport } from "./sports";
 
 /** Colours come from the theme, so an admin's palette reaches the animations too. */
 export interface Ink { ink: string; gold: string; violet: string; teal: string; pink: string; bg: string }
-type C = CanvasRenderingContext2D;
-type P = [number, number];
+export type C = CanvasRenderingContext2D;
+export type P = [number, number];
 /** torso lean, then upper arm, forearm (near, far), then thigh, shin (near, far). Degrees from straight down, forward is positive. */
-type Pose = [number, number, number, number, number, number, number, number, number];
-type Scene = (c: C, t: number, k: Ink) => void;
+export type Pose = [number, number, number, number, number, number, number, number, number];
+export type Scene = (c: C, t: number, k: Ink) => void;
 
-const GROUND = 168, TAU = Math.PI * 2, RAD = Math.PI / 180;
+export const GROUND = 168, TAU = Math.PI * 2, RAD = Math.PI / 180;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const part = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+export const part = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const ease = (v: number) => v * v * (3 - 2 * v);
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const polar = (p: P, len: number, deg: number, f = 1): P => [p[0] + f * len * Math.sin(deg * RAD), p[1] + len * Math.cos(deg * RAD)];
 /** Where a ball is on a throw from a to b that rises h above the straight line. */
 const arc = (a: P, b: P, h: number, k: number): P => [mix(a[0], b[0], k), mix(a[1], b[1], k) - 4 * h * k * (1 - k)];
@@ -21,18 +21,18 @@ function between<T>(t: number, frames: [number, T][]): [T, T, number] {
   const found = frames.findIndex(([at]) => at >= t), i = found < 0 ? frames.length - 1 : Math.max(1, found), a = frames[i - 1]!, b = frames[i]!;
   return [a[1], b[1], ease(part(t, a[0], b[0]))];
 }
-const keys = (t: number, frames: [number, Pose][]): Pose => { const [a, b, k] = between(t, frames); return a.map((v, n) => mix(v, b[n]!, k)) as Pose; };
+export const keys = (t: number, frames: [number, Pose][]): Pose => { const [a, b, k] = between(t, frames); return a.map((v, n) => mix(v, b[n]!, k)) as Pose; };
 const num = (t: number, frames: [number, number][]): number => mix(...between(t, frames));
 
-function line(c: C, pts: P[], w: number, color: string | CanvasGradient) {
+export function line(c: C, pts: P[], w: number, color: string | CanvasGradient) {
   c.strokeStyle = color; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round";
   c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.stroke();
 }
-function dot(c: C, p: P, r: number, color: string | CanvasGradient) { c.fillStyle = color; c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fill(); }
+export function dot(c: C, p: P, r: number, color: string | CanvasGradient) { c.fillStyle = color; c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fill(); }
 
-interface Body { near: P; far: P; head: P }
+interface Body { near: P; far: P; head: P; hip: P; neck: P }
 /** Stands a figure on the ground, or `up` above it, facing right (1) or left (-1). */
-function body(c: C, k: Ink, x: number, pose: Pose, { up = 0, face = 1, kit = k.pink, size = 1, ground = GROUND }: { up?: number; face?: 1 | -1; kit?: string; size?: number; ground?: number } = {}): Body {
+export function body(c: C, k: Ink, x: number, pose: Pose, { up = 0, face = 1, kit = k.pink, size = 1, ground = GROUND }: { up?: number; face?: 1 | -1; kit?: string; size?: number; ground?: number } = {}): Body {
   const torso = 33 * size, arm = 17 * size, thigh = 23 * size, [lean, a1, a2, b1, b2, t1, s1, t2, s2] = pose;
   const reach = (a: number, b: number) => thigh * (Math.cos(a * RAD) + Math.cos(b * RAD)), drop = Math.max(reach(t1, s1), reach(t2, s2)) + 4 * size;
   const hip: P = [x, ground - drop - up], neck: P = [hip[0] + face * torso * Math.sin(lean * RAD), hip[1] - torso * Math.cos(lean * RAD)];
@@ -45,10 +45,10 @@ function body(c: C, k: Ink, x: number, pose: Pose, { up = 0, face = 1, kit = k.p
   const g = c.createLinearGradient(neck[0] - 10, neck[1], neck[0] + 12, hip[1]); g.addColorStop(0, kit); g.addColorStop(1, k.violet); line(c, [[neck[0], neck[1] + 3 * size], hip], 17 * size, g);
   dot(c, head, 9.5 * size, k.ink); c.strokeStyle = kit; c.lineWidth = 3 * size; c.beginPath(); c.arc(head[0], head[1], 8.6 * size, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
   line(c, near, 7.5 * size, k.ink);
-  return { near: near[2], far: far[2], head };
+  return { near: near[2], far: far[2], head, hip, neck };
 }
 /** One moment of a running stride: the knee folds while its leg swings forward. */
-const run = (phase: number, lean = 14): Pose => {
+export const run = (phase: number, lean = 14): Pose => {
   const s = Math.sin(phase), d = Math.cos(phase), leg = (a: number, b: number): [number, number] => { const th = 38 * a + 6; return [th, th - 18 - 62 * Math.max(0, b)]; };
   return [lean, -46 * s, -46 * s + 82, 46 * s, 46 * s + 82, ...leg(s, d), ...leg(-s, -d)];
 };
@@ -69,12 +69,12 @@ function trail(c: C, t: number, from: number, at: (t: number) => P, r: number, c
   for (let i = 9; i > 0; i--) { const s = t - i * 0.014; if (s < from) continue; c.globalAlpha = 0.34 * (1 - i / 10); dot(c, at(s), r * (1 - i / 14), color); }
   c.globalAlpha = 1;
 }
-function burst(c: C, p: P, t: number, at: number, color: string, size = 30) {
+export function burst(c: C, p: P, t: number, at: number, color: string, size = 30) {
   const k = (t - at) / 0.16; if (k < 0 || k > 1) return; c.globalAlpha = 1 - k;
   for (let i = 0; i < 11; i++) { const a = (i / 11) * TAU + 0.2, q = size * k * 0.45, r = size * ease(k); line(c, [[p[0] + Math.cos(a) * q, p[1] + Math.sin(a) * q], [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r]], 2.6, i % 2 ? color : "#fff"); }
   c.globalAlpha = 1;
 }
-function floor(c: C, k: Ink, color = k.gold) { const g = c.createLinearGradient(-30, 0, 350, 0); g.addColorStop(0, "transparent"); g.addColorStop(0.2, color); g.addColorStop(0.8, color); g.addColorStop(1, "transparent"); line(c, [[-30, GROUND + 4], [350, GROUND + 4]], 2.5, g); }
+export function floor(c: C, k: Ink, color = k.gold) { const g = c.createLinearGradient(-30, 0, 350, 0); g.addColorStop(0, "transparent"); g.addColorStop(0.2, color); g.addColorStop(0.8, color); g.addColorStop(1, "transparent"); line(c, [[-30, GROUND + 4], [350, GROUND + 4]], 2.5, g); }
 function net(c: C, k: Ink, x: number, top: number, bottom = GROUND) {
   line(c, [[x, top - 4], [x, GROUND + 3]], 4, k.gold); c.globalAlpha = 0.6; for (let y = top; y < bottom; y += 8) line(c, [[x - 5, y], [x + 5, y + 5]], 1.2, k.ink); c.globalAlpha = 1; line(c, [[x - 6, top], [x + 6, top]], 4, k.ink);
 }

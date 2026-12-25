@@ -1,3 +1,5 @@
+import { shared, splitTitle, toCards } from "@/themes/maya/cards";
+import { artFor } from "@/themes/maya/sports";
 import { isCampusEmail } from "@/lib/auth/campus-email";
 import { describe, expect, it } from "vitest";
 import { slugify, schemaFor, registrationSchema, emptyValues } from "@/lib/admin/schema";
@@ -102,5 +104,16 @@ describe("Google sign-in", () => {
   it("accepts only the two campus domains, exactly", () => {
     for (const e of ["a@vitap.ac.in", "A.B@VITAPSTUDENT.ac.in "]) expect(isCampusEmail(e), e).toBe(true);
     for (const e of ["a@gmail.com", "a@vit.ac.in", "a@evilvitap.ac.in", "a@x.vitap.ac.in", "a@vitap.ac.in.evil.com", "a@evil.com@vitap.ac.in", "@vitap.ac.in", "", null, undefined]) expect(isCampusEmail(e), String(e)).toBe(false);
+  });
+});
+describe("event cards", () => {
+  it("puts the events of one name on one card", () => {
+    for (const [title, name, which] of [["Cricket (Men)", "Cricket", "Men"], ["Badminton Doubles (Women)", "Badminton", "Doubles, Women"], ["Power Lifting over 85 kg (Men)", "Power Lifting", "Over 85 kg, Men"], ["Power Lifting 59-64 kg (Men)", "Power Lifting", "59-64 kg, Men"], ["4 x 100 m Relay (Men)", "4 x 100 m Relay", "Men"], ["100 Metres (Women)", "100 Metres", "Women"], ["Battle of Bands (Classic)", "Battle of Bands", "Classic"], ["Nukkad Natak", "Nukkad Natak", ""], ["Singles", "Singles", ""]]) expect(splitTitle(title!)).toEqual({ name, which });
+    const e = (title: string, category_id = "a") => ({ title, category_id }) as Parameters<typeof toCards>[0][number], cards = toCards([e("Chess (Men)"), e("Kabaddi (Men)"), e("Chess (Women)"), e("Chess (Men)", "b")]);
+    expect(cards.map((c) => [c.name, c.category, c.events.length])).toEqual([["Chess", "a", 2], ["Kabaddi", "a", 1], ["Chess", "b", 1]]); expect([shared([1, 1]), shared([1, 2])]).toEqual([1, undefined]);
+  });
+  it("draws every cultural event, and an empty stage for one it does not know", () => {
+    expect(["Classical Dance Battle", "Western Dance Battle", "Classical Group Battle", "Western Group Battle", "Classical Rhythm Battle", "Western Rhythm Battle", "Battle of Bands", "A Cappella Battle Arena", "V-Glam Boys", "V-Glam Girls", "V-Glam Designers", "Stand-Up Comedy", "Nukkad Natak", "Treasure hunt"].map((t) => artFor(t, "cultural_prime"))).toEqual(["classicaldance", "westerndance", "classicalgroup", "westerngroup", "classicalmusic", "westernmusic", "band", "acappella", "glamboys", "glamgirls", "designers", "standup", "nukkad", "stage"]);
+    expect(artFor("Battle of Bands", "sports")).toBe("torch");
   });
 });

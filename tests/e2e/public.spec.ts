@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { quietIntro, state, THEMES, watch } from "./helpers";
 const PAGES = ["/", "/about", "/events", "/sports", "/culturals", "/non-prime", "/events/kabaddi-women-2026", "/artists", "/pro-shows", "/guest", "/schedule", "/gallery", "/editions", "/editions/2025", "/sponsors", "/merchandise", "/team", "/accommodation", "/transportation", "/campus-map", "/faqs", "/contact", "/registration", "/itinerary"];
 const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920];
@@ -44,6 +44,19 @@ for (const theme of THEMES) test(`${theme} cleans up after itself while moving a
 test("maya opens a sport with its own animation, then the event", async ({ page }) => {
   const problems = watch(page); await quietIntro(page); await page.goto("/preview/maya/sports"); await page.locator('a[data-loader="cricket"]').first().click();
   await expect(page.locator(".my-loader")).toBeVisible(); await expect(page.locator(".my-loader")).toContainText("Cricket"); await page.waitForURL(/events\/cricket/); await expect(page.locator(".my-loader")).toBeHidden({ timeout: 12_000 }); await expect(page.locator("h1")).toContainText("Cricket"); expect(problems).toEqual([]);
+});
+test("maya shows sports and culturals as cards, by category", async ({ page }) => {
+  const problems = watch(page); await quietIntro(page); await page.goto("/preview/maya/sports"); const part = (slug: string) => page.locator(`.mcs section#${slug}`), badminton = part("racquet-and-board").locator(".mc").filter({ has: page.getByRole("heading", { name: "Badminton" }) });
+  await expect(page.locator(".mcs section > header h3")).toHaveText(["Team sports", "Racquet and board", "Track and field", "Strength"]); await expect(badminton).toHaveCount(1); await expect(badminton.getByRole("link")).toHaveCount(4); await expect(badminton.getByRole("button")).toHaveCount(5);
+  const count = async () => parseInt(await page.locator(".filter-count").innerText()); expect(await page.locator(".mc-body li a").count()).toBe(await count()); // every event is still reachable
+  await badminton.scrollIntoViewIfNeeded(); await expect(badminton.locator("canvas[data-drawn]")).toHaveCount(1); await badminton.getByRole("button", { name: "Save Badminton Doubles (Women)" }).click(); await expect(badminton.getByRole("button", { name: "Remove Badminton Doubles (Women)" })).toBeVisible();
+  // the button or link covers the picture, so press the spot itself. The whole card opens: several events ask which one, a single one goes straight to its page
+  const press = async (card: Locator) => { const art = card.locator(".mc-art"); await art.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); const r = (await art.boundingBox())!; await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+  await press(badminton); const pop = page.getByRole("dialog", { name: "Badminton" }); await expect(pop.getByRole("link")).toHaveCount(4); await page.keyboard.press("Escape"); await expect(pop).toHaveCount(0); await expect(badminton.getByRole("button", { name: "Badminton", exact: true })).toBeFocused();
+  await press(badminton); await page.waitForTimeout(400); expect((await new AxeBuilder({ page }).include(".mc-pop").analyze()).violations.map((v) => v.id)).toEqual([]); await pop.getByRole("link", { name: "Badminton, Doubles, Women" }).click(); await expect(page).toHaveURL(/\/events\/badminton-doubles-women/); await expect(pop).toHaveCount(0);
+  await page.goto("/preview/maya/sports"); await press(part("team-sports").locator(".mc").first()); await expect(page).toHaveURL(/\/events\/cricket/);
+  await page.goto("/preview/maya/sports?division=women&q=badminton"); await expect(page.locator(".mc")).toHaveCount(1); await expect(page.locator(".mc-body li a")).toHaveCount(2); await expect(page.locator(".mc-jump")).toHaveCount(0);
+  await page.goto("/preview/maya/culturals"); await expect(page.locator(".mcs section > header h3")).toHaveCount(5); expect(await page.locator(".mc-body li a").count()).toBe(await count()); expect(problems).toEqual([]);
 });
 test("maya's home names the festival and keeps places for guests, merchandise and partners", async ({ page }) => {
   await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toHaveCount(0); await expect(page.locator(".my-merch")).toContainText("coming soon"); await expect(page.locator(".my-partners")).toContainText("partners will be announced here"); await expect(page.locator(".hs .person")).toHaveCount(5); await expect(page.locator("#main")).not.toContainText("The voices of"); await expect(page.locator(".my-title .tl")).toHaveCount(9); await expect(page.locator(".my-chakra svg")).toHaveCount(1);

@@ -1,7 +1,7 @@
 import { CalendarDays, Drama, Mic2, Ticket, Trophy } from "lucide-react";
 import { Person } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
-import { CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, entryLabel, related, whenLabel, whole, eventTitle } from "@/components/shared/bits";
+import { CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, related, whole, eventTitle } from "@/components/shared/bits";
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { FIGURE_FOR, Figure, figureFor } from "@/components/shared/Figures";
@@ -18,6 +18,7 @@ import type { Artist } from "@/types/content";
 import type { ThemeKit } from "../types";
 import { Chakra } from "./Chakra";
 import { HeroStage } from "./HeroStage";
+import { EventCards } from "./EventCards";
 import { SportLoader } from "./SportLoader";
 import { Veil } from "./Veil";
 import { loaderFor } from "./sports";
@@ -63,7 +64,7 @@ const Home: ThemeKit["Home"] = ({ site }) => {
   </>;
 };
 const PageHead: ThemeKit["PageHead"] = ({ title, lead, children }) => <section className="my-head"><BeatRing spin={90} /><div><h1>{whole(title)}</h1>{lead && <p>{whole(lead)}</p>}{children}</div></section>;
-const EventGrid: ThemeKit["EventGrid"] = ({ site, events }) => <ul className="my-grid">{events.map((e) => { const c = categoryOf(site, e), img = mediaOf(site, e.image_id), reg = registrationFor(site, e); return <li key={e.id}><div className="my-orb">{img ? <Photo media={img} sizes="140px" /> : <Figure name={figureFor(e.title, c.slug)} />}</div><div><h3><SiteLink href={`/events/${e.slug}`} data-loader={loaderFor(e.title, c.grouping)}>{eventTitle(e.title)}</SiteLink></h3><p>{c.name}, {entryLabel(e).replace(/^\w/, (x) => x.toLowerCase())}</p>{whenLabel(e) && <p>{whenLabel(e)}</p>}{(reg.state === "open" || reg.state === "sold_out") && <b className="my-tag">{reg.state === "open" ? "Registration open" : "Sold out"}</b>}</div><BookmarkButton slug={e.slug} title={e.title} /></li>; })}</ul>;
+const EventGrid: ThemeKit["EventGrid"] = EventCards;
 const EventDetail: ThemeKit["EventDetail"] = ({ site, event }) => { const c = categoryOf(site, event), img = mediaOf(site, event.image_id), reg = registrationFor(site, event), more = related(site, event);
   return <article className="my-detail"><div className="my-gate"><BeatRing spin={120} /><div>{img ? <Photo media={img} sizes="40vw" priority /> : <Figure name={figureFor(event.title, c.slug)} />}</div></div>
     <div className="my-glass"><CategoryLink site={site} event={event} /><h1>{eventTitle(event.title)}</h1><EventFacts site={site} event={event} /><div className="reg-box"><RegisterLink site={site} event={event} reg={reg} />{reg.detail && <p>{reg.detail}</p>}</div><div className="actions"><BookmarkButton slug={event.slug} title={event.title} wide /><ShareButton title={event.title} path={`/events/${event.slug}`} /></div><EventBody site={site} event={event} /></div>

@@ -20,7 +20,7 @@ export function SportLoader() {
     const click = (e: MouseEvent) => {
       const a = (e.target as Element).closest?.<HTMLAnchorElement>("a[data-loader]"), sport = a?.dataset.loader as Sport;
       if (!a || !SPORTS.includes(sport) || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.pathname === location.pathname) return;
-      arrived.current = false; setShow({ sport, title: (a.textContent ?? "").replace(/ \((Wo)?men\)$/i, "") });
+      arrived.current = false; setShow({ sport, title: (a.dataset.title ?? a.textContent ?? "").replace(/ \((Wo)?men\)$/i, "") });
     };
     addEventListener("click", click, true);
     return () => removeEventListener("click", click, true);
