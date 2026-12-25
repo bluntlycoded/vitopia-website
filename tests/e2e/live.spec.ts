@@ -49,6 +49,17 @@ test("Maya's home page: its sponsor cards stand side by side, and its light and 
   await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
   await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
 });
+test("the song is a circle while the page moves, and a pill only where it covers nothing", async ({ browser }) => {
+  const admin = await (await browser.newContext({ storageState: state("super") })).newPage(), page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
+  const song = page.locator(".vx-song"); await expect(async () => { await page.goto("/sports"); await expect(song).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 25_000 });
+  const seen = new Set<string>();
+  for (const y of [0, 330, 700, 1300, 2100, 3000, 1e6]) {
+    await page.evaluate((to) => scrollTo({ top: to, behavior: "instant" }), y); await expect.poll(async () => (await song.boundingBox())!.width).toBeLessThan(60);
+    await page.waitForTimeout(900); const box = (await song.boundingBox())!, wide = box.width > 60; seen.add(wide ? "pill" : "circle"); if (!wide) { expect(Math.round(box.width)).toBe(Math.round(box.height)); continue; }
+    expect(await page.evaluate((b) => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), hit: string[] = []; while (w.nextNode()) { if (!w.currentNode.nodeValue!.trim() || w.currentNode.parentElement!.closest(".sr-only, .vx-song, .my-dock")) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); if ([...r.getClientRects()].some((c) => c.left < b.x + b.width && c.right > b.x && c.top < b.y + b.height && c.bottom > b.y)) hit.push(w.currentNode.nodeValue!); } return hit; }, box), `at ${y}`).toEqual([]);
+  }
+  expect([...seen].sort()).toEqual(["circle", "pill"]); await activate(admin, "Rangverse");
+});
 test("only the active theme's code is downloaded", async ({ browser }) => {
   const ctx = await browser.newContext(), p = await ctx.newPage(); await quietIntro(p); const sizes: string[] = []; p.on("response", async (r) => { if (r.url().endsWith(".js")) sizes.push(await r.text().catch(() => "")); });
   await p.goto("/"); await expect(p.locator("canvas")).toHaveCount(3); await p.waitForTimeout(800); const js = sizes.join(""); expect(js).not.toContain("latheGeometry"); expect(js).not.toContain("nr-lamp"); await ctx.close();

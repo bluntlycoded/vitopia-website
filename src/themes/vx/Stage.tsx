@@ -68,9 +68,32 @@ let resumes = 0, stopped = false, at = 0, tick: ReturnType<typeof setInterval> |
 const QUIET = "vx:song-off";
 const quiet = (v?: boolean) => { try { if (v === undefined) return !!sessionStorage.getItem(QUIET); if (v) sessionStorage.setItem(QUIET, "1"); else sessionStorage.removeItem(QUIET); } catch { /* storage blocked: this page only */ } return !!v; };
 const GESTURES = ["pointerdown", "keydown", "touchstart"] as const;
-/** Going down a page the song card folds to its moving bars; going up, or at the top, its button is there again. */
+/** Whether nothing would be covered in this part of the screen: no words, nothing to press, no picture and no card. The home page is looked at inside its frame. */
+function empty(x: number, y: number, w: number, h: number) {
+  const frame = document.querySelector(".vx-mark") && document.querySelector<HTMLIFrameElement>(".vx-frame:not([data-away])"), doc = frame ? frame.contentDocument : document, win = doc?.defaultView; if (!doc || !win) return false;
+  const seen = new Set<Element>(), over = (r: DOMRect) => r.width > 0 && r.left < x + w && r.right > x && r.top < y + h && r.bottom > y;
+  for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) for (const e of doc.elementsFromPoint(x + (w * i) / 6, y + (h * j) / 4)) {
+    if (seen.has(e)) continue; seen.add(e);
+    if (e === doc.documentElement || e === doc.body || e.closest(".vx-song, .my-dock, .my-sky, [aria-hidden='true']")) continue;
+    if (e.matches("a, button, input, select, textarea, label, summary, img, video, iframe, canvas")) return false;
+    const back = win.getComputedStyle(e).backgroundColor; if (back !== "rgba(0, 0, 0, 0)" && e.getBoundingClientRect().width < win.innerWidth * .97) return false; // a card; a band across the whole page is only a background
+    for (const n of e.childNodes) if (n.nodeType === 3 && n.nodeValue?.trim()) { const words = doc.createRange(); words.selectNodeContents(n); if ([...words.getClientRects()].some(over)) return false; }
+  }
+  return true;
+}
+/** Phones: the song is a circle while the page moves, and opens into its pill once the page stands still and the pill would cover nothing (stage.css). */
+let still = 0;
+function room(moving: boolean) {
+  const mark = (on: boolean) => document.documentElement.toggleAttribute("data-vx-wide", on);
+  if (moving) mark(false); clearTimeout(still);
+  still = window.setTimeout(() => {
+    const song = document.querySelector<HTMLElement>(".vx-song"); if (!song || !matchMedia("(max-width: 760px)").matches) return mark(false);
+    const r = song.getBoundingClientRect(); try { mark(empty(r.left, r.top, parseFloat(getComputedStyle(song).getPropertyValue("--song-w")), r.height)); } catch { mark(false); }
+  }, 400);
+}
+/** Going down a page the song card folds to its moving bars; going up, or at the top, its button is there again (wider screens; phones: room). */
 let lastY = 0;
-const fold = (y: number) => { if (Math.abs(y - lastY) < 14 && y > 160) return; document.documentElement.toggleAttribute("data-vx-small", y > 160 && y > lastY); lastY = y; };
+const fold = (y: number) => { room(true); if (Math.abs(y - lastY) < 14 && y > 160) return; document.documentElement.toggleAttribute("data-vx-small", y > 160 && y > lastY); lastY = y; };
 /** Marks <html> while the home page's painting fills the whole screen, so the sky hidden behind it can rest (themes/maya/Scene.tsx). The query is the one that makes the painting that tall in Home.tsx. */
 const heroMark = (on: boolean) => { document.documentElement.toggleAttribute("data-vx-hero", on && matchMedia("(min-width: 861px) and (min-aspect-ratio: 1.15)").matches); };
 /** The home page scrolls in its own frame: Maya's sky behind it follows that scroll, and the pointer, as on every other page. */
@@ -79,7 +102,7 @@ function follow(w: Window) {
   let queued = 0;
   // resting behind another page it says nothing: that page's own scroll moves the sky
   const read = () => { queued = 0; if (w.frameElement?.hasAttribute("data-away")) return; fold(w.scrollY); const max = d.scrollHeight - w.innerHeight; top.__vxScroll = max > 0 ? Math.min(1, Math.max(0, w.scrollY / max)) : 0; heroMark(w.scrollY < 8); };
-  w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); w.addEventListener("resize", () => { queued ||= w.requestAnimationFrame(read); }); read();
+  w.addEventListener("scroll", () => { queued ||= w.requestAnimationFrame(read); }, { passive: true }); w.addEventListener("resize", () => { queued ||= w.requestAnimationFrame(read); }); read(); new ResizeObserver(() => room(false)).observe(w.document.body);
   // its open menu covers the screen: the side menus over it step aside
   const burger = w.document.querySelector(".burger");
   if (burger) new MutationObserver(() => { document.documentElement.toggleAttribute("data-vx-menu", burger.getAttribute("aria-expanded") === "true"); }).observe(burger, { attributes: true, attributeFilter: ["aria-expanded"] });
@@ -152,7 +175,9 @@ export function VxStage({ start: first }: { start: boolean }) {
   }, [router, first]);
   useEffect(() => {
     const read = () => { if (!document.querySelector(".vx-mark")) fold(window.scrollY); };
-    fold(0); window.addEventListener("scroll", read, { passive: true }); return () => window.removeEventListener("scroll", read);
+    fold(0); window.addEventListener("scroll", read, { passive: true });
+    // the page grew or shrank under the song: filters opened, a list arrived, the phone was turned
+    const grown = new ResizeObserver(() => room(false)); grown.observe(document.body); return () => { window.removeEventListener("scroll", read); grown.disconnect(); };
   }, [path]);
   // arriving shows the frame; leaving fades it out over the next page, then keeps it loaded and resting, so coming back is instant
   const [was, setWas] = useState(home);

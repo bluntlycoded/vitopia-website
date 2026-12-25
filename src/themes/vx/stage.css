@@ -46,13 +46,19 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 @media (prefers-reduced-motion: reduce) { .vx-song > button:last-child { transition: none !important; } .vx-song[data-on] .vx-eq i { animation: none; height: 70%; } }
 @media (max-width: 1179px) { .vx-song { left: .75rem; bottom: calc(max(.75rem, env(safe-area-inset-bottom)) + 66px); } }
 
-/* phones: the bars and the button say it all, and the card covers less of the page */
-@media (max-width: 760px) { .vx-song { padding-left: 12px; } .vx-song b { display: none; } }
+/* phones: a circle with the moving bars, just above the bottom bar. Once the page stands still and the place beside it is empty it opens
+   into a pill with the button (data-vx-wide, set by room() in Stage.tsx, which reads --song-w: the pill's width) */
+@media (max-width: 760px) {
+  .vx-song { --song-w: 140px; box-sizing: border-box; width: 48px; height: 48px; bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + .6rem); padding: 0; gap: 0; transition: width .28s ease; } html[data-vx-wide] .vx-song { width: var(--song-w); }
+  .vx-song b { display: none; } .vx-song .vx-open.vx-open { box-sizing: border-box; flex: none; justify-content: center; width: 45px; min-width: 0; height: 100%; min-height: 0; margin: 0; padding: 0; }
+  .vx-song > button:last-child { flex: 1; min-width: 0; margin-right: 5px; padding: 0; overflow: hidden; white-space: nowrap; transition: opacity .2s ease, visibility .28s; } html:not([data-vx-wide]) .vx-song > button:last-child { margin: 0; opacity: 0; visibility: hidden; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .vx-song { transition: none; } }
 /* scrolling down with the phone bar showing: only the moving bars stay, so the card stops covering the lists; scrolling up brings the button back (Stage.tsx) */
-@media (max-width: 1179px) { .vx-song > button:last-child { transition: min-width .28s ease, padding .28s ease, opacity .2s ease, visibility .28s; }
+@media (min-width: 761px) and (max-width: 1179px) { .vx-song > button:last-child { transition: min-width .28s ease, padding .28s ease, opacity .2s ease, visibility .28s; }
   html[data-vx-small] .vx-song { gap: 0; padding-right: 6px; } html[data-vx-small] .vx-song > button:last-child:not(:focus-visible) { min-width: 0; width: 0; padding: 0; opacity: 0; visibility: hidden; overflow: hidden; } }
 /* phones held sideways: only the bars and the button, clear of the painting's own buttons */
-@media (max-width: 1179px) and (max-height: 500px) { .vx-song { padding-left: 10px; gap: 8px; } .vx-song b { display: none; } }
+@media (min-width: 761px) and (max-width: 1179px) and (max-height: 500px) { .vx-song { padding-left: 10px; gap: 8px; } .vx-song b { display: none; } }
 
 /* their 3D campus on the Campus map page */
 .vx-campus { margin-bottom: 2rem; }
