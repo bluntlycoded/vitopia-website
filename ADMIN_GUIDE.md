@@ -9,6 +9,7 @@ There are two ways to sign in: your email and password, or **Sign in with Google
 | Super Admin | Everything, including themes, users, website settings and the activity log |
 | Event Admin | Events, categories, artists, schedule, registration |
 | Media Admin | Media library, gallery, sponsors, merchandise |
+| Viewer | Nothing. Sees every page here, including drafts and the live vote counts, but not who voted or the details of sports players |
 | Coordinator | Nothing here. Works in the sports portal, only on the sports a Super Admin gives them |
 | Content Admin | Homepage, editions, announcements, FAQs, team, contacts, accommodation, transport |
 
@@ -82,7 +83,7 @@ The Homepage page has a switch that hides the section. Content Admins and Media 
 
 ## T-shirt vote
 
-Open **Voting and results**. Super Admins open and close voting, choose who else sees the live counts, and publish the results.
+Open **Voting and results**. Super Admins open and close voting, choose who else sees the live counts, and publish the results. Viewers always see the counts.
 
 **Who voted** lists everyone who voted, by email. Only Super Admins see it. Press **Delete** beside a name to remove that one vote. It cannot be undone, the activity log records it, and that person can vote again while voting is open. If the results are public, hide them first.
 

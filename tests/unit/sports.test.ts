@@ -27,7 +27,7 @@ beforeAll(async () => {
   await pg.exec("create schema if not exists app"); await pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8"));
   for (const f of readdirSync("supabase/migrations").sort()) await pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8"));
   await pg.exec(readFileSync("supabase/seed.sql", "utf8"));
-  await user("super", "super_admin"); await user("events", "event_admin"); await user("media", "media_admin"); await user("kabaddi", "coordinator"); await user("chess", "coordinator");
+  await user("super", "super_admin"); await user("events", "event_admin"); await user("media", "media_admin"); await user("viewer", "viewer"); await user("kabaddi", "coordinator"); await user("chess", "coordinator");
   for (const p of ["a", "b", "c", "d", "e", "w", "w2", "far", "minor", "solo", "other", "stranger"]) await user(p);
   for (const c of ["north", "south"]) id[c] = (await as("events", "insert into public.campuses(name) values ($1) returning id", [c]))[0]!.id;
   const ev = async (key: string, title: string, division: string) => { id[key] = (await root("insert into public.events(edition_id, category_id, slug, title, participation, division, status) select (select current_edition_id from public.site_state), c.id, $1, $2, 'team', $3, 'published' from public.event_categories c where c.slug = 'team-sports' returning id", [`t-${key.toLowerCase()}`, title, division]))[0]!.id; };
@@ -162,3 +162,16 @@ it("a player can add a university, which stays off the public list until an admi
   await as("events", "update public.campuses set is_active = false where name = 'Second University'"); await expect(add("b", "Second University")).rejects.toThrow(/not taking part/);
 });
 it("a member can remove their details", async () => { await as("other", "select app.delete_member()"); expect((await mine("other")).member).toBeNull(); });
+it("a viewer gets the right totals and no player's details", async () => {
+  const right = await root("select e.event_id as id, count(*)::int as n from public.sport_entries e where status in ('submitted','confirmed') group by 1 union all select campus_id, count(*)::int from public.sport_members group by 1 order by 1"), totals = (w: string) => as(w, "select id, n from app.sports_numbers() order by 1");
+  expect(right.length).toBeGreaterThan(2); for (const w of ["viewer", "events", "super"]) expect(await totals(w), w).toEqual(right);
+  for (const w of ["media", "kabaddi", "a"]) expect(await totals(w), w).toHaveLength(0); await expect(as(null, "select * from app.sports_numbers()")).rejects.toThrow(/permission denied/);
+  for (const t of ["sport_members", "sport_entries", "sport_entry_members", "portal_emails"]) { expect(await as("viewer", `select 1 from public.${t}`), t).toHaveLength(0); expect((await root(`select 1 from public.${t}`)).length, t).toBeGreaterThan(0); }
+  expect(await as("viewer", "select id from public.sport_tickets")).toHaveLength(0);
+});
+it("a viewer cannot decide, check or scan anything", async () => {
+  const [e] = await root("select id from public.sport_entries where status in ('submitted','confirmed') limit 1"), [k] = await root("select id, code, member_id from public.sport_tickets limit 1"), whole = async () => root("select (select md5(string_agg(x::text, '|' order by x::text)) from public.sport_entries x) as e, (select md5(string_agg(x::text, '|' order by x::text)) from public.sport_tickets x) as t, (select md5(string_agg(x::text, '|' order by x::text)) from public.sport_members x) as m");
+  expect([e, k].every(Boolean)).toBe(true); const before = await whole();
+  for (const [f, p] of [["decide_entry($1,'cancelled','because')", e!.id], ["reissue_ticket($1)", k!.id], ["undo_scan($1)", k!.id], ["check_member_id($1,true,'')", k!.member_id], ["scan_ticket($1)", k!.code]]) await expect(as("viewer", `select app.${f}`, [p]), f).rejects.toThrow(/Not allowed/);
+  expect(await whole()).toEqual(before);
+});

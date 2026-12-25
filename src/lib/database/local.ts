@@ -13,6 +13,7 @@ export const LOCAL_ACCOUNTS = [
   ["events@vitopia.test", "Local Event Admin", "event_admin"],
   ["media@vitopia.test", "Local Media Admin", "media_admin"],
   ["content@vitopia.test", "Local Content Admin", "content_admin"],
+  ["viewer@vitopia.test", "Local Viewer", "viewer"],
   ["coordinator@vitopia.test", "Local Coordinator", "coordinator"],
   ["norole@vitopia.test", "Local User Without Role", null],
 ] as const;

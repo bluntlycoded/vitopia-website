@@ -21,7 +21,7 @@ beforeAll(async () => {
   await pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8"));
   for (const f of readdirSync("supabase/migrations").sort()) await pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8"));
   await pg.exec(readFileSync("supabase/seed.sql", "utf8"));
-  for (const r of ["super_admin", "event_admin", "media_admin", "content_admin", "radio_coordinator", "none"]) {
+  for (const r of ["super_admin", "event_admin", "media_admin", "content_admin", "viewer", "radio_coordinator", "none"]) {
     const { rows } = await pg.query<{ id: string }>("insert into auth.users(email, raw_user_meta_data) values ($1, $2) returning id", [`${r}@x.test`, { role: "super_admin", role_id: "x" }]);
     ids[r] = rows[0]!.id;
     if (r !== "none") await pg.query("update public.profiles set role_id = (select id from public.roles where slug = $1) where id = $2", [r, ids[r]]);
@@ -115,5 +115,53 @@ describe("the radio desk", () => {
     expect(await as("radio_coordinator", (q) => q("select 1 from public.profiles"))).toHaveLength(1); // their own
     for (const r of RESOURCES.filter((x) => x.key !== "radio")) expect(await as("radio_coordinator", (q) => q(`delete from public.${r.table} returning id`)), r.table).toHaveLength(0);
     await expect(as("radio_coordinator", (q) => q("select app.set_user_access(auth.uid(), 'super_admin', true)"))).rejects.toThrow(/Super Admin/);
+  });
+});
+describe("a viewer", () => {
+  /** Actions any signed-in person has as a player, or any visitor has. Everything else that writes must refuse a viewer, including what is added later. */
+  const EVERYONE = ["add_my_campus", "answer_invite", "delete_member", "enter_sport", "invite_to_team", "join_team", "remove_from_team", "save_member", "start_participant", "submit_team", "withdraw_entry", "record_digilocker", "record_page_view", "record_registration_click"];
+  /** Never read by a viewer: students' details, secrets and other people's sessions. */
+  const CLOSED = ["shirt_voters", "shirt_ballots", "google_sessions", "sport_members", "sport_entries", "sport_entry_members", "sport_tickets", "portal_emails"];
+  const tables = async () => (await pg.query<{ t: string }>("select tablename as t from pg_tables where schemaname = 'public' order by 1")).rows.map((r) => r.t);
+  const whole = async () => Object.fromEntries(await Promise.all((await tables()).map(async (t) => [t, (await pg.query<{ h: string }>(`select md5(coalesce(string_agg(x::text, '|' order by x::text), '')) as h from public.${t} x`)).rows[0]!.h])));
+  const rows = (who: string, t: string, where = "true") => as(who, (q) => q<{ n: number }>(`select count(*)::int as n from public.${t} where ${where}`)).then((r) => r[0]!.n, () => -1);
+  beforeAll(async () => {
+    await pg.query("insert into public.faqs(question, answer, status) values ('A draft for the viewer', 'x', 'draft')");
+    await as("super_admin", (q) => q("insert into public.portal_emails(name) values ('student@college.test')"));
+    for (const e of ["shirt_votes", "sport_members", "sport_entries", "sport_tickets"]) await pg.query("insert into public.activity_logs(actor_email, action, entity, summary) values ('x', 'delete', $1, 'names a student')", [e]);
+  });
+  it("sees what a Super Admin sees, apart from students' details", async () => {
+    const same: string[] = [];
+    for (const t of await tables()) {
+      if (CLOSED.includes(t)) { expect(await rows("viewer", t), t).toBeLessThanOrEqual(0); continue; }
+      const where = t === "profiles" ? "role_id is not null" : t === "activity_logs" ? "entity not in ('shirt_votes','sport_members','sport_entries','sport_tickets','portal_emails')" : t === "content_revisions" ? "entity <> 'portal_emails'" : "true";
+      expect(await rows("viewer", t), t).toBe(await rows("super_admin", t, where)); same.push(t);
+    }
+    expect(same.length).toBeGreaterThan(25); for (const t of ["faqs", "activity_logs", "content_revisions", "profiles", "theme_history"]) expect(await rows("viewer", t), t).toBeGreaterThan(0);
+    expect(await as("viewer", (q) => q("select 1 from public.faqs where status = 'draft'"))).not.toHaveLength(0);
+    for (const t of ["activity_logs", "content_revisions"]) { const hidden = "entity in ('shirt_votes','sport_members','sport_entries','sport_tickets','portal_emails')"; expect(await rows("super_admin", t, hidden), t).toBeGreaterThan(0); expect(await rows("viewer", t, hidden), t).toBe(0); }
+  });
+  it("cannot add, change or delete a row in any table", async () => {
+    const before = await whole();
+    for (const t of await tables()) {
+      const column = (await pg.query<{ c: string }>("select column_name as c from information_schema.columns where table_schema = 'public' and table_name = $1 order by column_name = 'status' desc, ordinal_position limit 1", [t])).rows[0]!.c;
+      await expect(as("viewer", (q) => q(`insert into public.${t} default values`)), `insert ${t}`).rejects.toThrow(/permission denied|row-level security/);
+      for (const sql of [`update public.${t} set ${column} = ${column} returning 1`, `delete from public.${t} returning 1`]) expect(await as("viewer", (q) => q(sql)).catch((e: Error) => { expect(e.message, sql).toMatch(/permission denied/); return []; }), sql).toHaveLength(0);
+    }
+    expect(await whole()).toEqual(before);
+    await expect(as("event_admin", (q) => q("insert into public.events default values"))).rejects.toThrow(/null value/); // someone who may add gets past the rule, so the check above means something
+  });
+  it("is refused by every action that changes something", async () => {
+    const actions = (await pg.query<{ n: string; a: string[] }>("select p.proname as n, array(select format_type(x, null) from unnest(p.proargtypes) x) as a from pg_proc p where p.pronamespace = 'app'::regnamespace and p.provolatile = 'v' and has_function_privilege('authenticated', p.oid, 'execute')")).rows.filter((f) => !EVERYONE.includes(f.n));
+    expect(actions.length).toBeGreaterThan(20); const before = await whole();
+    for (const f of actions) await expect(as("viewer", (q) => q(`select app.${f.n}(${f.a.map((x) => `null::${x}`).join()})`)), f.n).rejects.toThrow(/Only a Super Admin|Not allowed|no longer exists/); // sports.test.ts tries the entry and ticket actions with real ones
+    for (const s of ["set_user_access(auth.uid(), 'super_admin', true)", "activate_theme('maya')", "open_shirt_poll(true, 'hoodie')", "delete_shirt_vote((select id from public.shirt_polls limit 1), 'x@vitap.ac.in')", "open_sports_registration(true)"]) await expect(as("viewer", (q) => q(`select app.${s}`)), s).rejects.toThrow(/Only a Super Admin|Not allowed/);
+    expect(await whole()).toEqual(before);
+  });
+  it("can be made only by a Super Admin, and stops at once when switched off", async () => {
+    await expect(as("content_admin", (q) => q("select app.set_user_access($1, 'viewer', true)", [ids.none]))).rejects.toThrow(/Super Admin/);
+    await as("super_admin", (q) => q("select app.set_user_access($1, 'viewer', true)", [ids.none])); expect(await rows("none", "activity_logs")).toBeGreaterThan(0);
+    await as("super_admin", (q) => q("select app.set_user_access($1, 'viewer', false)", [ids.none])); expect(await rows("none", "activity_logs")).toBe(0);
+    await as("super_admin", (q) => q("select app.set_user_access($1, null, true)", [ids.none]));
   });
 });

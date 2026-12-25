@@ -57,7 +57,7 @@ describe("the vote", () => {
     pg = await PGlite.create(); await pg.exec("create schema if not exists app"); await pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8"));
     for (const f of readdirSync("supabase/migrations").sort()) await pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8"));
     await pg.exec(readFileSync("supabase/seed.sql", "utf8"));
-    for (const r of ["super_admin", "media_admin", "event_admin", "radio_coordinator", "none"]) { who[r] = (await pg.query<{ id: string }>("insert into auth.users(email) values ($1) returning id", [`${r}@x.test`])).rows[0]!.id; if (r !== "none") await pg.query("update public.profiles set role_id = (select id from public.roles where slug = $1) where id = $2", [r, who[r]]); }
+    for (const r of ["super_admin", "media_admin", "event_admin", "viewer", "radio_coordinator", "none"]) { who[r] = (await pg.query<{ id: string }>("insert into auth.users(email) values ($1) returning id", [`${r}@x.test`])).rows[0]!.id; if (r !== "none") await pg.query("update public.profiles set role_id = (select id from public.roles where slug = $1) where id = $2", [r, who[r]]); }
     const m = (await pg.query<{ id: string }>("insert into public.media(path, url, mime) values ('a.webp','/media/a.webp','image/webp') returning id")).rows[0]!.id;
     for (let i = 0; i < 5; i++) d.push((await as("media_admin", (q) => q<{ id: string }>("insert into public.shirt_designs(title, front_id, status) values ($1,$2,$3) returning id", [`Design by Person ${i}`, m, i < 4 ? "published" : "draft"])))[0]!.id);
     for (let i = 0; i < 4; i++) h.push((await as("media_admin", (q) => q<{ id: string }>("insert into public.shirt_designs(kind, title, front_id, status) values ('hoodie',$1,$2,'published') returning id", [`Hoodie by Person ${i}`, m])))[0]!.id);
@@ -126,13 +126,14 @@ describe("the vote", () => {
     await boss("select app.share_shirt_counts('{event_admin}')"); expect(await tally("event_admin")).toHaveLength(4);
     for (const r of ["media_admin", "radio_coordinator", "none"]) await expect(tally(r), r).rejects.toThrow(/not shared/); await expect(tally("anon")).rejects.toThrow(/permission denied/);
     await boss("select app.share_shirt_counts('{}')"); await expect(tally("event_admin")).rejects.toThrow(/not shared/); expect(await tally("super_admin")).toHaveLength(4);
-    await expect(boss("select app.share_shirt_counts('{none}')")).rejects.toThrow();
+    expect(await tally("viewer")).toEqual(await tally("super_admin")); expect(await as("viewer", (q) => q("select voters from app.shirt_turnout($1)", [poll]))).toEqual([{ voters: 1 }]); // a viewer always sees the counts
+    for (const s of ["{none}", "{viewer}"]) await expect(boss("select app.share_shirt_counts($1::text::text[])", [s])).rejects.toThrow();
   });
   it("lets only a Super Admin see who voted and delete one person's vote, and logs it", async () => {
     await vote("x1", "x1@vitap.ac.in", [d[0], d[1], d[2]]); await vote("x2", "x2@vitapstudent.ac.in", [d[1], d[0], d[2]]); await vote("x3", "x3@vitapstudent.ac.in", [d[2], d[1], d[3]]);
     const poll = await current(), before = await count("shirt_ballots");
     const wipe = (r: string, mail: string) => as(r, (q) => q("select app.delete_shirt_vote($1, $2)", [poll, mail])), list = (r: string, s = "", page = 0) => as(r, (q) => q("select * from app.shirt_voter_list($1, $2, $3)", [poll, s, page])), tally = async () => Object.fromEntries((await boss("select * from app.shirt_tally($1)", [poll])).map((x) => [d.indexOf(x.design_id as string), x.points]));
-    for (const r of ["event_admin", "media_admin", "radio_coordinator", "none"]) { await expect(wipe(r, "x2@vitapstudent.ac.in"), r).rejects.toThrow(/Super Admin/); await expect(list(r), r).rejects.toThrow(/Super Admin/); }
+    for (const r of ["event_admin", "media_admin", "viewer", "radio_coordinator", "none"]) { await expect(wipe(r, "x2@vitapstudent.ac.in"), r).rejects.toThrow(/Super Admin/); await expect(list(r), r).rejects.toThrow(/Super Admin/); }
     for (const r of ["anon", "vote_desk"]) { await expect(wipe(r, "x2@vitapstudent.ac.in"), r).rejects.toThrow(/permission denied/); await expect(list(r), r).rejects.toThrow(/permission denied/); }
     const seen = await list("super_admin"); expect(seen.map((v) => v.email).sort()).toEqual(["x1@vitap.ac.in", "x2@vitapstudent.ac.in", "x3@vitapstudent.ac.in"]); expect(Object.keys(seen[0]!)).toEqual(["email", "voted_at"]); // never a choice
     expect((await list("super_admin", " X2@ ")).map((v) => v.email)).toEqual(["x2@vitapstudent.ac.in"]); expect(await list("super_admin", "%")).toEqual([]); expect(await list("super_admin", "", 1)).toEqual([]);

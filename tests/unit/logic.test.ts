@@ -2,7 +2,7 @@ import { isCampusEmail } from "@/lib/auth/campus-email";
 import { describe, expect, it } from "vitest";
 import { slugify, schemaFor, registrationSchema, emptyValues } from "@/lib/admin/schema";
 import { RESOURCES, REGISTRATION_FIELDS, resource } from "@/lib/admin/resources";
-import { AREAS, can } from "@/lib/auth/permissions";
+import { AREAS, can, canView, ROLES, usesDashboard } from "@/lib/auth/permissions";
 import { eventsOnShow, filterEvents, groupByDay, nowAndNext, readFilters } from "@/lib/content/queries";
 import { resolveRegistration, type RegistrationRow } from "@/lib/registration";
 import { contrast, defaultThemeConfig, readThemeConfig, resolveColors, themeTokens } from "@/lib/theme/config";
@@ -76,6 +76,10 @@ describe("admin forms", () => {
 });
 describe("roles", () => {
   it("keeps themes, users, settings and activity with Super Admins", () => { for (const a of ["themes", "users", "settings", "activity"] as const) { expect(AREAS[a]).toEqual([]); expect(can("super_admin", a)).toBe(true); expect(can("event_admin", a)).toBe(false); } expect(can(null, "events")).toBe(false); });
+  it("lets a viewer open every page but the players' entries, and change none", () => {
+    for (const a of Object.keys(AREAS) as (keyof typeof AREAS)[]) { expect(can("viewer", a), a).toBe(false); expect(canView("viewer", a), a).toBe(a !== "entries"); for (const r of ROLES) if (r !== "viewer") expect(canView(r, a), `${r} ${a}`).toBe(can(r, a)); }
+    expect(ROLES.filter(usesDashboard)).toEqual(["super_admin", "event_admin", "media_admin", "content_admin", "viewer", "radio_coordinator"]);
+  });
 });
 describe("sport loaders", () => {
   it.each([["Cricket (Men)", "cricket"], ["Football (Men)", "football"], ["Kho-Kho (Women)", "khokho"], ["Table Tennis Doubles (Men)", "tabletennis"], ["Lawn Tennis Singles (Men)", "tennis"], ["Throwball (Women)", "throwball"], ["100 Metres (Men)", "sprint"], ["4 x 100 m Relay (Men)", "relay"], ["Triple Jump (Men)", "triplejump"], ["Long Jump (Men)", "longjump"], ["Shot Put (Men)", "shotput"], ["Discus Throw (Men)", "discus"], ["Power Lifting 59-64 kg (Men)", "lifting"], ["Archery", "torch"]])("%s opens with %s", (title, want) => { expect(loaderFor(title, "sports")).toBe(want); expect(SPORTS).toContain(want); });

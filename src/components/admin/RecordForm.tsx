@@ -1,6 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ExternalLink } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useForm, type Control, type UseFormReturn } from "react-hook-form";
@@ -8,13 +9,31 @@ import { deleteRecord, saveRecord, saveRegistration, saveSetting, type Result } 
 import type { MediaRow, Options } from "@/lib/admin/data";
 import { GENERAL_FIELDS, HOMEPAGE_FIELDS, REGISTRATION_FIELDS, resource, type Field } from "@/lib/admin/resources";
 import { registrationSchema, schemaFor, slugify, type FormValues } from "@/lib/admin/schema";
-import { ActionButton, useToast } from "./Chrome";
+import { formatIst, istToUtc } from "@/lib/time";
+import { ActionButton, useToast, useViewOnly } from "./Chrome";
 import { MediaPicker } from "./MediaPicker";
 
 export type Target = { kind: "record"; resource: string; id: string | null; seen: string | null } | { kind: "setting"; key: "homepage" | "general" } | { kind: "registration"; eventId: string | null };
 const fieldsFor = (t: Target): Field[] => (t.kind === "record" ? resource(t.resource)!.fields : t.kind === "registration" ? REGISTRATION_FIELDS : t.key === "homepage" ? HOMEPAGE_FIELDS : GENERAL_FIELDS);
 
-export function RecordForm({ target, values, options, media, view, back }: { target: Target; values: FormValues; options?: Options; media?: MediaRow[]; view?: string; back?: string }) {
+interface Props { target: Target; values: FormValues; options?: Options; media?: MediaRow[]; view?: string; back?: string }
+export function RecordForm(p: Props) { return useViewOnly() ? <Sheet {...p} /> : <Editor {...p} />; }
+
+/** The same fields as plain text, for a Viewer. */
+function Sheet({ target, values, options, media, view }: Props) {
+  const say = (f: Field) => {
+    const v = values[f.name];
+    if (f.type === "bool") return v ? "Yes" : "No";
+    if (!v) return <span className="quiet">Not filled in</span>;
+    if (f.type === "datetime") return `${formatIst(istToUtc(String(v))!, "dateTime")} (IST)`;
+    if (f.type === "media") { const m = media?.find((x) => x.id === v); return m ? <Image src={m.url} alt={m.alt} width={m.width} height={m.height} sizes="160px" /> : "Picture chosen"; }
+    return (f.ref ? options?.[f.ref] : f.options)?.find((o) => o.value === v)?.label ?? String(v);
+  };
+  return <div className="record"><dl className="grid sheet">{fieldsFor(target).map((f) => <div key={f.name} className={f.wide ? "wide" : undefined}><dt>{f.label}</dt><dd>{say(f)}</dd></div>)}</dl>{view && <SeeIt view={view} />}</div>;
+}
+const SeeIt = ({ view }: { view: string }) => <a className="b" href={view} target="_blank">See it on the site <ExternalLink size={15} aria-hidden /></a>;
+
+function Editor({ target, values, options, media, view, back }: Props) {
   const fields = fieldsFor(target);
   const schema = useMemo(() => (target.kind === "registration" ? registrationSchema : schemaFor(fieldsFor(target))), [target]);
   const form = useForm<FormValues>({ defaultValues: values, resolver: zodResolver(schema as never) as never });
@@ -36,7 +55,7 @@ export function RecordForm({ target, values, options, media, view, back }: { tar
   return <form onSubmit={send} noValidate className="record">
     <div className="grid">{fields.map((f) => <FieldInput key={f.name} f={f} form={form} options={options} media={media} isNew={target.kind === "record" && !target.id} error={errors[f.name]?.message as string | undefined} />)}</div>
     <div className="savebar"><button className="b main" disabled={isSubmitting}>{isSubmitting ? "Saving" : target.kind === "record" && !target.id ? `Add ${r!.one}` : "Save changes"}</button>{isDirty && <span>Unsaved changes</span>}
-      {view && <a className="b" href={view} target="_blank">See it on the site <ExternalLink size={15} aria-hidden /></a>}
+      {view && <SeeIt view={view} />}
       {target.kind === "record" && target.id && <ActionButton className="danger push" run={() => deleteRecord(target.resource, target.id!)} then={back ?? `/vitapadmins/${target.resource}`} confirm={{ title: `Delete this ${r!.one}?`, body: `It disappears from the website straight away. ${r!.undo ?? "You can bring it back from Preview and publishing."}`, yes: "Delete" }}>Delete</ActionButton>}
     </div></form>;
 }

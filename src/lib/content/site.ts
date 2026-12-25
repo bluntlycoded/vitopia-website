@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { asPublic, asUser, type Sql } from "@/lib/database/client";
 import { getUser } from "@/lib/auth/session";
-import { isOrganiser } from "@/lib/auth/permissions";
+import { canView } from "@/lib/auth/permissions";
 import { readThemeConfig, type ThemeConfig } from "@/lib/theme/config";
 import { DEFAULT_THEME, isThemeSlug, type ThemeSlug } from "@/lib/theme/definitions";
 import type { ContentBundle, Edition, FestEvent, Media } from "@/types/content";
@@ -74,7 +74,7 @@ export const getSite = cache(async (): Promise<Site> => {
   let bundle: ContentBundle, theme = state.theme, config = state.config, preview = false;
   if (isThemeSlug(requested)) {
     const user = await getUser();
-    if (!isOrganiser(user?.role)) redirect("/"); // not to the sign-in page, whose address is private
+    if (!canView(user?.role, "overview")) redirect("/"); // not to the sign-in page, whose address is private
     preview = true;
     theme = requested;
     [bundle, config] = await asUser(user!.id, async (sql) => {

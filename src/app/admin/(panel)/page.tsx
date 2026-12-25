@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Head } from "@/components/admin/server";
 import { currentEdition } from "@/lib/admin/data";
-import { can, type Area } from "@/lib/auth/permissions";
+import { can, canView, type Area } from "@/lib/auth/permissions";
 import { requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/database/client";
 import { getSiteState } from "@/lib/content/site";
@@ -11,7 +11,7 @@ import { THEMES } from "@/lib/theme/definitions";
 import { formatRange } from "@/lib/time";
 export default async function Overview() {
   const user = await requireStaff();
-  if (!can(user.role, "overview")) redirect("/vitapadmins/radio"); // a radio coordinator has one page
+  if (!canView(user.role, "overview")) redirect("/vitapadmins/radio"); // a radio coordinator has one page
   const state = await getSiteState(), ed = await currentEdition(user.id);
   const n = (await asUser(user.id, (sql) => sql<Record<string, number>>(`select ${["events", "artists", "schedules", "teams", "contacts", "sponsors", "merchandise"].map((t) => `(select count(*)::int from public.${t} where edition_id = $1 and status = 'published') as ${t}, (select count(*)::int from public.${t} where edition_id = $1 and status = 'draft') as ${t}_draft`).join(", ")},
     (select count(*)::int from public.artists where edition_id = $1 and status = 'published' and not is_revealed and coalesce(reveal_at > now(), true)) as hidden,
@@ -28,7 +28,7 @@ export default async function Overview() {
     { area: "contacts", done: n.contacts! > 0, title: "Update the contacts", note: line("contacts", "contacts"), href: "/vitapadmins/contacts" },
     { area: "sponsors", done: n.sponsors! > 0, title: "Add the sponsors", note: line("sponsors", "sponsors"), href: "/vitapadmins/sponsors" },
     { area: "merchandise", done: n.merchandise! > 0, title: "Release the merchandise", note: line("merchandise", "items"), href: "/vitapadmins/merchandise" } ] : [];
-  return <><Head title={`Hello, ${user.name.split(" ")[0]}`} />
+  return <><Head title={`Hello, ${user.name.split(" ")[0]}`}>{user.role === "viewer" && <p>You can look at every page here, but not change anything.</p>}</Head>
     <dl className="stats"><div><dt>Live theme</dt><dd>{THEMES[state.theme].name}</dd></div><div><dt>Page views, last 7 days</dt><dd>{n.views!.toLocaleString("en-IN")}</dd></div><div><dt>Clicks to the Events Portal, last 7 days</dt><dd>{n.clicks!.toLocaleString("en-IN")}</dd></div></dl>
-    {ed && <section className="card"><h2>Getting {ed.name} ready</h2><p>Nothing about {ed.year} is filled in for you. Save what is not confirmed as a draft, and publish it when it is.</p><ul className="checklist">{steps.map((s) => <li key={s.title} data-done={s.done}>{s.done ? <Check size={20} aria-label="Done" /> : <Circle size={20} aria-label="To do" />}<div><b>{s.title}</b><span>{s.note}</span></div>{can(user.role, s.area) ? <Link className="b" href={s.href}>Open</Link> : <span className="quiet">Not part of your role</span>}</li>)}</ul></section>}</>;
+    {ed && <section className="card"><h2>Getting {ed.name} ready</h2>{can(user.role, "overview") && <p>Nothing about {ed.year} is filled in for you. Save what is not confirmed as a draft, and publish it when it is.</p>}<ul className="checklist">{steps.map((s) => <li key={s.title} data-done={s.done}>{s.done ? <Check size={20} aria-label="Done" /> : <Circle size={20} aria-label="To do" />}<div><b>{s.title}</b><span>{s.note}</span></div>{canView(user.role, s.area) ? <Link className="b" href={s.href}>Open</Link> : <span className="quiet">Not part of your role</span>}</li>)}</ul></section>}</>;
 }

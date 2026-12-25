@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ActionButton } from "@/components/admin/Chrome";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { RESOURCES, resourceByTable } from "@/lib/admin/resources";
-import { can } from "@/lib/auth/permissions";
+import { canView } from "@/lib/auth/permissions";
 import { asUser } from "@/lib/database/client";
 import { formatIst } from "@/lib/time";
 import { THEMES, THEME_SLUGS } from "@/lib/theme/definitions";
@@ -10,7 +10,7 @@ import { restoreRevision, setStatus } from "../../actions";
 export const metadata = { title: "Preview and publishing" };
 export default async function Page() {
   const user = await pageUser("publishing"); if (!user) return <Denied />;
-  const mine = RESOURCES.filter((r) => can(user.role, r.area));
+  const mine = RESOURCES.filter((r) => canView(user.role, r.area));
   const { drafts, revs } = await asUser(user.id, async (sql) => ({
     drafts: await sql<{ id: string; label: string; tbl: string; updated_at: string }>(mine.map((r) => `select id, ${r.labelField}::text as label, '${r.table}' as tbl, updated_at from public.${r.table} where status = 'draft'`).join(" union all ") + " order by updated_at desc"),
     revs: await sql<{ id: string; entity: string; action: string; label: string; name: string | null; created_at: string }>("select v.id, v.entity, v.action, coalesce(v.snapshot->>'title', v.snapshot->>'name', v.snapshot->>'question', v.snapshot->>'caption', '') as label, p.display_name as name, v.created_at from public.content_revisions v left join public.profiles p on p.id = v.actor_id where v.entity = any($1) order by v.created_at desc limit 40", [mine.map((r) => r.table)]) }));

@@ -6,6 +6,7 @@ import { Denied, Head, pageUser } from "@/components/admin/server";
 import { currentEdition, loadMedia, loadOptions, toForm } from "@/lib/admin/data";
 import { EVENT_VIEWS, resource } from "@/lib/admin/resources";
 import { emptyValues } from "@/lib/admin/schema";
+import { can } from "@/lib/auth/permissions";
 import { asUser, type Row } from "@/lib/database/client";
 import { getSiteState } from "@/lib/content/site";
 import { formatIst } from "@/lib/time";
@@ -17,6 +18,7 @@ export default async function Page({ params }: { params: Promise<{ section: stri
   const user = await pageUser(r.area);
   if (!user) return <Denied />;
   const isNew = id === "new";
+  if (isNew && !can(user.role, r.area)) return <Denied />;
   if (!isNew && !/^[0-9a-f-]{36}$/.test(id)) notFound();
   const options = await loadOptions(user.id), current = await currentEdition(user.id), { theme } = await getSiteState();
   const media = r.fields.some((f) => f.type === "media") ? await loadMedia(user.id) : [];

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { authorise, ForbiddenError, getUser } from "@/lib/auth/session";
 import { endSession, organiserSignIn } from "@/lib/auth/sign-in";
-import { isOrganiser, ROLES } from "@/lib/auth/permissions";
+import { ROLES } from "@/lib/auth/permissions";
 import { rateLimit } from "@/lib/auth/rate-limit";
 import { asUser } from "@/lib/database/client";
 import { backend } from "@/lib/env";
@@ -103,8 +103,7 @@ export async function setStatus(table: string, recordId: string, status: "draft"
 }
 export async function restoreRevision(revisionId: string): Promise<Result> {
   return run(async () => {
-    const user = await getUser();
-    if (!user || !isOrganiser(user.role)) throw new ForbiddenError();
+    const user = await authorise("overview");
     const [rev] = await asUser(user.id, (sql) => sql<{ entity: string; snapshot: unknown }>("select entity, snapshot from public.content_revisions where id = $1", [id.parse(revisionId)]));
     const r = rev && RESOURCES.find((x) => x.table === rev.entity);
     if (!r) return bad("That version cannot be restored here.");
@@ -147,8 +146,7 @@ export async function saveRegistration(eventId: string | null, values: FormValue
 /* ---------- media ---------- */
 export async function uploadMedia(form: FormData): Promise<Result> {
   return run(async () => {
-    const user = await getUser();
-    if (!user || !isOrganiser(user.role)) throw new ForbiddenError();
+    const user = await authorise("overview"); // anyone who edits something may add a picture for it
     if (!rateLimit(`upload:${user.id}`, 60, 10 * 60_000)) return bad("That is a lot of uploads. Wait a few minutes.");
     const meta = z.object({ alt: z.string().trim().min(3, "Describe the picture for people who cannot see it").max(300), credit: z.string().trim().max(120), rights: z.literal("on", "Confirm that we may use this picture") }).safeParse({ alt: form.get("alt") ?? "", credit: form.get("credit") ?? "", rights: form.get("rights") });
     if (!meta.success) return invalid(meta.error);

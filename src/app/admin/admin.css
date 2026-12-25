@@ -38,3 +38,7 @@
 /* T-shirt vote */
 .adm h3 { font-size: 1rem; font-weight: 650; margin-top: 1.2rem; } .checks { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; border: 0; padding: .6rem 0 0; } .tally-s { display: flex; gap: .7rem; align-items: center; min-width: 150px; } .tally-s img { width: 42px; height: 56px; object-fit: cover; border-radius: 4px; } .tally-b { display: inline-block; vertical-align: middle; width: clamp(60px, 16vw, 240px); height: 12px; margin-right: .7rem; } .tally-b i { display: block; height: 100%; background: #2457d6; border-radius: 0 4px 4px 0; } .stats dd.when { font-size: 1.15rem; line-height: 2.2rem; }
 .adm .card p a, .adm .empty a { text-decoration: underline; }
+/* Viewer: pages without forms */
+fieldset.grid, fieldset.panels { border: 0; padding: 0; margin: 0; min-width: 0; } .row:empty { display: none; }
+.sheet > div { min-width: 0; } .sheet .wide { grid-column: 1 / -1; } .sheet dt { color: var(--mut); } .sheet dd { font-weight: 550; overflow-wrap: anywhere; white-space: pre-line; max-width: 80ch; } .sheet dd .quiet { font-weight: 400; } .sheet img { width: 160px; height: auto; } .sheet + .b { margin-top: 1.4rem; }
+.adm fieldset:disabled :is(input, select) { opacity: 1; background: var(--page); border-color: var(--line); color: inherit; } fieldset:disabled button { display: none; }
