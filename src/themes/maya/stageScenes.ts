@@ -74,10 +74,18 @@ export const ACTS: Record<Act, Scene> = {
   },
   westernmusic(c, t, k) { boards(c, k, t); for (const x of [52, 268]) { c.fillStyle = "#1b1550"; c.beginPath(); c.roundRect(x - 24, 104, 48, 66, 5); c.fill(); c.strokeStyle = k.violet; c.lineWidth = 2.5; c.stroke(); for (const y of [123, 150]) { dot(c, [x, y], 10 + 1.6 * wave(t, 4), k.violet); dot(c, [x, y], 5, k.pink); } } notes(c, k, [200, 96], t); guitar(c, k, t, 150, 1, 1.4, k.teal, k.pink); },
   band(c, t, k) {
-    boards(c, k, t); const hit = Math.abs(wave(t, 2)), p = body(c, k, 160, [0, 60, 100 + 50 * hit, -60, -100 - 50 * (1 - hit), 40, 0, -40, 0], { kit: k.gold, size: 0.95, ground: GROUND - 14 });
-    for (const [a, s] of [[p.near, 1], [p.far, -1]] as const) line(c, [a, [a[0] + s * 16, a[1] - 6 + 14 * hit]], 2.6, "#f2cf8a"); line(c, [[112, 108], [118, GROUND]], 2, "#cfd3ea"); line(c, [[208, 108], [202, GROUND]], 2, "#cfd3ea"); for (const x of [110, 210]) { c.save(); c.translate(x, 106); c.rotate(0.14 * wave(t, 2)); c.fillStyle = k.gold; c.beginPath(); c.ellipse(0, 0, 20, 4, 0, 0, TAU); c.fill(); c.restore(); }
-    for (const [x, y, w] of [[136, 132, 15], [184, 132, 15]] as const) { c.fillStyle = k.pink; c.fillRect(x - w, y, w * 2, 14); c.fillStyle = "#fff4dc"; c.beginPath(); c.ellipse(x, y, w, 4.5, 0, 0, TAU); c.fill(); } dot(c, [160, 148], 24, k.gold); dot(c, [160, 148], 21, "#fff4dc"); dot(c, [160, 148], 8 + 2 * hit, k.pink);
-    guitar(c, k, t, 62, 1, 1.08, k.pink, k.teal); const s = body(c, k, 254, keys(t, [[0, [-4, 60, 130, -40, -90, 20, 0, -20, -20]], [0.5, [-12, 66, 130, -100, -150, 26, 0, -24, -24]], [1, [-4, 60, 130, -40, -90, 20, 0, -20, -20]]]), { kit: k.teal, size: 1.08, face: -1 }); mic(c, k, s.head[0] - 28, s.head[1] + 4, -1);
+    boards(c, k, t);
+    const beat = wave(t, 2), rDown = Math.max(0, beat), lDown = Math.max(0, -beat);
+    const p = body(c, k, 160, [0, 38, mix(70, 32, rDown), -38, mix(-70, -32, lDown), 22, 0, -22, 0], { kit: k.gold, size: 0.92, ground: GROUND - 16 });
+    const lTip: P = [mix(124, 136, lDown), mix(106, 132, lDown)], rTip: P = [mix(196, 184, rDown), mix(106, 132, rDown)];
+    line(c, [p.far, lTip], 2.8, "#f2cf8a"); line(c, [p.near, rTip], 2.8, "#f2cf8a");
+    dot(c, lTip, 2.4, "#fff4dc"); dot(c, rTip, 2.4, "#fff4dc");
+    line(c, [[110, 108], [116, GROUND]], 2, "#cfd3ea"); line(c, [[210, 108], [204, GROUND]], 2, "#cfd3ea");
+    for (const [x, w] of [[110, -lDown], [210, rDown]] as const) { c.save(); c.translate(x, 106); c.rotate(0.12 * w); c.fillStyle = k.gold; c.beginPath(); c.ellipse(0, 0, 18, 3.8, 0, 0, TAU); c.fill(); c.restore(); }
+    for (const [x, y, w] of [[136, 132, 15], [184, 132, 15]] as const) { c.fillStyle = k.pink; c.fillRect(x - w, y, w * 2, 14); c.fillStyle = "#fff4dc"; c.beginPath(); c.ellipse(x, y, w, 4.5, 0, 0, TAU); c.fill(); }
+    burst(c, [136, 131], t % 0.5, 0.36, k.gold, 18); burst(c, [184, 131], t % 0.5, 0.12, k.gold, 18);
+    dot(c, [160, 148], 24, k.gold); dot(c, [160, 148], 21, "#fff4dc"); dot(c, [160, 148], 8 + 2 * Math.max(lDown, rDown), k.pink);
+    guitar(c, k, t, 56, 1, 1.0, k.pink, k.teal); const s = body(c, k, 254, keys(t, [[0, [-4, 60, 130, -40, -90, 20, 0, -20, -20]], [0.5, [-12, 66, 130, -100, -150, 26, 0, -24, -24]], [1, [-4, 60, 130, -40, -90, 20, 0, -20, -20]]]), { kit: k.teal, size: 1.08, face: -1 }); mic(c, k, s.head[0] - 28, s.head[1] + 4, -1);
   },
   acappella(c, t, k) {
     boards(c, k, t); ([[84, 1, k.teal, 0], [236, -1, k.pink, 0.33], [160, 1, k.gold, 0.66]] as const).forEach(([x, face, kit, s], i) => {
