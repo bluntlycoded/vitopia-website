@@ -76,13 +76,24 @@ export const ACTS: Record<Act, Scene> = {
   band(c, t, k) {
     boards(c, k, t);
     const beat = wave(t, 2), rDown = Math.max(0, beat), lDown = Math.max(0, -beat);
-    const p = body(c, k, 160, [0, 38, mix(70, 32, rDown), -38, mix(-70, -32, lDown), 22, 0, -22, 0], { kit: k.gold, size: 0.92, ground: GROUND - 16 });
-    const lTip: P = [mix(124, 136, lDown), mix(106, 132, lDown)], rTip: P = [mix(196, 184, rDown), mix(106, 132, rDown)];
-    line(c, [p.far, lTip], 2.8, "#f2cf8a"); line(c, [p.near, rTip], 2.8, "#f2cf8a");
-    dot(c, lTip, 2.4, "#fff4dc"); dot(c, rTip, 2.4, "#fff4dc");
+    const x = 160, shY = 92, hipY = 122, shW = 11, hipW = 8.5, headY = shY - 13;
+    // front-facing drummer behind the kit: symmetric shoulders, torso and head facing the camera
+    const g = c.createLinearGradient(x, shY, x, hipY); g.addColorStop(0, k.gold); g.addColorStop(1, k.violet);
+    c.fillStyle = g; c.beginPath(); c.moveTo(x - shW, shY); c.lineTo(x + shW, shY); c.lineTo(x + hipW, hipY + 12); c.lineTo(x - hipW, hipY + 12); c.closePath(); c.fill();
+    line(c, [[x - shW, shY + 2], [x + shW, shY + 2]], 5.5, k.gold);
+    dot(c, [x, headY], 9.2, k.ink);
+    c.strokeStyle = k.gold; c.lineWidth = 2.8; c.beginPath(); c.arc(x, headY, 8.2, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
+    // symmetric arms → hands → drumsticks aimed down onto left/right toms
+    for (const [s, down] of [[-1, lDown], [1, rDown]] as const) {
+      const elb: P = [x + s * (18 + 2 * (1 - down)), 104 - 4 * (1 - down)];
+      const hand: P = [x + s * mix(21, 18, down), mix(106, 118, down)];
+      const tip: P = [x + s * mix(34, 24, down), mix(104, 132, down)];
+      line(c, [[x + s * shW, shY + 3], elb, hand], 6.2, k.ink);
+      line(c, [hand, tip], 2.8, "#f2cf8a"); dot(c, tip, 2.4, "#fff4dc"); dot(c, hand, 3.2, k.ink);
+    }
     line(c, [[110, 108], [116, GROUND]], 2, "#cfd3ea"); line(c, [[210, 108], [204, GROUND]], 2, "#cfd3ea");
-    for (const [x, w] of [[110, -lDown], [210, rDown]] as const) { c.save(); c.translate(x, 106); c.rotate(0.12 * w); c.fillStyle = k.gold; c.beginPath(); c.ellipse(0, 0, 18, 3.8, 0, 0, TAU); c.fill(); c.restore(); }
-    for (const [x, y, w] of [[136, 132, 15], [184, 132, 15]] as const) { c.fillStyle = k.pink; c.fillRect(x - w, y, w * 2, 14); c.fillStyle = "#fff4dc"; c.beginPath(); c.ellipse(x, y, w, 4.5, 0, 0, TAU); c.fill(); }
+    for (const [cx, w] of [[110, -lDown], [210, rDown]] as const) { c.save(); c.translate(cx, 106); c.rotate(0.12 * w); c.fillStyle = k.gold; c.beginPath(); c.ellipse(0, 0, 18, 3.8, 0, 0, TAU); c.fill(); c.restore(); }
+    for (const [tx, ty, w] of [[136, 132, 15], [184, 132, 15]] as const) { c.fillStyle = k.pink; c.fillRect(tx - w, ty, w * 2, 14); c.fillStyle = "#fff4dc"; c.beginPath(); c.ellipse(tx, ty, w, 4.5, 0, 0, TAU); c.fill(); }
     burst(c, [136, 131], t % 0.5, 0.36, k.gold, 18); burst(c, [184, 131], t % 0.5, 0.12, k.gold, 18);
     dot(c, [160, 148], 24, k.gold); dot(c, [160, 148], 21, "#fff4dc"); dot(c, [160, 148], 8 + 2 * Math.max(lDown, rDown), k.pink);
     guitar(c, k, t, 56, 1, 1.0, k.pink, k.teal); const s = body(c, k, 254, keys(t, [[0, [-4, 60, 130, -40, -90, 20, 0, -20, -20]], [0.5, [-12, 66, 130, -100, -150, 26, 0, -24, -24]], [1, [-4, 60, 130, -40, -90, 20, 0, -20, -20]]]), { kit: k.teal, size: 1.08, face: -1 }); mic(c, k, s.head[0] - 28, s.head[1] + 4, -1);
