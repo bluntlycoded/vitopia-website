@@ -4,6 +4,7 @@ const IST_MINUTES = 330; // India has no daylight saving, so the offset is const
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: TZ, ...o });
 const f = {
   day: fmt({ weekday: "short", day: "numeric", month: "short" }),
+  dayMonth: fmt({ day: "numeric", month: "short" }),
   dayLong: fmt({ weekday: "long", day: "numeric", month: "long" }),
   date: fmt({ day: "numeric", month: "long", year: "numeric" }),
   time: fmt({ hour: "numeric", minute: "2-digit", hour12: true }),

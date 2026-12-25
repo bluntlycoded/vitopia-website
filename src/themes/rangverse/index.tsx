@@ -11,6 +11,7 @@ import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, editionOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
 import { NAV_MAIN, NAV_MENU, NAV_MORE } from "@/lib/navigation";
 import { resolveColors } from "@/lib/theme/config";
+import { slotTime } from "@/lib/content/queries";
 import { formatIst } from "@/lib/time";
 import type { Artist } from "@/types/content";
 import type { ThemeKit } from "../types";
@@ -140,7 +141,7 @@ const Lineup: ThemeKit["Lineup"] = ({ site, artists }) => {
 };
 const Timetable: ThemeKit["Timetable"] = ({ site, days }) => (
   <div className="rv-times">{days.map((d) => <section key={d.day} id={d.day}><h2><b>{formatIst(d.first, "date").split(" ")[0]}</b>{formatIst(d.first, "dayLong")}</h2>
-    <ol>{d.items.map((i) => { const ev = site.events.find((e) => e.id === i.event_id); return <li key={i.id} data-kind={i.kind}><time dateTime={i.starts_at}>{i.time_tba ? "Time not listed" : formatIst(i.starts_at, "time")}</time><div><strong>{ev ? <SiteLink href={`/events/${ev.slug}`}>{i.title}</SiteLink> : i.title}</strong>{i.description && <p>{i.description}</p>}{i.venue && <p>{i.venue}</p>}</div></li>; })}</ol></section>)}</div>
+    <ol>{d.items.map((i) => { const ev = site.events.find((e) => e.id === i.event_id); return <li key={i.id} data-kind={i.kind}><time dateTime={i.starts_at}>{slotTime(i)}</time><div><strong>{ev ? <SiteLink href={`/events/${ev.slug}`}>{i.title}</SiteLink> : i.title}</strong>{i.description && <p>{i.description}</p>}{i.venue && <p>{i.venue}</p>}</div></li>; })}</ol></section>)}</div>
 );
 const Gallery: ThemeKit["Gallery"] = ({ site, items }) => (
   <ul className="rv-gallery">{items.map((g) => { const m = mediaOf(site, g.media_id); return m && <li key={g.id}><figure><Photo media={m} sizes="(max-width: 640px) 100vw, 40vw" /><figcaption>{[g.caption || m.alt, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")}</figcaption></figure></li>; })}</ul>

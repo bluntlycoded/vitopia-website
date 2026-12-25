@@ -18,7 +18,7 @@ const slug = (from: string): Field => ({ name: "slug", label: "Web address", typ
 const ed = { field: "edition_id", label: "Edition" }, vis = { field: "status", label: "Visibility" };
 
 export const RESOURCES: Resource[] = [
-  { key: "events", table: "events", area: "events", title: "Events", one: "event", labelField: "title", order: "sort, title", view: "/events/:slug",
+  { key: "events", table: "events", area: "events", title: "Events", one: "event", labelField: "title", order: "(select f.year from public.festival_editions f where f.id = edition_id) desc, sort, title", view: "/events/:slug",
     blurb: "Every competition and activity. Save as a draft until the details are confirmed.",
     columns: [{ field: "title", label: "Event" }, { field: "category_id", label: "Category" }, ed, vis],
     fields: [
@@ -45,7 +45,7 @@ export const RESOURCES: Resource[] = [
   { key: "schedule", table: "schedules", area: "schedule", title: "Schedule", one: "schedule item", labelField: "title", order: "starts_at desc, sort", view: "/schedule", blurb: "What happens when. Times are typed and shown in Indian Standard Time.",
     columns: [{ field: "title", label: "Item" }, { field: "starts_at", label: "Starts" }, { field: "kind", label: "Type" }, ed, vis],
     fields: [ { name: "title", label: "Title", type: "text", required: true, max: 160 }, edition, { name: "kind", label: "Type", type: "select", initial: "cultural", options: opts({ sports: "Sports", cultural: "Cultural", pro_show: "Pro show", ceremony: "Ceremony", other: "Other" }) },
-      { name: "starts_at", label: "Starts", type: "datetime", required: true }, { name: "ends_at", label: "Ends", type: "datetime" }, { name: "time_tba", label: "Only the day is confirmed", type: "bool", initial: false, help: "Shows “Time not listed” instead of the clock time." }, { name: "venue", label: "Venue", type: "text", max: 120 },
+      { name: "starts_at", label: "Starts", type: "datetime", required: true }, { name: "ends_at", label: "Ends", type: "datetime" }, { name: "time_tba", label: "Only the day is confirmed", type: "bool", initial: false, help: "Shows “Time to be announced” instead of the clock time. If it runs for several days, set Ends to the last day and it is listed on each one." }, { name: "venue", label: "Venue", type: "text", max: 120 },
       { name: "event_id", label: "Linked event", type: "ref", ref: "event" }, { name: "artist_id", label: "Linked artist", type: "ref", ref: "artist", help: "The title stays hidden until this artist is revealed." }, { name: "description", label: "Description", type: "textarea", max: 600, wide: true }, status, sort ] },
   { key: "editions", table: "festival_editions", area: "editions", title: "Editions", one: "edition", labelField: "name", order: "year desc", view: "/editions/:slug", blurb: "Each year of the festival. The current edition is the one the site promotes.",
     columns: [{ field: "name", label: "Edition" }, { field: "year", label: "Year" }, { field: "dates_confirmed", label: "Dates confirmed" }, vis],
@@ -99,7 +99,7 @@ export const resourceByTable = (t: string) => RESOURCES.find((r) => r.table === 
 
 /** Sports and Cultural are the same records as Events, shown one section at a time. */
 export const EVENT_VIEWS: Record<string, { title: string; groupings: string[]; blurb: string }> = {
-  sports: { title: "Sports", groupings: ["sports"], blurb: "Team sports, racquet sports, track and field, and power lifting." },
+  sports: { title: "Sports", groupings: ["sports"], blurb: "Team sports, racquet sports, track and field, power lifting, martial arts and yoga." },
   cultural: { title: "Cultural", groupings: ["cultural_prime", "cultural_non_prime"], blurb: "Prime and non-prime cultural events." },
 };
 export const REGISTRATION_FIELDS: Field[] = [

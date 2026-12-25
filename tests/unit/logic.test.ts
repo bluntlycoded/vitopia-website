@@ -6,7 +6,7 @@ import { slugify, schemaFor, registrationSchema, emptyValues } from "@/lib/admin
 import { RESOURCES, REGISTRATION_FIELDS, resource } from "@/lib/admin/resources";
 import { resultsCsv } from "@/lib/vote/csv";
 import { AREAS, asksFirst, can, canView, ROLES, usesDashboard } from "@/lib/auth/permissions";
-import { eventsOnShow, filterEvents, groupByDay, nowAndNext, readFilters } from "@/lib/content/queries";
+import { eventsOnShow, filterEvents, groupByDay, nowAndNext, readFilters, slotTime } from "@/lib/content/queries";
 import { resolveRegistration, type RegistrationRow } from "@/lib/registration";
 import { contrast, defaultThemeConfig, readThemeConfig, resolveColors, themeTokens } from "@/lib/theme/config";
 import { THEME_SLUGS } from "@/lib/theme/definitions";
@@ -64,6 +64,11 @@ describe("programme queries", () => {
   });
   const item = (title: string, starts_at: string, more: Partial<ScheduleItem> = {}) => ({ title, starts_at, ends_at: null, time_tba: false, ...more }) as ScheduleItem;
   it("groups by Indian calendar day", () => expect(groupByDay([item("late", "2026-02-22T18:00:00Z"), item("after midnight", "2026-02-22T19:00:00Z")]).map((d) => d.day)).toEqual(["2026-02-22", "2026-02-23"]));
+  it("lists something whose times are not set on every day it runs", () => {
+    const cricket = item("Cricket", "2027-02-01T18:30:00Z", { ends_at: "2027-02-03T18:30:00Z", time_tba: true }), late = item("Late show", "2027-02-02T17:00:00Z", { ends_at: "2027-02-02T20:00:00Z" }), days = groupByDay([late, cricket]);
+    expect(days.map((d) => [d.day, d.items.map((i) => i.title), istDay(d.first)])).toEqual([["2027-02-02", ["Cricket", "Late show"], "2027-02-02"], ["2027-02-03", ["Cricket"], "2027-02-03"], ["2027-02-04", ["Cricket"], "2027-02-04"]]);
+    expect([slotTime(cricket, new Date("2027-01-01T00:00:00Z")), slotTime({ ...cricket, ends_at: null }, new Date("2027-01-01T00:00:00Z")), slotTime(cricket, new Date("2028-01-01T00:00:00Z"))]).toEqual(["2 to 4 Feb, time to be announced", "Time to be announced", "2 to 4 Feb, time not listed"]);
+  });
   it("knows what is on now and next", () => { const r = nowAndNext([item("a", "2026-02-22T10:00:00Z"), item("b", "2026-02-22T12:00:00Z"), item("tba", "2026-02-22T10:00:00Z", { time_tba: true })], new Date("2026-02-22T10:30:00Z")); expect(r.now.map((x) => x.title)).toEqual(["a"]); expect(r.next.map((x) => x.title)).toEqual(["b"]); });
 });
 describe("admin forms", () => {
@@ -97,7 +102,7 @@ describe("roles", () => {
   });
 });
 describe("sport loaders", () => {
-  it.each([["Cricket (Men)", "cricket"], ["Football (Men)", "football"], ["Kho-Kho (Women)", "khokho"], ["Table Tennis Doubles (Men)", "tabletennis"], ["Lawn Tennis Singles (Men)", "tennis"], ["Throwball (Women)", "throwball"], ["100 Metres (Men)", "sprint"], ["4 x 100 m Relay (Men)", "relay"], ["Triple Jump (Men)", "triplejump"], ["Long Jump (Men)", "longjump"], ["Shot Put (Men)", "shotput"], ["Discus Throw (Men)", "discus"], ["Power Lifting 59-64 kg (Men)", "lifting"], ["Archery", "torch"]])("%s opens with %s", (title, want) => { expect(loaderFor(title, "sports")).toBe(want); expect(SPORTS).toContain(want); });
+  it.each([["Cricket (Men)", "cricket"], ["Football (Men)", "football"], ["Kho-Kho (Women)", "khokho"], ["Table Tennis Doubles (Men)", "tabletennis"], ["Lawn Tennis Singles (Men)", "tennis"], ["Throwball (Women)", "throwball"], ["100 Metres (Men)", "sprint"], ["4 x 100 m Relay (Men)", "relay"], ["Triple Jump (Men)", "triplejump"], ["Long Jump (Men)", "longjump"], ["Shot Put (Men)", "shotput"], ["Discus Throw (Men)", "discus"], ["Power Lifting 59-64 kg (Men)", "lifting"], ["Hockey (Men)", "hockey"], ["Handball (Men)", "handball"], ["Karate (Women)", "karate"], ["Taekwondo (Men)", "taekwondo"], ["Yoga (Women)", "yoga"], ["Archery", "torch"]])("%s opens with %s", (title, want) => { expect(loaderFor(title, "sports")).toBe(want); expect(SPORTS).toContain(want); });
   it("leaves cultural events alone", () => expect(loaderFor("Battle of Bands", "cultural_prime")).toBeUndefined());
 });
 describe("keeping the 3D scene smooth", () => {

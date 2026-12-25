@@ -1,5 +1,5 @@
 import type { Category, FestEvent, Grouping, ScheduleItem } from "@/types/content";
-import { istDay } from "@/lib/time";
+import { formatIst, istDay } from "@/lib/time";
 
 export interface EventFilters { q?: string; category?: string; division?: string; type?: string }
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.slice(0, 80);
@@ -35,13 +35,21 @@ export function filterEvents(events: FestEvent[], categories: Category[], groupi
   });
 }
 export interface ScheduleDay { day: string; first: string; items: ScheduleItem[] }
+/** The days an item is listed under. One whose times are not set yet is listed on every day it runs; one with a clock time only on the day it starts. */
+const daysOf = (i: ScheduleItem) => { const from = istDay(i.starts_at), to = i.time_tba && i.ends_at ? istDay(i.ends_at) : from, out = [from]; while (out.at(-1)! < to && out.length < 31) out.push(new Date(+new Date(out.at(-1)! + "T00:00:00Z") + 864e5).toISOString().slice(0, 10)); return out; };
 export function groupByDay(items: ScheduleItem[]): ScheduleDay[] {
   const days = new Map<string, ScheduleItem[]>();
   for (const i of [...items].sort((a, b) => a.starts_at.localeCompare(b.starts_at))) {
-    const d = istDay(i.starts_at);
-    days.set(d, [...(days.get(d) ?? []), i]);
+    for (const d of daysOf(i)) days.set(d, [...(days.get(d) ?? []), i]);
   }
-  return [...days].map(([day, list]) => ({ day, first: list[0]!.starts_at, items: list }));
+  return [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, list]) => ({ day, first: list.find((i) => istDay(i.starts_at) === day)?.starts_at ?? `${day}T00:00:00Z`, items: list }));
+}
+/** What stands in the time column: the clock time, or the days it runs and that the time is still to come. */
+export function slotTime(i: ScheduleItem, now = new Date()): string {
+  if (!i.time_tba) return formatIst(i.starts_at, "time");
+  const from = istDay(i.starts_at), to = i.ends_at ? istDay(i.ends_at) : from, time = to < istDay(now.toISOString()) ? "time not listed" : "time to be announced";
+  const range = to === from ? "" : from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))} ${daysOf(i).length === 2 ? "and" : "to"} ${formatIst(i.ends_at!, "dayMonth")}, ` : `${formatIst(i.starts_at, "dayMonth")} to ${formatIst(i.ends_at!, "dayMonth")}, `;
+  return range ? range + time : time[0]!.toUpperCase() + time.slice(1);
 }
 /** What is on now and what follows, for live festival mode. */
 export function nowAndNext(items: ScheduleItem[], now = new Date()): { now: ScheduleItem[]; next: ScheduleItem[] } {

@@ -42,10 +42,12 @@ export function homeData(site: Site) {
   if (sports.length) out.SPORTS = cats("sports", sports).map(({ c, rows }) => ({ title: esc(c.name), rows: rows.map((r) => [esc(r)]) }));
   if (stage.length) out.STAGE = cats("cultural_prime", stage).map(({ c, rows }) => ({ title: esc(c.name), blurb: esc(c.description || rows.join(", ")), fig: FIG.find(([re]) => re.test(c.name + " " + c.description))?.[1] ?? "dance", rows: rows.map((r) => [esc(r)]) }));
 
-  // the schedule: this edition's, day by day
-  out.SCHEDULE = groupByDay(own).map((d, i) => ({ day: `Day ${i + 1}`, date: formatIst(d.first, "day"),
+  // the schedule: this edition's festival days, day by day. What is played before them is on the Schedule page.
+  const dated = current?.starts_at && (current.dates_confirmed || current.dates_tentative), from = dated ? istDay(current.starts_at!) : "", to = dated ? istDay(current.ends_at ?? current.starts_at!) : "9999";
+  const festival = groupByDay(own).filter((d) => d.day >= from && d.day <= to);
+  out.SCHEDULE = festival.map((d, i) => ({ day: `Day ${i + 1}`, date: formatIst(d.first, "day"),
     slots: d.items.map((s) => [s.time_tba ? "Time to be announced" : formatIst(s.starts_at, "time"), esc(s.title), esc(s.venue), KIND[s.kind] ?? "fest"]) }));
-  out.SCHEDULE_NOTE = own.length ? "Times can change. The full schedule is on the Schedule page." : "";
+  out.SCHEDULE_NOTE = festival.length ? "Times can change. The full schedule is on the Schedule page." : "";
 
   // previous editions and who played at each
   out.HISTORY = !h.showEditions ? [] : site.editions.filter((e) => e.status === "published" && current && e.year < current.year).sort((a, b) => b.year - a.year).map((e) => {

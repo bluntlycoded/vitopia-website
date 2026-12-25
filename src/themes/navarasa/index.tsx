@@ -10,6 +10,7 @@ import { MenuDialog } from "@/components/shared/MenuDialog";
 import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
 import { NAV_MAIN, NAV_MENU, NAV_MORE } from "@/lib/navigation";
+import { slotTime } from "@/lib/content/queries";
 import { formatIst } from "@/lib/time";
 import type { Artist, FestEvent, Rasa } from "@/types/content";
 import type { ThemeKit } from "../types";
@@ -115,7 +116,7 @@ const Lineup: ThemeKit["Lineup"] = ({ site, artists }) => {
 };
 const Timetable: ThemeKit["Timetable"] = ({ site, days }) => (
   <div className="nr-acts">{days.map((d) => <section key={d.day} id={d.day} className="nr-scroll"><header><h2>{formatIst(d.first, "dayLong")}</h2><Divider /></header><ol>{d.items.map((i) => { const ev = site.events.find((e) => e.id === i.event_id); return (
-    <li key={i.id}><time dateTime={i.starts_at}>{i.time_tba ? "Time not listed" : formatIst(i.starts_at, "time")}</time><Emblem id={i.kind === "sports" ? "veera" : i.kind === "pro_show" ? "adbhuta" : i.kind === "cultural" ? "shringara" : "shanta"} /><div><strong>{ev ? <SiteLink href={`/events/${ev.slug}`}>{i.title}</SiteLink> : i.title}</strong>{i.description && <p>{i.description}</p>}{i.venue && <p>{i.venue}</p>}</div></li>); })}</ol></section>)}</div>
+    <li key={i.id}><time dateTime={i.starts_at}>{slotTime(i)}</time><Emblem id={i.kind === "sports" ? "veera" : i.kind === "pro_show" ? "adbhuta" : i.kind === "cultural" ? "shringara" : "shanta"} /><div><strong>{ev ? <SiteLink href={`/events/${ev.slug}`}>{i.title}</SiteLink> : i.title}</strong>{i.description && <p>{i.description}</p>}{i.venue && <p>{i.venue}</p>}</div></li>); })}</ol></section>)}</div>
 );
 const Gallery: ThemeKit["Gallery"] = ({ site, items }) => (
   <ul className="nr-gallery">{items.map((g) => { const m = mediaOf(site, g.media_id); return m && <li key={g.id}><figure><Photo media={m} sizes="(max-width: 640px) 100vw, 33vw" /><figcaption>{[g.caption || m.alt, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")}</figcaption></figure></li>; })}</ul>

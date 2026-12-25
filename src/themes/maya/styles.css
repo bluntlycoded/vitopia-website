@@ -211,3 +211,5 @@ html:has(.site[data-theme="maya"]) { font-size: clamp(100%, calc(100% + (min(100
 @media (max-width: 17em) { .my-foot-in { grid-template-columns: minmax(0, 1fr); } [data-theme="maya"] .my-foot nav a, [data-theme="maya"] .nobr { white-space: normal; } }
 /* an email address inside a sentence: a finger-sized target, without moving the text */
 main a[href^="mailto:"]:not(.contact a) { padding-block: .65rem; }
+/* the schedule on a wide screen: two items side by side, one on each side of the line */
+@media (min-width: 821px) { .my-path ol { display: grid; grid-template-columns: 1fr 1fr; } .my-path li, .my-path li:nth-child(even) { width: auto; margin-left: 0; } }
