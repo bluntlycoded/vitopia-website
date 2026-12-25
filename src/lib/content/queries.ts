@@ -47,7 +47,8 @@ export function groupByDay(items: ScheduleItem[]): ScheduleDay[] {
 /** "2 to 9 Feb" for something listed on several days, otherwise nothing. */
 export function runsFor(i: ScheduleItem): string {
   const from = istDay(i.starts_at), to = i.ends_at ? istDay(i.ends_at) : from; if (to === from) return "";
-  return from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))} ${daysOf(i).length === 2 ? "and" : "to"} ${formatIst(i.ends_at!, "dayMonth")}` : `${formatIst(i.starts_at, "dayMonth")} to ${formatIst(i.ends_at!, "dayMonth")}`;
+  const two = new Date(+new Date(from + "T00:00:00Z") + 864e5).toISOString().slice(0, 10) === to;
+  return from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))} ${two ? "and" : "to"} ${formatIst(i.ends_at!, "dayMonth")}` : `${formatIst(i.starts_at, "dayMonth")} to ${formatIst(i.ends_at!, "dayMonth")}`;
 }
 /** What stands in the time column: the clock time, or the days it runs and that the time is still to come. */
 export function slotTime(i: ScheduleItem, now = new Date()): string {
