@@ -16,7 +16,7 @@ const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/
 // (Stage.tsx), so the song and the menus stay put from page to page.
 
 /** Says at once that this is the home page, so its painting has the right height before the script arrives. Tells the site around the frame when the opening is on screen (data-vx-opening) and when its 3D sky may start (data-vx-ready). It runs as the page arrives. */
-const OPENING = `{const r=document.documentElement;r.dataset.view||="home";let d;
+const OPENING = `{const r=document.documentElement;r.dataset.view||="home";if(parent!==window)r.classList.add("framed");let d;
 document.addEventListener("click",e=>{const b=e.target.closest?.(".skipb");if(b&&!b.onclick){window.__vxSkip=true;b.textContent="Opening\u2026"}});
 try{d=parent!==window&&parent.document.documentElement.dataset}catch{}
 if(d){const s=()=>{const on=r.classList.contains("intro-on");if(on&&!r.classList.contains("intro-out"))d.vxOpening="";else delete d.vxOpening;if(on&&r.classList.contains("intro-out"))d.vxEnter="";else delete d.vxEnter;

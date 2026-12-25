@@ -44,12 +44,16 @@ export function groupByDay(items: ScheduleItem[]): ScheduleDay[] {
   }
   return [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, list]) => ({ day, first: list.find((i) => istDay(i.starts_at) === day)?.starts_at ?? `${day}T00:00:00Z`, items: list }));
 }
+/** "2 to 9 Feb" for something listed on several days, otherwise nothing. */
+export function runsFor(i: ScheduleItem): string {
+  const from = istDay(i.starts_at), to = i.ends_at ? istDay(i.ends_at) : from; if (to === from) return "";
+  return from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))} ${daysOf(i).length === 2 ? "and" : "to"} ${formatIst(i.ends_at!, "dayMonth")}` : `${formatIst(i.starts_at, "dayMonth")} to ${formatIst(i.ends_at!, "dayMonth")}`;
+}
 /** What stands in the time column: the clock time, or the days it runs and that the time is still to come. */
 export function slotTime(i: ScheduleItem, now = new Date()): string {
   if (!i.time_tba) return formatIst(i.starts_at, "time");
-  const from = istDay(i.starts_at), to = i.ends_at ? istDay(i.ends_at) : from, time = to < istDay(now.toISOString()) ? "time not listed" : "time to be announced";
-  const range = to === from ? "" : from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))} ${daysOf(i).length === 2 ? "and" : "to"} ${formatIst(i.ends_at!, "dayMonth")}, ` : `${formatIst(i.starts_at, "dayMonth")} to ${formatIst(i.ends_at!, "dayMonth")}, `;
-  return range ? range + time : time[0]!.toUpperCase() + time.slice(1);
+  const time = istDay(i.ends_at ?? i.starts_at) < istDay(now.toISOString()) ? "time not listed" : "time to be announced", range = runsFor(i);
+  return range ? `${range}, ${time}` : time[0]!.toUpperCase() + time.slice(1);
 }
 /** What is on now and what follows, for live festival mode. */
 export function nowAndNext(items: ScheduleItem[], now = new Date()): { now: ScheduleItem[]; next: ScheduleItem[] } {

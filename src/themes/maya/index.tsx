@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { CalendarDays, Drama, Mic2, Ticket, Trophy } from "lucide-react";
 import { Person } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
@@ -13,7 +14,6 @@ import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, mediaOf, programmeEvents, registrationFor } from "@/lib/content/site";
 import { NAV_MAIN, NAV_MENU, NAV_MORE } from "@/lib/navigation";
 import { resolveColors } from "@/lib/theme/config";
-import { slotTime } from "@/lib/content/queries";
 import { formatIst } from "@/lib/time";
 import type { Artist } from "@/types/content";
 import type { ThemeKit } from "../types";
@@ -23,8 +23,10 @@ import { EventCards } from "./EventCards";
 import { SportLoader } from "./SportLoader";
 import { Veil } from "./Veil";
 import { loaderFor } from "./sports";
+import { Timetable } from "./Timetable";
 import { MayaTitle } from "./Title";
 import { Socials } from "../rangverse";
+import { RadioButton } from "../vx/RadioButton";
 import { Sky } from "../vx/Sky";
 import { isVxHome } from "../vx/when";
 
@@ -37,10 +39,15 @@ const Star = () => <svg viewBox="0 0 20 20" className="my-star" aria-hidden focu
 /** The social pages down the right side of every page: the same dial as the main menu, mirrored (placed by src/themes/vx/stage.css). */
 const follow = (g: { instagram: string; facebook: string; linkedin: string; youtube: string }) => ([["Instagram", g.instagram], ["Facebook", g.facebook], ["LinkedIn", g.linkedin], ["YouTube", g.youtube || "https://www.youtube.com/@VITAP"]] as const).filter(([, u]) => u);
 
+/** The pages named in the top bar itself where there is room; the side menu and the Menu button have the rest. */
+const BAR = [["/guest", "Who is the guest?"], ["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/sponsors", "Sponsors"], ["/contact", "Contact"]] as const;
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
   <><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
-    <header className="my-top"><div className="my-brand"><SiteLink href="/" aria-label="VITopia home"><VitopiaLogo priority /></SiteLink><UniversityLogo site={site} /></div><SiteLink href="/registration" className="btn my-reg">Register</SiteLink>{LIGHT_MODE && <ModeSwitch dark={c.bg} />}
-      <MenuDialog decoration={<BeatRing />}><ul className="menu-main">{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}</MenuDialog></header>
+    <header className="my-top"><SiteLink href="/" aria-label="VITopia home" className="my-brand"><Image src="/art/mark-2027.webp" alt="VITopia" width={620} height={244} sizes="150px" preload /></SiteLink>
+      <nav className="my-links" aria-label="Quick links, top">{BAR.map(([href, label]) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>
+      <SiteLink href="/registration" className="btn my-reg">Register</SiteLink>{isVxHome(site) && <RadioButton />}
+      <a className="my-uni" href={site.general.universityUrl} target="_blank" rel="noopener">{(["vitap", "vitap_red"] as const).map((f) => <Image key={f} src={`/art/${f}.webp`} alt="VIT-AP University" width={480} height={128} sizes="160px" />)}</a>{LIGHT_MODE && <ModeSwitch dark={c.bg} />}
+      <MenuDialog decoration={<BeatRing />}><ul className="menu-main"><li><SiteLink href="/">Home</SiteLink></li>{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{g.title === "VITopia" && isVxHome(site) && <li><RadioButton text /></li>}</ul></section>)}</MenuDialog></header>
     <nav className="my-orbit" aria-label="Main">{NAV_MAIN.map((n, i) => <NavLink key={n.href} href={n.href} className={`o${i}`}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>
     {isVxHome(site) && <nav className="my-orbit my-orbit-r" aria-label="Follow VITopia">{follow(site.general).map(([n, u], i) => <a key={n} href={u} target="_blank" rel="noopener" className={`o${i + 1}`}><i aria-hidden /><span>{n}</span></a>)}</nav>}
     <nav className="my-dock" aria-label="Quick links">{([["/sports", "Sports", Trophy], ["/culturals", "Culturals", Drama], ["/pro-shows", "Pro shows", Mic2], ["/schedule", "Schedule", CalendarDays], ["/registration", "Register", Ticket]] as const).map(([h, l, I]) => <NavLink key={h} href={h}><I size={20} aria-hidden /><span>{l}</span></NavLink>)}</nav>
@@ -73,7 +80,6 @@ const EventDetail: ThemeKit["EventDetail"] = ({ site, event }) => { const c = ca
 const Lineup: ThemeKit["Lineup"] = ({ site, artists }) => { const days = [...new Set(artists.map((a) => a.day_number))].sort((a, b) => (a ?? 99) - (b ?? 99));
   const one = (a: Artist) => { const img = mediaOf(site, a.image_id); return <li key={a.id} id={a.slug} className={a.is_headliner ? "head" : ""}>{img && <Photo media={img} sizes="260px" />}<strong>{a.name}</strong>{a.role && <span>{a.role}</span>}{!a.is_revealed && a.reveal_at && <Countdown to={a.reveal_at} label="Reveal" refreshAtZero />}</li>; };
   return <div className="my-voices">{days.map((d) => <section key={d ?? 0}>{d && <h3><Star />Day {d}</h3>}<ul>{artists.filter((a) => a.day_number === d).sort((a, b) => Number(b.is_headliner) - Number(a.is_headliner)).map(one)}</ul></section>)}</div>; };
-const Timetable: ThemeKit["Timetable"] = ({ site, days }) => <div className="my-path">{days.map((d) => <section key={d.day} id={d.day}><h2>{formatIst(d.first, "dayLong")}</h2><ol>{d.items.map((i) => { const ev = site.events.find((e) => e.id === i.event_id); return <li key={i.id}><Star /><div className="my-glass"><time dateTime={i.starts_at}>{slotTime(i)}</time><strong>{ev ? <SiteLink href={`/events/${ev.slug}`} data-loader={loaderFor(ev.title, categoryOf(site, ev).grouping)}>{i.title}</SiteLink> : i.title}</strong>{i.description && <p>{i.description}</p>}{i.venue && <p>{i.venue}</p>}</div></li>; })}</ol></section>)}</div>;
 const Gallery: ThemeKit["Gallery"] = ({ site, items }) => <ul className="my-gallery">{items.map((g) => { const m = mediaOf(site, g.media_id); return m && <li key={g.id}><figure><Photo media={m} sizes="(max-width: 640px) 100vw, 40vw" /><figcaption>{[g.caption || m.alt, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")}</figcaption></figure></li>; })}</ul>;
 const TIERS = ["title", "platinum", "gold", "silver", "partner", "media"];
 const Sponsors: ThemeKit["Sponsors"] = ({ site, sponsors }) => <ul className="my-sponsors">{[...sponsors].sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)).map((s) => { const m = mediaOf(site, s.logo_id); return <li key={s.id} data-tier={s.tier}><a href={s.url || undefined} target="_blank" rel="noopener sponsored"><span className="my-medal"><BeatRing spin={60} /><span>{m ? <Photo media={m} sizes="260px" /> : <strong>{s.name}</strong>}</span></span><span>{s.tier === "partner" ? "Partner" : `${s.tier} ${s.tier === "title" ? "sponsor" : "partner"}`}</span></a></li>; })}</ul>;

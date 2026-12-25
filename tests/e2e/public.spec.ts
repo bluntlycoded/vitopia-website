@@ -140,7 +140,7 @@ test("the guest teaser has a page of its own, opened from the menu", async ({ pa
 test("the guest stage fits the first screen, and phones have the YouTube link too", async ({ page }) => {
   for (const [width, height] of [[1366, 768], [390, 844], [844, 390]] as const) {
     await page.setViewportSize({ width, height }); await page.goto("/preview/maya/guest"); await expect(page.locator(".mg[data-live]")).toBeVisible();
-    const line = page.locator(".mg-guess .mg-f0"); await expect(line).toHaveCSS("transform", "none"); // it slides up into place first
+    const line = page.locator(".mg-guess .mg-f0"); await page.addStyleTag({ content: ".mg-guess p { transition: none !important }" }); await expect(line).toHaveCSS("transform", "none"); // measured in its place, not on its way there
     const words = (await line.boundingBox())!, bar = await page.locator(".my-dock").boundingBox(); expect(words.y + words.height, `at ${width}`).toBeLessThanOrEqual(bar?.y ?? height);
   }
   await expect(page.locator("footer").getByRole("link", { name: "YouTube" })).toHaveCount(1);

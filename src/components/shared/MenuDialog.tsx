@@ -13,7 +13,7 @@ export function MenuDialog({ children, label = "Menu", decoration }: { children:
   return (
     <>
       <button type="button" className="menu-btn" aria-haspopup="dialog" onClick={() => ref.current?.showModal()}><Menu size={22} aria-hidden /><span>{label}</span></button>
-      <dialog ref={ref} className="menu" aria-label="Site navigation" data-lenis-prevent onClick={(e) => { if (e.target === ref.current || (e.target as HTMLElement).closest("a")) ref.current?.close(); }}>
+      <dialog ref={ref} className="menu" aria-label="Site navigation" data-lenis-prevent onClick={(e) => { if (e.target === ref.current || (e.target as HTMLElement).closest("a, [data-close-menu]")) ref.current?.close(); }}>
         {decoration}
         <button type="button" className="menu-close" onClick={() => ref.current?.close()}><X size={24} aria-hidden /><span>Close</span></button>
         <div className="menu-body">{children}</div>

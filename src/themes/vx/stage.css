@@ -7,17 +7,19 @@
 /* on the home page only the side menu, the phone bar, the song and the page transitions show over the frame */
 html:has(.vx-mark) { overflow: hidden; }
 /* the site's moving 3D sky stays behind it, seen through the page */
-.site:has(.vx-mark) > :is(.my-top, .my-main, .skip) { visibility: hidden; }
+.site:has(.vx-mark) > :is(.my-main, .skip) { visibility: hidden; }
 /* while the opening plays, the site's menus and song card step back; the song card stays in place, unseen, since YouTube stops a hidden player */
-html[data-vx-opening]:has(.vx-mark) :is(.my-orbit, .my-dock, .vx-song button) { visibility: hidden; transition: none; }
+html[data-vx-opening]:has(.vx-mark) :is(.my-top, .my-top *, .my-orbit, .my-dock, .vx-song button) { visibility: hidden; transition: none; }
 /* entering: they fade in once the welcome picture has gone by */
-html[data-vx-enter]:has(.vx-mark) :is(.my-orbit, .my-dock, .vx-song) { animation: vx-in .45s .7s ease-out both; }
+html[data-vx-enter]:has(.vx-mark) :is(.my-top, .my-orbit, .my-dock, .vx-song) { animation: vx-in .45s .7s ease-out both; }
 @keyframes vx-in { from { opacity: 0; } }
 html[data-vx-menu]:has(.vx-mark) .my-orbit { opacity: 0; pointer-events: none; }
 /* VITopia Radio opens where the right menu stands: the menu slides away, and comes back when the radio closes */
 .my-orbit-r { transition: opacity .35s ease, transform .45s cubic-bezier(.3,.7,.2,1), visibility 0s; }
 html[data-vx-radio]:has(.vx-mark) .my-orbit-r { opacity: 0; transform: translateX(110%); visibility: hidden; transition-delay: 0s, 0s, .45s; }
 @media (prefers-reduced-motion: reduce) { .my-orbit-r { transition: none; } }
+/* on a low screen the radio reaches up to where the top bar is: the bar steps aside until it is closed */
+@media (max-height: 860px) and (min-width: 641px), (max-height: 838px) { html[data-vx-radio]:has(.vx-mark) :is(.my-top, .my-top *) { visibility: hidden; } }
 /* on phones it lies along the bottom, where the bottom bar and the song card are: they make room too (the song card unseen, not hidden, as above) */
 @media (max-width: 1179px) { html[data-vx-radio]:has(.vx-mark) .my-dock { visibility: hidden; } html[data-vx-radio]:has(.vx-mark) .vx-song { opacity: 0; pointer-events: none; } html[data-vx-radio]:has(.vx-mark) .vx-song button { visibility: hidden; } }
 html[data-vx-opening]:has(.vx-mark) .vx-song { opacity: 0; pointer-events: none; }

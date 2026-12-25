@@ -24,7 +24,7 @@ test("switching the theme reaches open tabs, new visitors and survives reloads",
 test("Maya's home page: its sponsor cards stand side by side, and its light and dark switch reaches the page around its frame", async ({ browser }) => {
   test.setTimeout(120_000);
   const admin = await (await browser.newContext({ storageState: state("super") })).newPage(), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p);
-  await activate(admin, "Maya"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), sw = home.locator(".nav .theme"), cards = home.locator(".vx-belt-run ul:first-child li");
+  await activate(admin, "Maya"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), sw = p.locator(".my-top .mode-switch"), cards = home.locator(".vx-belt-run ul:first-child li");
   await expect(cards.first()).toBeAttached({ timeout: 25_000 }); const edges = await cards.evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; })); edges.slice(1).forEach(([left], i) => expect(left!).toBeGreaterThanOrEqual(edges[i]![1]!));
   await expect(sw).toHaveAttribute("aria-checked", "false"); await sw.click(); await expect(sw).toHaveAttribute("aria-checked", "true"); await expect(home.locator("html")).toHaveClass(/light/); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
   // a frame whose colour scheme differs from its page gets a solid sheet behind it, which would hide the sky
@@ -39,7 +39,13 @@ test("Maya's home page: its sponsor cards stand side by side, and its light and 
   // on a phone held sideways the three names on the painting are clear of the song button and the bottom bar
   await p.setViewportSize({ width: 667, height: 375 }); await expect.poll(() => p.evaluate(() => { const f = document.querySelector<HTMLIFrameElement>(".vx-frame")!, names = [...f.contentDocument!.querySelectorAll(".hero.home .who")].map((e) => e.getBoundingClientRect()).filter((r) => r.width); return names.length === 3 && names.every((r) => [r.left + 4, (r.left + r.right) / 2, r.right - 4].every((x) => [r.top + 4, r.bottom - 4].every((y) => document.elementFromPoint(x, y) === f))); }), { timeout: 10_000 }).toBe(true);
   await p.setViewportSize(was);
-  const burger = home.locator(".burger"); await burger.click(); await home.locator(".nav nav a").filter({ hasText: "Passes" }).first().click(); await expect(p).toHaveURL(/registration/); await expect(p.locator("h1")).toBeVisible(); await p.goBack(); await expect(burger).toHaveAttribute("aria-expanded", "false");
+  // one top bar on every page: the same one stands over the home page, its own is out of sight, and both open the same menu
+  const bar = () => p.locator(".my-top").boundingBox(); await expect(p.locator(".my-top")).toBeVisible(); await expect(home.locator(".burger")).toBeHidden(); await expect.poll(async () => (await bar())!.height).toBe(66); const at = await bar();
+  await p.locator(".menu-btn").click(); await p.locator("dialog.menu").getByRole("link", { name: "Registration" }).click(); await expect(p).toHaveURL(/registration/); await expect(p.locator("h1")).toBeVisible(); await expect.poll(bar).toEqual(at);
+  // and the radio opens from another page
+  await p.locator(".menu-btn").click(); await p.locator("dialog.menu").getByRole("button", { name: "VITopia Radio" }).click(); await expect(p).toHaveURL(/\/$/); await expect(p.locator("dialog.menu")).toBeHidden(); await expect(home.locator("#radio")).toBeVisible();
+  for (const [width, height] of [[1366, 640], [667, 375], [360, 640], [390, 844]] as const) { await p.setViewportSize({ width, height }); await home.locator("#radio [data-close]").click({ trial: true, timeout: 3000 }); }
+  await radio(false); await p.setViewportSize(was);
   await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
   await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
 });
@@ -147,6 +153,7 @@ test("invited people get exactly the role they were given", async ({ browser }) 
   const n = await (await browser.newContext()).newPage(); await n.goto("/vitapadmins/login"); await n.getByLabel("Email").fill("new@vitopia.test"); await n.getByLabel("Password").fill("wrong-password"); await n.getByRole("button", { name: "Sign in" }).click(); await expect(n.getByRole("alert").filter({ hasText: "do not match" })).toBeVisible(); await n.getByLabel("Email").fill("new@vitopia.test"); await n.getByLabel("Password").fill(pw); await n.getByRole("button", { name: "Sign in" }).click(); await expect(n.getByRole("heading", { level: 1 })).toHaveText("Hello, New"); await expect(n.getByRole("link", { name: "FAQs" })).toBeVisible(); await expect(n.getByRole("link", { name: "Users" })).toHaveCount(0); await n.getByRole("button", { name: "Sign out" }).click(); await n.goto("/vitapadmins"); await expect(n).toHaveURL(/login/);
 });
 test("an admin releases merchandise and every theme shows it", async ({ browser }) => {
+  test.setTimeout(120_000); // six pages in three themes, drawn without a graphics card
   const p = await (await browser.newContext({ storageState: state("super") })).newPage(), v = await (await browser.newContext()).newPage(); await quietIntro(v);
   await v.goto("/merchandise"); await expect(v.locator("#main")).toContainText("coming soon");
   await p.goto("/vitapadmins/merchandise/new"); await p.getByLabel("Name (required)").fill("Test Tee"); await p.getByLabel("Price").fill("₹1"); await p.getByLabel("Availability").selectOption("available"); await p.getByLabel("Where to order").fill("https://example.com/tee"); await p.getByRole("button", { name: "Add item" }).click(); await toast(p, "Added the item");

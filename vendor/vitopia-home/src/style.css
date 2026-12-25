@@ -721,3 +721,7 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
 @media (min-width: 761px) and (max-width: 1380px) { .toast { bottom: calc(140px + env(safe-area-inset-bottom)); } }
 /* once past the painting, what scrolls up fades out behind the bar instead of showing in the gap above it */
 html::before { content: ""; position: fixed; z-index: 39; inset: 0 0 auto; height: 96px; pointer-events: none; opacity: 0; transition: opacity .3s; background: linear-gradient(var(--night) 62%, transparent); } html.past::before { opacity: 1; }
+
+/* inside the VITopia site the site's own top bar stands here, the same on every page; only the progress line under it is this page's */
+.framed .nav { visibility: hidden; pointer-events: none; height: 66px; top: 12px; } .framed .nav .pline { visibility: visible; left: 12px; right: 12px; top: calc(100% + 7px); height: 4px; }
+@media (min-width: 1381px) { .framed .nav { width: min(1720px, calc(100% - 48px)); } } @media (max-height: 500px) { .framed .nav { height: 54px; top: 8px; } }

@@ -134,11 +134,11 @@ export function SongDock() {
 }
 
 // ---------- the home page's frame
-declare global { interface Window { __vx?: { go(href: string, zone?: string): void; song: typeof song } } }
+declare global { interface Window { __vx?: { go(href: string, zone?: string): void; radio(): void; song: typeof song } } }
 const FADE = 700;
 export function VxStage({ start: first }: { start: boolean }) {
   const path = useSitePath(), router = useRouter(), home = path === "/";
-  const [shown, setShown] = useState(first), [out, setOut] = useState(false), [away, setAway] = useState(!first), [zoom, setZoom] = useState(false), frame = useRef<HTMLIFrameElement>(null);
+  const [shown, setShown] = useState(first), [out, setOut] = useState(false), [away, setAway] = useState(!first), [zoom, setZoom] = useState(false), [radio, setRadio] = useState(false), frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     stopped = quiet();
     let seen = matchMedia("(prefers-reduced-motion: reduce)").matches; try { seen ||= !!sessionStorage.getItem("vx:intro"); } catch { /* storage blocked: the welcome screen shows */ }
@@ -148,7 +148,7 @@ export function VxStage({ start: first }: { start: boolean }) {
       if (zone) { setZoom(true); document.documentElement.dataset.vxZoom = zone; setTimeout(() => delete document.documentElement.dataset.vxZoom, 1600); }
       if (new URL(href, location.href).pathname !== location.pathname) going(true);
       router.push(href);
-    } };
+    }, radio() { setRadio(true); if (location.pathname !== "/") router.push("/"); } };
   }, [router, first]);
   useEffect(() => {
     const read = () => { if (!document.querySelector(".vx-mark")) fold(window.scrollY); };
@@ -182,6 +182,15 @@ export function VxStage({ start: first }: { start: boolean }) {
   useEffect(() => { if (!home) heroMark(false); return () => heroMark(false); }, [home]);
   // the home page's keyboard focus starts inside the frame
   useEffect(() => { if (home && shown) frame.current?.focus({ preventScroll: true }); }, [home, shown]);
+  // VITopia Radio was asked for, perhaps on another page: it opens once the home page is there
+  useEffect(() => {
+    if (!radio || !home) return;
+    const end = Date.now() + 15_000, t = setInterval(() => {
+      let open: (() => void) | undefined; try { open = (frame.current?.contentWindow as (Window & { __vxRadio?: () => void }) | null)?.__vxRadio; } catch { /* not loaded yet */ }
+      if (open && !document.documentElement.hasAttribute("data-vx-opening")) { frame.current?.focus({ preventScroll: true }); open(); } else if (Date.now() < end) return;
+      clearInterval(t); setRadio(false);
+    }, 120); return () => clearInterval(t);
+  }, [radio, home]);
   if (!shown) return null;
   return <iframe ref={frame} className="vx-frame" data-out={out || undefined} data-away={away || undefined} data-zoom={zoom || undefined} src="/vx-home" title="VITopia 2027 home page"
     aria-hidden={away || undefined} tabIndex={away ? -1 : undefined} onLoad={() => { try { const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null; hook(w); w?.__vxAway?.(away); } catch { /* ignore */ } }} />;

@@ -6,7 +6,6 @@ html[data-mode="light"] .mode-switch { background: #ffe1a6; border-color: #c98a1
 html.theming, html.theming *, html.theming *::before { transition: background-color .4s, color .4s, border-color .4s !important; }
 
 /* narrow phones: the logo keeps its size beside the switch and the menu button */
-@media (max-width: 400px) { .my-top { gap: .5rem; } .my-top .my-brand { padding-inline: .95rem; } .my-top .menu-btn { padding-inline: .25rem; } }
 @media (max-width: 380px) { .mode-switch { width: 50px; height: 30px; } .mode-switch::before { width: 21px; height: 21px; } html[data-mode="light"] .mode-switch::before { transform: translateX(20px); } }
 
 html[data-mode="light"] { background: #FBF5E8; color-scheme: light; }
@@ -14,10 +13,10 @@ html[data-mode="light"] [data-theme="maya"] { --bg: #FBF5E8 !important; --surfac
 /* the 3D sky turned to day: its own picture with light and dark swapped and the colours kept */
 html[data-mode="light"] .my-still { background-image: url("/art/sky_wide_light.webp"); } @media (max-aspect-ratio: 1 / 1) { html[data-mode="light"] .my-still { background-image: url("/art/sky_tall_light.webp"); } }
 html[data-mode="light"] .my-sky canvas { filter: invert(1) hue-rotate(180deg) saturate(1.25); } html[data-mode="light"] .my-sky::after { opacity: .62; }
-html[data-mode="light"] [data-theme="maya"] main h1:not(.my-title), html[data-mode="light"] :is(.my-about h2, .my-chart > h2, .my-doors > h2, .my-line > h2, .my-voices .head strong, [data-theme="maya"] .year-block > h2, .my-path h2, .my-notice h2) { background-image: linear-gradient(178deg, #d28a12 10%, #a8680a 55%, #7a4605 95%); filter: drop-shadow(0 .014em 0 #fff6dc) drop-shadow(0 .03em .05em #7a460540); }
+html[data-mode="light"] [data-theme="maya"] main h1:not(.my-title), html[data-mode="light"] :is(.my-about h2, .my-chart > h2, .my-doors > h2, .my-line > h2, .my-voices .head strong, [data-theme="maya"] .year-block > h2, .my-notice h2) { background-image: linear-gradient(178deg, #d28a12 10%, #a8680a 55%, #7a4605 95%); filter: drop-shadow(0 .014em 0 #fff6dc) drop-shadow(0 .03em .05em #7a460540); }
 html[data-mode="light"] [data-theme="maya"] .btn:not(.btn-quiet, .btn-off) { background: #F0B53C; color: #1B1430; } html[data-mode="light"] [data-theme="maya"] .btn:not(.btn-quiet, .btn-off):hover { background: #1B2440; color: #fff; }
 html[data-mode="light"] [data-theme="maya"] .btn-quiet { background: #CFE9E5; color: #0C4A46; }
-html[data-mode="light"] .my-brand { background: #fff; filter: drop-shadow(0 3px 10px #7a46052e); }
+html[data-mode="light"] .my-top { background: #fff9f0f5; border-color: #4c69904d; box-shadow: 0 8px 22px #364d6a29; color: #182535; } html[data-mode="light"] .my-uni img { display: none; } html[data-mode="light"] .my-uni img + img { display: block; } html[data-mode="light"] .my-links a:is(:hover, [aria-current]), html[data-mode="light"] .my-top .menu-btn:hover { color: #8a5a06; }
 html[data-mode="light"] .my-foot-brand .logo-vitopia { filter: none; }
 /* figures stay white on their purple discs */
 html[data-mode="light"] [data-theme="maya"] .figure:not(.mg *) .fig-1 { fill: #fff; stroke: #fff; } html[data-mode="light"] [data-theme="maya"] .figure:not(.mg *) .fig-2 { fill: #FFC24D; stroke: #FFC24D; }

@@ -302,6 +302,7 @@ const wake = () => { opening = false; scene?.sleep(current().view !== 'home' || 
 // the site keeps this page loaded while another page is open: it rests then, and comes back at the top, at once
 let away = false;
 try { if (window.frameElement?.hasAttribute('data-away')) { away = true; lenis?.stop(); } } catch {}
+window.__vxRadio = () => openRadio(true);
 window.__vxAway = (on) => { away = on; $('.burger').setAttribute('aria-expanded', 'false'); scene?.sleep(on || opening || current().view !== 'home'); if (on) lenis?.stop(); else { lenis?.start(); if (!zooming) { scrollTo(0); scene?.flyTo('home', true); } } };
 // the song's disc covers the whole screen: the painting rests behind it
 window.__vxRest = (on) => { scene?.sleep(on || opening || away || current().view !== 'home'); };
