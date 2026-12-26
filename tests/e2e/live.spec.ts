@@ -51,6 +51,8 @@ test("Maya's home page: its sponsor cards stand side by side, and its light and 
 });
 test("the song is a circle while the page moves, and a pill only where it covers nothing", async ({ browser }) => {
   const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
+  // the opening is switched off (OPENING_ON in themes/vx/when.ts): a first visit lands on the home page itself
+  await page.goto("/"); const front = page.frameLocator("iframe.vx-frame"); await expect(front.locator(".hero.home .title")).toBeVisible({ timeout: 25_000 }); await expect(front.locator(".enter")).toBeHidden(); await expect(front.locator("#intro")).toHaveCount(0); await expect(page.locator(".menu-btn")).toBeVisible();
   const song = page.locator(".vx-song"); await expect(async () => { await page.goto("/sports"); await expect(song).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 25_000 });
   const seen = new Set<string>();
   for (const y of [330, 500, 700, 1000, 1300, 1700, 2100, 2500, 3000, 3500, 4000, 1e6, 0]) {

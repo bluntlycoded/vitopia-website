@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { going } from "@/components/shared/Offline";
 import { useSitePath } from "@/components/shared/SiteContext";
 import { SongDisc } from "./SongDisc";
+import { OPENING_ON } from "./when";
 
 /*
  * The home page runs in a frame laid over the site, and the VITopia song plays in the site around it. Moving between
@@ -167,7 +168,7 @@ export function VxStage({ start: first }: { start: boolean }) {
   useEffect(() => {
     stopped = quiet();
     let seen = matchMedia("(prefers-reduced-motion: reduce)").matches; try { seen ||= !!sessionStorage.getItem("vx:intro"); } catch { /* storage blocked: the welcome screen shows */ }
-    waiting = first && (!seen || document.documentElement.dataset.vxOpening !== undefined);
+    waiting = OPENING_ON && first && (!seen || document.documentElement.dataset.vxOpening !== undefined);
     autoStart(window); if (!waiting) song.play();   // behind the opening the player waits for its welcome (main.js in the frame asks for it): loading YouTube froze the drone in mid-flight
     window.__vx = { song, go(href, zone) {
       if (zone) { setZoom(true); document.documentElement.dataset.vxZoom = zone; setTimeout(() => delete document.documentElement.dataset.vxZoom, 1600); }
