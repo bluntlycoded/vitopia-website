@@ -49,6 +49,19 @@ test("Maya's home page: its sponsor cards stand side by side, and its light and 
   await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
   await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
 });
+test("without a graphics chip the home page opens on its welcome screen, and the still painting has its title and buttons in place", async ({ browser: usual, playwright, baseURL, channel }) => {
+  test.setTimeout(150_000); const admin = await bossPage(usual); await activate(admin, "Maya");
+  const plain = await playwright.chromium.launch({ channel, args: ["--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const ctx = await plain.newContext({ baseURL, viewport: size }), page = await ctx.newPage(), problems = watch(page), heavy: string[] = []; page.on("request", (r) => { if (/\/(scene|three\.module)-/.test(r.url())) heavy.push(r.url()); });
+    await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"); await expect(home.locator("#intro")).toHaveAttribute("data-beat", "welcome", { timeout: 20_000 }); await expect(home.locator("#intro")).toHaveClass(/held/);
+    await home.locator(".enter").evaluate((e: HTMLElement) => e.click()); await expect(home.locator("#intro")).toHaveCount(0); await expect(home.locator(".who")).toHaveCount(3);
+    const overlaps = () => home.locator("body").evaluate(() => { const r = [...document.querySelectorAll(".hero.home :is(.who, .map, .launch)")].map((e) => e.getBoundingClientRect()).filter((b) => b.width); return r.length < 4 ? -1 : r.filter((a, i) => r.some((b, j) => j < i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length; });
+    await expect.poll(overlaps).toBe(0); await expect(page.locator(".vx-song > button").last()).toBeVisible({ timeout: 10_000 });
+    expect(heavy).toEqual([]); expect(problems).toEqual([]); await ctx.close();
+  }
+  await plain.close(); await activate(admin, "Rangverse");
+});
 test("the song is a circle while the page moves, and a pill only where it covers nothing", async ({ browser }) => {
   const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
   const song = page.locator(".vx-song"); await expect(async () => { await page.goto("/sports"); await expect(song).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 25_000 });

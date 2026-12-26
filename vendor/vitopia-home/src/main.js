@@ -99,7 +99,7 @@ const SKIN = import.meta.env.VITE_SKIN || '';
 let opening = root.classList.contains('intro-on'), scene = null, signs = [], hoop = null, who = [], gap = null;
 // the people's buttons stay in the open space between the map card and the countdown card (when those sit on the picture)
 const measureGap = () => { gap = null; const m = $('.hero.home .map'), l = $('.hero.home .launch'); if (!m || !l || getComputedStyle(m).position !== 'absolute') return; gap = [m.getBoundingClientRect().right, l.getBoundingClientRect().left]; who.forEach(w => { w._w = null; }); };
-let foot = null; addEventListener('resize', () => { foot = null; if (upright.matches || low.matches) who.forEach(w => { w._w = null; }); requestAnimationFrame(measureGap); });
+let foot = null; addEventListener('resize', () => { foot = null; if (upright.matches || low.matches) who.forEach(w => { w._w = null; }); requestAnimationFrame(() => { measureGap(); still(); }); });
 const upright = matchMedia('(max-width: 760px) and (orientation: portrait)'), low = matchMedia('(max-width: 1179px) and (max-height: 500px) and (orientation: landscape)');   // low: a phone on its side
 const WHO = { sports: [905, 1130], stage: [1290, 1130], vasudaikam: [1700, 1130] };   // at the characters' feet, clear of their faces
 // wide screens: the buttons share one line, nudged sideways just enough not to touch. False when there is no room, or one is out of the picture
@@ -113,24 +113,34 @@ const level = at => {
 };
 const put = (el, css, off) => { if (el._css !== css) { el._css = css; el.style.cssText = css; el.classList.toggle('off', off); } };   // touch the page only when something moved
 let settle; const calm = opening ? new Promise(r => { settle = r; }) : Promise.resolve();   // resolved when the opening's flight is over
+// the still painting (cover, standing on its foot, as in style.css): the title and buttons sit where the 3D would have put them
+function still() {
+  const box = $('.scene'); if (!plain || !box || root.dataset.view !== 'home') return;
+  const w = box.clientWidth, h = box.clientHeight, k = Math.max(w / 2576, h / 1061), x = v => w / 2 + (v - 1288) * k, y = v => h - (1061 - v) * k, S = root.style;
+  S.setProperty('--tx', x(1287.5) + 'px'); S.setProperty('--ty', y(301) + 'px'); S.setProperty('--tw', 704 * k + 'px'); root.classList.toggle('tall', w / h <= 1.15);
+  seat((a, b) => [x(a), y(b)], () => [x(830), y(588), 88 * k]);
+}
 const frames = n => new Promise(r => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
-const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolve().then(() => import('./scene.js')).then(m => m.createScene($('#gl'), {
+// puts the buttons on the painting. project: from a spot in the artwork to the screen
+function seat(project, ballAt) {
+  for (const s of signs) { const [l, t, r, b] = SIGNS[s.dataset.sign], [x, y] = project(l, t), [x1, y1] = project(r, b); put(s, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${(x1 - x).toFixed(1)}px;height:${(y1 - y).toFixed(1)}px`, x1 < 40 || x > innerWidth - 40); }
+  foot ??= $('.scene')?.clientHeight || innerHeight;   // where the painting ends
+  const at = who.map(w => { let [x, y] = project(...WHO[w.dataset.who], true); if (!w._w && w.offsetWidth) { w._w = w.offsetWidth * 1.05; w._h = w.offsetHeight; } const hw = (w._w || 60) / 2; if (!upright.matches) y = Math.min(y, innerHeight - (innerWidth < 1180 ? 128 : 52), foot - 40); if (gap) { const h = hw + 36; x = Math.max(gap[0] + h, Math.min(gap[1] - h, x)); } return { w, x, y, hw }; });
+  if (upright.matches || low.matches) {   // phones: the three stand in one even row along the foot of the painting; on a phone held sideways, beside the song button or between the two cards
+    const row = [...at].sort((a, b) => WHO[a.w.dataset.who][0] - WHO[b.w.dataset.who][0]), wide = a => a.hw * 2 / 1.05, from = !low.matches ? 0 : gap ? gap[0] : 140, to = low.matches && gap ? gap[1] : innerWidth, space = (to - from - row.reduce((n, a) => n + wide(a), 0)) / (row.length + 1); let x = from + space;
+    for (const a of row) { a.x = x + wide(a) / 2; a.hw = wide(a) / 2; a.y = low.matches ? Math.min(innerHeight - 101, foot - 40) : foot - (a.w._h || 30) / 2 - 9; x += wide(a) + space; }
+  }
+  else if (level(at)) { /* one even row */ }
+  else for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) { const a = at[i], c = at[j], need = ((a.w._h || 40) + (c.w._h || 40)) / 2 + 6; if (Math.abs(a.x - c.x) < a.hw + c.hw + 6 && Math.abs(a.y - c.y) < need) a.y = c.y + (a.y <= c.y ? -need : need); }   // small laptops: a button that would land on another one steps above it (they stand at the foot of the painting, so below would be out of sight)
+  if (!upright.matches && !low.matches && innerWidth < 1180) { const over = Math.max(0, ...at.map(a => a.y + (a.w._h || 40) / 2 - (innerHeight - 82))); for (const a of at) a.y -= over; }   // phones held sideways: all three move up together, clear of the bar at the bottom
+  for (const { w, x, y, hw } of at) put(w, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`, x - hw < 1 || x + hw > innerWidth - 1);   // only buttons that fit whole on the screen (upright phones see the whole painting, so theirs are kept on it)
+  if (hoop) { const [x, y, d] = ballAt(); put(hoop, `transform:translate(${(x - d / 2).toFixed(1)}px,${(y - d / 2).toFixed(1)}px);width:${d.toFixed(0)}px;height:${d.toFixed(0)}px`, x < (lite ? 76 : 20) || x > innerWidth - 20); }
+}
+const plain = gpu() === 'none';   // no graphics chip: the processor would have to draw every frame, so the still painting and the welcome screen stand in for the 3D and the drone's flight
+if (plain) { root.classList.add('set'); document.fonts?.ready.then(() => { who.forEach(w => { w._w = null; }); foot = null; still(); }); }
+const boot = SKIN || plain ? Promise.resolve(root.classList.add('flat')) : Promise.resolve().then(() => import('./scene.js')).then(m => m.createScene($('#gl'), {
   reduced, getAudio: radio.audio, calm,
-  onFrame(project, ballAt, view) {
-    if (view !== 'home') return;
-    for (const s of signs) { const [l, t, r, b] = SIGNS[s.dataset.sign], [x, y] = project(l, t), [x1, y1] = project(r, b); put(s, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${(x1 - x).toFixed(1)}px;height:${(y1 - y).toFixed(1)}px`, x1 < 40 || x > innerWidth - 40); }
-    foot ??= $('.scene')?.clientHeight || innerHeight;   // where the painting ends
-    const at = who.map(w => { let [x, y] = project(...WHO[w.dataset.who], true); if (!w._w && w.offsetWidth) { w._w = w.offsetWidth * 1.05; w._h = w.offsetHeight; } const hw = (w._w || 60) / 2; if (!upright.matches) y = Math.min(y, innerHeight - (innerWidth < 1180 ? 128 : 52), foot - 40); if (gap) { const h = hw + 36; x = Math.max(gap[0] + h, Math.min(gap[1] - h, x)); } return { w, x, y, hw }; });
-    if (upright.matches || low.matches) {   // phones: the three stand in one even row along the foot of the painting; on a phone held sideways, beside the song button or between the two cards
-      const row = [...at].sort((a, b) => WHO[a.w.dataset.who][0] - WHO[b.w.dataset.who][0]), wide = a => a.hw * 2 / 1.05, from = !low.matches ? 0 : gap ? gap[0] : 140, to = low.matches && gap ? gap[1] : innerWidth, space = (to - from - row.reduce((n, a) => n + wide(a), 0)) / (row.length + 1); let x = from + space;
-      for (const a of row) { a.x = x + wide(a) / 2; a.hw = wide(a) / 2; a.y = low.matches ? Math.min(innerHeight - 101, foot - 40) : foot - (a.w._h || 30) / 2 - 9; x += wide(a) + space; }
-    }
-    else if (level(at)) { /* one even row */ }
-    else for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) { const a = at[i], c = at[j], need = ((a.w._h || 40) + (c.w._h || 40)) / 2 + 6; if (Math.abs(a.x - c.x) < a.hw + c.hw + 6 && Math.abs(a.y - c.y) < need) a.y = c.y + (a.y <= c.y ? -need : need); }   // small laptops: a button that would land on another one steps above it (they stand at the foot of the painting, so below would be out of sight)
-    if (!upright.matches && !low.matches && innerWidth < 1180) { const over = Math.max(0, ...at.map(a => a.y + (a.w._h || 40) / 2 - (innerHeight - 82))); for (const a of at) a.y -= over; }   // phones held sideways: all three move up together, clear of the bar at the bottom
-    for (const { w, x, y, hw } of at) put(w, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`, x - hw < 1 || x + hw > innerWidth - 1);   // only buttons that fit whole on the screen (upright phones see the whole painting, so theirs are kept on it)
-    if (hoop) { const [x, y, d] = ballAt(); put(hoop, `transform:translate(${(x - d / 2).toFixed(1)}px,${(y - d / 2).toFixed(1)}px);width:${d.toFixed(0)}px;height:${d.toFixed(0)}px`, x < (lite ? 76 : 20) || x > innerWidth - 20); }
-  },
+  onFrame(project, ballAt, view) { if (view === 'home') seat(project, ballAt); },
 })).then(async s => {
   scene = s;
   // keep the title where the artwork has it, whatever the window size
@@ -155,7 +165,7 @@ function meta(r, path) {
 function render() {
   cleanup.forEach(f => f()); cleanup = [];
   const r = current(), path = clean(location.pathname);
-  root.dataset.view = r.view; document.title = r.title; meta(r, path); if (!('ssr' in page.dataset)) page.innerHTML = PAGES[r.view](); delete page.dataset.ssr; relink(page); signs = $$('[data-sign]'); hoop = $('.ball'); who = $$('[data-who]'); requestAnimationFrame(measureGap); window.__dodge?.(); setTimeout(() => window.__dodge?.(), 1600);
+  root.dataset.view = r.view; document.title = r.title; meta(r, path); if (!('ssr' in page.dataset)) page.innerHTML = PAGES[r.view](); delete page.dataset.ssr; relink(page); signs = $$('[data-sign]'); hoop = $('.ball'); who = $$('[data-who]'); requestAnimationFrame(() => { measureGap(); still(); }); window.__dodge?.(); setTimeout(() => window.__dodge?.(), 1600);
   scene?.sleep(r.view !== 'home' || opening); root.classList.toggle('tpl', r.view !== 'home' && r.view !== 'campus');   // tpl: the inner-page template (template.css)
   $$('.nav a, .siderail a').forEach(a => { if (a.classList.contains('brand') || a.classList.contains('reg')) return; a.getAttribute('href') === path ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   ({ home: initHome, campus: initCampus, vasudaikam: () => cleanup.push(mountVasudaikam({ reduced, lite })), passes: initPass, contact: initMail, sports: () => initBooking(toast), team: () => mailForm('#joinf', f => [`Student team: ${f.desk.value}`, `${f.who.value}\n\n${f.body.value}`]), sponsors: () => { mailForm('#partnerf', f => [`Partnership: ${f.org.value} (${f.tier.value})`, f.body.value]); count(); } })[r.view]?.();
@@ -322,7 +332,7 @@ if (opening) {
   // (the very first visit is busy with the 3D for some five seconds even on a good connection, and should still get the flight)
   const [late, patience] = lite ? [6500, 5000] : [15000, 15000];   // milliseconds: for this script to arrive, then for the flight to get ready
   if (window.__vxSkip) done();
-  else if (performance.now() > late) import('./welcome.js').then(m => m.showWelcome({ el, after: boot, wake: () => {}, welcome, done })).catch(done);
+  else if (plain || performance.now() > late) import('./welcome.js').then(m => m.showWelcome({ el, after: boot, wake: () => {}, welcome, done })).catch(done);
   else import('./intro.js').then(m => m.playIntro({ el, patience, ready: Promise.race([boot, wait(500)]), wake: () => {}, welcome, done })).catch(done);
 } else { const el = $('#intro'); if (SKIN) setTimeout(() => el.remove(), 1900); else el.remove(); song.open?.(); song.prepare(); }
 

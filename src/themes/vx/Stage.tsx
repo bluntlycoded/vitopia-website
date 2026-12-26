@@ -129,7 +129,7 @@ export const song = {
   /** Loads YouTube's player early; not for a visitor who paused the song, until they press Play. */
   prepare: () => (stopped ? Promise.resolve(undefined) : prepare().catch(() => undefined)),
   /** "Click here to enter" (or Skip) was pressed. */
-  enter() { waiting = false; song.play(); },
+  enter() { waiting = false; song.play(); setTimeout(() => room(false), 1300); }, // the welcome screen is gone by then (main.js): the card looks again whether it has room for its button
   /** There is no welcome screen this time. */
   open() { if (waiting) { waiting = false; song.play(); } },
   play() { if (stopped || waiting) return; if (player) start(player); else prepare().then(start).catch(() => undefined); },
