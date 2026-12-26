@@ -168,7 +168,7 @@ export function VxStage({ start: first }: { start: boolean }) {
     stopped = quiet();
     let seen = matchMedia("(prefers-reduced-motion: reduce)").matches; try { seen ||= !!sessionStorage.getItem("vx:intro"); } catch { /* storage blocked: the welcome screen shows */ }
     waiting = first && (!seen || document.documentElement.dataset.vxOpening !== undefined);
-    autoStart(window); if (waiting) void song.prepare(); else song.play();
+    autoStart(window); if (!waiting) song.play();   // behind the opening the player waits for its welcome (main.js in the frame asks for it): loading YouTube froze the drone in mid-flight
     window.__vx = { song, go(href, zone) {
       if (zone) { setZoom(true); document.documentElement.dataset.vxZoom = zone; setTimeout(() => delete document.documentElement.dataset.vxZoom, 1600); }
       if (new URL(href, location.href).pathname !== location.pathname) going(true);

@@ -192,3 +192,14 @@ test.describe("phones", () => {
     await context.setOffline(false); await expect(page).toHaveURL(/\/accommodation$/); await expect(page.locator("html")).not.toHaveAttribute("data-going", /.*/);
   });
 });
+
+test("the guest page takes a guess, keeps it on the device, and names those who came before", async ({ page }) => {
+  await page.goto("/preview/maya/guest");
+  await page.getByRole("radio", { name: "A dancer" }).click(); await expect(page.locator(".gg-ticket")).toContainText("A dancer"); await page.getByLabel("Name", { exact: true }).fill("Somebody"); await page.getByRole("button", { name: "Keep my guess" }).click();
+  await expect(page.locator(".gg-ticket[data-kept]")).toContainText("Somebody"); await page.reload(); await expect(page.locator(".gg-ticket[data-kept]")).toContainText("Somebody");
+  await expect(page.getByRole("heading", { name: "They stood here before" })).toBeVisible(); expect(await page.locator(".gp li").count()).toBeGreaterThan(0);
+});
+test("a day's heading on the schedule never slides over its own event count", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 }); await page.goto("/preview/maya/schedule");
+  for (const y of [0, 500, 1100, 1700]) { await page.evaluate((top) => scrollTo(0, top), y); await page.waitForTimeout(150); expect(await page.locator(".sb-day > header > div").evaluateAll((all) => all.every((d) => { const h = d.querySelector("h2")!.getBoundingClientRect(), p = d.querySelector("p")?.getBoundingClientRect(); return !p || p.top >= h.bottom - 1; })), `scrolled ${y}`).toBe(true); }
+});

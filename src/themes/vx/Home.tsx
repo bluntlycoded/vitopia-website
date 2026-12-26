@@ -4,6 +4,7 @@ import { SiteLink } from "@/components/shared/SiteContext";
 import { mediaOf, type Site } from "@/lib/content/site";
 import { themeTokens } from "@/lib/theme/config";
 import { LIGHT_MODE, MODE_BOOT } from "@/lib/theme/mode";
+import { Foot } from "../maya/Foot";
 import { Boot, Ours } from "./Boot";
 import { homeData } from "./data";
 import M from "./markup.json";
@@ -15,13 +16,16 @@ const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/
 // The home page kept in vendor/vitopia-home (built by scripts/build-home.mjs). It runs at /vx-home in a frame over the site
 // (Stage.tsx), so the song and the menus stay put from page to page.
 
-/** Says at once that this is the home page, so its painting has the right height before the script arrives. Tells the site around the frame when the opening is on screen (data-vx-opening) and when its 3D sky may start (data-vx-ready). It runs as the page arrives. */
+/** Says at once that this is the home page, so its painting has the right height before the script arrives. Tells the site around the frame when the opening is on screen (data-vx-opening) and when its 3D sky may start (data-vx-ready: once the welcome has faded in, so that its loading is not seen). It runs as the page arrives. */
 const OPENING = `{const r=document.documentElement;r.dataset.view||="home";if(parent!==window)r.classList.add("framed");let d;
 document.addEventListener("click",e=>{const b=e.target.closest?.(".skipb");if(b&&!b.onclick){window.__vxSkip=true;b.textContent="Opening\u2026"}});
 try{d=parent!==window&&parent.document.documentElement.dataset}catch{}
-if(d){const s=()=>{const on=r.classList.contains("intro-on");if(on&&!r.classList.contains("intro-out"))d.vxOpening="";else delete d.vxOpening;if(on&&r.classList.contains("intro-out"))d.vxEnter="";else delete d.vxEnter;
-if(!on||document.getElementById("intro")?.dataset.beat==="welcome")d.vxReady="";if(!on)o.disconnect()},o=new MutationObserver(s);
+if(d){const bare=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{delete d.vxCover}));if(r.classList.contains("intro-on"))bare();else delete d.vxCover;let was=false,stage=0,t;const sky=()=>{d.vxReady=""};const s=()=>{const on=r.classList.contains("intro-on");if(on&&!r.classList.contains("intro-out"))d.vxOpening="";else delete d.vxOpening;if(on&&r.classList.contains("intro-out"))d.vxEnter="";else delete d.vxEnter;
+if(!on&&!was)d.vxReady="";was||=on;if(on&&r.classList.contains("intro-out")){if(stage<2){stage=2;clearTimeout(t);t=setTimeout(sky,2800)}}else if(on&&!stage&&document.getElementById("intro")?.dataset.beat==="welcome"){stage=1;t=setTimeout(sky,1500)}if(!on)o.disconnect()},o=new MutationObserver(s);
 o.observe(r,{attributes:true,subtree:true,attributeFilter:["class","data-beat"]});s()}}`;
+
+/** The days on the welcome screen come from the dashboard's dates, like everywhere else. */
+const withDates = (html: string, d: Record<string, unknown>) => { const days = d.DAYLIST as [string, string][] | undefined; return days && d.MONTH ? html.replace(/<p class="wdate">[\s\S]*?<\/p>/, `<p class="wdate"><strong>${d.MONTH}</strong><span>${days.map(([n, w]) => `<b>${n}<i>${w}</i></b>`).join("")}</span></p>`) : html; };
 
 /** That page's own markup, built from the dashboard's data, each top-level element straight inside <main> as its styles expect. */
 export function VxHome({ site }: { site: Site }) {
@@ -45,9 +49,11 @@ export function VxHome({ site }: { site: Site }) {
     {MODE_BOOT && <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <link rel="modulepreload" href={M.js} />
+    <link rel="modulepreload" href={M.intro} />
+    <link rel="preload" as="image" href="/art/flaglogo-2027.webp" />
     <link rel="preload" as="image" href="/art/poster.webp" imageSrcSet="/art/poster_1k.webp 1000w, /art/poster.webp 1720w" imageSizes="100vw" />
     <style>{CSS + CSS_NO_SVH}</style>
-    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.before }} suppressHydrationWarning />
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: withDates(M.before, data) }} suppressHydrationWarning />
     <script dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} data-ssr="" suppressHydrationWarning>
       {parts.flatMap((s, i) => {
@@ -56,7 +62,8 @@ export function VxHome({ site }: { site: Site }) {
         return hasClass(s, "cta") ? [ours.cta, el] : [el];   // the sponsors strip runs just above "Partner with VITopia"
       })}
     </main>
-    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after) }} suppressHydrationWarning />
+    <Ours id="foot" {...theme}><Foot site={site} /></Ours>
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after.replace('<footer id="foot"></footer>', "")) }} suppressHydrationWarning />
     <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
     <Boot src={M.js} />
   </>;
@@ -85,7 +92,7 @@ function SponsorBelt({ site }: { site: Site }) {
 const CSS = `.vx-chrome{display:contents}
 html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 html,body{background:transparent!important}
-.glance,.legacy,.host,.shows,.zones,.about,.count,.faq,#foot,footer{background:transparent!important}
+.glance,.legacy,.host,.shows,.zones,.about,.count,.faq{background:transparent!important}
 /* the sky is dimmed across the whole page so the text reads, and still shows faintly; nothing in it is boxed */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,rgb(8 10 28 / .72),rgb(8 10 28 / .55))}
 main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px 3px rgb(0 0 0 / .65)}
@@ -96,17 +103,16 @@ ${LIGHT_MODE ? "" : ".nav .theme,"}.mode{display:none!important}
 .glance .halo{display:none!important}
 /* wide screens: the hero runs the full width under the side menu, a soft shade keeps the menu readable, and the
    sections below sit centred between it and the matching social menu on the right, so no words run under either */
-@media (min-width:1180px){main#page>:not(.hero):not(.vx-ours):not(.marquee):not(.vx-belt),#foot{padding-inline:220px}main#page>.wrap{max-width:1760px}
+@media (min-width:1180px){main#page>:not(.hero):not(.vx-ours):not(.marquee):not(.vx-belt){padding-inline:220px}main#page>.wrap{max-width:1760px}
 main#page>:is(.marquee,.vx-belt){margin-inline:220px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}.vx-ours .my-merch{padding-inline:calc(var(--pad) + 220px)}/* the map sits against the side menu, above the song card, so the player beside it is in full view */
 .hero.home .hud.map{left:200px;bottom:84px;width:clamp(148px,calc(50vw - 555px),270px);padding:10px}.hero.home .map h2{font-size:clamp(.74rem,1vw,1rem);margin-bottom:8px;text-align:center}.hero.home .map .go3d{margin-top:9px;min-height:42px;gap:8px;font-size:clamp(.86rem,1vw,1.05rem);letter-spacing:.03em}.hero.home .map .go3d svg{width:20px;height:20px}
 .hero.home .hud{z-index:4}.hero.home::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px),linear-gradient(270deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px)}
 /* the three sections whose words ran under the old bar are centred as well, and the story takes the full width between the bars */
-main#page :is(.legacy .lgrid>div:last-child,.cta .wrap,.touch .wrap),main#page :is(.legacy,.cta,.touch) :is(p,dd,dt,li){text-align:center}
-main#page :is(.legacy,.cta,.touch) p{margin-inline:auto}main#page .legacy .lgrid{grid-template-columns:minmax(0,1fr);max-width:1080px}
-main#page .legacy .discs{max-width:1040px;margin-inline:auto}main#page :is(.cta .btns,.touch .soc,.legacy .btns){justify-content:center}main#page .cta .pmail{justify-items:center}
+main#page :is(.cta .wrap,.touch .wrap),main#page :is(.cta,.touch) :is(p,dd,dt,li){text-align:center}
+main#page :is(.cta,.touch) p{margin-inline:auto}
+main#page :is(.cta .btns,.touch .soc){justify-content:center}main#page .cta .pmail{justify-items:center}
 /* narrower columns: words evenly spaced instead of stretched to both edges, and the four numbers two by two */
-main#page :is(.agrid,.hgrid,.count) p,#foot p{text-align:start;hyphens:manual}main#page .about .agrid{align-items:center}
-#foot a[href^="mailto"]{overflow-wrap:anywhere}#foot .marquee{-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}}
+main#page :is(.agrid,.hgrid,.count) p{text-align:start;hyphens:manual}main#page .about .agrid{align-items:center}main#page .legacy p{text-align:start}}
 @media (min-width:1180px) and (max-width:1365px){main#page :is(.hgrid,.tgrid){grid-template-columns:minmax(0,1fr)}}
 @media (min-width:1180px) and (max-height:680px){.hero.home .hud.launch{right:200px}}
 /* the hero fills the screen it is on: their painting was sized by width only, so laptops got a 540px strip */
@@ -124,14 +130,11 @@ main#page .about .nums{grid-template-columns:repeat(2,minmax(0,1fr))}main#page .
 @media (min-width:1180px){main#page .host .nums b{font-size:clamp(1.9rem,2.5vw,3rem)}}
 #song,.siderail,.socials,.mcta{display:none!important}
 .intro .skipb{color:#fff8ea}
-/* until the opening's first picture is ready: the logo, instead of an empty screen */
-.intro:not([data-beat])::before{content:"";position:absolute;inset:0;background:url(/art/mark-2027.webp) 50% 46%/min(300px,62vw) auto no-repeat;animation:vx-wait 1.6s ease-in-out infinite alternate}
-@keyframes vx-wait{from{opacity:.55}}
 /* white words on the teal and gold bands need a darker ground to be readable */
 .cta,.touch{background:linear-gradient(100deg,#17635c,#1f7a71 60%,#8a6216)!important}
 .marquee.loop{background:rgb(23 40 61 / .38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .marquee.loop span{opacity:.78}
-@media (max-width:1179px){#foot{padding-bottom:84px}.totop{right:12px!important;bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 70px)!important}}
+@media (max-width:1179px){.totop{right:12px!important;bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 70px)!important}}
 /* phones: the map and the countdown end above the song card, which used to lie over "Open in 3D" */
 @media (max-width:760px) and (orientation:portrait){:root,html.nb{--dock:calc(132px + env(safe-area-inset-bottom))}html[data-view=home]{--hero:min(77.5vw,46svh,max(190px,100svh - 350px))}}
 /* phones: the open menu ends above the song card and the bottom bar, so its last line can be read and pressed */
@@ -167,15 +170,11 @@ main#page .nums.uni{align-items:stretch}
 .faq summary i{flex:none;min-width:1.55em}
 /* text begins at the left on every screen: only between 761 and 1179 wide was it still stretched to both edges, with words cut by hyphens */
 @media (min-width:761px) and (max-width:1179px){main p,footer p,main li>p,main dd{text-align:start;-webkit-hyphens:manual;hyphens:manual}}
-/* larger tablets: the story and its year cards under the big 2027, as on every other screen; beside it the four cards were thin strips */
-@media (min-width:861px) and (max-width:1179px){main#page .legacy .lgrid{grid-template-columns:minmax(0,1fr)}}
 /* short or narrow texts are not stretched to both edges, which left holes between the words */
-#foot p,main#page :is(.faq details p,.schools){text-align:start;hyphens:manual}main#page .schools{max-width:none}
-/* the footer: four lists side by side from tablets up, each as wide as its longest line */
-@media (min-width:641px){.fgrid{grid-template-columns:repeat(4,auto);justify-content:space-between}}
-@media (min-width:861px){.fgrid{grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(max-content,1fr));gap:30px 24px}}@media (min-width:861px) and (max-width:1500px){.fgrid{grid-template-columns:minmax(0,1fr) repeat(4,max-content);gap:30px clamp(20px,2.4vw,36px)}}@media (min-width:1180px) and (max-width:1365px){.fgrid{padding-inline:24px;column-gap:20px}}
+main#page :is(.faq details p,.schools){text-align:start;hyphens:manual}main#page .schools{max-width:none}
+/* the footer is the site's own, the same as on every other page */
+#foot{min-height:0}#foot p{text-align:start;hyphens:manual}#foot .my-foot{margin:0}@media (min-width:1180px){#foot .my-foot{padding-inline:200px 170px}}
 /* small phones: the names on the painting and the line under the logo in letters large enough to read; the arrow goes where there is no room for both */
-@media (max-width:760px){.wline{font-size:clamp(.75rem,2.9vw,.95rem)}}@media (max-width:340px){.wline{letter-spacing:0}}
 @media (max-width:760px) and (orientation:portrait){.lite .hero.home .who{font-size:.75rem}}
 @media (max-width:389px) and (orientation:portrait){.lite .hero.home .who{padding:7px 9px;font-size:.77rem}.hero.home .who b{display:none}}
 @media (max-width:340px) and (orientation:portrait){.lite .hero.home .who{padding:7px;font-size:.75rem;letter-spacing:0}}
@@ -189,7 +188,7 @@ main#page .nums.uni{align-items:stretch}
 /* by day the names stand on the bar itself, in line with the logos */
 @media (min-width:1381px){html.light .nav nav{box-shadow:none;align-self:center}}
 /* monitors wider than 1920: the text grows with the screen there, so the columns, the bar at the top and its logos grow by the same measure */
-@media (min-width:1921px){.wrap,.vx-belt .rule,.vx-belt-note{max-width:82.5rem}main#page>.wrap{max-width:calc(82.5rem + 440px)}main#page .legacy .lgrid,main#page .legacy .discs{max-width:67rem}.faq>div,.lineups .eds{max-width:61.25rem}.nav{width:min(107.5rem,calc(100% - 2 * var(--gap)));height:4.7rem}.nav nav{height:3.75rem;gap:2.25rem;padding:0 3.25rem}.nav .pline{top:4.15rem;left:calc(50% - 12.5rem);right:calc(50% - 12.5rem)}.nav .brand{width:9.9rem;height:4.1rem}.nav .brand img{width:9.1rem}.nav .uni img{width:9.9rem}.nav .reg{flex:none}.nav .play{width:2.9rem;height:2.9rem}.hero.home .hud.map{width:17rem}}
+@media (min-width:1921px){.wrap,.vx-belt .rule,.vx-belt-note{max-width:82.5rem}main#page>.wrap{max-width:calc(82.5rem + 440px)}.faq>div,.lineups .eds{max-width:61.25rem}.nav{width:min(107.5rem,calc(100% - 2 * var(--gap)));height:4.7rem}.nav nav{height:3.75rem;gap:2.25rem;padding:0 3.25rem}.nav .pline{top:4.15rem;left:calc(50% - 12.5rem);right:calc(50% - 12.5rem)}.nav .brand{width:9.9rem;height:4.1rem}.nav .brand img{width:9.1rem}.nav .uni img{width:9.9rem}.nav .reg{flex:none}.nav .play{width:2.9rem;height:2.9rem}.hero.home .hud.map{width:17rem}}
 /* links in one line stay big enough for a finger */
 .tgrid .soc a{padding-block:4px}`;
 // browsers that do not know svh (Android before 2022) would lose every height set with it: the same rules again, in vh, for them only

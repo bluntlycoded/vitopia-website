@@ -31,6 +31,9 @@ export async function generateViewport(): Promise<Viewport> {
   const s = await getSite();
   return { themeColor: resolveColors(s.theme, s.config).bg, width: "device-width", initialScale: 1 };
 }
+/** The first visit opens on the drone show's dawn sky: it covers the page from the first moment, until the home page's frame shows the same sky itself (OPENING in themes/vx/Home.tsx). */
+const COVER = `try{if(!sessionStorage.getItem("vx:intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const r=document.documentElement;r.dataset.vxCover="";r.style.setProperty("--hover",-(Date.now()%2400)+"ms")}}catch{}`;
+
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const site = await getSite();
   const { theme, config } = site;
@@ -43,6 +46,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
     <SiteProvider value={info}>
       <style>{`html{background:${resolveColors(theme, config).bg}}`}</style>
       {theme === "maya" && MODE_BOOT && <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
+      {vx && atHome && <><script dangerouslySetInnerHTML={{ __html: COVER }} suppressHydrationWarning /><div className="vx-cover" aria-hidden /><link rel="preload" as="image" href="/art/drone-wide.webp" media="(min-aspect-ratio: 27/20)" fetchPriority="high" /><link rel="preload" as="image" href="/art/drone-tall.webp" media="not all and (min-aspect-ratio: 27/20)" fetchPriority="high" /></>}
       <div data-theme={theme} data-texture={config.effects.texture || undefined} data-background={config.backgroundMode} className="site" style={{ ...themeTokens(theme, config), "--bg-image": image } as CSSProperties}>
         <a className="skip" href="#main">Skip to content</a>
         {site.preview && <p className="preview-flag" role="status">Preview of {THEMES[theme].name}. Visitors do not see this.</p>}

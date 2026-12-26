@@ -1138,14 +1138,20 @@ var ring = (cls = "") => {
 	const n = 40;
 	return `<svg class="halo ${cls}" viewBox="-200 -200 400 400" aria-hidden="true"><g class="sp">${Array.from({ length: n }, (_, i) => `<path d="M-7 -170 0 -196 7 -170Z" transform="rotate(${(i * 360 / n).toFixed(1)})"/>`).join("")}</g><circle r="160" fill="none" class="band" stroke-width="22"/><g class="st">${Array.from({ length: 24 }, (_, i) => `<circle cx="0" cy="-152" r="3.4" transform="rotate(${i * 15})"/>`).join("")}</g></svg>`;
 };
-var nightsOf = (h) => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r]) => `<li><b>${n}</b><span>${r}</span></li>`).join("")}</ul></div>`).join("");
-var short = (h) => h.top.split(/\r?\n/).filter(Boolean).map((n) => `<i>${n}</i>`).join("");
+var nightsOf = (h) => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r, top]) => `<li${top ? " class=\"top\"" : ""}><b>${n}</b>${r ? `<span>${r}</span>` : ""}</li>`).join("")}</ul></div>`).join("");
+var short = (h) => h.top.split(/\r?\n/).filter(Boolean).slice(0, 2).join(", ");
+var FILMS = { 2026: VIDEOS.dance };
+var picsOf = (h) => {
+	const film = FILMS[h.year], pics = h.photos ?? [];
+	if (!film && !pics.length) return "";
+	return `<ul class="edpics" data-n="${Math.min(8, pics.length + (film ? 1 : 0))}">${film ? `<li class="film"><button type="button" data-film="dance" aria-label="Play the VITopia ${h.year} aftermovie"><img src="https://i.ytimg.com/vi/${film}/maxresdefault.jpg" alt="" loading="lazy" width="1280" height="720"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>VITopia ${h.year} aftermovie</span></button></li>` : ""}${pics.map((p) => `<li><figure><img src="${p.src}" alt="${p.alt}" loading="lazy">${p.cap ? `<figcaption>${p.cap}</figcaption>` : ""}</figure></li>`).join("")}</ul>`;
+};
 var editions = (id = "ed") => `<div class="eds" data-eds>
   <div class="discs" role="tablist" aria-label="Past editions">${HISTORY.map((h, i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-ed="${i}" style="--i:${i}"><b>${h.year}</b><span>${short(h)}</span></button>`).join("")}</div>
   <div class="edp" id="${id}p" role="tabpanel" aria-labelledby="${id}t0">${edPanel(0)}</div></div>`;
 var edPanel = (i) => {
 	const h = HISTORY[i];
-	return `<p>${h.text}</p><div class="nights">${nightsOf(h)}</div><a class="edlink" href="${h.href}" target="_blank" rel="noopener">Visit the ${h.year} festival site <span aria-hidden="true">↗</span></a>`;
+	return `<div class="edtop"><div class="edsay"><h3>VITopia ${h.year}</h3><p>${h.text}</p><p class="edgo">${h.page ? `<a class="edlink" href="${h.page}">More from ${h.year}</a>` : ""}${h.href ? `<a class="edlink" href="${h.href}" target="_blank" rel="noopener">The ${h.year} festival site</a>` : ""}</p></div><div class="nights">${nightsOf(h)}</div></div>${picsOf(h)}`;
 };
 var guest = () => `<section class="guest" id="guest" aria-labelledby="guesth" style="--n:${GUESSES.length}">
   <div class="gpin">${ring("g1")}${ring("g2")}
@@ -1412,10 +1418,39 @@ var zoneCards = (not) => Object.entries(Z).filter(([k, z]) => z.path && k !== no
 	"vasudaikam"
 ].indexOf(k)}.webp" alt="" width="1040" height="455" loading="lazy">
     <span><b>${z.card}</b><i>${z.sub}</i></span></a>`).join("");
+var zoneBig = () => [
+	[
+		"sports",
+		COUNTS.sports[0],
+		"sports events",
+		"See all sports"
+	],
+	[
+		"stage",
+		COUNTS.stage[0],
+		"stage events",
+		"See the culturals"
+	],
+	[
+		"vasudaikam",
+		0,
+		"",
+		"See the culturals"
+	]
+].map(([k, n, what, go]) => {
+	const z = Z[k];
+	return `
+  <a class="zbig" href="${z.path}" data-zone="${k}" style="--ac:${z.accent}"><img src="/art/card${[
+		"sports",
+		"stage",
+		"vasudaikam"
+	].indexOf(k)}.webp" alt="" width="1040" height="455" loading="lazy">
+    <span class="zt"><b>${z.card}</b><i>${z.sub}</i></span><span class="zd">${z.lead}</span><span class="zn">${n ? `<b>${n}</b> ${what}` : "<b>1</b> rally, state by state"}<em>${go}</em></span></a>`;
+}).join("");
 var zoneHero = (key, extra = "") => `<section class="hero zhero"><div class="htext"><h1>${Z[key].name}</h1><p>${Z[key].lead}</p>${extra}</div></section>`;
 var home = () => `
 <section class="hero home" id="hero">
-  <h1 class="title"><img src="/art/logo.webp" width="1600" height="597" alt="VITopia 2027, the annual festival of VIT-AP Amaravati"></h1>
+  <h1 class="title"><img src="/art/logo-2027.webp" width="1600" height="640" alt="VITOPIA27, the annual festival of VIT-AP Amaravati"></h1>
   <a class="ball" href="/sports" data-zone="sports" aria-label="Sports Arena"></a>
   <a class="sign" href="/stage" data-zone="stage" data-sign="stage" aria-label="Main Stage: Dance and Music"></a>
   <a class="sign" href="/vasudaikam" data-zone="vasudaikam" data-sign="vasudaikam" aria-label="Vasudaikam"></a>
@@ -1450,23 +1485,23 @@ var home = () => `
   <aside class="hud launch"><p>Festival launch in:</p><b data-count="short" role="timer">--D : --H : --M</b><a class="btn ghost" href="#zones">Enter festival</a></aside>
 </section>
 <section class="wrap about" id="about" aria-labelledby="abouth">${head("<span id=\"abouth\">About VITopia</span>")}
-  <div class="agrid"><div>${ABOUT.map((p) => `<p>${p}</p>`).join("")}<a class="btn ghost" href="#zones">Explore the zones</a></div>
+  <div class="agrid"><div>${ABOUT.map((p) => `<p>${p}</p>`).join("")}<div class="btns"><a class="btn" href="/events">See the events</a><a class="btn ghost" href="#legacy">The VITopia story</a></div></div>
   <div><h3>VITopia in numbers</h3><ul class="nums">${FEST().map(([n, a, b, p = ""]) => `<li><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span><i>${b}</i></li>`).join("")}</ul></div></div></section>
 <div class="marquee loop" aria-hidden="true"><div>${EVENTS().map((e) => `<span>${e}</span>`).join("").repeat(2)}</div></div>
-<section class="zones wrap" id="zones">${head("Campus Zones &amp; Events")}<div class="zgrid">${zoneCards()}</div></section>
+<section class="zones wrap" id="zones">${head("Campus Zones &amp; Events")}<div class="zgrid">${zoneBig()}</div></section>
 ${guest()}
 ${glance()}
 
-<section class="count wrap"><div><h2>${COUNT_TITLE}</h2><div class="digits">${DAYLIST.map(([d, w]) => `<div><b>${d}</b><span>${w}</span></div>`).join("")}</div></div>
-  <div><p>${DATES}, on the VIT-AP campus in Amaravati. Register once as a VIT-AP student or as a guest from another college.</p><a class="btn" href="/passes">Get passes</a></div></section>
+<section class="count wrap"><div><h2>${COUNT_TITLE}</h2><p class="cwhere">VIT-AP campus, Amaravati</p><div class="digits">${DAYLIST.map(([d, w]) => `<div><b>${d}</b><span>${w}</span></div>`).join("")}</div></div>
+  <div><p>Register once, as a VIT-AP student or as a guest from another college. The sports begin in the weeks before; the schedule has every day and venue.</p><div class="btns"><a class="btn" href="/passes">Get passes</a><a class="btn ghost" href="/schedule">Open the schedule</a></div></div></section>
 
 ${!SCHEDULE.length ? "" : `<section class="wrap" id="schedule">${head("Three days on campus")}
   <div class="tabs" role="tablist" aria-label="Festival day">${SCHEDULE.map((d, i) => `<button role="tab" id="t${i}" aria-controls="slots" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-day="${i}">${d.day}<i>${d.date}</i></button>`).join("")}</div>
   <div id="slots" role="tabpanel" aria-labelledby="t0"></div>${SCHEDULE_NOTE ? `<p class="note">${SCHEDULE_NOTE}</p>` : ""}</section>`}
 
-<section class="legacy" id="legacy"><div class="wrap lgrid"><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><img src="/art/gold_0.webp" alt="" width="660" height="660" loading="lazy" decoding="async"><canvas id="emblem"></canvas></i><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
-  <div><h2>The VITopia story</h2><p>VIT-AP sits on 200 acres in Amaravati, with more than 21,000 students. For three days in February the whole campus turns into this.</p>
-  ${HISTORY.length ? `<h3 class="edh">Previous editions</h3>${editions("hed")}` : ""}</div></div></section>
+<section class="legacy" id="legacy"><div class="wrap story"><header><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><img src="/art/gold_0.webp" alt="" width="660" height="660" loading="lazy" decoding="async"><canvas id="emblem"></canvas></i><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
+  <div><h2>The VITopia story</h2><p>VIT-AP sits on 200 acres in Amaravati, with more than 21,000 students. For three days in February the whole campus turns into this.</p>${HISTORY.length ? "<p class=\"pick\">Pick a year to see who came and what happened.</p>" : ""}</div></header>
+  ${HISTORY.length ? editions("hed") : ""}</div></section>
 
 <section class="host"><div class="wrap">${head("Hosted at <span class=\"nw\">VIT-AP</span>, Amaravati")}
   <div class="hgrid"><div><p class="motto">${UNI.motto}</p><p>${UNI.about}</p><p class="vision"><b>Vision</b>${UNI.vision}</p>

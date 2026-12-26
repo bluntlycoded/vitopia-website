@@ -21,11 +21,11 @@ export function GuestReveal({ guests }: { guests: string[] }) {
       if (!small.matches && paint) { paint.stop(); paint = null; }
       if (!paint) delete el.dataset.paint;
     };
-    const read = () => { frame = 0; const r = el.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))), step = p > 0.74 ? 4 : Math.min(3, Math.floor(p / 0.185)); if (paint) paint.draw(p, step); else el.style.setProperty("--p", p.toFixed(4)); if (el.dataset.step !== String(step)) el.dataset.step = String(step); };
+    const read = () => { frame = 0; const r = el.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))), step = p > 0.74 ? 4 : Math.min(3, Math.floor(p / 0.185)); if (paint) paint.draw(p, step); else el.style.setProperty("--p", p.toFixed(4)); if (el.dataset.step !== String(step)) el.dataset.step = String(step); if ((p < 0.07) !== ("open" in el.dataset)) { if (p < 0.07) el.dataset.open = ""; else delete el.dataset.open; } };
     const ask = () => { frame ||= requestAnimationFrame(read); };
     const resize = () => { choose(); paint?.fit(); ask(); };
     choose(); read(); addEventListener("scroll", ask, { passive: true }); addEventListener("resize", resize);
-    return () => { cancelAnimationFrame(frame); removeEventListener("scroll", ask); removeEventListener("resize", resize); paint?.stop(); delete el.dataset.live; delete el.dataset.paint; delete el.dataset.step; };
+    return () => { cancelAnimationFrame(frame); removeEventListener("scroll", ask); removeEventListener("resize", resize); paint?.stop(); delete el.dataset.live; delete el.dataset.paint; delete el.dataset.step; delete el.dataset.open; };
   }, []);
   const title = guests.length ? (guests.length > 1 ? "The guests are here" : "The guest is here") : "Who is the guest?";
   return <section ref={root} className="mg" aria-labelledby="guest-title"><div className="mg-stage">
@@ -35,6 +35,7 @@ export function GuestReveal({ guests }: { guests: string[] }) {
     <div className="mg-light" aria-hidden><i /><i /><i /></div>
     <div className="mg-floor" aria-hidden />
     <div className="mg-who" aria-hidden>{GUESSES.map(([f], i) => <Figure key={f} name={f} className={`mg-f${i}`} />)}<b>?</b></div>
+    <div className="mg-open" aria-hidden><b>{title}</b><span>Scroll and walk towards the light</span></div>
     <div className="mg-guess" aria-hidden>{GUESSES.map(([, t], i) => <p key={t} className={`mg-f${i}`}>{t}</p>)}</div>
     <div className="mg-end"><h1 id="guest-title">{title}</h1>
       {guests.length ? <ul>{guests.map((g) => <li key={g}>{g}</li>)}</ul> : <p>The name will be revealed here.</p>}

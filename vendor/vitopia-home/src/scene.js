@@ -186,7 +186,7 @@ function makeNet(seed, rx, ry) {
   return g;
 }
 
-export async function createScene(canvas, { onFrame, reduced, getAudio }) {
+export async function createScene(canvas, { onFrame, reduced, getAudio, calm = Promise.resolve() }) {
   const phone = matchMedia('(pointer: coarse)').matches, renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });   // the art has soft cut-out edges already
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the artwork passes through untouched
   const small = Math.min(screen.width, screen.height) < 700 || matchMedia('(pointer: coarse)').matches || renderer.capabilities.maxTextureSize < 4096 || screen.width * devicePixelRatio < 2400;   // the 4K painting only where it shows
@@ -208,7 +208,8 @@ export async function createScene(canvas, { onFrame, reduced, getAudio }) {
   const flat = { transparent: true, depthWrite: false, depthTest: false };
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({ ...flat, transparent: false, uniforms: U, vertexShader: uvVert, fragmentShader: plateFrag }));
   plate.renderOrder = 0; scene.add(plate);
-  const aReady = tex(`pA${q}.webp`).then(t => { renderer.initTexture(t); U.tA.value = t; });
+  const aReady = calm.then(() => tex(`pA${q}.webp`)).then(   // the zones' plate, not needed on the first screen: handing it to the graphics chip held a phone up for half a second in mid-flight
+   t => { renderer.initTexture(t); U.tA.value = t; });
 
   /* Things in front of the plate sit on the line from the home camera to their painted position,
      so at rest they line up exactly, and any camera move gives true parallax. */

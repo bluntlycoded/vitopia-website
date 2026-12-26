@@ -2,7 +2,7 @@ import Image from "next/image";
 import { CalendarDays, Drama, Mic2, Ticket, Trophy } from "lucide-react";
 import { Person } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
-import { CategoryLink, EventBody, EventFacts, Photo, RegisterLink, Copyright, UniversityLogo, VitopiaLogo, editionDates, tentativeDates, related, whole, eventTitle } from "@/components/shared/bits";
+import { CategoryLink, EventBody, EventFacts, Photo, RegisterLink, editionDates, tentativeDates, related, whole, eventTitle } from "@/components/shared/bits";
 import { Countdown } from "@/components/shared/Countdown";
 import { BookmarkButton, ShareButton } from "@/components/shared/EventActions";
 import { FIGURE_FOR, Figure, figureFor } from "@/components/shared/Figures";
@@ -20,39 +20,35 @@ import type { ThemeKit } from "../types";
 import { Chakra } from "./Chakra";
 import { HeroStage } from "./HeroStage";
 import { EventCards } from "./EventCards";
+import { BeatRing, Foot } from "./Foot";
 import { SportLoader } from "./SportLoader";
 import { Veil } from "./Veil";
 import { loaderFor } from "./sports";
 import { Timetable } from "./Timetable";
 import { MayaTitle } from "./Title";
-import { Socials } from "../rangverse";
 import { RadioButton } from "../vx/RadioButton";
 import { Sky } from "../vx/Sky";
 import { isVxHome } from "../vx/when";
 
-/** Sound bars standing around a ring, like a song seen from above; data-spin lets scroll turn it. */
-const BARS = Array.from({ length: 72 }, (_, i) => 12 + Math.round(20 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.26))));
-const BeatRing = ({ className = "", spin = 60 }: { className?: string; spin?: number }) => <svg viewBox="-200 -200 400 400" className={`my-ring ${className}`} aria-hidden focusable="false" data-spin={spin}>
-  <circle r="112" /><circle r="146" /><circle r="196" strokeDasharray="1.5 7" strokeWidth="3" />{BARS.map((h, i) => <path key={i} d={`M0 -${152}V-${152 + h}`} strokeWidth="4" strokeLinecap="round" transform={`rotate(${i * 5})`} />)}</svg>;
 const Star = () => <svg viewBox="0 0 20 20" className="my-star" aria-hidden focusable="false"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8Z" /></svg>;
 
 /** The social pages down the right side of every page: the same dial as the main menu, mirrored (placed by src/themes/vx/stage.css). */
 const follow = (g: { instagram: string; facebook: string; linkedin: string; youtube: string }) => ([["Instagram", g.instagram], ["Facebook", g.facebook], ["LinkedIn", g.linkedin], ["YouTube", g.youtube || "https://www.youtube.com/@VITAP"]] as const).filter(([, u]) => u);
 
 /** The pages named in the top bar itself where there is room; the side menu and the Menu button have the rest. */
-const BAR = [["/guest", "Who is the guest?"], ["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/sponsors", "Sponsors"], ["/contact", "Contact"]] as const;
+const BAR = [["/guest", "Who is the guest?"], ["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/sponsors", "Sponsors"], ["/team", "Team"], ["/contact", "Contact"]] as const;
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
   <><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
     <header className="my-top"><SiteLink href="/" aria-label="VITopia home" className="my-brand"><Image src="/art/mark-2027.webp" alt="VITopia" width={620} height={244} sizes="150px" preload /></SiteLink>
       <nav className="my-links" aria-label="Quick links, top">{BAR.map(([href, label]) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>
       <SiteLink href="/registration" className="btn my-reg">Register</SiteLink>{isVxHome(site) && <RadioButton />}
       <a className="my-uni" href={site.general.universityUrl} target="_blank" rel="noopener">{(["vitap", "vitap_red"] as const).map((f) => <Image key={f} src={`/art/${f}.webp`} alt="VIT-AP University" width={480} height={128} sizes="160px" />)}</a>{LIGHT_MODE && <ModeSwitch dark={c.bg} />}
-      <MenuDialog decoration={<BeatRing />}><ul className="menu-main"><li><SiteLink href="/">Home</SiteLink></li>{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{g.title === "VITopia" && isVxHome(site) && <li><RadioButton text /></li>}</ul></section>)}</MenuDialog></header>
+      <MenuDialog decoration={<BeatRing />}><ul className="menu-main"><li><SiteLink href="/">Home</SiteLink></li>{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.filter((n) => !NAV_MENU.some((m) => m.href === n.href)).map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{g.title === "VITopia" && isVxHome(site) && <li><RadioButton text /></li>}</ul></section>)}</MenuDialog></header>
     <nav className="my-orbit" aria-label="Main">{NAV_MAIN.map((n, i) => <NavLink key={n.href} href={n.href} className={`o${i}`}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>
     {isVxHome(site) && <nav className="my-orbit my-orbit-r" aria-label="Follow VITopia">{follow(site.general).map(([n, u], i) => <a key={n} href={u} target="_blank" rel="noopener" className={`o${i + 1}`}><i aria-hidden /><span>{n}</span></a>)}</nav>}
     <nav className="my-dock" aria-label="Quick links">{([["/sports", "Sports", Trophy], ["/culturals", "Culturals", Drama], ["/pro-shows", "Pro shows", Mic2], ["/schedule", "Schedule", CalendarDays], ["/registration", "Register", Ticket]] as const).map(([h, l, I]) => <NavLink key={h} href={h}><I size={20} aria-hidden /><span>{l}</span></NavLink>)}</nav>
     <div className="my-main"><Announcements site={site} /><LiveStrip site={site} /><main id="main">{children}</main>
-      <footer className="my-foot"><BeatRing spin={30} /><div className="my-foot-in"><div className="my-foot-brand"><VitopiaLogo /><UniversityLogo site={site} /><p>Amaravati, Andhra Pradesh, India</p></div>{NAV_MORE.map((g) => <nav key={g.title} aria-label={g.title}><h2>{g.title}</h2>{g.items.map((n) => <SiteLink key={n.href} href={n.href}>{n.label}</SiteLink>)}</nav>)}<Socials site={site} /><Copyright site={site} /></div></footer></div></>); };
+      <Foot site={site} /></div></>); };
 
 const Home: ThemeKit["Home"] = ({ site }) => {
   const { homepage: h, current } = site, events = programmeEvents(site), dates = editionDates(site), planned = tentativeDates(site.current);

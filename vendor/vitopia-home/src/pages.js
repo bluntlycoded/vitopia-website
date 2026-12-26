@@ -24,11 +24,16 @@ const zoneCards = not => Object.entries(Z).filter(([k, z]) => z.path && k !== no
   <a class="zcard" href="${z.path}" data-zone="${k}" style="--ac:${z.accent}"><img src="/art/card${['sports', 'stage', 'vasudaikam'].indexOf(k)}.webp" alt="" width="1040" height="455" loading="lazy">
     <span><b>${z.card}</b><i>${z.sub}</i></span></a>`).join('');
 
+// on the home page each zone also says what happens there
+const zoneBig = () => [['sports', D.COUNTS.sports[0], 'sports events', 'See all sports'], ['stage', D.COUNTS.stage[0], 'stage events', 'See the culturals'], ['vasudaikam', 0, '', 'See the culturals']].map(([k, n, what, go]) => { const z = Z[k]; return `
+  <a class="zbig" href="${z.path}" data-zone="${k}" style="--ac:${z.accent}"><img src="/art/card${['sports', 'stage', 'vasudaikam'].indexOf(k)}.webp" alt="" width="1040" height="455" loading="lazy">
+    <span class="zt"><b>${z.card}</b><i>${z.sub}</i></span><span class="zd">${z.lead}</span><span class="zn">${n ? `<b>${n}</b> ${what}` : '<b>1</b> rally, state by state'}<em>${go}</em></span></a>`; }).join('');
+
 const zoneHero = (key, extra = '') => `<section class="hero zhero"><div class="htext"><h1>${Z[key].name}</h1><p>${Z[key].lead}</p>${extra}</div></section>`;
 
 const home = () => `
 <section class="hero home" id="hero">
-  <h1 class="title"><img src="/art/logo.webp" width="1600" height="597" alt="VITopia 2027, the annual festival of VIT-AP Amaravati"></h1>
+  <h1 class="title"><img src="/art/logo-2027.webp" width="1600" height="640" alt="VITOPIA27, the annual festival of VIT-AP Amaravati"></h1>
   <a class="ball" href="/sports" data-zone="sports" aria-label="Sports Arena"></a>
   <a class="sign" href="/stage" data-zone="stage" data-sign="stage" aria-label="Main Stage: Dance and Music"></a>
   <a class="sign" href="/vasudaikam" data-zone="vasudaikam" data-sign="vasudaikam" aria-label="Vasudaikam"></a>
@@ -43,23 +48,23 @@ const home = () => `
   <aside class="hud launch"><p>Festival launch in:</p><b data-count="short" role="timer">--D : --H : --M</b><a class="btn ghost" href="#zones">Enter festival</a></aside>
 </section>
 <section class="wrap about" id="about" aria-labelledby="abouth">${head('<span id="abouth">About VITopia</span>')}
-  <div class="agrid"><div>${D.ABOUT.map(p => `<p>${p}</p>`).join('')}<a class="btn ghost" href="#zones">Explore the zones</a></div>
+  <div class="agrid"><div>${D.ABOUT.map(p => `<p>${p}</p>`).join('')}<div class="btns"><a class="btn" href="/events">See the events</a><a class="btn ghost" href="#legacy">The VITopia story</a></div></div>
   <div><h3>VITopia in numbers</h3><ul class="nums">${FEST().map(([n, a, b, p = '']) => `<li><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span><i>${b}</i></li>`).join('')}</ul></div></div></section>
 <div class="marquee loop" aria-hidden="true"><div>${EVENTS().map(e => `<span>${e}</span>`).join('').repeat(2)}</div></div>
-<section class="zones wrap" id="zones">${head('Campus Zones &amp; Events')}<div class="zgrid">${zoneCards()}</div></section>
+<section class="zones wrap" id="zones">${head('Campus Zones &amp; Events')}<div class="zgrid">${zoneBig()}</div></section>
 ${guest()}
 ${glance()}
 
-<section class="count wrap"><div><h2>${D.COUNT_TITLE}</h2><div class="digits">${D.DAYLIST.map(([d, w]) => `<div><b>${d}</b><span>${w}</span></div>`).join('')}</div></div>
-  <div><p>${D.DATES}, on the VIT-AP campus in Amaravati. Register once as a VIT-AP student or as a guest from another college.</p><a class="btn" href="/passes">Get passes</a></div></section>
+<section class="count wrap"><div><h2>${D.COUNT_TITLE}</h2><p class="cwhere">VIT-AP campus, Amaravati</p><div class="digits">${D.DAYLIST.map(([d, w]) => `<div><b>${d}</b><span>${w}</span></div>`).join('')}</div></div>
+  <div><p>Register once, as a VIT-AP student or as a guest from another college. The sports begin in the weeks before; the schedule has every day and venue.</p><div class="btns"><a class="btn" href="/passes">Get passes</a><a class="btn ghost" href="/schedule">Open the schedule</a></div></div></section>
 
 ${!D.SCHEDULE.length ? '' : `<section class="wrap" id="schedule">${head('Three days on campus')}
   <div class="tabs" role="tablist" aria-label="Festival day">${D.SCHEDULE.map((d, i) => `<button role="tab" id="t${i}" aria-controls="slots" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-day="${i}">${d.day}<i>${d.date}</i></button>`).join('')}</div>
   <div id="slots" role="tabpanel" aria-labelledby="t0"></div>${D.SCHEDULE_NOTE ? `<p class="note">${D.SCHEDULE_NOTE}</p>` : ''}</section>`}
 
-<section class="legacy" id="legacy"><div class="wrap lgrid"><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><img src="/art/gold_0.webp" alt="" width="660" height="660" loading="lazy" decoding="async"><canvas id="emblem"></canvas></i><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
-  <div><h2>The VITopia story</h2><p>VIT-AP sits on 200 acres in Amaravati, with more than 21,000 students. For three days in February the whole campus turns into this.</p>
-  ${D.HISTORY.length ? `<h3 class="edh">Previous editions</h3>${editions('hed')}` : ''}</div></div></section>
+<section class="legacy" id="legacy"><div class="wrap story"><header><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><img src="/art/gold_0.webp" alt="" width="660" height="660" loading="lazy" decoding="async"><canvas id="emblem"></canvas></i><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
+  <div><h2>The VITopia story</h2><p>VIT-AP sits on 200 acres in Amaravati, with more than 21,000 students. For three days in February the whole campus turns into this.</p>${D.HISTORY.length ? '<p class="pick">Pick a year to see who came and what happened.</p>' : ''}</div></header>
+  ${D.HISTORY.length ? editions('hed') : ''}</div></section>
 
 <section class="host"><div class="wrap">${head('Hosted at <span class="nw">VIT-AP</span>, Amaravati')}
   <div class="hgrid"><div><p class="motto">${D.UNI.motto}</p><p>${D.UNI.about}</p><p class="vision"><b>Vision</b>${D.UNI.vision}</p>

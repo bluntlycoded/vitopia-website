@@ -18,6 +18,7 @@ fs.cpSync(path.join(OUT, "assets"), path.join(PUB, "assets"), { recursive: true 
 const html = fs.readFileSync(path.join(OUT, "index.html"), "utf8");
 const pick = (re) => { const m = re.exec(html); if (!m) throw new Error(`build-home: cannot find ${re}`); return m[1]; };
 const js = pick(/<script type="module" crossorigin src="([^"]+)"/), css = pick(/<link rel="stylesheet" crossorigin href="([^"]+)"/);
+const intro = fs.readdirSync(path.join(PUB, "assets")).find((f) => /^intro-.*\.js$/.test(f)); if (!intro) throw new Error("build-home: the drone show has no script of its own");
 const body = pick(/<body>([\s\S]*)<\/body>/), MAIN = '<main id="page" tabindex="-1"></main>';
 if (!body.includes(MAIN)) throw new Error("build-home: the page has no <main>");
 // that site's pages which this website names differently (the same list as OURS in its main.js)
@@ -34,6 +35,6 @@ const { PAGES } = await import(new URL("file:///" + path.resolve("src/themes/vx/
 if (!PAGES.home().includes('class="guest')) throw new Error("build-home: the home page has no guest section");
 
 fs.mkdirSync("src/themes/vx", { recursive: true });
-fs.writeFileSync("src/themes/vx/markup.json", JSON.stringify({ js, css, before, after }, null, 1) + "\n");
+fs.writeFileSync("src/themes/vx/markup.json", JSON.stringify({ js, css, intro: `/vx/assets/${intro}`, before, after }, null, 1) + "\n");
 fs.rmSync(OUT, { recursive: true, force: true }); fs.rmSync(OUT + "-ssr", { recursive: true, force: true });
 console.log(`home page built: ${js}, ${css}, server builder in src/themes/vx/server/pages.mjs`);

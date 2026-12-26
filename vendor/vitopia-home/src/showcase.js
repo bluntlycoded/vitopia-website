@@ -2,7 +2,7 @@
    events at a glance (sports and culturals, a line for each category), the turning spiked rings behind them,
    and the past editions as discs that open each year's line-up. Also used on the Dance & Stage page. */
 import './showcase.css';
-import { SPORTS, STAGE, HISTORY, GUESSES, SHOWS, DATES } from './data.js';
+import { SPORTS, STAGE, HISTORY, GUESSES, SHOWS, DATES, VIDEOS } from './data.js';
 
 // original stick silhouettes, drawn with thick round strokes in a 100 × 160 box
 const FIGS = {
@@ -22,13 +22,17 @@ export const ring = (cls = '') => {
   return `<svg class="halo ${cls}" viewBox="-200 -200 400 400" aria-hidden="true"><g class="sp">${spikes}</g><circle r="160" fill="none" class="band" stroke-width="22"/><g class="st">${studs}</g></svg>`;
 };
 
-const nightsOf = h => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r]) => `<li><b>${n}</b><span>${r}</span></li>`).join('')}</ul></div>`).join('');
-const short = h => h.top.split(/\r?\n/).filter(Boolean).map(n => `<i>${n}</i>`).join('');
-// past editions: four cards with one name to a line, the chosen one's line-up opens below
+const nightsOf = h => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r, top]) => `<li${top ? ' class="top"' : ''}><b>${n}</b>${r ? `<span>${r}</span>` : ''}</li>`).join('')}</ul></div>`).join('');
+const short = h => h.top.split(/\r?\n/).filter(Boolean).slice(0, 2).join(', ');
+// the pictures of a year: the aftermovie first where there is one (a press plays it), then the photos from the dashboard's Gallery
+const FILMS = { 2026: VIDEOS.dance };
+const picsOf = h => { const film = FILMS[h.year], pics = h.photos ?? []; if (!film && !pics.length) return '';
+  return `<ul class="edpics" data-n="${Math.min(8, pics.length + (film ? 1 : 0))}">${film ? `<li class="film"><button type="button" data-film="dance" aria-label="Play the VITopia ${h.year} aftermovie"><img src="https://i.ytimg.com/vi/${film}/maxresdefault.jpg" alt="" loading="lazy" width="1280" height="720"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>VITopia ${h.year} aftermovie</span></button></li>` : ''}${pics.map(p => `<li><figure><img src="${p.src}" alt="${p.alt}" loading="lazy">${p.cap ? `<figcaption>${p.cap}</figcaption>` : ''}</figure></li>`).join('')}</ul>`; };
+// past editions along a line of years; the chosen one opens below with its line-up and its pictures
 export const editions = (id = 'ed') => `<div class="eds" data-eds>
   <div class="discs" role="tablist" aria-label="Past editions">${HISTORY.map((h, i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-ed="${i}" style="--i:${i}"><b>${h.year}</b><span>${short(h)}</span></button>`).join('')}</div>
   <div class="edp" id="${id}p" role="tabpanel" aria-labelledby="${id}t0">${edPanel(0)}</div></div>`;
-const edPanel = i => { const h = HISTORY[i]; return `<p>${h.text}</p><div class="nights">${nightsOf(h)}</div><a class="edlink" href="${h.href}" target="_blank" rel="noopener">Visit the ${h.year} festival site <span aria-hidden="true">↗</span></a>`; };
+const edPanel = i => { const h = HISTORY[i]; return `<div class="edtop"><div class="edsay"><h3>VITopia ${h.year}</h3><p>${h.text}</p><p class="edgo">${h.page ? `<a class="edlink" href="${h.page}">More from ${h.year}</a>` : ''}${h.href ? `<a class="edlink" href="${h.href}" target="_blank" rel="noopener">The ${h.year} festival site</a>` : ''}</p></div><div class="nights">${nightsOf(h)}</div></div>${picsOf(h)}`; };
 
 // "Who is the guest?": each question gets a silhouette in the arch, then the reveal
 export const guest = () => `<section class="guest" id="guest" aria-labelledby="guesth" style="--n:${GUESSES.length}">

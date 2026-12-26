@@ -1,6 +1,6 @@
 import { FIGURE_FOR, figureText } from "@/components/shared/Figures";
 import { splitTitle } from "@/themes/maya/cards";
-import { categoryOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
+import { categoryOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
 import { groupByDay } from "@/lib/content/queries";
 import { formatIst, istDay } from "@/lib/time";
 
@@ -28,6 +28,7 @@ export function homeData(site: Site) {
     out.START = start; out.DAYS = days.length;
     out.DATES = days.length === 1 ? `${d1} ${month} ${year}` : same ? `${d1}–${d2} ${month} ${year}` : `${part(start, { day: "numeric", month: "long" })} – ${d2} ${month} ${year}`;
     out.DATES_SHORT = days.length === 1 ? `${d1} ${mon} ${year}` : same ? `${d1}–${d2} ${mon} ${year}` : `${part(start, { day: "numeric", month: "short" })} – ${d2} ${mon} ${year}`;
+    out.MONTH = `${month} ${year}`;
     out.DAYLIST = days.map((d) => [part(d, { day: "numeric" }), part(d, { weekday: "short" })]);
     out.COUNT_TITLE = `${WORDS[days.length] ?? days.length} day${days.length === 1 ? "" : "s"} in ${same ? month : part(start, { month: "long" })}`;
   }
@@ -56,10 +57,12 @@ export function homeData(site: Site) {
 
   // previous editions and who played at each
   out.HISTORY = !h.showEditions ? [] : site.editions.filter((e) => e.status === "published" && current && e.year < current.year).sort((a, b) => b.year - a.year).map((e) => {
-    const acts = site.artists.filter((a) => a.edition_id === e.id), nights = new Map<string, [string, string][]>();
-    for (const a of [...acts].sort((x, y) => (x.day_number ?? 99) - (y.day_number ?? 99))) { const k = a.day_number ? `Day ${a.day_number}` : "Line-up"; nights.set(k, [...(nights.get(k) ?? []), [esc(a.name), esc(a.role)]]); }
+    const acts = site.artists.filter((a) => a.edition_id === e.id), nights = new Map<string, [string, string, boolean][]>();
+    for (const a of [...acts].sort((x, y) => (x.day_number ?? 99) - (y.day_number ?? 99))) { const k = a.day_number ? `Day ${a.day_number}` : "Line-up"; nights.set(k, [...(nights.get(k) ?? []), [esc(a.name), esc(a.role), a.is_headliner]]); }
     const top = e.highlights || acts.filter((a) => a.is_headliner).map((a) => a.name).slice(0, 2).join(", ") || e.tagline;
-    return { year: String(e.year), top: esc(top), text: esc(e.summary || e.highlights || ""), href: e.source_url || `/editions/${e.slug}`, nights: [...nights] };
+    // the pictures of that year from the dashboard's Gallery, in its order
+    const photos = !h.showGallery ? [] : site.gallery.filter((g) => g.edition_id === e.id).flatMap((g) => { const m = mediaOf(site, g.media_id); return m ? [{ src: esc(m.url), alt: esc(m.alt), cap: esc([g.caption, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")) }] : []; }).slice(0, 7);
+    return { year: String(e.year), top: esc(top), text: esc(e.summary || e.highlights || ""), href: e.source_url ? esc(e.source_url) : "", page: `/editions/${e.slug}`, nights: nights.size ? [...nights] : [["Highlights", e.highlights.split(/\r?\n/).filter(Boolean).map((t) => [esc(t), "", false])]], photos };
   });
 
   // questions and the people to write to
@@ -71,7 +74,8 @@ export function homeData(site: Site) {
 
   // the About text, when the dashboard has one
   const about = h.aboutBody.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  if (about.length) out.ABOUT = about.map(esc);
+  // a short text from the dashboard is followed by what the three days hold
+  if (about.length) out.ABOUT = [...about.map(esc), ...(about.length === 1 ? ["Tournaments run on the grounds and courts, dance and music battles take the main stage, Vasudaikam brings the states together in one rally, and the pro shows follow after dark."] : [])];
 
   // links: social pages, the rule book, the map and the registration portal
   const reg = registrationFor(site), links: Record<string, string> = {};

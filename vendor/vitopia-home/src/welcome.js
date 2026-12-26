@@ -3,13 +3,16 @@
 
 /** The silent film behind the words. Its first picture stands there until it can play, and stays on a very slow or metered connection. */
 export function welcomeFilm(el) {
-  const film = el.querySelector('.wvid'), upright = matchMedia('(max-aspect-ratio: 6 / 5)'), net = navigator.connection; let on = false, playing = false;
-  const load = () => { film.muted = true; film.src = upright.matches ? '/art/welcome_m.mp4' : '/art/welcome.mp4'; film.preload = 'auto'; if (playing) film.play().catch(() => {}); }, turned = () => { if (on) load(); };
+  const film = el.querySelector('.wvid'), upright = matchMedia('(max-aspect-ratio: 1 / 1)'), net = navigator.connection; let on = false, wait = 0;
+  const file = () => (upright.matches ? '/art/welcome_m.mp4' : '/art/welcome.mp4'), slow = () => net?.saveData || /2g|3g/.test(net?.effectiveType ?? '');
+  const open = () => { film.muted = true; film.preload = 'auto'; film.src = file(); film.play().catch(() => {}); }, turned = () => { if (on) open(); };
   upright.addEventListener('change', turned);
   return {
-    load() { if (on || net?.saveData || /2g|3g/.test(net?.effectiveType ?? '')) return; on = true; load(); },
-    play() { this.load(); playing = true; if (on) film.play().catch(() => {}); },
-    stop() { upright.removeEventListener('change', turned); setTimeout(() => { film.pause(); film.removeAttribute('src'); film.load(); }, 1200); },
+    // only the download. Opening a film makes the graphics chip stop for a moment (0.4 to 1.4 s on a laptop), which froze the drone in mid-flight
+    load() { if (!slow()) fetch(file(), { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}); },
+    // opened once the welcome stands still on its picture, which is the film's own first frame. Never opened when the visitor has already gone in
+    play(after = 0) { if (!slow()) wait = setTimeout(() => { on = true; open(); }, after); },
+    stop() { clearTimeout(wait); on = false; upright.removeEventListener('change', turned); if (film.src) setTimeout(() => { film.pause(); film.removeAttribute('src'); film.load(); }, 1200); },
   };
 }
 

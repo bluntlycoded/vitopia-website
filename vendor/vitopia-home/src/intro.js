@@ -10,18 +10,20 @@ import { welcomeFilm } from './welcome.js';
 const TIME = 4.2;   // seconds in the air
 const EASE = .62;    // how much slower it goes past the middle, where the name is read (0 is one speed all the way)
 
+const LIFT = .9;     // seconds to gather speed: the drone is already hovering there as a picture (.hover in style.css) and flies off from that very place
+
 // ready: what to wait for before take-off. wake: start the site's own 3D behind. welcome: the last beat is up. done: show the site.
 export async function playIntro({ el, ready, wake, welcome, done, patience }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .1, 80); let gl, raf = 0, over = false, half = 8, fit = 1;
   const size = () => { gl?.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.position.z = 15; cam.updateProjectionMatrix(); half = Math.tan(cam.fov * Math.PI / 360) * 15 * cam.aspect; fit = Math.min(1.42, half / 4.1); };
   const key = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); finish(); } };
   const tidy = () => { cancelAnimationFrame(raf); if (!gl) return; scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); gl.dispose(); gl.forceContextLoss(); gl = null; };
-  const finish = () => { if (over) return; over = true; removeEventListener('keydown', key); removeEventListener('resize', size); setTimeout(tidy, 400); clearTimeout(late); film.stop(); done(); };
+  const finish = () => { if (over) return; over = true; removeEventListener('keydown', key); removeEventListener('resize', size); setTimeout(() => cancelAnimationFrame(raf), 400); setTimeout(tidy, 1500); clearTimeout(late); film.stop(); done(); };
   const sleep = ms => new Promise(r => setTimeout(r, ms)), beat = b => { el.dataset.beat = b; };
   // the welcome picture is a silent film that repeats until "Click here to enter"; its first frame shows until it can play. The sound is the VITopia song.
-  // it starts loading with the flight, not before: on one connection it held up everything the flight and the site need
+  // it downloads during the flight, not before (on one connection it held up everything the flight and the site need), and is opened after it
   const film = welcomeFilm(el);
-  const hello = () => { beat('welcome'); film.play(); el.classList.add('held'); wake(); welcome?.(); el.querySelector('.enter').focus({ preventScroll: true }); };
+  const hello = () => { beat('welcome'); film.play(3200); el.classList.add('held'); wake(); welcome?.(); el.querySelector('.enter').focus({ preventScroll: true }); };
   let flying = false, gone = false; const late = setTimeout(() => { if (over || flying) return; gone = true; hello(); }, patience), stop = () => { if (gone) tidy(); return over || gone; };
   el.querySelector('.skipb').onclick = finish; el.querySelector('.enter').onclick = finish; addEventListener('keydown', key);
   let flown; const flight = new Promise(r => { flown = r; });
@@ -43,7 +45,7 @@ export async function playIntro({ el, ready, wake, welcome, done, patience }) {
     const P = new THREE.Vector3(), Q = new THREE.Vector3(); let t = 0, last = 0, woke = false;
     const frame = now => {
       if (!gl) return; if (now) raf = requestAnimationFrame(frame);
-      const dt = last ? Math.min(.8, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, t / TIME), a = -(half + .5 + 1.8 * fit), b = half + (TOW + LEN + 1.6) * fit;
+      const dt = last ? Math.min(.3, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, (t < LIFT ? t * t / (2 * LIFT) : t - LIFT / 2) / TIME), a = -half + 1.25 * fit, b = half + (TOW + LEN + 1.6) * fit;
       const x = a + (b - a) * (k + EASE * Math.sin(k * Math.PI * 2) / (Math.PI * 2)), pace = 1 + EASE * Math.cos(k * Math.PI * 2);   // quick in, unhurried past the middle, quick out
       line(x, P); line(x + .2, Q); drone.position.copy(P); drone.position.y += Math.sin(t * 9) * .025; drone.scale.setScalar(fit * 1.3);
       drone.rotation.set(Math.sin(t * 3.1) * .07 + .2, -.34 + Math.sin(t * 1.7) * .06, -.1 - pace * .11 + Math.atan2(Q.y - P.y, .2)); for (const [p, dir] of props) p.rotation.y = t * 47 * dir;
@@ -62,10 +64,12 @@ export async function playIntro({ el, ready, wake, welcome, done, patience }) {
       gl.render(scene, cam);
       if (k >= 1 && !woke) { woke = true; cancelAnimationFrame(raf); flown(); }
     };
-    await gl.compileAsync(scene, cam);
+    await gl.compileAsync(scene, cam); if (stop()) return;
+    // one unseen frame hands the flag to the graphics chip; the drone's picture hovers on until the chip has taken it (half a second on a phone)
+    frame(0); for (let i = 0, was = performance.now(); i < 12; i++) { const now = await new Promise(requestAnimationFrame); if (i > 3 && now - was < 40) break; was = now; }
     if (stop()) return; beat('dawn'); await Promise.all([ready, sleep(200)]); if (stop()) return; flying = true; film.load();
     frame(0); await sleep(30); if (over) return; last = 0; el.classList.add('flying'); raf = requestAnimationFrame(frame);
-    await flight; if (over) return; tidy();
-    hello();
+    await flight; if (over) return;
+    hello(); setTimeout(tidy, 1000);   // letting go of the 3D costs a few frames: after the welcome has faded in, not during
   } catch (e) { if (gone) return; console.warn('Opening skipped', e); finish(); }
 }
