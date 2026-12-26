@@ -11,7 +11,7 @@ import { THEMES } from "@/lib/theme/definitions";
 import { MODE_BOOT } from "@/lib/theme/mode";
 import { themeKit } from "@/themes/registry";
 import { headers } from "next/headers";
-import { isVxHome, OPENING_ON } from "@/themes/vx/when";
+import { isVxHome } from "@/themes/vx/when";
 import { SongDock, VxStage } from "@/themes/vx/Stage";
 import "@/components/shared/shared.css";
 import "@/themes/rangverse/styles.css";
@@ -46,7 +46,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
     <SiteProvider value={info}>
       <style>{`html{background:${resolveColors(theme, config).bg}}`}</style>
       {theme === "maya" && MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
-      {vx && atHome && OPENING_ON && <><script nonce={nonce} dangerouslySetInnerHTML={{ __html: COVER }} suppressHydrationWarning /><div className="vx-cover" aria-hidden /></>}
+      {vx && atHome && <><script nonce={nonce} dangerouslySetInnerHTML={{ __html: COVER }} suppressHydrationWarning /><div className="vx-cover" aria-hidden /></>}
       <div data-theme={theme} data-texture={config.effects.texture || undefined} data-background={config.backgroundMode} className="site" style={{ ...themeTokens(theme, config), "--bg-image": image } as CSSProperties}>
         <a className="skip" href="#main">Skip to content</a>
         {site.preview && <p className="preview-flag" role="status">Preview of {THEMES[theme].name}. Visitors do not see this.</p>}

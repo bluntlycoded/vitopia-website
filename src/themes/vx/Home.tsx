@@ -12,8 +12,6 @@ import M from "./markup.json";
 import { PAGES, applyData } from "./server/pages.mjs";
 import { hasClass, keepWhole, split } from "./split";
 
-import { OPENING_ON } from "./when";
-
 export { isVxHome } from "./when";
 const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/culturals", "/campus": "/campus-map", "/passes": "/registration", "/travel": "/transportation" };
 // The home page kept in vendor/vitopia-home (built by scripts/build-home.mjs). It runs at /vx-home in a frame over the site
@@ -56,8 +54,8 @@ export async function VxHome({ site }: { site: Site }) {
     {MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <link rel="modulepreload" href={M.js} />
-    {OPENING_ON && <link rel="modulepreload" href={M.intro} />}
-    {OPENING_ON ? <link rel="preload" as="fetch" crossOrigin="anonymous" href="/art/flaglogo-2027.webp" /> : <script nonce={nonce} dangerouslySetInnerHTML={{ __html: "window.__vxNoOpening=true" }} suppressHydrationWarning />}
+    <link rel="modulepreload" href={M.intro} />
+    <link rel="preload" as="fetch" crossOrigin="anonymous" href="/art/flaglogo-2027.webp" />
     <link rel="preload" as="image" href="/art/poster.webp" imageSrcSet="/art/poster_1k.webp 1000w, /art/poster.webp 1720w" imageSizes="100vw" />
     <style>{CSS + CSS_NO_SVH}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(withDates(M.before, data), nonce) }} suppressHydrationWarning />
