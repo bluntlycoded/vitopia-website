@@ -12,11 +12,6 @@ html:has(.vx-mark) { overflow: hidden; }
 .vx-cover { display: none; }
 html[data-vx-cover] .vx-cover { display: block; position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; background: #081a2e; animation: vx-uncover .4s 14s forwards; }
 .vx-cover::before { content: ""; position: absolute; inset: -60px; scale: 1.04; background: radial-gradient(130% 85% at 50% 112%, #ffd27a 0%, #f2b63e 16%, #2f97a0 42%, #11405e 72%, #081a2e 100%); }
-/* the drone, waiting where its flight begins (intro.js): two pictures of that very moment, for wide and for tall screens */
-.vx-cover::after { content: ""; --du: min(16.5vh, 12.2vw); position: absolute; left: 0; top: calc(50% - 1.8 * var(--du)); width: calc(3.7 * var(--du)); aspect-ratio: 3.7 / 2.4; background: url(/art/drone-tall.webp) 0 0 / 100% auto no-repeat; animation: vx-hover 2.4s var(--hover, 0s) ease-in-out infinite; }
-@media (min-aspect-ratio: 27 / 20) { .vx-cover::after { top: calc(50% - 1.706 * var(--du)); width: calc(3.951 * var(--du)); aspect-ratio: 3.951 / 2.744; background-image: url(/art/drone-wide.webp); } }
-@supports (height: 1svh) { .vx-cover::after { --du: min(16.5svh, 12.2vw); } }
-@keyframes vx-hover { 50% { transform: translateY(5px); } }
 @keyframes vx-uncover { to { opacity: 0; visibility: hidden; } }
 /* while the opening plays, the site's menus and song card step back; the song card stays in place, unseen, since YouTube stops a hidden player */
 html[data-vx-opening]:has(.vx-mark) :is(.my-top, .my-top *, .my-orbit, .my-dock, .vx-song button) { visibility: hidden; transition: none; }

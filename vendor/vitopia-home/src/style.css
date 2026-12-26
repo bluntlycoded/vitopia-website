@@ -443,12 +443,6 @@ html.light .rail { background: repeating-linear-gradient(90deg, #a6b4c6 0 30px, 
 /* the opening: drone, welcome */
 .intro-on .intro { background: #081a2e; }
 .intro .dusk { transition: opacity .6s; }
-/* the drone, waiting where its flight begins until the 3D one takes over; the site around the frame shows the same (.vx-cover in src/themes/vx/stage.css) */
-.intro .hover { --du: min(16.5vh, 12.2vw); position: absolute; left: 0; top: calc(50% - 1.8 * var(--du)); width: calc(3.7 * var(--du)); aspect-ratio: 3.7 / 2.4; background: url(/art/drone-tall.webp) 0 0 / 100% auto no-repeat; animation: vx-hover 2.4s var(--hover, 0s) ease-in-out infinite; }
-@media (min-aspect-ratio: 27 / 20) { .intro .hover { top: calc(50% - 1.706 * var(--du)); width: calc(3.951 * var(--du)); aspect-ratio: 3.951 / 2.744; background-image: url(/art/drone-wide.webp); } }
-@supports (height: 1svh) { .intro .hover { --du: min(16.5svh, 12.2vw); } }
-@keyframes vx-hover { 50% { transform: translateY(5px); } }
-.intro .hover { transition: opacity .22s; } .intro:is(.flying, [data-beat=welcome]) .hover { opacity: 0; } .intro[data-beat=welcome] .hover { display: none; } .intro-out .hover { opacity: 0; }
  
 .intro[data-beat=welcome] .dusk { opacity: 0; transition-delay: .5s; }   /* the picture has covered it by then */
 .say { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; padding: 24px; text-align: center; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }

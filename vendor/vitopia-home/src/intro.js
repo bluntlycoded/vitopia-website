@@ -10,7 +10,7 @@ import { welcomeFilm } from './welcome.js';
 const TIME = 4.2;   // seconds in the air
 const EASE = .62;    // how much slower it goes past the middle, where the name is read (0 is one speed all the way)
 
-const LIFT = .9;     // seconds to gather speed: the drone is already hovering there as a picture (.hover in style.css) and flies off from that very place
+const REACH = 2.6;   // how far outside the left edge it starts, nose and rotors included: nothing of it shows before it flies in
 
 // ready: what to wait for before take-off. wake: start the site's own 3D behind. welcome: the last beat is up. done: show the site.
 export async function playIntro({ el, ready, wake, welcome, done, patience }) {
@@ -38,15 +38,17 @@ export async function playIntro({ el, ready, wake, welcome, done, patience }) {
     const ropeG = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)), rope = new THREE.LineSegments(ropeG, new THREE.LineBasicMaterial({ color: '#0b1730' }));
     const N = 80, petals = new THREE.InstancedMesh(new THREE.CircleGeometry(.075, 6), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), N), D = new THREE.Object3D();
     const seed = Array.from({ length: N }, (_, i) => { petals.setColorAt(i, new THREE.Color(['#ffb43c', '#ff9a2b', '#3fd0c0', '#ffe08a'][i % 4])); return { at: Math.random(), y: Math.random() - .5, z: Math.random() - .3, s: .6 + Math.random(), r: Math.random() * 6 }; });
-    for (const o of [flag, rope, petals]) o.frustumCulled = false; scene.add(flag, mast, rope, petals);
+    for (const o of [flag, rope, petals, mast]) o.frustumCulled = false; drone.traverse(o => { o.frustumCulled = false; });   // the graphics chip gets all of it before the flight, though it is still outside the picture
+    scene.add(flag, mast, rope, petals);
 
     // the flight line, by distance along x; the flag follows exactly where the drone has been
     const line = (d, v) => { const u = d / (half + 2); return v.set(d, (.75 - u * .35 + .5 * Math.sin(u * 2.1 + .5)) * fit + .1, -2.2 * Math.max(0, -u) + .9 * Math.sin(u * 1.4)); };
     const P = new THREE.Vector3(), Q = new THREE.Vector3(); let t = 0, last = 0, woke = false;
     const frame = now => {
       if (!gl) return; if (now) raf = requestAnimationFrame(frame);
-      const dt = last ? Math.min(.3, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, (t < LIFT ? t * t / (2 * LIFT) : t - LIFT / 2) / TIME), a = -half + 1.25 * fit, b = half + (TOW + LEN + 1.6) * fit;
-      const x = a + (b - a) * (k + EASE * Math.sin(k * Math.PI * 2) / (Math.PI * 2)), pace = 1 + EASE * Math.cos(k * Math.PI * 2);   // quick in, unhurried past the middle, quick out
+      const a = -half + 1.25 * fit, b = half + (TOW + LEN + 1.6) * fit, from = -half * 1.17 - REACH * fit, lead = (a - from) / ((b - a) * (1 + EASE));   // the run-in from outside, at the speed the crossing begins with
+      const dt = last ? Math.min(t < lead * TIME ? .05 : .3, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, t / TIME - lead);   // a slow first moment holds it back outside, it never jumps in
+      const x = a + (b - a) * (k < 0 ? k * (1 + EASE) : k + EASE * Math.sin(k * Math.PI * 2) / (Math.PI * 2)), pace = 1 + EASE * Math.cos(Math.max(0, k) * Math.PI * 2);   // quick in, unhurried past the middle, quick out
       line(x, P); line(x + .2, Q); drone.position.copy(P); drone.position.y += Math.sin(t * 9) * .025; drone.scale.setScalar(fit * 1.3);
       drone.rotation.set(Math.sin(t * 3.1) * .07 + .2, -.34 + Math.sin(t * 1.7) * .06, -.1 - pace * .11 + Math.atan2(Q.y - P.y, .2)); for (const [p, dir] of props) p.rotation.y = t * 47 * dir;
       for (let i = 0; i < pos.count; i++) {
@@ -65,7 +67,7 @@ export async function playIntro({ el, ready, wake, welcome, done, patience }) {
       if (k >= 1 && !woke) { woke = true; cancelAnimationFrame(raf); flown(); }
     };
     await gl.compileAsync(scene, cam); if (stop()) return;
-    // one unseen frame hands the flag to the graphics chip; the drone's picture hovers on until the chip has taken it (half a second on a phone)
+    // one unseen frame hands the flag to the graphics chip; the sky waits until the chip has taken it (half a second on a phone)
     frame(0); for (let i = 0, was = performance.now(); i < 12; i++) { const now = await new Promise(requestAnimationFrame); if (i > 3 && now - was < 40) break; was = now; }
     if (stop()) return; beat('dawn'); await Promise.all([ready, sleep(200)]); if (stop()) return; flying = true; film.load();
     frame(0); await sleep(30); if (over) return; last = 0; el.classList.add('flying'); raf = requestAnimationFrame(frame);
