@@ -1,6 +1,6 @@
 # Going live, and the settings only you can change
 
-Both updates are live since 26 December 2026. In part A, steps 1 to 3 are done; 4 is done in part (home page, an existing sign-in). **Next: A5, then A6.** The order matters.
+Both updates are live since 26 December 2026. In part A, steps 1 to 3 are done; 4 is done in part (home page, an existing sign-in). A6 is done too. **Next: A5.** The order matters.
 
 ## A. Publishing (about 20 minutes)
 
@@ -9,7 +9,7 @@ Both updates are live since 26 December 2026. In part A, steps 1 to 3 are done; 
 3. [x] Merge `security-final` into `main` and wait until Vercel says Ready.
 4. [ ] Look: home page, sign in, one upload, Media library, "Check the folders", the vote with a campus account.
 5. [ ] Users: press **Setup code** beside each of the five admins, and give it to them in person or by phone. It works for 3 days. Not in the same message as a password.
-6. [ ] Only now: Supabase, Database, Settings, **Enforce SSL on incoming connections**. Before step 3 this would stop the live site. The database restarts for a moment.
+6. [x] Done 26 December 2026, and checked. Supabase, Database, Settings, **Enforce SSL on incoming connections**. Before step 3 this would stop the live site. The database restarts for a moment.
 
 **Going back.** Vercel, Deployments, the previous one, Promote. If step 6 is done, switch it off first. The database step can stay.
 
@@ -35,7 +35,7 @@ Every six months, and when someone leaves: 3, 4 and 5.
 | Vercel, Environment Variables | The two secrets for signing are for Production only. `DATABASE_URL`, `VITOPIA_BACKEND` and `NEXT_PUBLIC_*` are for Previews as well | Untick Preview on `DATABASE_URL` and `VITOPIA_BACKEND` |
 | Vercel, Firewall | Flood protection on. No rules of your own. Managed rules need Pro | One rule: path starts with `/vitapadmins`, method POST, by IP, 600 in a minute, then Challenge. Not lower: a hostel can share one address. For a flood: Attack Mode |
 | Vercel plan | Hobby: for personal, non-commercial use | Ask whether the festival, with sponsors, fits; otherwise Pro |
-| **Supabase** encryption | Not enforced | Step A6 |
+| **Supabase** encryption | Enforced; a connection without it is refused | Nothing |
 | Supabase sign-ups | Off, also anonymous ones. Only the email way is on | Nothing |
 | Supabase return addresses | The live site twice, and an old test address | Remove the one that starts with `bhczxtest` |
 | Supabase staging | None. The only project holds the real data | Make a second project before testing on real servers |
