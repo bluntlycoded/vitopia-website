@@ -242,7 +242,7 @@ export async function hidePictures(): Promise<Result> {
     const user = await authorise("users"); await asUser(user.id, (sql) => sql("select app.require_fresh()"));
     const until = Date.now() + 20_000; let moved = 0, missing = 0;
     const list = await asUser(user.id, (sql) => sql<{ id: string; path: string }>(`select id, path from public.media where ${OLD_PUBLIC} order by created_at`));
-    for (const m of list) { if (Date.now() > until) break; if (await hideImage(m.path, () => asUser(user.id, (sql) => sql("update public.media set bucket = 'vault', url = '/media/' || path where id = $1", [m.id])).then(() => {}))) moved++; else missing++; }
+    for (let i = 0; i < list.length && Date.now() < until; i += 8) await Promise.all(list.slice(i, i + 8).map(async (m) => { if (await hideImage(m.path, () => asUser(user.id, (sql) => sql("update public.media set bucket = 'vault', url = '/media/' || path where id = $1", [m.id])).then(() => {}))) moved++; else missing++; }));
     if (moved) { await asUser(user.id, (sql) => sql("select app.log_activity('update', 'media', null, $1)", [`${moved} older pictures made private`])); }
     const left = list.length - moved - missing;
     return good(`${moved} ${moved === 1 ? "picture is" : "pictures are"} private now.${left ? ` ${left} to go: press it again.` : ""}${missing ? ` ${missing} had no file.` : ""}`);

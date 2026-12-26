@@ -6,7 +6,7 @@ All on one Windows computer, against its own database, with made-up people. The 
 |---|---|
 | Types (`tsc`) | 0 errors |
 | Lint (`eslint`) | 0 errors, 2 warnings (two plain images inside the share picture, on purpose) |
-| Unit and database rules (`vitest`) | **206 of 206 passed** |
+| Unit and database rules (`vitest`) | **207 of 207 passed** |
 | Browser (`playwright`, production build, Edge) | **181 of 181 passed** in 5.0 minutes |
 | Production build with the host's settings (`build:hosted`) | Passed in 31 seconds |
 | Packages (`npm audit`) | 0 known problems |

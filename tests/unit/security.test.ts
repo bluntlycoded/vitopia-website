@@ -1,4 +1,5 @@
 // What an attacker would try, against the real migrations. Each of these worked, or was not checked, before the hardening of December 2026.
+import { OLD_PUBLIC } from "@/lib/media/sizes";
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -165,6 +166,13 @@ describe("the database", () => {
     expect(await seen(secret)).toBe(false); expect(await half("player", "select 1 from public.media where id = $1", [secret])).toEqual([]); expect(await as("media_admin", "select 1 from public.media where id = $1", [secret])).toHaveLength(1);
     await root("update public.artists set is_revealed = true where id = $1", [a]); expect(await seen(secret)).toBe(true); await root("update public.artists set status = 'draft' where id = $1", [a]); expect(await seen(secret)).toBe(false);
     await root("update public.site_settings set value = value || '{\"campusMapImage\":\"/media/loose.webp\"}' where key = 'general'"); if ((await root("select 1 from public.site_settings where key = 'general'")).length) expect(await seen(loose)).toBe(true);
+  });
+  it("finds the older public pictures also when something is published without a picture", async () => {
+    const add = async (n: string, url: string) => (await root("insert into public.media(path, url, alt, mime, width, height, bytes, rights_confirmed) values ($1, $2, $1, 'image/webp', 1, 1, 1, true) returning id", [n, url]))[0]!.id as string;
+    const old = await add("old.webp", "https://store.example/old.webp"), used = await add("used.webp", "https://store.example/used.webp"), code = await add("code.webp", "/art/code.webp");
+    await root("insert into public.artists(name, slug, image_id, status, is_revealed, edition_id) select v.n, v.n, v.i, 'published', true, e.id from (values ('with-picture', $1::uuid), ('without-picture', null)) v(n, i), (select id from public.festival_editions limit 1) e", [used]);
+    expect((await root("select count(*)::int as n from app.shown_media() s(id) where s.id is null"))[0]!.n).toBe(1); // the empty line that once hid every older picture
+    const found = (await as("super_admin", `select id from public.media where ${OLD_PUBLIC}`)).map((r) => r.id); expect(found).toContain(old); expect(found).not.toContain(used); expect(found).not.toContain(code);
   });
   it("does not tell visitors who may see the live counts", async () => { await expect(anon("select results_for from public.shirt_polls")).rejects.toThrow(/permission denied/); expect((await anon("select title from public.shirt_polls")).length).toBeGreaterThan(0); });
   it("does not fill up with made-up page addresses", async () => {
