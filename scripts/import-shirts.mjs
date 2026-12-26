@@ -1,6 +1,6 @@
 // Puts designs into the LOCAL T-shirt vote and hoodie vote. Usage: node scripts/import-shirts.mjs <data folder> <folder with designs.json and the pictures> [another such folder]
 // It replaces every design and every test vote that is there now. Stop the website first: only one program can use the local database at a time.
-// designs.json: [{ kind, n, reg, title, original, front, back, fit, shape }]. A design without a front is shown as the picture it was sent as.
+// designs.json: [{ kind, n, reg, title, original, front, back, fit, shape, part }]. A design without a front is shown as the picture it was sent as; part: only its T-shirt, or only its hoodie, when that picture has both.
 import { randomUUID } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -15,7 +15,7 @@ await pg.transaction(async (db) => {
       const name = `${randomUUID()}.webp`, src = path.join(from, file), { width, height } = await sharp(src).metadata(); copyFileSync(src, path.join(up, name));
       return (await db.query("insert into public.media(path, url, alt, mime, width, height, bytes, rights_confirmed) values ($1,$2,$3,'image/webp',$4,$5,$6,true) returning id", [name, `/media/${name}`, `${WORD[d.kind]} design ${d.n}, ${what}`, width, height, statSync(src).size])).rows[0].id;
     };
-    const o = await add(d.original, "as it was sent"), f = d.front ? await add(d.front, "front") : o, b = d.back ? await add(d.back, "back") : null, fit = d.front ? (d.fit ?? "print") : "whole";
+    const o = await add(d.original, "as it was sent"), f = d.front ? await add(d.front, "front") : d.part ? await add(d.part, `only the ${WORD[d.kind].replace("H", "h")}`) : o, b = d.back ? await add(d.back, "back") : null, fit = d.front ? (d.fit ?? "print") : "whole";
     await db.query("insert into public.shirt_designs(kind, number, title, reg_no, front_id, back_id, original_id, front_fit, back_fit, shape, status) overriding system value values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::text::jsonb,'published')", [d.kind, d.n, d.title, d.reg, f, b, o, fit, fit === "whole" ? "print" : fit, d.shape ? JSON.stringify(d.shape) : null]);
   }
   await db.query("select setval(pg_get_serial_sequence('public.shirt_designs', 'number'), (select max(number) from public.shirt_designs))");

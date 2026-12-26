@@ -26,12 +26,13 @@ const named = (d: Design) => `${KIND[d.kind].one} ${d.n}`;
 const Name = ({ d }: { d: Design }) => <b>No. {d.n}</b>;
 /** How many designs are on the rack at a time: fills rows of two, three and four. */
 const PAGE = 12;
-/** Everyone sees the designs in a different order, and a new one each time they open the page, so being first on the rack helps no design. */
+/** The designs with a 3D view come first, then those shown as the designer's own picture. Within each of the two, everyone sees a different order, and a new one each time they open the page. */
 let seed = 0;
 function shuffle(list: Design[]): Design[] {
   seed ||= 1 + Math.floor(Math.random() * 2 ** 31);
   let s = seed; const next = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
-  const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; } return a;
+  const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; }
+  const flat = (d: Design) => Number(d.frontFit === "whole"); return a.sort((x, y) => flat(x) - flat(y)); // sort keeps the shuffled order among equals
 }
 
 async function fetchAll(at: string): Promise<{ got: Board; who: Me } | null> {
@@ -129,7 +130,7 @@ export function Vote() {
     </div>
     <div className="vt-rack" id="shirts" ref={rack}>
       {board && me && !inside && <Gate board={board} kind={kind} me={me} base={base} bad={bad} />}
-      {inside && list.length > 0 && <><div className="vt-rackhead"><h2 tabIndex={-1}>{results ? `Every ${one}` : `${list.length} ${many}`}</h2><p>{results ? "In order of points." : "Tap one to see it up close. The order is random each time."}</p></div>
+      {inside && list.length > 0 && <><div className="vt-rackhead"><h2 tabIndex={-1}>{results ? `Every ${one}` : `${list.length} ${many}`}</h2><p>{results ? "In order of points." : "Tap one to see it up close. The 3D ones come first, in a random order each time."}</p></div>
         <ul key={`${kind}${now}`}>{list.slice(first, first + PAGE).map((d, i) => <Card key={d.id} d={d} i={i} place={results ? -1 : mine.indexOf(d.id)} play={playing} full={!left} points={results?.find((r) => r.id === d.id)?.points} open={() => setClose(d.id)} pick={(el) => toggle(d, el)} />)}</ul>
         {pages > 1 && <nav className="vt-pages" aria-label={`More ${many}`}><button type="button" className="vt-b vt-quiet" disabled={now === 0} onClick={() => leaf(now - 1)}><ChevronLeft size={20} aria-hidden />Back</button><span>Page {now + 1} of {pages}</span><button type="button" className="vt-b" disabled={now === pages - 1} onClick={() => leaf(now + 1)}>Next<ChevronRight size={20} aria-hidden /></button></nav>}</>}
     </div>
@@ -193,7 +194,7 @@ function Sheet({ label, close, className = "", children }: { label: string; clos
 const TILT = 0.2, GLIDE = 5.5; // a little to one side, so a design is seen to be solid; and how quickly it comes to rest
 /** The close view: turn the design with a finger, the mouse or the button. Each one opens on its back. */
 function Close({ d, list, place, play, full, go, pick }: { d: Design; list: Design[]; place: number; play: boolean; full: boolean; go: (id: string | null) => void; pick: (d: Design) => void }) {
-  const s = useRef({ turn: { at: home(d) + TILT, speed: 0 }, tip: { at: 0, speed: 0 }, sway: { at: 1, speed: 0 }, to: home(d) + TILT, lean: 0, held: false, x: 0, y: 0 }), at = list.indexOf(d), [back, setBack] = useState(!!d.back), [sent, setSent] = useState(false), whole = d.frontFit === "whole", picture = d.original ?? d.front;
+  const s = useRef({ turn: { at: home(d) + TILT, speed: 0 }, tip: { at: 0, speed: 0 }, sway: { at: 1, speed: 0 }, to: home(d) + TILT, lean: 0, held: false, x: 0, y: 0 }), at = list.indexOf(d), [back, setBack] = useState(!!d.back), [sent, setSent] = useState(false), whole = d.frontFit === "whole", part = whole && !!d.original && d.original !== d.front, picture = part && !sent ? d.front : d.original ?? d.front; // part: the student sent a T-shirt and a hoodie in one picture, and each vote shows its own
   const pose = useRef<Pose3D>((t, still, dt) => {
     const v = s.current, fast = v.held || moving(v.turn, v.to) || moving(v.tip, v.lean);
     ease(v.turn, v.to, v.held ? 34 : GLIDE, dt); ease(v.tip, v.lean, v.held ? 34 : GLIDE, dt); ease(v.sway, fast ? 0 : 1, fast ? 9 : 2, dt); // it stops floating while it is turned
@@ -203,14 +204,14 @@ function Close({ d, list, place, play, full, go, pick }: { d: Design; list: Desi
   const letGo = () => { const v = s.current; if (!v.held) return; v.held = false; v.lean = 0; v.to = rest(v.turn, GLIDE); setBack(Math.cos(v.to - TILT) < 0); };
   const step = (n: number) => { const next = list[(at + n + list.length) % list.length]!, v = s.current; v.to = v.turn.at = home(next) + TILT; v.turn.speed = 0; setBack(!!next.back); go(next.id); };
   return <Sheet label={capital(named(d))} close={() => go(null)} className="vt-close">
-    {whole || sent ? <a className="vt-sent" href={picture} target="_blank" rel="noopener" aria-label={`${capital(named(d))}, the picture as it was sent. Open it in full size`}>
+    {whole || sent ? <a className="vt-sent" href={picture} target="_blank" rel="noopener" aria-label={`${capital(named(d))}, ${part && !sent ? `only the ${KIND[d.kind].one} part of the picture` : "the picture as it was sent"}. Open it in full size`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- resized by the site itself */}
-      <img key={d.id} src={pictureUrl(picture, CLOSE)} alt="" /></a> : <div className="vt-turn" role="img" aria-label={`${capital(named(d))}, ${back ? "back" : "front"}`} onPointerDown={(e) => { const v = s.current; v.held = true; v.to = v.turn.at; v.x = e.clientX; v.y = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
+      <img key={picture} src={pictureUrl(picture, CLOSE)} alt="" /></a> : <div className="vt-turn" role="img" aria-label={`${capital(named(d))}, ${back ? "back" : "front"}`} onPointerDown={(e) => { const v = s.current; v.held = true; v.to = v.turn.at; v.x = e.clientX; v.y = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const v = s.current; if (!v.held) return; v.to += (e.clientX - v.x) * 0.011; v.lean = Math.max(-0.5, Math.min(0.5, v.lean + (e.clientY - v.y) * 0.004)); v.x = e.clientX; v.y = e.clientY; }} onPointerUp={letGo} onPointerCancel={letGo}>
       <span className="vt-pool" aria-hidden /><Shirt key={d.id} design={d} width={CLOSE} pose={pose} front={!back} /></div>}
     <div className="vt-row"><button type="button" className="vt-i" aria-label={`Previous ${KIND[d.kind].one}`} onClick={() => step(-1)}><ChevronLeft aria-hidden /></button><h2>No. {d.n}</h2><button type="button" className="vt-i" aria-label={`Next ${KIND[d.kind].one}`} onClick={() => step(1)}><ChevronRight aria-hidden /></button></div>
     <div className="vt-row">{!whole && !sent && d.back && <button type="button" className="vt-b vt-quiet" onClick={flip}><RotateCw size={18} aria-hidden />{back ? "See the front" : "See the back"}</button>}
-      {!whole && d.original && <button type="button" className="vt-b vt-quiet" onClick={() => setSent(!sent)}>{sent ? <ShirtIcon size={18} aria-hidden /> : <ImageIcon size={18} aria-hidden />}{sent ? "See it in 3D" : "See the original"}</button>}
+      {(part || !whole && d.original) && <button type="button" className="vt-b vt-quiet" onClick={() => setSent(!sent)}>{sent ? <ShirtIcon size={18} aria-hidden /> : <ImageIcon size={18} aria-hidden />}{!sent ? "See the original" : part ? `See only the ${KIND[d.kind].one}` : "See it in 3D"}</button>}
       {play && <button type="button" className="vt-b" disabled={place < 0 && full} onClick={() => pick(d)}>{place >= 0 ? `Take back from ${PLACES[place]}` : full ? "Spotlights are full" : "Put it in the spotlight"}</button>}</div></Sheet>;
 }
 

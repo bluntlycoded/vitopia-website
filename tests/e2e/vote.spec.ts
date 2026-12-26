@@ -79,6 +79,19 @@ test.describe("T-shirt vote and hoodie vote", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0); const plate = await at(".vt-plate"), out = await at(".vt-who button"); expect(plate.x + plate.width).toBeLessThanOrEqual(out.x); expect(out.height).toBeLessThan(50); // the logos and "Sign out" sit side by side, on one line each
     for (const n of [1, 2, 3]) { const b = await at(`[data-place="${n}"] .vt-tag b`), x = await at(`[data-place="${n}"] .vt-tag button`); expect(Math.abs(b.y + b.height / 2 - x.y - x.height / 2)).toBeLessThan(12); }
   });
+  test("show only the T-shirt of a picture that also has a hoodie, and the whole picture on request", async ({ page }) => {
+    const list = designs("tshirt", 3); for (const d of list) { d.frontFit = "whole"; d.original = d.front; } const whole = "/brand/vitap-university.webp", part = list[0]!.front; list[0]!.original = whole; await stage(page, signedIn(rack(list))); await page.goto(V);
+    const box = page.getByRole("dialog"), look = async (i: number) => { await page.locator(`.vt-card[data-design="${list[i]!.id}"] .vt-look`).click(); await expect(box).toBeVisible(); };
+    await look(0); await expect(box.locator(".vt-sent")).toHaveAttribute("href", part); await box.getByRole("button", { name: "See the original" }).click(); await expect(box.locator(".vt-sent")).toHaveAttribute("href", whole);
+    await box.getByRole("button", { name: "See only the T-shirt" }).click(); await expect(box.locator(".vt-sent")).toHaveAttribute("href", part); await page.keyboard.press("Escape");
+    await look(1); await expect(box.locator(".vt-sent")).toBeVisible(); await expect(box.getByRole("button", { name: "See the original" })).toHaveCount(0);
+  });
+  test("put the designs with a 3D view first, in a new order each time", async ({ page }) => {
+    const list = designs("tshirt", 30); for (const d of list.slice(0, 15)) d.frontFit = "whole"; const flat = new Set(list.slice(0, 15).map((d) => d.id)); await stage(page, signedIn(rack(list)));
+    const cards = page.locator(".vt-card"), all = async () => { const ids: string[] = []; for (let p = 1; p <= 3; p++) { await expect(page.getByText(`Page ${p} of 3`, { exact: true })).toBeVisible(); ids.push(...(await cards.evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.design!)))); if (p < 3) await page.getByRole("button", { name: "Next", exact: true }).click(); } return ids; };
+    await page.goto(V); const one = await all(); await page.reload(); const two = await all();
+    for (const ids of [one, two]) { expect(new Set(ids).size).toBe(30); expect(ids.map((i) => flat.has(i))).toEqual([...Array(15).fill(false), ...Array(15).fill(true)]); } expect(two).not.toEqual(one);
+  });
   test("show many designs in pages, in a new order each time", async ({ page }) => {
     await stage(page, signedIn(rack(designs("tshirt", 70))));
     const cards = page.locator(".vt-card"), next = page.getByRole("button", { name: "Next", exact: true }), order = async () => { await expect(cards.first()).toBeVisible(); return cards.evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.design!)); };
