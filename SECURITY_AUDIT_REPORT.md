@@ -8,7 +8,7 @@ Audited: commit `5b7ea7a`, which is the version that was live on 26 December 202
 | Found | 0 | 2 | 11 | 10 | 4 |
 | **Fixed on the live website** (published 26 December 2026, both database steps run) | 0 | 2 | 11 | 10 | 1 |
 
-A second look on the same day found six more things. They are at the end, under "Second look". Their fixes are in the branch `security-final` and are **not live yet**.
+A second look on the same day found six more things. They are at the end, under "Second look". Their fixes are **live since 26 December 2026** (`f43e198`).
 
 ## High
 

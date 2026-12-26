@@ -1,13 +1,12 @@
 # What was changed, and where it stands
 
-**Live today:** `b0c8286` on `main`, with the first security update and both of its database steps.
-**Ready, not live:** branch `security-final`, commit `30885e8`, with one more database step, `20261226110000_security_final.sql`. The design, themes, animations and every feature are as they were. What people notice: a "Setup code" field for staff who set up their phone app, two buttons in Users and one in Media library.
+**Live since 26 December 2026:** `f43e198` on `main`, with all three security database steps, the last one `20261226110000_security_final.sql`. What was checked on the live site afterwards is in `SECURITY_TEST_RESULTS.md`. The design, themes, animations and every feature are as they were. What people notice: a "Setup code" field for staff who set up their phone app, two buttons in Users and one in Media library.
 
 ## Rating
 
-How it is counted: ten areas, each scored from 0 to 10 against what was tested or seen, times its weight. "Branch" means published with its database step and nothing else done. "Everything" adds the owner's steps in the checklist. The scores are my judgement from the evidence in these papers. They are not a certificate, and no website is impossible to break into.
+How it is counted: ten areas, each scored from 0 to 10 against what was tested or seen, times its weight. "Live now" means published with its database step and nothing else done. "Everything" adds the owner's steps in the checklist. The scores are my judgement from the evidence in these papers. They are not a certificate, and no website is impossible to break into.
 
-| Area | Weight | Live today | Branch, once live | Everything done | Why not 10 |
+| Area | Weight | Before this update | Live now | Everything done | Why not 10 |
 |---|---|---|---|---|---|
 | Sign-in and sessions | 15 | 7.5 | 9 | 9.5 | Five admins have no app yet. Codes can be typed into a fake page; passkeys cannot |
 | Who may do what | 15 | 9.5 | 9.5 | 9.5 | No outside tester has tried it |

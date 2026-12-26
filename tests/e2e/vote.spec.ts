@@ -96,7 +96,7 @@ test.describe("T-shirt vote and hoodie vote", () => {
     await stage(page, signedIn(rack(designs("tshirt", 70))));
     const cards = page.locator(".vt-card"), next = page.getByRole("button", { name: "Next", exact: true }), order = async () => { await expect(cards.first()).toBeVisible(); return cards.evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.design!)); };
     await page.goto(V); const one = await order(); expect(one).toHaveLength(12); await page.reload(); const seen = await order(); expect(seen).not.toEqual(one);
-    const pick = await page.locator(".vt-card b").first().innerText(); expect(pick).toBe(`No. ${Number(seen[0]!.slice(-12))}`); // a design keeps its own number wherever it lands
+    const pick = `No. ${Number(seen[0]!.slice(-12))}`; await expect(page.locator(".vt-card b").first()).toHaveText(pick, { useInnerText: true }); // a design keeps its own number wherever it lands
     await page.getByRole("button", { name: "Pick T-shirt" }).first().click(); await expect(page.getByRole("button", { name: "Back", exact: true })).toBeDisabled();
     for (let p = 2; p <= 6; p++) { await next.click(); await expect(page.getByText(`Page ${p} of 6`, { exact: true })).toBeVisible(); seen.push(...(await order())); await expect(page.locator('[data-place="1"]')).toContainText(pick); }
     expect(new Set(seen).size).toBe(70); await expect(next).toBeDisabled();

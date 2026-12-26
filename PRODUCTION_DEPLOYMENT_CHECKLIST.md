@@ -1,12 +1,12 @@
 # Going live, and the settings only you can change
 
-The first update is live since 26 December 2026. This is for `security-final`. The order matters.
+Both updates are live since 26 December 2026. In part A, steps 1 to 3 are done; 4 is done in part (home page, an existing sign-in). **Next: A5, then A6.** The order matters.
 
 ## A. Publishing (about 20 minutes)
 
-1. [ ] Backup: `node --env-file=.env.supabase scripts/backup.mjs save before-final-2.backup`, then `drill` in place of `save` to see that it comes back.
-2. [ ] Database: `node --env-file=.env.supabase scripts/migrate.mjs`. The live site keeps working. Nobody can set up a new phone app until step 3 is done.
-3. [ ] Merge `security-final` into `main` and wait until Vercel says Ready.
+1. [x] Backup: `node --env-file=.env.supabase scripts/backup.mjs save before-final-2.backup`, then `drill` in place of `save` to see that it comes back.
+2. [x] Database: `node --env-file=.env.supabase scripts/migrate.mjs`. The live site keeps working. Nobody can set up a new phone app until step 3 is done.
+3. [x] Merge `security-final` into `main` and wait until Vercel says Ready.
 4. [ ] Look: home page, sign in, one upload, Media library, "Check the folders", the vote with a campus account.
 5. [ ] Users: press **Setup code** beside each of the five admins, and give it to them in person or by phone. It works for 3 days. Not in the same message as a password.
 6. [ ] Only now: Supabase, Database, Settings, **Enforce SSL on incoming connections**. Before step 3 this would stop the live site. The database restarts for a moment.

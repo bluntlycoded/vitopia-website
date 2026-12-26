@@ -15,7 +15,7 @@ On one Windows computer, against its own database, with made-up people.
 | Secrets in 549 files, 85 built files and all history (59,423 lines) | Nothing found |
 | Code scan (Semgrep, 110 rules, 364 files) | 0 findings |
 | Setup pages at eight widths, 360 to 1920 | Nothing too wide, no errors |
-| GitHub's own checks | Every run before this one failed: its machines have no graphics card, and three tests expected 3D. The tests now know that. The result of this branch is on GitHub under Actions |
+| GitHub's own checks, `f43e198` | Secrets, code and scan passed. Browser: **170 of 171 passed, 1 failed**: a voting test read a label before the slow machine had drawn it. The test now waits for it. Newer results are on GitHub under Actions |
 
 **New things tried:** a deletion that storage refuses, one it says is done while the file stays, a connection cut in the middle, a stop between copy and database, two people at once, trying again · a password without a setup code, a wrong code, an old code, a code used twice · the database switched off during sign-in, code, setup and vote · a false certificate on the database · every table of a backup brought back, and one changed letter in the record noticed.
 
@@ -36,7 +36,30 @@ On one Windows computer, against its own database, with made-up people.
 | Google return addresses | The live one and `localhost:3200`; others refused |
 | Previews | Ask for a Vercel login |
 
-**Not tested:** the new code on the live servers (it is not published); many voters at once on the real servers; the nightly job with the real secrets; a restore into a second Supabase project; Safari, Firefox and real phones; DigiLocker.
+## After publishing, on the live website, 26 December 2026, commit `f43e198`
+
+As a stranger, without signing in, voting or changing anything. No student record was opened.
+
+| | Result |
+|---|---|
+| Backup just before | 49 tables, 2,345 rows, all back in a trial restore; permanent record of 329 entries whole |
+| Database step | Recorded as applied. Row rules on for all 52 tables |
+| Encrypted database connection | The new code accepts no other kind, and the live pages are served from the database |
+| Headers on 12 addresses | HTTPS only, no guessing of file types, framing limited, a fresh script code on every page, no inline scripts allowed, pages not kept by the network |
+| HTTP | Sent on to HTTPS |
+| Dashboard without a sign-in, or with a made-up cookie | Sent to the sign-in page. The old `/admin` is 404 |
+| A sign-in from before the update | Still works |
+| A vote from another website / without a sign-in | Refused, 403 / 401 |
+| Voting data for a stranger | Titles and open or closed only; no designs, no registration numbers |
+| Google sign-in, first step | Goes to Google with the live return address; its cookie is Secure and HttpOnly |
+| Private pictures through the website | All 324 answer 404 |
+| 40 of them straight from storage | All refused. Both folders are private |
+| The public key on the data API | 23 tables closed, votes, voters, staff, sign-ins and sports entries among them. The rest hold public website content |
+| 26 scripts | No secrets, no source maps |
+| Error pages | No internal details |
+| Watch | Nothing unusual in 200 minutes |
+
+**Not tested on live:** a new sign-in with a phone code, a setup code, an upload and a removal, a real vote, sports registration and tickets (they would write to live data; all passed on the test copy); many voters at once on the real servers; the nightly job with the real secrets; a restore into a second Supabase project; Safari, Firefox and real phones; DigiLocker.
 
 ---
 
