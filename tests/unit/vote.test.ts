@@ -3,7 +3,7 @@ import { generateKeyPairSync, createSign, type KeyObject } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { readGoogle, seal, unseal } from "@/lib/vote/token";
-import { claims } from "@/lib/database/claims";
+import { claims, passAll } from "./claims";
 import { unlock } from "./unlock";
 
 describe("a voter's cookie", () => {
@@ -48,6 +48,7 @@ describe("the vote", () => {
   let pg: PGlite; const who: Record<string, string> = {}, d: string[] = [], h: string[] = [];
   type Q = <T = Record<string, unknown>>(sql: string, p?: unknown[]) => Promise<T[]>;
   const as = <T,>(role: string, fn: (q: Q) => Promise<T>) => pg.transaction(async (t) => {
+    await passAll(t);
     await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", ((r) => [claims({ role: r, userId: who[role] ?? null }), r])(who[role] ? "authenticated" : role));
     return fn(async (s, p) => (await t.query(s, p)).rows as never);
   });
@@ -155,9 +156,7 @@ describe("the vote", () => {
     const pic = (await pg.query<{ id: string }>("select front_id as id from public.shirt_designs where id = $1", [d[0]])).rows[0]!.id, list = async (r: string) => (await as(r, (q) => q("select id from public.media where id = $1", [pic]))).length;
     expect([await list("anon"), await list("none"), await list("media_admin")]).toEqual([0, 0, 1]);
     const other = (await pg.query<{ id: string }>("insert into public.media(path, url, alt, mime, width, height, bytes, rights_confirmed) select 'other.webp', 'https://x.test/other.webp', 'Other', mime, width, height, bytes, true from public.media where id = $1 returning id", [pic])).rows[0]!.id;
-    expect(await as("anon", (q) => q("select id from public.media where id = $1", [other]))).toHaveLength(1);
-    const own = (await as("media_admin", (q) => q<{ id: string }>("insert into public.shirt_designs(title, front_id, original_id) values ('Sent in', $1, $2) returning id", [pic, other])))[0]!.id; expect(await as("anon", (q) => q("select id from public.media where id = $1", [other]))).toEqual([]); // a picture as it was sent is as private as the design
-    await as("media_admin", (q) => q("delete from public.shirt_designs where id = $1", [own])); expect(await as("anon", (q) => q("select id from public.media where id = $1", [other]))).toHaveLength(1);
+    expect(await as("anon", (q) => q("select id from public.media where id = $1", [other]))).toEqual([]); // nothing published uses it yet
     const cat = (await pg.query<{ id: string }>("select id from public.festival_editions limit 1")).rows[0]!.id; await pg.query("update public.festival_editions set cover_id = $1 where id = $2", [pic, cat]); expect(await list("anon")).toBe(1); await pg.query("update public.festival_editions set cover_id = null where id = $1", [cat]);
   });
 

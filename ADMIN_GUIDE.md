@@ -4,6 +4,12 @@ Sign in at `/vitapadmins`. What you see depends on your role.
 
 There are two ways to sign in: your email and password, or **Sign in with Google**. Google works only with an @vitap.ac.in or @vitapstudent.ac.in account that a Super Admin has already added in **Users**. Signing in with Google never gives anyone a role. It lasts up to 8 hours.
 
+**Then a code from your phone.** Everyone who can change the website also needs an authenticator app, such as Google Authenticator or Microsoft Authenticator. The first time, the dashboard shows a picture to scan and then ten recovery codes: save them, because each lets you in once if you lose your phone. A sign-in lasts 12 hours. For things that cannot be undone, or that give someone power, the dashboard asks for a new code if the last one is more than 15 minutes old. Viewers and coordinators need only their password or Google.
+
+Lost your phone and your codes? Another Super Admin opens **Users** and resets your authenticator app. If there is no other Super Admin, see INCIDENT_RESPONSE_PLAN.md.
+
+A password that someone gave you works for three days and opens only one thing: the page to choose your own. Changing your password signs you out everywhere else.
+
 | Role | Can change |
 |---|---|
 | Super Admin | Everything, including themes, users, website settings and the activity log, which only they can clear |
@@ -16,7 +22,7 @@ There are two ways to sign in: your email and password, or **Sign in with Google
 
 ### Who signed in
 
-**Activity log**, then **Sign-ins**, shows Super Admins who signed in to the dashboard or the sports staff pages, who tried and was not let in, how, and when. It never holds passwords. Entries are deleted after 180 days.
+**Activity log**, then **Sign-ins**, shows Super Admins who signed in to the dashboard or the sports staff pages, who tried and was not let in, how, and when. It never holds passwords. Entries are deleted after 180 days. A permanent record keeps its own copy of both lists, without the names of voters and players. Nobody can edit or clear it in the dashboard, and the top of the page says whether it is still complete.
 
 ### Approvals
 

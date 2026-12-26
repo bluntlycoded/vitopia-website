@@ -2,12 +2,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, expect, it } from "vitest";
-import { claims } from "@/lib/database/claims";
+import { claims, passAll } from "./claims";
 
 let pg: PGlite;
 const id: Record<string, string> = {}, STAFF = ["admin", "event_admin", "media_admin", "content_admin", "coordinator", "radio_coordinator"];
 type Q = (sql: string, p?: unknown[]) => Promise<Record<string, any>[]>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const as = <T,>(who: string, fn: (q: Q) => Promise<T>) => pg.transaction(async (t) => {
+    await passAll(t);
   await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)", [claims({ role: "authenticated", userId: id[who]! })]);
   return fn(async (s, p) => (await t.query(s, p)).rows as never);
 });

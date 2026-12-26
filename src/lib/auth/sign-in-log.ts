@@ -1,6 +1,7 @@
 import "server-only";
 import { asGoogleDesk } from "@/lib/database/client";
 
+// The same tries also go to the server's own log (lib/security-log), which no dashboard account can clear.
 export type Outcome = "in" | "no_access" | "wrong" | "blocked" | "refused";
 /** Notes a try to sign in as staff. A log that cannot be written never keeps anyone out. */
 export async function recordSignIn(door: "dashboard" | "sports", how: "password" | "google", typed: string, outcome: Exclude<Outcome, "no_access">): Promise<void> {

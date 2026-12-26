@@ -17,9 +17,21 @@ export async function supabaseServer() {
     },
   });
 }
-export async function supabaseUserId(): Promise<string | null> {
-  const { data } = await (await supabaseServer()).auth.getUser(); // verified with the Auth server, not just decoded
-  return data.user?.id ?? null;
+/** Who is signed in, and when they last proved it. Verified with the Auth server, not just decoded. */
+export async function supabaseSession(): Promise<{ id: string; since: number } | null> {
+  const { auth } = await supabaseServer(), { data } = await auth.getUser();
+  if (!data.user) return null;
+  let since = Date.parse(data.user.last_sign_in_at ?? "") || 0;
+  // the token just verified also says when this browser signed in, which another sign-in elsewhere does not move
+  try { const t = (await auth.getSession()).data.session!.access_token, { amr } = JSON.parse(Buffer.from(t.split(".")[1]!, "base64url").toString()) as { amr?: { timestamp?: number }[] }; since = Math.max(...amr!.map((a) => a.timestamp ?? 0)) * 1000 || since; } catch { /* the account's own time stands */ }
+  return { id: data.user.id, since };
+}
+/** Checks a password without touching the browser's own session. */
+export async function supabasePasswordIs(email: string, password: string): Promise<boolean> {
+  const { auth } = createClient(env.supabaseUrl(), env.supabaseKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+  const ok = !(await auth.signInWithPassword({ email, password })).error;
+  if (ok) await auth.signOut({ scope: "local" });
+  return ok;
 }
 /** Emails a one-time code. The project's email template must contain {{ .Token }}. */
 export async function supabaseSendCode(email: string): Promise<boolean> {

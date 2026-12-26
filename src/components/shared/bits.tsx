@@ -5,6 +5,7 @@ import type { Edition, FestEvent, Media } from "@/types/content";
 import type { Registration } from "@/lib/registration";
 import { categoryOf, editionOf, registrationFor, type Site } from "@/lib/content/site";
 import { formatIst, formatRange } from "@/lib/time";
+import { Pic } from "./Pic";
 import { SiteLink } from "./SiteContext";
 
 /** An event title whose number stays with its unit: "85 kg" and "100 m" are never split between two lines. (The heading font has no non-breaking space, so a span does it.) */
@@ -18,7 +19,7 @@ export const tentativeDates = (e: Edition | null | undefined) => (e?.dates_tenta
 export const editionDates = (site: Site) => (site.current?.dates_confirmed && site.current.starts_at ? formatRange(site.current.starts_at, site.current.ends_at) : null);
 
 export function Photo({ media, sizes, priority = false, className }: { media: Media; sizes: string; priority?: boolean; className?: string }) {
-  return <Image src={media.url} alt={media.alt} width={media.width ?? 1200} height={media.height ?? 900} sizes={sizes} preload={priority} className={className} />;
+  return <Pic src={media.url} alt={media.alt} width={media.width ?? 1200} height={media.height ?? 900} sizes={sizes} preload={priority} className={className} />;
 }
 /** Plain anchor on purpose: a prefetching Link would hit the click counter. */
 export function RegisterLink({ site, event, reg, className = "btn" }: { site: Site; event?: FestEvent; reg?: Registration; className?: string }) {

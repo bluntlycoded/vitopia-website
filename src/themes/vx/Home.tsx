@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { createElement, type CSSProperties, type ReactNode } from "react";
 import { MerchShelf, MerchTeaser } from "@/components/shared/Merch";
 import { SiteLink } from "@/components/shared/SiteContext";
@@ -24,11 +25,15 @@ if(d){const bare=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{delete
 if(!on&&!was)d.vxReady="";was||=on;if(on&&r.classList.contains("intro-out")){if(stage<2){stage=2;clearTimeout(t);t=setTimeout(sky,2800)}}else if(on&&!stage&&document.getElementById("intro")?.dataset.beat==="welcome"){stage=1;t=setTimeout(sky,1500)}if(!on)o.disconnect()},o=new MutationObserver(s);
 o.observe(r,{attributes:true,subtree:true,attributeFilter:["class","data-beat"]});s()}}`;
 
+const scriptCode = async () => (await headers()).get("x-nonce") ?? undefined;
+/** Puts this answer's script code on the scripts inside a piece of ready-made markup (src/lib/csp.ts). */
+const coded = (html: string, nonce: string | undefined) => (nonce ? html.replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`) : html);
 /** The days on the welcome screen come from the dashboard's dates, like everywhere else. */
 const withDates = (html: string, d: Record<string, unknown>) => { const days = d.DAYLIST as [string, string][] | undefined; return days && d.MONTH ? html.replace(/<p class="wdate">[\s\S]*?<\/p>/, `<p class="wdate"><strong>${d.MONTH}</strong><span>${days.map(([n, w]) => `<b>${n}<i>${w}</i></b>`).join("")}</span></p>`) : html; };
 
 /** That page's own markup, built from the dashboard's data, each top-level element straight inside <main> as its styles expect. */
-export function VxHome({ site }: { site: Site }) {
+export async function VxHome({ site }: { site: Site }) {
+  const nonce = await scriptCode();
   const { homepage: h, current } = site, data = homeData(site);
   // its templates read the values set here; building the page is synchronous, so no other request comes between
   applyData(data);
@@ -46,15 +51,15 @@ export function VxHome({ site }: { site: Site }) {
     cta: h.showSponsors ? <SponsorBelt key="belt" site={site} /> : null,
   };
   return <>
-    {MODE_BOOT && <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
+    {MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <link rel="modulepreload" href={M.js} />
     <link rel="modulepreload" href={M.intro} />
     <link rel="preload" as="image" href="/art/flaglogo-2027.webp" />
     <link rel="preload" as="image" href="/art/poster.webp" imageSrcSet="/art/poster_1k.webp 1000w, /art/poster.webp 1720w" imageSizes="100vw" />
     <style>{CSS + CSS_NO_SVH}</style>
-    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: withDates(M.before, data) }} suppressHydrationWarning />
-    <script dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(withDates(M.before, data), nonce) }} suppressHydrationWarning />
+    <script nonce={nonce} dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} data-ssr="" suppressHydrationWarning>
       {parts.flatMap((s, i) => {
         if (hasClass(s, "guest")) return [ours.merch];   // their guest teaser has a page of its own here (/guest); the merchandise stands in its place
@@ -195,7 +200,8 @@ main#page :is(.faq details p,.schools){text-align:start;hyphens:manual}main#page
 const CSS_NO_SVH = `@supports not (height:1svh){${CSS.replaceAll("svh", "vh")}}`;
 
 /** Their 3D campus page, in a frame on our Campus map page. Their script builds it in the browser; only its chrome is hidden. */
-export function VxCampus({ site }: { site: Site }) {
+export async function VxCampus({ site }: { site: Site }) {
+  const nonce = await scriptCode();
   const data = homeData(site);
   return <>
     <link rel="stylesheet" href={M.css} precedence="vx" />
@@ -203,7 +209,7 @@ export function VxCampus({ site }: { site: Site }) {
 html,body{background:#0b1622!important}main#page{padding:0!important;margin:0!important}.campus{height:100svh!important;min-height:0!important}
 /* no top bar in this frame: the words start at its top, and the facts wait until the loading line in the middle is gone */.ctext{top:22px!important}.campus:has(.cload:not(.gone)) .cfact{visibility:hidden}
 /* small phones, and phones held sideways: smaller words, so the note about the place stays clear of the buttons and the picture */@media (max-height:430px){.ctext{top:14px!important;left:18px;right:14px}.ctext :is(h1,p){width:fit-content}.ctext h1{font-size:1.5rem}.ctext p{margin-top:4px;font-size:.9rem;line-height:1.35;max-width:none}.ctext .cfact{width:fit-content;margin-top:8px;padding:7px 11px;font-size:.88rem;line-height:1.35}}`}</style>
-    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: M.before }} suppressHydrationWarning />
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(M.before, nonce) }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} aria-label="The campus in 3D" suppressHydrationWarning />
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after) }} suppressHydrationWarning />
     <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />

@@ -11,6 +11,7 @@ export default defineConfig({
     // Runs last: it adds 2027 sports, which changes what the other tests expect to see.
     { name: "sports", testMatch: "sports.spec.ts", dependencies: ["public", "live"], fullyParallel: false },
     { name: "vote", testMatch: "vote.spec.ts", dependencies: ["sports"], fullyParallel: false },
+    { name: "security", testMatch: "security.spec.ts", dependencies: process.env.ONLY_SECURITY ? ["setup"] : ["vote"], fullyParallel: false }, // adds designs and a vote of its own
   ],
   webServer: { command: "node scripts/e2e-server.mjs", port, reuseExistingServer: false, timeout: 60_000 },
 });

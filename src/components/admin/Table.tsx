@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import { Pic } from "@/components/shared/Pic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { setStatus } from "@/app/admin/actions";
@@ -15,6 +15,6 @@ export function RecordTable({ rows, columns, table, editions }: { rows: TableRow
       <label>Visibility<select value={status} onChange={(e) => setStat(e.target.value)}><option value="">Any</option><option value="draft">Drafts</option><option value="published">Published</option><option value="archived">Archived</option></select></label><span role="status">{shown.length} of {rows.length}</span></div>
     {shown.length === 0 ? <p className="empty">{rows.length ? "Nothing matches. Clear the search or filters." : look ? "Nothing here yet." : "Nothing here yet. Use the add button above."}</p> :
     <div className="scroll" tabIndex={0} role="region" aria-label="Records"><table><thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}{!look && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
-      <tbody>{shown.map((r) => <tr key={r.id}>{r.cells.map((c, i) => <td key={i}>{c.image ? <Link href={r.href}><Image src={c.image} alt={c.text} width={90} height={60} className="cellimg" /></Link> : c.badge ? <span className={`badge ${c.badge}`}>{c.text}</span> : i === 0 ? <Link href={r.href}>{c.text || "Untitled"}</Link> : c.text}</td>)}
+      <tbody>{shown.map((r) => <tr key={r.id}>{r.cells.map((c, i) => <td key={i}>{c.image ? <Link href={r.href}><Pic src={c.image} alt={c.text} width={90} height={60} className="cellimg" /></Link> : c.badge ? <span className={`badge ${c.badge}`}>{c.text}</span> : i === 0 ? <Link href={r.href}>{c.text || "Untitled"}</Link> : c.text}</td>)}
         {!look && <td className="act">{r.status === "published" ? <ActionButton run={() => setStatus(table, r.id, "draft")}>Unpublish</ActionButton> : <ActionButton run={() => setStatus(table, r.id, "published")}>Publish</ActionButton>}</td>}</tr>)}</tbody></table></div>}</>;
 }

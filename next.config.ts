@@ -1,28 +1,9 @@
 import type { NextConfig } from "next";
+import { FILE_CSP } from "./src/lib/csp";
 
 const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : null;
 const dev = process.env.NODE_ENV !== "production";
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${supabaseHost ? ` https://${supabaseHost}` : ""}`,
-  "font-src 'self' data:",
-  `connect-src 'self' blob: data:${supabaseHost ? ` https://${supabaseHost} wss://${supabaseHost}` : ""}${dev ? " ws:" : ""}`,
-  "worker-src 'self' blob:",
-  "frame-src 'self'",
-  "frame-ancestors 'self'", // the Theme Manager embeds previews of this same site
-  "base-uri 'self'",
-  "form-action 'self'",
-  "object-src 'none'",
-].join("; ");
-
-// The site plays the VITopia song through YouTube's player on its public pages; the dashboard keeps the stricter policy.
-const homeCsp = csp
-  .replace("script-src 'self'", "script-src 'self' https://www.youtube.com https://s.ytimg.com")
-  .replace("frame-src 'self'", "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com")
-  .replace("img-src 'self'", "img-src 'self' https://i.ytimg.com");
-
+const SENSORS = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=(), browsing-topics=()";
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
@@ -32,6 +13,7 @@ const config: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 85],
+    localPatterns: ["/brand/**", "/art/**", "/_next/static/**"].map((pathname) => ({ pathname })), // never /media: the resizer keeps copies that anyone can open
     remotePatterns: supabaseHost ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/media/**" }] : [],
   },
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
@@ -44,16 +26,17 @@ const config: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "X-Frame-Options", value: "SAMEORIGIN" },
-        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        { key: "Permissions-Policy", value: SENSORS },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+        { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
         ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
     ];
+    // Pages get their own content policy from src/proxy.ts, with a fresh script code each time. What stands here is for files.
     return [
-      { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: homeCsp }, ...shared] },
-      { source: "/vitapadmins/:path*", headers: [{ key: "Content-Security-Policy", value: csp }] },
-      ...["", "/:portal"].flatMap((at) => [
-      { source: `${at}/me`, headers: [{ key: "Content-Security-Policy", value: csp }] }, // the sports portal's own pages
-      { source: `${at}/staff/:path*`, headers: [{ key: "Content-Security-Policy", value: csp }, { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" }] }, // its ticket scanner uses the camera
-      ]),
+      { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: FILE_CSP }, ...shared] },
+      { source: "/:dir(brand|art)/:path*", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] }, // pictures that link previews elsewhere may show
+      ...["", "/:portal"].map((at) => ({ source: `${at}/staff/:path*`, headers: [{ key: "Permissions-Policy", value: SENSORS.replace("camera=()", "camera=(self)") }] })), // the ticket scanner uses the camera
     ];
   },
 };

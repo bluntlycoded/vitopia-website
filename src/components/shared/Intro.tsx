@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import Image from "next/image";
 import { Person, type PersonName } from "./Attire";
 import { SkipIntro } from "./SkipIntro";
@@ -8,10 +9,11 @@ const CAST: PersonName[] = ["pancha", "pochampally", "drummer", "dancer", "halfs
  * CSS runs the whole timeline, so it ends by itself even if JavaScript never loads.
  * It shows once per session, any key or click skips it, and reduced motion removes it.
  */
-export function Intro() {
+export async function Intro() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: "try{if(sessionStorage.getItem('vitopia:intro')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-seen');sessionStorage.setItem('vitopia:intro','1')}catch(e){}" }} />
+      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: "try{if(sessionStorage.getItem('vitopia:intro')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-seen');sessionStorage.setItem('vitopia:intro','1')}catch(e){}" }} suppressHydrationWarning />
       <div className="intro" data-testid="intro">
         <div className="intro-stage" aria-hidden>
           <div className="intro-rays" />

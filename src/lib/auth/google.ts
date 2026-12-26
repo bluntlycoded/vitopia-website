@@ -9,6 +9,8 @@ import { hostCookie, openSession as openVoter, signingSecret } from "@/lib/vote/
 import { readGoogle, seal, unseal, type Refusal, type Voter } from "@/lib/vote/token";
 import { isCampusEmail } from "./campus-email";
 import { openGoogleSession } from "./google-session";
+import { clientIp, limit } from "./rate-limit";
+import { endStep } from "./second-step";
 import { recordSignIn } from "./sign-in-log";
 
 /*
@@ -54,7 +56,8 @@ export async function googleAnswer(req: Request, lost: string): Promise<Response
   if (!canSign()) return go(lost);
   const jar = await cookies(), asked = unseal<[string, Door]>(signingSecret(), "nonce", jar.get(hostCookie("google-nonce"))?.value);
   jar.set(hostCookie("google-nonce"), "", { ...NOTE, maxAge: 0 }); // one try each
-  if (!asked) return go(lost); // whoever this is did not come from one of our buttons, so they learn nothing about where those are
+  if (!(await limit(`google:${clientIp(req.headers)}`, 3000, 600))) return go(lost);
+  if (!asked || !(await limit(`google-answer:${asked[0]}`, 1, 3600))) return go(lost); // whoever this is did not come from one of our buttons, so they learn nothing about where those are
   const [nonce, door] = asked;
   let no: No | null = "google", refused = "";
   if (Number(req.headers.get("content-length") ?? 0) < 20_000) try {
@@ -82,6 +85,7 @@ async function letIn(door: Exclude<Door, "vote">, who: Voter): Promise<No | null
     if (backend() === "local") await (await import("./local")).localAddPlayer(who.email); else await (await import("./supabase")).supabaseAddPlayer(who.email);
     r = await openGoogleSession(who.email, staff, campus);
   }
+  if (r === "ok" && staff) await endStep(); // whoever used this browser before passed their own second step, not this person's
   return r === "ok" ? null : r === "domain" ? "domain" : "unknown";
 }
 

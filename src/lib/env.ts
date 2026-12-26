@@ -14,9 +14,16 @@ function required(name: string): string {
   return v;
 }
 
+/** True anywhere but a developer's own computer. */
+function hosted(): boolean {
+  if (read("VERCEL") || read("AWS_REGION") || read("AWS_EXECUTION_ENV")) return true;
+  try { return !["localhost", "127.0.0.1", "[::1]"].includes(new URL(read("SITE_URL") ?? "http://localhost").hostname); } catch { return true; }
+}
 /** The local backend must be chosen explicitly, so a misconfigured deployment fails instead of serving sample data. */
 export function backend(): Backend {
   const v = read("VITOPIA_BACKEND");
+  // The local backend holds sample accounts and shows sign-in codes on screen. A hosted server refuses to run on it, whatever its settings say.
+  if (v === "local" && hosted()) throw new Error("VITOPIA_BACKEND=local works only on your own computer. Set it to supabase here.");
   if (v === "local" || v === "supabase") return v;
   throw new Error('Set VITOPIA_BACKEND to "supabase" or "local". For local development run: npm run setup:local');
 }
@@ -30,9 +37,12 @@ export const env = {
   /** Null until DigiLocker has approved the university and issued credentials. */
   digilocker: () => { const id = read("DIGILOCKER_CLIENT_ID"), secret = read("DIGILOCKER_CLIENT_SECRET"); return id && secret ? { id, secret, base: read("DIGILOCKER_BASE_URL") ?? "https://api.digitallocker.gov.in/public" } : null; },
   /** T-shirt vote. The secret signs voters' cookies; the client ID is public. */
-  voteSecret: () => { // without its own secret it uses the server's Supabase key, which token.ts turns into separate keys, so the key itself never leaves
-    const v = read("VOTE_SECRET") ?? key("SUPABASE_SECRET_KEY"); return v && v.length >= 32 ? v : undefined;
-  },
+  voteSecret: () => { const v = read("VOTE_SECRET"); return v && v.length >= 32 ? v : undefined; }, // a secret of its own: it never borrows another key
+  /** Encrypts the authenticator secrets, signs picture links and hides the addresses in the rate limiter. */
+  authSecret: () => { const v = read("AUTH_SECRET") ?? (backend() === "local" ? read("LOCAL_AUTH_SECRET") : undefined); return v && v.length >= 32 ? v : undefined; },
+  /** Only the automatic tests set this, and only the local backend listens to it. */
+  testSignIn: () => read("TEST_SIGN_IN") === "1" && backend() === "local" && !hosted(),
+  securityWebhook: () => { const v = read("SECURITY_WEBHOOK_URL"); return v?.startsWith("https://") ? v : undefined; },
   voteGoogleId: () => read("VOTE_GOOGLE_CLIENT_ID"),
   turnstile: () => { const site = key("TURNSTILE_SITE_KEY"), secret = key("TURNSTILE_SECRET_KEY"); return site && secret ? { site, secret } : null; },
   localDir: () => read("LOCAL_DATA_DIR") ?? ".data",

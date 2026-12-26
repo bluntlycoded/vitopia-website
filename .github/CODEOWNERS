@@ -1,0 +1,11 @@
+# These need a review by the owner once branch protection asks for one.
+/supabase/                @riteshtummalawork
+/src/lib/auth/            @riteshtummalawork
+/src/lib/database/        @riteshtummalawork
+/src/lib/env.ts           @riteshtummalawork
+/src/lib/csp.ts           @riteshtummalawork
+/src/proxy.ts             @riteshtummalawork
+/src/app/admin/actions.ts @riteshtummalawork
+/.github/                 @riteshtummalawork
+/scripts/                 @riteshtummalawork
+/vercel.json              @riteshtummalawork

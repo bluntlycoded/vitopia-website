@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { closeGoogleSession } from "@/lib/auth/google-session";
-import { clientIp, rateLimit } from "@/lib/auth/rate-limit";
+import { clientIp, limit } from "@/lib/auth/rate-limit";
 import { getUser } from "@/lib/auth/session";
 import { asUser } from "@/lib/database/client";
 import { backend } from "@/lib/env";
@@ -13,7 +13,7 @@ import { portalUrl } from "@/lib/portal";
 
 export interface Reply { ok: boolean; message: string; fields?: Record<string, string>; code?: string; sent?: boolean }
 const bad = (message: string, fields?: Record<string, string>): Reply => ({ ok: false, message, fields });
-const TEN_MINUTES = 10 * 60_000;
+const TEN_MINUTES = 600;
 /** These actions answer only on the portal's own address, never through the public website. */
 const here = async () => !!portalUrl() && /^\/portal(\/|$)/.test((await headers()).get("x-vitopia-path") ?? ""); // set by the proxy
 const ELSEWHERE = bad("Open the sports portal to do this.");
@@ -25,7 +25,7 @@ async function change(message: string, sql: string, params: unknown[] = []): Pro
   if (!(await here())) return ELSEWHERE;
   const user = await getUser();
   if (!user) return bad("You have been signed out. Reload the page and sign in again.");
-  if (!rateLimit(`sports:${user.id}`, 60, TEN_MINUTES)) return bad("That is a lot of changes. Wait a few minutes.");
+  if (!(await limit(`sports:${user.id}`, 60, TEN_MINUTES))) return bad("That is a lot of changes. Wait a few minutes.");
   try { await asUser(user.id, (q) => q(`select app.${sql}`, params)); revalidatePath("/", "layout"); return { ok: true, message }; }
   catch (e) {
     const { code, message: why = "" } = e as { code?: string; message?: string };
@@ -42,7 +42,7 @@ export async function sendCode(f: FormData): Promise<Reply> {
   if (!(await here())) return ELSEWHERE;
   const email = emailOf(f);
   if (!email.success) return bad("Enter your email address.", { email: "This address looks incomplete" });
-  if (!rateLimit(`code-ip:${clientIp(await headers())}`, 200, TEN_MINUTES) || !rateLimit(`code:${email.data}`, 4, TEN_MINUTES)) return bad("Too many codes. Wait ten minutes, then try again.");
+  if (!(await limit(`code-ip:${clientIp(await headers())}`, 200, TEN_MINUTES)) || !(await limit(`code:${email.data}`, 4, TEN_MINUTES))) return bad("Too many codes. Wait ten minutes, then try again.");
   const [allowed] = await asPublic((sql) => sql<{ ok: boolean }>("select app.may_register($1) as ok", [email.data]));
   if (!allowed?.ok) return bad("This email address is not approved for registration. Use your campus email, or ask the organisers to add yours.");
   if (backend() === "local") {
@@ -55,7 +55,7 @@ export async function verifyCode(f: FormData): Promise<Reply> {
   if (!(await here())) return ELSEWHERE;
   const email = emailOf(f), code = text(f, "code").replace(/\s/g, "");
   if (!email.success || !/^\d{6,8}$/.test(code)) return bad("Enter the numbers from the email.");
-  if (!rateLimit(`verify-ip:${clientIp(await headers())}`, 300, TEN_MINUTES) || !rateLimit(`verify:${email.data}`, 10, TEN_MINUTES)) return bad("Too many tries. Wait ten minutes, then ask for a new code.");
+  if (!(await limit(`verify-ip:${clientIp(await headers())}`, 300, TEN_MINUTES)) || !(await limit(`verify:${email.data}`, 10, TEN_MINUTES))) return bad("Too many tries. Wait ten minutes, then ask for a new code.");
   const ok = backend() === "local" ? await (await import("@/lib/auth/local")).localVerifyCode(email.data, code) : await (await import("@/lib/auth/supabase")).supabaseVerifyCode(email.data, code);
   if (!ok) return bad("That code is wrong or has expired.");
   await closeGoogleSession(); // the account just signed in to is the one in use
@@ -100,7 +100,7 @@ export async function removeDetails(): Promise<Reply> { return change("Your deta
 export async function enterSport(f: FormData): Promise<Reply> { return change(text(f, "name") ? "Your team is ready. Share its code with your players." : "Your entry is sent to the coordinator.", "enter_sport($1::uuid,$2,$3)", [text(f, "event"), text(f, "name"), text(f, "payment").slice(0, 80)]); }
 export async function joinTeam(f: FormData): Promise<Reply> {
   const user = await getUser();
-  if (user && !rateLimit(`join:${user.id}`, 10, TEN_MINUTES)) return bad("Too many tries. Check the code with your captain and wait a few minutes.");
+  if (user && !(await limit(`join:${user.id}`, 10, TEN_MINUTES))) return bad("Too many tries. Check the code with your captain and wait a few minutes.");
   return change("You are in the team.", "join_team($1)", [text(f, "code").slice(0, 40)]);
 }
 export async function answerInvite(entry: string, accept: boolean): Promise<Reply> { return change(accept ? "You are in the team." : "Invitation declined.", "answer_invite($1::uuid,$2)", [entry, accept === true]); }

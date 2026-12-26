@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { resource, RESOURCES } from "@/lib/admin/resources";
-import { claims } from "@/lib/database/claims";
+import { claims, passAll } from "./claims";
 import { unlock } from "./unlock";
 
 let pg: PGlite;
@@ -11,6 +11,7 @@ const ids: Record<string, string> = {};
 type Q = <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T[]>;
 async function as<T>(who: string | null, fn: (q: Q) => Promise<T>): Promise<T> {
   return pg.transaction(async (t) => {
+    await passAll(t);
     await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", ((role) => [claims({ role, userId: who ? ids[who]! : null }), role])(who ? "authenticated" : "anon"));
     return fn(async (s, p) => (await t.query(s, p)).rows as never);
   });
@@ -56,7 +57,8 @@ describe("sign-up", () => {
 describe("usernames", () => {
   it("find the right account, whatever the capitals, and nothing for a disabled or unknown one", async () => {
     await pg.query("update public.profiles set username = 'festlead' where id = $1", [ids.content_admin]);
-    const find = async (u: string) => (await as(null, (q) => q<{ e: string | null }>("select app.sign_in_email($1) as e", [u])))[0]!.e;
+    const find = async (u: string) => (await pg.transaction(async (t) => { await t.query("set local role google_desk"); return (await t.query<{ e: string | null }>("select app.sign_in_email($1) as e", [u])).rows; }))[0]!.e;
+    for (const w of [null, "none", "super_admin"]) await expect(as(w, (q) => q("select app.sign_in_email('x')"))).rejects.toThrow(/permission denied/); // nobody can turn usernames into addresses
     expect(await find("FestLead")).toBe("content_admin@x.test"); expect(await find("nobody")).toBeNull();
     await pg.query("update public.profiles set is_active = false where id = $1", [ids.content_admin]); expect(await find("festlead")).toBeNull();
     await pg.query("update public.profiles set is_active = true where id = $1", [ids.content_admin]);
@@ -120,7 +122,7 @@ describe("the radio desk", () => {
 });
 describe("a viewer", () => {
   /** Actions any signed-in person has as a player, or any visitor has. Everything else that writes must refuse a viewer, including what is added later. */
-  const EVERYONE = ["add_my_campus", "answer_invite", "delete_member", "enter_sport", "invite_to_team", "join_team", "remove_from_team", "save_member", "start_participant", "submit_team", "withdraw_entry", "record_digilocker", "record_page_view", "record_registration_click"];
+  const EVERYONE = ["password_changed", "add_my_campus", "answer_invite", "delete_member", "enter_sport", "invite_to_team", "join_team", "remove_from_team", "save_member", "start_participant", "submit_team", "withdraw_entry", "record_digilocker", "record_page_view", "record_registration_click"];
   /** Never read by a viewer: students' details, secrets and other people's sessions. */
   const CLOSED = ["shirt_voters", "shirt_ballots", "google_sessions", "sport_members", "sport_entries", "sport_entry_members", "sport_tickets", "portal_emails"];
   const tables = async () => (await pg.query<{ t: string }>("select tablename as t from pg_tables where schemaname = 'public' order by 1")).rows.map((r) => r.t);

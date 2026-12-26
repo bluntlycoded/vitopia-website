@@ -1,5 +1,6 @@
 import "server-only";
 import { backend, env } from "@/lib/env";
+import { stepHash } from "@/lib/auth/step-cookie";
 import { claims } from "./claims";
 
 export type Row = Record<string, unknown>;
@@ -7,10 +8,11 @@ export type Sql = <T = Row>(text: string, params?: unknown[]) => Promise<T[]>;
 
 interface Driver {
   /** Runs fn in one transaction. With a role, RLS applies exactly as it would through Supabase. */
-  tx<T>(session: { role: "anon" | "authenticated" | "vote_desk" | "google_desk"; userId: string | null } | "system", fn: (sql: Sql) => Promise<T>): Promise<T>;
+  tx<T>(session: { role: "anon" | "authenticated" | "vote_desk" | "google_desk"; userId: string | null; step?: string | null } | "system", fn: (sql: Sql) => Promise<T>): Promise<T>;
 }
 
-const SESSION_SQL = "select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)";
+// the time limits come first: afterwards the role is a small one. A stuck query must not hold one of the few connections
+const SESSION_SQL = "select set_config('statement_timeout', '10000', true), set_config('lock_timeout', '5000', true), set_config('request.jwt.claims', $1, true), set_config('role', $2, true)";
 
 async function supabaseDriver(): Promise<Driver> {
   const { default: postgres } = await import("postgres");
@@ -18,6 +20,8 @@ async function supabaseDriver(): Promise<Driver> {
     prepare: false, // required by the transaction pooler
     max: 5,
     idle_timeout: 20,
+    connect_timeout: 10,
+    max_lifetime: 1800,
     types: { date: { to: 1184, from: [1114, 1184], serialize: (x: unknown) => String(x), parse: (x: string) => new Date(x).toISOString() } },
   });
   return {
@@ -55,11 +59,11 @@ function driver(): Promise<Driver> {
 /** Anonymous visitor: sees only what RLS exposes to the public. */
 export const asPublic = async <T,>(fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "anon", userId: null }, fn);
 /** Signed-in person: RLS decides what they may read and write. */
-export const asUser = async <T,>(userId: string, fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "authenticated", userId }, fn);
+export const asUser = async <T,>(userId: string, fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "authenticated", userId, step: await stepHash() }, fn);
 /** The T-shirt vote: this role can cast one vote or ask whether someone has voted, and nothing else. */
 export const asVoteDesk = async <T,>(fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "vote_desk", userId: null }, fn);
-/** Google sign-in: this role can open, look up and end a session, and nothing else. */
-export const asGoogleDesk = async <T,>(fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "google_desk", userId: null }, fn);
+/** The server's own sign-in work: Google sessions, the second step, rate limits and the sign-in log, and nothing else. userId: on whose behalf. */
+export const asGoogleDesk = async <T,>(fn: (sql: Sql) => Promise<T>, userId: string | null = null) => (await driver()).tx({ role: "google_desk", userId }, fn);
 /** Bypasses RLS. Only the local auth adapter may use this. */
 export const asLocalSystem = async <T,>(fn: (sql: Sql) => Promise<T>) => {
   if (backend() !== "local") throw new Error("System access exists only in the local backend");

@@ -40,13 +40,13 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const kit = themeKit(theme);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const info: SiteInfo = { theme, version: site.themeVersion, content: site.contentVersion, live: site.live, base: site.base, preview: site.preview, config, smoothScroll: site.general.smoothScroll, realtime: backend() === "supabase" && url && key ? { url, key } : null };
-  const vx = isVxHome(site), atHome = (await headers()).get("x-vitopia-path") === "/";
+  const vx = isVxHome(site), h = await headers(), atHome = h.get("x-vitopia-path") === "/", nonce = h.get("x-nonce") ?? undefined;
   const image = config.backgroundMode === "image" && config.backgroundImage ? `url("${encodeURI(config.backgroundImage)}")` : "none";
   return (
     <SiteProvider value={info}>
       <style>{`html{background:${resolveColors(theme, config).bg}}`}</style>
-      {theme === "maya" && MODE_BOOT && <script dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
-      {vx && atHome && <><script dangerouslySetInnerHTML={{ __html: COVER }} suppressHydrationWarning /><div className="vx-cover" aria-hidden /><link rel="preload" as="image" href="/art/drone-wide.webp" media="(min-aspect-ratio: 27/20)" fetchPriority="high" /><link rel="preload" as="image" href="/art/drone-tall.webp" media="not all and (min-aspect-ratio: 27/20)" fetchPriority="high" /></>}
+      {theme === "maya" && MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
+      {vx && atHome && <><script nonce={nonce} dangerouslySetInnerHTML={{ __html: COVER }} suppressHydrationWarning /><div className="vx-cover" aria-hidden /><link rel="preload" as="image" href="/art/drone-wide.webp" media="(min-aspect-ratio: 27/20)" fetchPriority="high" /><link rel="preload" as="image" href="/art/drone-tall.webp" media="not all and (min-aspect-ratio: 27/20)" fetchPriority="high" /></>}
       <div data-theme={theme} data-texture={config.effects.texture || undefined} data-background={config.backgroundMode} className="site" style={{ ...themeTokens(theme, config), "--bg-image": image } as CSSProperties}>
         <a className="skip" href="#main">Skip to content</a>
         {site.preview && <p className="preview-flag" role="status">Preview of {THEMES[theme].name}. Visitors do not see this.</p>}

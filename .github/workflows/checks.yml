@@ -1,0 +1,61 @@
+# Every push and pull request. Branch protection on main should require "secrets", "code", "scan" and "browser" (see PRODUCTION_DEPLOYMENT_CHECKLIST.md).
+name: checks
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "30 2 * * 1" # Mondays: new weaknesses are found in packages that have not changed
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: node scripts/scan-secrets.mjs --history
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm audit signatures
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test # includes the database's own rules, the vote, and the backup drill
+      - run: npm run build
+      - run: node scripts/scan-secrets.mjs # again, now with the built browser files
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: pipx install semgrep==1.190.0
+      - run: semgrep scan --metrics=off --error --severity ERROR --config p/typescript --config p/react --config p/nextjs --config p/owasp-top-ten --exclude public --exclude vendor
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node scripts/setup-local.mjs # made-up accounts and random passwords, for this run only
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npx playwright test
+        env: { PW_CHANNEL: chromium }
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: browser-tests, path: "test-results/**/error-context.md", retention-days: 7 }

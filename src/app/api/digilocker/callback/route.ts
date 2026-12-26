@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/auth/session";
-import { asUser } from "@/lib/database/client";
+import { asGoogleDesk } from "@/lib/database/client";
 import { identify } from "@/lib/digilocker";
 import { env } from "@/lib/env";
 import { at, portalUrl } from "@/lib/portal";
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   try {
     const who = await identify(app, `${BASE()}/api/digilocker/callback`, code, a.verifier);
     if (!who) return back("failed");
-    await asUser(user.id, (sql) => sql("select app.record_digilocker($1,$2,$3::date,$4)", [who.ref, who.name, who.dob, who.gender]));
+    await asGoogleDesk((sql) => sql("select app.record_digilocker($1,$2,$3::date,$4)", [who.ref, who.name, who.dob, who.gender]), user.id);
     return back("done");
   } catch (e) {
     if ((e as { code?: string }).code === "22023") return back("mismatch");

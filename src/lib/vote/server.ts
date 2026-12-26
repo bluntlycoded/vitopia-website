@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import type { Fit, Shape } from "@/components/vote/fit";
 import { asPublic, asVoteDesk } from "@/lib/database/client";
 import { backend, env } from "@/lib/env";
+import { passFor } from "@/lib/media/pass";
 import { voteUrl } from "./address";
 import { forEachKind, KINDS, type Kind } from "./kinds";
 import { seal, unseal, type Voter } from "./token";
@@ -14,7 +15,7 @@ const HOURS = 2;
 /** What still has to be set on the server before anyone can vote. Voting stays shut until this is empty. */
 export function missing(): string[] {
   if (backend() === "local") return [];
-  return [!env.voteSecret() && "VOTE_SECRET", !env.voteGoogleId() && "VOTE_GOOGLE_CLIENT_ID", !env.turnstile() && "TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY"].filter((x): x is string => !!x);
+  return [!env.voteSecret() && "VOTE_SECRET", !env.authSecret() && "AUTH_SECRET", !env.voteGoogleId() && "VOTE_GOOGLE_CLIENT_ID", !env.turnstile() && "TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY"].filter((x): x is string => !!x);
 }
 export const signingSecret = () => { const s = env.voteSecret() ?? (backend() === "local" ? env.localSecret() : undefined); if (!s) throw new Error("Set VOTE_SECRET (32 characters or more)"); return s; };
 
@@ -62,6 +63,8 @@ export async function board(): Promise<Board> {
     return { title: p?.title ?? "", open: !!p?.is_open && !over && !early && ready, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, announced: !!p?.show_results };
   }) };
 }
+/** A link that lets this voter's browser fetch a private picture for the next two hours. */
+const opened = (url: string) => { const s = env.authSecret(), name = /^\/media\/([a-z0-9-]+\.webp)$/.exec(url)?.[1]; return s && name ? `${url}?k=${passFor(s, name)}` : url; };
 /** The designs of a vote, and its results once they are published. Only for someone who has signed in. */
 export interface Rack { shirts: Shirt[]; results: { id: string; points: number; firsts: number }[] | null }
 let held: { until: number; racks: Promise<Record<Kind, Rack>> } | undefined;
@@ -71,6 +74,7 @@ export function racks(): Promise<Record<Kind, Rack>> {
     const all = {} as Record<Kind, Rack>;
     for (const k of KINDS) {
       const shirts = await sql<Shirt>(`select id, $1::text as kind, n, front, back, front_fit as "frontFit", back_fit as "backFit", shape, original from app.shirt_rack($1)`, [k]), results = await sql<{ id: string; points: number; firsts: number }>("select design_id as id, points, firsts from app.shirt_results($1)", [k]);
+      for (const s of shirts) { s.front = opened(s.front); s.back = s.back && opened(s.back); s.original = s.original && opened(s.original); }
       all[k] = { shirts, results: results.length ? results : null };
     }
     return all;

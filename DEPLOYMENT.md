@@ -14,9 +14,12 @@ The test site runs on Vercel (Mumbai, set in `vercel.json`) with a Supabase proj
 | `SITE_URL` | Links and share images |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Safe in the browser |
 | `DATABASE_URL` | Server only. Transaction pooler string |
-| `SUPABASE_SECRET_KEY` | Server only. Used only to invite users |
+| `SUPABASE_SECRET_KEY` | Server only. Creates accounts and opens the private picture folder |
+| `AUTH_SECRET` | Server only. 32 or more random characters. Locks the authenticator secrets and signs picture links. Nobody can finish signing in to the dashboard without it |
+| `VOTE_SECRET` | Server only. 32 or more other random characters. Voting stays shut without it |
+| `SECURITY_WEBHOOK_URL` | Optional, server only. Hears about serious security events at once |
 
-Never give the last two a `NEXT_PUBLIC_` name, and never commit `.env.supabase`.
+Never give a server-only value a `NEXT_PUBLIC_` name, and never commit `.env.supabase`.
 
 4. Create the tables. `--seed` loads the past editions and only works on an empty database.
 
@@ -51,7 +54,11 @@ The portal is part of the same project. Its address can be a page on the main we
 ## 2. Host
 
 On Vercel, import the GitHub repository and paste the variables; every push to `main` deploys. Point the domain at Vercel with a CNAME. To change the address, add it in Vercel and DNS, change `SITE_URL`, change the Site URL and redirect in Supabase, then redeploy. (An older `NEXT_PUBLIC_SITE_URL` is only a fallback.) Any other host that runs a Next.js Node server also works. Set the same variables, run `npm run build`, then `npm start`.
-Rate limits are kept in memory, so they apply per server instance. Add limits at your host or CDN for a busy launch.
+Rate limits are kept in the database, so every server instance counts together. Add the firewall rules in PRODUCTION_DEPLOYMENT_CHECKLIST.md for a busy launch.
+
+The host runs `npm run build:hosted`: the secret scan, types, lint and unit tests come first, and nothing is published when one of them fails.
+
+**The security update of December 2026 has to go live in a set order.** Follow PRODUCTION_DEPLOYMENT_CHECKLIST.md.
 
 ## 3. Checks before going live
 
@@ -64,8 +71,8 @@ Rate limits are kept in memory, so they apply per server instance. Add limits at
 - [ ] Sign in as each role and confirm what it can and cannot change
 - [x] Run Supabase's security advisor. It lists two views, `public_artists` and `public_schedules`, which are meant to bypass row security: they expose only published columns and hide unrevealed artists
 - [ ] Open a registration link from the live site
-- [ ] Turn on database backups
+- [ ] Take a backup and restore it into an empty project (INCIDENT_RESPONSE_PLAN.md)
 
 ## 4. Going back
 
-Redeploy the previous build for code. Use the dashboard's history for content and themes. Migrations only go forward, so take a backup before applying new ones.
+Redeploy the previous build for code. Use the dashboard's history for content and themes. Migrations only go forward, so take a backup before applying new ones: `node --env-file=.env.supabase scripts/backup.mjs save FILE`.

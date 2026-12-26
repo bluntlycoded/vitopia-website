@@ -4,7 +4,7 @@ import { ExternalLink, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useRef, useState, useTransition, type ReactNode } from "react";
-import type { Result } from "@/app/admin/actions";
+import { enterCode, type Result } from "@/app/admin/actions";
 import { asksFirst, canView, type Role } from "@/lib/auth/permissions";
 import { ADMIN_NAV } from "./nav";
 
@@ -27,20 +27,35 @@ export const Asks = ({ on, children }: { on: boolean; children: ReactNode }) => 
 
 const ToastCtx = createContext<(r: Result) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
+const CodeCtx = createContext<() => Promise<boolean>>(async () => false);
+/** Runs something that may first want a code from the authenticator app, asks for the code, then runs it again. */
+export function useConfirmed() {
+  const ask = useContext(CodeCtx);
+  return async (run: () => Promise<Result>): Promise<Result> => { const r = await run(); return r.again && (await ask()) ? run() : r; };
+}
+function CodeProvider({ children }: { children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null), done = useRef<(ok: boolean) => void>(undefined), box = useRef<HTMLInputElement>(null);
+  const [wrong, setWrong] = useState(""), [busy, setBusy] = useState(false);
+  const ask = useCallback(() => new Promise<boolean>((ok) => { done.current?.(false); done.current = ok; setWrong(""); if (box.current) box.current.value = ""; dialog.current?.showModal(); }), []);
+  const end = (ok: boolean) => { done.current?.(ok); done.current = undefined; dialog.current?.close(); };
+  const send = async (f: FormData) => { setBusy(true); const r = await enterCode(null, f).catch(() => ({ ok: false, message: "The server did not answer. Try again." })); setBusy(false); if (r.ok) end(true); else { setWrong(r.message); box.current?.select(); } };
+  return <CodeCtx.Provider value={ask}>{children}<dialog ref={dialog} className="ask" onClose={() => { done.current?.(false); done.current = undefined; }}><h2>Is it still you?</h2><p>This cannot be undone, or gives someone access, so enter a new code from your authenticator app.</p>
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); void send(new FormData(e.currentTarget)); }}><label>Code<input ref={box} name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={12} required /></label>{wrong && <p className="note bad" role="alert">{wrong}</p>}<div className="row"><button type="button" className="b" onClick={() => dialog.current?.close()}>Cancel</button><button className="b main" disabled={busy}>{busy ? "Checking" : "Continue"}</button></div></form></dialog></CodeCtx.Provider>;
+}
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [t, setT] = useState<(Result & { key: number }) | null>(null);
   const timer = useRef(0);
   const show = useCallback((r: Result) => { clearTimeout(timer.current); setT({ ...r, key: Date.now() }); timer.current = window.setTimeout(() => setT(null), r.ok ? 5000 : 9000); }, []);
-  return <ToastCtx.Provider value={show}>{children}<div className="toasts" role="status" aria-live="polite"><AnimatePresence>{t && <motion.p key={t.key} className={t.ok ? "good" : "bad"} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{t.message}</motion.p>}</AnimatePresence></div></ToastCtx.Provider>;
+  return <ToastCtx.Provider value={show}><CodeProvider>{children}</CodeProvider><div className="toasts" role="status" aria-live="polite"><AnimatePresence>{t && <motion.p key={t.key} className={t.ok ? "good" : "bad"} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{t.message}</motion.p>}</AnimatePresence></div></ToastCtx.Provider>;
 }
 
 /** Runs a server action, reports the result and refreshes the page. Anything hard to undo asks first. A Viewer does not get the button. */
 export function ActionButton({ run, children, confirm, className = "", then, disabled }: { run: () => Promise<Result>; children: ReactNode; confirm?: { title: string; body: string; yes: string }; className?: string; then?: string; disabled?: boolean }) {
   const [busy, start] = useTransition();
-  const toast = useToast(), router = useRouter(), dialog = useRef<HTMLDialogElement>(null), look = useViewOnly(), asks = useAsks();
+  const toast = useToast(), router = useRouter(), dialog = useRef<HTMLDialogElement>(null), look = useViewOnly(), asks = useAsks(), confirmed = useConfirmed();
   const go = () => start(async () => {
     dialog.current?.close();
-    try { const r = await run(); toast(r); if (r.ok) { if (then) router.push(then); router.refresh(); } } catch { toast({ ok: false, message: "The server did not answer. Try again." }); }
+    try { const r = await confirmed(run); toast(r); if (r.ok) { if (then) router.push(then); router.refresh(); } } catch { toast({ ok: false, message: "The server did not answer. Try again." }); }
   });
   if (look) return null;
   return <><button type="button" className={`b ${className}`} disabled={busy || disabled} onClick={() => (confirm ? dialog.current?.showModal() : go())}>{children}</button>

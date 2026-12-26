@@ -23,6 +23,10 @@ export async function localSignIn(email: string, password: string): Promise<bool
   await openSession(u.id);
   return true;
 }
+export async function localPasswordIs(userId: string, password: string): Promise<boolean> {
+  const [u] = await asLocalSystem((sql) => sql<{ encrypted_password: string | null }>("select encrypted_password from auth.users where id = $1", [userId]));
+  return verifyPassword(password, u?.encrypted_password ?? DUMMY);
+}
 async function openSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   await asLocalSystem(async (sql) => {
@@ -64,7 +68,11 @@ export async function localSignOut(): Promise<void> {
 }
 export async function localSetPassword(userId: string, password: string): Promise<void> {
   const hash = await hashPassword(password);
-  await asLocalSystem((sql) => sql("update auth.users set encrypted_password = $1 where id = $2", [hash, userId]));
+  const mine = (await cookies()).get(COOKIE)?.value;
+  await asLocalSystem(async (sql) => {
+    await sql("update auth.users set encrypted_password = $1 where id = $2", [hash, userId]);
+    await sql("delete from auth.local_sessions where user_id = $1 and token_hash <> $2", [userId, mine ? digest(mine) : ""]); // every other browser is signed out
+  });
 }
 /** The same for someone who already signs in as a player. */
 export async function localFirstPassword(userId: string): Promise<string> { const password = randomBytes(9).toString("base64url"); await localSetPassword(userId, password); return password; }

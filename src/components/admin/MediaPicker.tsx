@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import { Pic } from "@/components/shared/Pic";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useController, type Control } from "react-hook-form";
@@ -55,9 +55,9 @@ export function MediaPicker({ id, name, control, media }: { id: string; name: st
   const dialog = useRef<HTMLDialogElement>(null);
   const now = media.find((m) => m.id === field.value);
   const pick = (v: string) => { field.onChange(v); dialog.current?.close(); };
-  return <div className="picker">{now ? <Image src={now.url} alt={now.alt} width={now.width} height={now.height} sizes="160px" /> : field.value ? <span>Picture selected</span> : null}
+  return <div className="picker">{now ? <Pic src={now.url} alt={now.alt} width={now.width} height={now.height} sizes="160px" /> : field.value ? <span>Picture selected</span> : null}
     <div className="row"><button type="button" id={id} className="b" onClick={() => dialog.current?.showModal()}>{field.value ? "Change picture" : "Choose picture"}</button>{field.value && <button type="button" className="b" onClick={() => pick("")}>Remove</button>}</div>
     <dialog ref={dialog} className="library"><div className="row between"><h2>Choose a picture</h2><button type="button" className="b" onClick={() => dialog.current?.close()}>Close</button></div>
       <details open={!media.length}><summary>Upload a new one</summary><Uploader onDone={pick} /></details>
-      <ul className="thumbs">{media.map((m) => <li key={m.id}><button type="button" onClick={() => pick(m.id)} aria-pressed={m.id === field.value}><Image src={m.url} alt={m.alt} width={m.width} height={m.height} sizes="200px" /></button></li>)}</ul></dialog></div>;
+      <ul className="thumbs">{media.map((m) => <li key={m.id}><button type="button" onClick={() => pick(m.id)} aria-pressed={m.id === field.value}><Pic src={m.url} alt={m.alt} width={m.width} height={m.height} sizes="200px" /></button></li>)}</ul></dialog></div>;
 }

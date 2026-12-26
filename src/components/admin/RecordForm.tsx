@@ -1,7 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ExternalLink } from "lucide-react";
-import Image from "next/image";
+import { Pic } from "@/components/shared/Pic";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useForm, type Control, type UseFormReturn } from "react-hook-form";
@@ -26,7 +26,7 @@ function Sheet({ target, values, options, media, view }: Props) {
     if (f.type === "bool") return v ? "Yes" : "No";
     if (!v) return <span className="quiet">Not filled in</span>;
     if (f.type === "datetime") return `${formatIst(istToUtc(String(v))!, "dateTime")} (IST)`;
-    if (f.type === "media") { const m = media?.find((x) => x.id === v); return m ? <Image src={m.url} alt={m.alt} width={m.width} height={m.height} sizes="160px" /> : "Picture chosen"; }
+    if (f.type === "media") { const m = media?.find((x) => x.id === v); return m ? <Pic src={m.url} alt={m.alt} width={m.width} height={m.height} sizes="160px" /> : "Picture chosen"; }
     return (f.ref ? options?.[f.ref] : f.options)?.find((o) => o.value === v)?.label ?? String(v);
   };
   return <div className="record"><dl className="grid sheet">{fieldsFor(target).map((f) => <div key={f.name} className={f.wide ? "wide" : undefined}><dt>{f.label}</dt><dd>{say(f)}</dd></div>)}</dl>{view && <SeeIt view={view} />}</div>;

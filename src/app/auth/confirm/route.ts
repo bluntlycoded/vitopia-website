@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { closeGoogleSession } from "@/lib/auth/google-session";
+import { endStep } from "@/lib/auth/second-step";
+import { asGoogleDesk } from "@/lib/database/client";
 import { backend, env } from "@/lib/env";
 
 const TYPES = ["invite", "recovery", "email"] as const;
@@ -11,7 +13,11 @@ export async function GET(req: NextRequest) {
     const { supabaseServer } = await import("@/lib/auth/supabase");
     const { auth } = await supabaseServer();
     const { error } = token_hash && type ? await auth.verifyOtp({ type, token_hash }) : code ? await auth.exchangeCodeForSession(code) : { error: true };
-    if (!error) await closeGoogleSession();
+    if (!error) {
+      await closeGoogleSession(); await endStep();
+      const id = (await auth.getUser()).data.user?.id; // the link is for choosing a password, so that is the one thing it opens
+      if (id) await asGoogleDesk((sql) => sql("select app.must_choose_password($1)", [id]));
+    }
     if (!error) return NextResponse.redirect(new URL("/vitapadmins/password", env.siteUrl()));
   }
   return new NextResponse("That link has expired or was already used. Ask a Super Admin for a new one.", { status: 410, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Pic } from "@/components/shared/Pic";
 import { approveRequest, withdrawRequest } from "@/app/admin/actions";
 import { about, type Request } from "@/lib/admin/approvals";
 import { ROLE_LABELS, asksFirst, type Role } from "@/lib/auth/permissions";
@@ -10,7 +10,7 @@ import { Decline } from "./Decline";
 const when = (t: string) => formatIst(new Date(t).toISOString(), "dateTime");
 export function RequestCard({ r, boss, as: H = "h2" }: { r: Request; boss: boolean; as?: "h2" | "h3" }) {
   return <li className="card request"><H>{r.title}</H><p className="quiet">{boss && `${r.asker}, ${ROLE_LABELS[r.asker_role as Role] ?? r.asker_role}, `}{when(r.asked_at)}</p>
-    {r.changes.length > 0 && <dl>{r.changes.map((c, i) => <div key={i}><dt>{c.label}</dt><dd>{c.from !== undefined && <><span className="sr-only">Now: </span><del>{c.from}</del><span className="sr-only">Would become: </span></>}<ins>{c.to}</ins>{c.image && <Image src={c.image} alt="" width={160} height={110} sizes="160px" />}</dd></div>)}</dl>}
+    {r.changes.length > 0 && <dl>{r.changes.map((c, i) => <div key={i}><dt>{c.label}</dt><dd>{c.from !== undefined && <><span className="sr-only">Now: </span><del>{c.from}</del><span className="sr-only">Would become: </span></>}<ins>{c.to}</ins>{c.image && <Pic src={c.image} alt="" width={160} height={110} sizes="160px" />}</dd></div>)}</dl>}
     <div className="row">{boss ? <><ActionButton className="main" run={approveRequest.bind(null, r.id)}>Approve</ActionButton><Decline id={r.id} title={r.title} /></> : <ActionButton run={withdrawRequest.bind(null, r.id)}>Take back</ActionButton>}</div></li>;
 }
 const DONE = { approved: "Approved", declined: "Declined", withdrawn: "Taken back", waiting: "Waiting" };

@@ -1,6 +1,6 @@
 import { AccessRow, CoordinatorSports, InviteForm } from "@/components/admin/UserForms";
 import { Denied, Head, pageUser } from "@/components/admin/server";
-import { can } from "@/lib/auth/permissions";
+import { can, SECOND_STEP, type Role } from "@/lib/auth/permissions";
 import { asUser } from "@/lib/database/client";
 import { formatIst } from "@/lib/time";
 export const metadata = { title: "Users" };
@@ -10,8 +10,8 @@ export default async function Page() {
     sports: await sql<{ id: string; title: string }>("select e.id, e.title from public.events e join public.event_categories c on c.id = e.category_id where c.grouping = 'sports' and e.status <> 'archived' and e.edition_id = (select current_edition_id from public.site_state) order by e.sort, e.title"),
     given: await sql<{ user_id: string; event_id: string }>("select user_id, event_id from public.coordinator_events") }));
   const edit = can(user.role, "users"), coordinators = rows.filter((r) => r.role === "coordinator");
-  return <><Head title="Users"><p>Only a Super Admin can give or remove access. The site always keeps at least one.</p></Head>{edit && <section className="card"><h2>Add someone</h2><InviteForm /></section>}
-    <div className="scroll" tabIndex={0} role="region" aria-label="Users"><table><thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col">Added</th>{edit && <th scope="col"><span className="sr-only">Save</span></th>}</tr></thead><tbody>{rows.map((u) => <AccessRow key={u.id + u.role + u.active} self={u.id === user.id} u={{ ...u, seen: formatIst(u.created_at, "date") }} />)}</tbody></table></div>
+  return <><Head title="Users"><p>Only a Super Admin can give or remove access. The site always keeps at least one. Everyone who can change the website also signs in with an authenticator app.</p></Head>{edit && <section className="card"><h2>Add someone</h2><InviteForm /></section>}
+    <div className="scroll" tabIndex={0} role="region" aria-label="Users"><table><thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col">Added</th>{edit && <th scope="col"><span className="sr-only">Save</span></th>}</tr></thead><tbody>{rows.map((u) => <AccessRow key={u.id + u.role + u.active} self={u.id === user.id} u={{ ...u, step: SECOND_STEP.includes(u.role as Role), seen: formatIst(u.created_at, "date") }} />)}</tbody></table></div>
     <section className="card" id="coordinators"><h2>Sport coordinators</h2><p>A coordinator checks IDs, confirms entries and scans tickets for the sports {edit ? "you tick here" : "listed here"}, and sees nothing else. {edit && "Add them above with the Coordinator role first."}</p>{!sports.length ? <p className="note">This year has no sports yet. {edit && "Add them under Sports, then give them out here."}</p> : coordinators.length ? <div className="stack">{coordinators.map((c) => { const mine = given.filter((g) => g.user_id === c.id).map((g) => g.event_id).filter((e) => sports.some((s) => s.id === e)); return <CoordinatorSports key={c.id + mine.join()} user={{ id: c.id, name: c.name, email: c.email }} sports={sports} mine={mine} />; })}</div> : <p className="quiet">Nobody has the Coordinator role yet.</p>}</section>
     <section className="card"><h2>What each role can do</h2><dl className="defs">{roles.map((r) => <div key={r.name}><dt>{r.name}</dt><dd>{r.description}</dd></div>)}</dl></section></>;
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { rateLimit } from "@/lib/auth/rate-limit";
+import { clientIp, limit, limitBulk } from "@/lib/auth/rate-limit";
 import { KINDS } from "@/lib/vote/kinds";
 import { castVote, human, missing, ownPage, voter } from "@/lib/vote/server";
 export const dynamic = "force-dynamic";
@@ -10,7 +10,8 @@ export async function POST(req: Request) {
   if (missing().length) return say("closed", 503);
   const who = await voter();
   if (!who) return say("signin", 401);
-  if (!rateLimit(`shirt:${who.id}`, 10, 60_000)) return say("slow", 429); // by person, because a whole campus can share one internet address
+  if (!(await limitBulk(`cast-ip:${clientIp(req.headers)}`, 3000, 600))) return say("slow", 429); // high enough for a hostel behind one address
+  if (!(await limit(`shirt:${who.id}`, 10, 60))) return say("slow", 429); // by person, because a whole campus can share one internet address
   const text = await req.text();
   let ballot: z.infer<typeof Ballot>;
   try { if (text.length > 4000) throw 0; ballot = Ballot.parse(JSON.parse(text)); } catch { return say("picks", 400); }

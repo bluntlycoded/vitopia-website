@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { insideAdmin, isAdminOnly } from "@/lib/admin/address";
 import { insidePortal, isPortalOnly, portalPath } from "@/lib/portal";
+import { bodyLimit, csp, testAddress, type Zone } from "@/lib/csp";
 import { insideVote, isVoteOnly, voteHeaders, votePath } from "@/lib/vote/address";
 
 const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
@@ -12,20 +13,30 @@ const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
  * 2. Refreshes the Supabase session cookie for staff areas and the sports portal.
  * 0. The T-shirt vote (VOTE_URL) is answered first and shares nothing with the rest: that address serves nothing else.
  * 4. Serves the dashboard at its private address (src/lib/admin/address.ts) and nowhere else.
+ * 5. Refuses oversized requests before anything reads them, and sends each page its security headers with a fresh script code (src/lib/csp.ts).
  * 3. Keeps the sports portal on the address in PORTAL_URL: that address serves nothing else, and no other address serves it.
  */
 export async function proxy(req: NextRequest) {
+  const host = req.headers.get("host");
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    const size = req.headers.get("content-length");
+    if (size === null ? req.headers.has("transfer-encoding") : !(Number(size) <= bodyLimit(req.nextUrl.pathname))) return new NextResponse(null, { status: size === null ? 411 : 413 });
+  }
+  const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))), db = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const headers = new Headers(req.headers);
+  /** The page reads the code from its own request; Next.js puts it on its own scripts. */
+  const zone = (z: Zone) => { const rule = csp(z, { nonce, dev: process.env.NODE_ENV !== "production", supabase: db ? new URL(db).hostname : null }); headers.set("x-nonce", nonce); headers.set("Content-Security-Policy", rule); return rule; };
   headers.delete("x-vitopia-preview"); // never trust one sent by the client
   headers.delete("x-vitopia-path");
-  const voting = insideVote(req.headers.get("host"), req.nextUrl.pathname);
+  const voting = insideVote(host, req.nextUrl.pathname);
   if (voting !== null) {
     const to = req.nextUrl.clone(); to.pathname = votePath(voting); headers.set("x-vitopia-path", to.pathname);
-    const res = NextResponse.rewrite(to, { request: { headers } }), pictures = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    for (const [k, v] of Object.entries(voteHeaders(process.env.NODE_ENV !== "production", pictures ? new URL(pictures).hostname : null))) res.headers.set(k, v);
+    const rule = zone("vote"), res = NextResponse.rewrite(to, { request: { headers } });
+    res.headers.set("Content-Security-Policy", rule);
+    for (const [k, v] of Object.entries(voteHeaders)) res.headers.set(k, v);
     return res;
   }
-  const inside = insidePortal(req.headers.get("host"), req.nextUrl.pathname), portal = inside !== null;
+  const inside = insidePortal(host, req.nextUrl.pathname), portal = inside !== null;
   const desk = portal ? null : insideAdmin(req.nextUrl.pathname);
   const m = portal ? null : PREVIEW.exec(req.nextUrl.pathname);
   const rest = m?.[2] ?? "/";
@@ -36,8 +47,11 @@ export async function proxy(req: NextRequest) {
   const moved = portal || desk !== null || isPortalOnly(target.pathname) || isVoteOnly(target.pathname) || isAdminOnly(target.pathname);
   if (moved) target.pathname = portal ? portalPath(inside) : desk ?? "/page-not-found";
   headers.set("x-vitopia-path", target.pathname); // which page this is, for the layout (the home page brings its own header)
+  const rule = zone(portal || desk !== null ? "desk" : "public");
   const respond = () => {
     const res = m || moved ? NextResponse.rewrite(target, { request: { headers } }) : NextResponse.next({ request: { headers } });
+    res.headers.set("Content-Security-Policy", rule);
+    if (testAddress(host)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
     if (m) { res.headers.set("X-Robots-Tag", "noindex"); res.headers.set("Cache-Control", "no-store"); }
     if (portal) { res.headers.set("X-Robots-Tag", "noindex, nofollow"); res.headers.set("Referrer-Policy", "no-referrer"); }
     return res;

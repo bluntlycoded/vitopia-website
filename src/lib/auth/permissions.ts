@@ -29,5 +29,7 @@ export function can(role: Role | null | undefined, area: Area): boolean {
 export const canView = (role: Role | null | undefined, area: Area) => (role === "viewer" ? area !== "entries" && area !== "approvals" : can(role, area));
 /** Who the dashboard opens for. Sport coordinators work in the sports portal; a radio coordinator gets the Radio updates page alone. */
 export const usesDashboard = (role: Role | null | undefined) => canView(role, "overview") || role === "radio_coordinator";
+/** Who signs in with an authenticator app as well. The database has the same list and enforces it (app.needs_second_step). */
+export const SECOND_STEP: readonly Role[] = ["super_admin", "admin", "event_admin", "media_admin", "content_admin"];
 /** Whose changes wait until a Super Admin approves them. */
 export const asksFirst = (role: Role | null | undefined) => !!role && role !== "super_admin" && role !== "viewer";

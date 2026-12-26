@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { asPublic } from "@/lib/database/client";
-import { clientIp, rateLimit } from "@/lib/auth/rate-limit";
+import { clientIp, limitBulk } from "@/lib/auth/rate-limit";
 import { getSite, registrationFor } from "@/lib/content/site";
 import { parsePortalUrl } from "@/lib/validation/portal-url";
 
@@ -20,7 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug?: s
   const h = req.headers;
   const isPrefetch = h.get("purpose") === "prefetch" || h.get("sec-purpose")?.includes("prefetch") || h.get("next-router-prefetch");
   const preview = new URL(req.url).searchParams.has("preview");
-  if (!isPrefetch && !preview && rateLimit(`click:${clientIp(h)}`, 600, 60_000)) {
+  if (!isPrefetch && !preview && await limitBulk(`click:${clientIp(h)}`, 600, 60)) {
     let from = "";
     try { from = new URL(h.get("referer") ?? "").pathname; } catch { /* no referrer */ }
     const device = /Mobi|Android/i.test(h.get("user-agent") ?? "") ? "mobile" : "desktop";

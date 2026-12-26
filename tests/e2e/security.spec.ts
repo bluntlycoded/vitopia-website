@@ -1,0 +1,99 @@
+// The website attacked from outside, on this computer, with made-up accounts only.
+import sharp from "sharp";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { approveAll, enterCode, nextCode, PASSWORD, state } from "./helpers";
+test.describe.configure({ mode: "serial" });
+const O = "http://localhost:3100", V = "/merchvoting";
+const headersOf = async (r: APIRequestContext, p: string) => (await r.get(p, { maxRedirects: 0 })).headers();
+/** Every script the server put in the page must carry this answer's code, or be data. */
+const loose = (html: string, nonce: string) => [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]!).filter((a) => !a.includes(`nonce="${nonce}"`) && !/type="application\/(ld\+)?json"/.test(a));
+
+test("every page has its security headers and a script code of its own", async ({ request }) => {
+  for (const path of ["/", "/vx-home", "/vx-campus", "/schedule", "/guest", "/campus-map", "/no-such-page", "/vitapadmins/login", "/sportsportal", V]) {
+    const r = await request.get(path), h = r.headers(), rule = h["content-security-policy"]!, nonce = /'nonce-([^']+)'/.exec(rule)?.[1];
+    expect(nonce, path).toBeTruthy(); const scripts = /script-src ([^;]+)/.exec(rule)![1]!; expect(scripts, path).not.toMatch(/unsafe|\*|data:|http:/); expect(rule, path).toContain("object-src 'none'"); expect(loose(await r.text(), nonce!), path).toEqual([]);
+    expect(h, path).toMatchObject({ "x-content-type-options": "nosniff", "cross-origin-opener-policy": "same-origin", "cross-origin-resource-policy": "same-origin", "x-permitted-cross-domain-policies": "none" }); expect(h["strict-transport-security"], path).toMatch(/max-age=31536000/); expect(h["permissions-policy"], path).toContain("microphone=()"); expect(h["x-powered-by"], path).toBeUndefined(); expect(h["cache-control"], path).toMatch(/no-store/);
+    expect((await headersOf(request, path))["content-security-policy"], path).not.toContain(nonce!);
+  }
+  for (const p of ["/vitapadmins/login", "/sportsportal"]) expect((await headersOf(request, p))["content-security-policy"], p).not.toContain("youtube");
+  // a visitor cannot choose the code, the preview or the page
+  const forged = await request.get("/", { headers: { "x-nonce": "mine", "content-security-policy": "script-src 'nonce-mine'", "x-vitopia-preview": "navarasa" } }); expect(await forged.text()).not.toMatch(/nonce="mine"|Preview of/);
+});
+test("a script slipped into a page does not run", async ({ page }) => {
+  const said: string[] = []; page.on("console", (m) => said.push(m.text())); await page.goto("/about");
+  await page.evaluate(() => { const s = document.createElement("script"); s.textContent = "window.pwned = 1"; document.body.append(s); const i = document.createElement("img"); i.setAttribute("onerror", "window.pwned = 2"); i.src = "/none.png"; document.body.append(i); const x = document.createElement("script"); x.src = "https://evil.example/x.js"; document.body.append(x); });
+  await page.waitForTimeout(800); expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined(); expect(said.join()).toContain("Content Security Policy");
+});
+test("requests that are too big are refused before anything reads them", async ({ request }) => {
+  const big = "x".repeat(70_000); for (const p of ["/", `${V}/cast`, `${V}/google/back`, "/sportsportal/me", "/api/view"]) expect((await request.post(p, { data: big, headers: { Origin: O } })).status(), p).toBe(413);
+  expect((await request.post("/api/view", { data: { path: "/", theme: "maya", more: "y".repeat(1100) } })).status()).toBe(413); expect((await request.post("/api/view", { data: { path: "/", theme: "maya" } })).status()).toBe(204);
+});
+test("a password alone does not open the dashboard, and a page left open cannot act", async ({ browser }) => {
+  test.setTimeout(150_000); // codes change every half minute
+  const c = await browser.newContext(), p = await c.newPage(); await p.goto("/vitapadmins/login"); await p.getByLabel("Email").fill("content@vitopia.test"); await p.getByLabel("Password").fill(PASSWORD()); await p.getByRole("button", { name: "Sign in" }).click();
+  await expect(p.getByRole("heading", { level: 1 })).toHaveText("Enter your code");
+  for (const path of ["", "/faqs", "/media", "/users", "/activity", "/password"]) { await p.goto(`/vitapadmins${path}`); await expect(p, path).toHaveURL(/\/verify$/); } expect((await c.request.get("/preview/navarasa", { maxRedirects: 0 })).headers().location ?? "").toBe("/"); await p.goto("/sportsportal/staff"); await expect(p).toHaveURL(/staff\/(verify|login)/);
+  // a real request of a signed-in content admin, sent again with only the password behind it
+  const full = await (await browser.newContext({ storageState: state("content") })).newPage(); await full.goto("/vitapadmins/faqs"); const sent = full.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"]); await full.locator("td.act").getByRole("button", { name: "Unpublish" }).first().click(); const r = await sent; await expect(full.locator(".toasts")).toContainText(/Super Admin/);
+  const again = await c.request.post("/vitapadmins/faqs", { headers: { "next-action": r.headers()["next-action"]!, "content-type": r.headers()["content-type"]!, origin: O }, data: r.postData()! }); expect(await again.text()).toContain("does not allow");
+  const evil = await c.request.post("/vitapadmins/faqs", { headers: { "next-action": r.headers()["next-action"]!, "content-type": r.headers()["content-type"]!, origin: "https://evil.example" }, data: r.postData()! }); expect(evil.status()).toBeGreaterThanOrEqual(400); // another site cannot send it either
+  // wrong codes, a used code, then the right one
+  await p.goto("/vitapadmins/verify"); await p.getByLabel("Code from the app").fill("000000"); await p.getByRole("button", { name: "Continue" }).click(); await expect(p.getByRole("alert").filter({ hasText: "not right" })).toBeVisible();
+  const code = await nextCode("content"); await p.getByLabel("Code from the app").fill(code); await p.getByRole("button", { name: "Continue" }).click(); await expect(p.getByRole("heading", { level: 1 })).toContainText("Hello");
+  const two = await browser.newContext(), q = await two.newPage(); await q.goto("/vitapadmins/login"); await q.getByLabel("Email").fill("content@vitopia.test"); await q.getByLabel("Password").fill(PASSWORD()); await q.getByRole("button", { name: "Sign in" }).click(); await q.getByLabel("Code from the app").fill(code); await q.getByRole("button", { name: "Continue" }).click(); await expect(q.getByRole("alert").filter({ hasText: "not right" })).toBeVisible(); await enterCode(q, "content"); await expect(q.getByRole("heading", { level: 1 })).toContainText("Hello");
+  // the cookie of the second step belongs to one person and ends with signing out
+  const step = (await two.cookies()).find((x) => x.name.endsWith("vitopia-step"))!; expect(step).toMatchObject({ httpOnly: true, sameSite: "Lax" }); await c.addCookies([step]); await q.getByRole("button", { name: "Sign out" }).first().click(); await expect(q).toHaveURL(/login/); await p.goto("/vitapadmins/faqs"); await expect(p).toHaveURL(/verify/);
+});
+test("guessing a password stops after eight tries, even with the right one next", async ({ browser }) => {
+  const p = await (await browser.newContext()).newPage(); await p.goto("/vitapadmins/login"); const go = async (pw: string) => { await p.getByLabel("Email").fill("norole@vitopia.test"); await p.getByLabel("Password").fill(pw); const done = p.waitForResponse((r) => r.request().method() === "POST"); await p.getByRole("button", { name: "Sign in" }).click(); await (await done).finished(); await expect(p.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled(); };
+  for (let i = 0; i < 8; i++) { await go("wrong"); await expect(p.getByRole("alert").filter({ hasText: "do not match" })).toBeVisible(); } await go(PASSWORD()); await expect(p.getByRole("alert").filter({ hasText: "Too many attempts" })).toBeVisible();
+});
+test("a password change wants the present one and signs every other browser out", async ({ browser }) => {
+  const enter = async (pw: string) => { const p = await (await browser.newContext()).newPage(); await p.goto("/vitapadmins/login"); await p.getByLabel("Email").fill("viewer@vitopia.test"); await p.getByLabel("Password").fill(pw); await p.getByRole("button", { name: "Sign in" }).click(); await expect(p.getByRole("heading", { level: 1 })).toContainText("Hello"); return p; };
+  const a = await enter(PASSWORD()), b = await enter(PASSWORD()), change = async (now: string, next: string) => { await a.goto("/vitapadmins/password"); await a.getByLabel("Present password").fill(now); await a.getByLabel("New password").fill(next); await a.getByLabel("Type it again").fill(next); await a.getByRole("button", { name: "Save password" }).click(); };
+  await change("not-the-password", "blue lanterns 2027 x"); await expect(a.getByRole("alert").filter({ hasText: "present password is not right" })).toBeVisible(); await change(PASSWORD(), "blue lanterns 2027 x"); await expect(a.getByRole("status").filter({ hasText: "Password changed" })).toBeVisible();
+  await a.goto("/vitapadmins/faqs"); await expect(a).toHaveURL(/faqs/); await b.goto("/vitapadmins/faqs"); await expect(b).toHaveURL(/login/); await enter("blue lanterns 2027 x");
+});
+test("an uploaded picture stays private until something published uses it", async ({ browser, request }) => {
+  const c = await browser.newContext({ storageState: state("super") }), p = await c.newPage(); await p.goto("/vitapadmins/media");
+  const photo = await sharp({ create: { width: 900, height: 700, channels: 3, background: "#884422" } }).jpeg().withExif({ IFD0: { Copyright: "SECRET-PLACE" } }).toBuffer();
+  await p.locator("input[type=file]").setInputFiles({ name: "x.jpg", mimeType: "image/jpeg", buffer: photo }); await p.locator("[data-n=alt]").fill("Private picture"); await p.locator("[data-n=rights]").check(); await p.getByRole("button", { name: "Upload picture" }).click(); await expect(p.locator(".toasts")).toContainText("Uploaded");
+  const url = (await p.locator(".card.media", { has: p.locator("input[value='Private picture']") }).locator(".path").innerText()).trim(); expect(url).toMatch(/^\/media\/[0-9a-f-]{36}\.webp$/);
+  const mine = await c.request.get(url); expect(mine.status()).toBe(200); expect(mine.headers()["cache-control"]).toContain("private"); expect((await mine.body()).includes("SECRET-PLACE")).toBe(false); expect((await sharp(await mine.body()).metadata()).exif).toBeUndefined();
+  for (const u of [url, `${url}?w=384`, `${url}?k=zzz.zzz`, `${url}?w=384&k=`]) { const r = await request.get(u); expect(r.status(), u).toBe(404); expect(r.headers()["cache-control"], u).toBe("no-store"); }
+  expect((await c.request.get(`/_next/image?url=${encodeURIComponent(url)}&w=384&q=75`)).status()).toBe(400); // the resizer keeps public copies, so it may not have it at all
+  expect((await request.get(`/media/${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}.webp`)).status()).toBe(404); for (const bad of ["/media/..%2f..%2f.env.local", "/media/x.png", `${url}?w=9999`, "/media/%2e%2e/secret.webp"]) expect((await c.request.get(bad)).status(), bad).toBe(404);
+  // published in the gallery
+  await p.goto("/vitapadmins/gallery/new"); await p.getByRole("button", { name: /^Photograph\b/ }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Private picture" }).click(); await p.getByLabel(/^Status|^Visibility/).selectOption("published"); await p.locator("form, .record").getByRole("button", { name: /^(Add|Create|Save)/ }).last().click(); await expect(p.locator(".toasts")).toContainText(/Added/);
+  const shown = await request.get(`${url}?w=384`); expect(shown.status()).toBe(200); expect(shown.headers()["cache-control"]).toContain("public"); expect((await sharp(await shown.body()).metadata()).width).toBe(384);
+  const g = await (await browser.newContext()).newPage(); await g.goto("/gallery"); await expect(g.getByRole("img", { name: "Private picture" })).toHaveAttribute("src", /^\/media\/.*w=/); expect(await g.getByRole("img", { name: "Private picture" }).evaluate(async (i: HTMLImageElement) => { i.scrollIntoView(); await i.decode(); return i.naturalWidth; })).toBeGreaterThan(0);
+  await p.goto("/vitapadmins/gallery"); await p.locator("td.act").getByRole("button", { name: "Unpublish" }).first().click(); await expect(p.locator(".toasts")).toContainText("Moved back to drafts"); expect((await request.get(url)).status()).toBe(404);
+});
+test("a file that only pretends to be a picture is refused", async ({ browser }) => {
+  const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/media");
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><script>alert(1)</script></svg>'), frames = await sharp({ create: { width: 8, height: 16, channels: 3, background: "red" } }).gif().toBuffer();
+  for (const [name, mimeType, buffer] of [["a.png", "image/png", svg], ["b.jpg", "image/jpeg", Buffer.from("<html><script>1</script>")], ["c.webp", "image/webp", frames]] as const) { await p.locator("input[type=file]").setInputFiles({ name, mimeType, buffer }); await p.locator("[data-n=alt]").fill("Trick file"); await p.locator("[data-n=rights]").check(); await p.getByRole("button", { name: "Upload picture" }).click(); await expect(p.locator(".uploader .err").first(), name).toContainText(/picture/); }
+});
+test("fifty tries at once make one vote", async ({ browser }) => {
+  test.setTimeout(120_000); const c = await browser.newContext({ storageState: state("super") }), p = await c.newPage();
+  await approveAll(browser); // nothing left over from the tests above
+  // three designs, then voting opens
+  for (const n of [1, 2, 3]) {
+    await p.goto("/vitapadmins/media"); await p.locator("input[type=file]").setInputFiles({ name: `${n}.png`, mimeType: "image/png", buffer: await sharp({ create: { width: 600, height: 800, channels: 3, background: { r: 60 * n, g: 90, b: 120 } } }).png().toBuffer() }); await p.locator("[data-n=alt]").fill(`Race design ${n}`); await p.locator("[data-n=rights]").check(); await p.getByRole("button", { name: "Upload picture" }).click(); await expect(p.locator(".toasts")).toContainText("Uploaded"); await expect(p.locator(`input[value='Race design ${n}']`)).toBeVisible();
+    await p.goto("/vitapadmins/shirts/new"); await p.getByLabel(/^(Title|Name)/).first().fill(`Race ${n}`); await p.getByRole("button", { name: /^Front picture\b/ }).click(); await p.locator("dialog[open]").getByRole("button", { name: `Race design ${n}` }).click(); await p.getByLabel(/^Status|^Visibility/).selectOption("published"); await p.locator("form, .record").getByRole("button", { name: /^(Add|Create|Save)/ }).last().click(); await expect(p.locator(".toasts")).toContainText(/Added/);
+  }
+  await p.goto("/vitapadmins/shirt-vote"); await p.getByRole("button", { name: "Open voting", exact: true }).click(); const box = p.locator("dialog[open]"); if (await box.count()) await box.getByRole("button", { name: /Open/ }).click(); await expect(p.locator(".toasts")).toContainText("Voting is open");
+  const voter = await browser.newContext(), other = await browser.newContext(); for (const [x, email] of [[voter, "race.one@vitapstudent.ac.in"], [other, "race.two@vitapstudent.ac.in"]] as const) expect((await x.request.post(`${V}/test-voter`, { data: { email }, headers: { Origin: O } })).status()).toBe(204);
+  await p.waitForTimeout(5500); // the racks are held for five seconds
+  const me = await (await voter.request.get(`${V}/me`)).json(), shirts = me.votes.tshirt.shirts as { id: string; front: string }[]; expect(shirts).toHaveLength(3); expect(JSON.stringify(me)).not.toMatch(/Race|reg/);
+  // their pictures open with the signed link only
+  const front = shirts[0]!.front, stranger = await browser.newContext(); expect(front).toMatch(/^\/media\/[0-9a-f-]+\.webp\?k=/); expect((await voter.request.get(`${front}&w=384`)).status()).toBe(200); expect((await stranger.request.get(front.split("?")[0]!)).status()).toBe(404); expect((await stranger.request.get(front.slice(0, -2) + "zz")).status()).toBe(404); expect((await stranger.request.get(shirts[1]!.front.split("?")[0] + "?" + front.split("?")[1])).status()).toBe(404);
+  const cast = (x: typeof voter, picks: string[]) => x.request.post(`${V}/cast`, { data: { vote: "tshirt", picks, pass: "" }, headers: { Origin: O } }), ids = shirts.map((s) => s.id), orders = [ids, [...ids].reverse()];
+  const got = await Promise.all(Array.from({ length: 50 }, (_, i) => cast(voter, orders[i % 2]!).then((r) => r.status()))); expect(got.filter((s) => s === 200)).toHaveLength(1); expect(new Set(got)).toEqual(new Set([200, 409, 429]));
+  expect((await cast(other, ids)).status()).toBe(200); await p.reload(); await expect(p.locator(".voters li")).toHaveCount(2); await expect(p.locator(".voters li", { hasText: "race.one@" })).toHaveCount(1); await expect(p.locator("dl.stats dd").first()).toHaveText("2"); const mine = (await (await voter.request.get(`${V}/me`)).json()).votes.tshirt; expect(mine.vote).toHaveLength(3); expect(mine.results).toBeNull(); expect((await stranger.request.get(`${V}/board.json`)).ok()).toBe(true);
+  await p.getByRole("button", { name: "Close voting", exact: true }).first().click(); if (await box.count()) await box.getByRole("button", { name: /Close/ }).click(); await expect(p.locator(".toasts")).toContainText("Voting is closed");
+  expect((await cast(other, ids)).status()).toBe(409);
+});
+test("the permanent record is shown as whole", async ({ browser }) => {
+  const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/activity"); await expect(p.getByTestId("permanent-record")).toContainText(/\d+ entries.*complete/);
+});

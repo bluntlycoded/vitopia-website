@@ -26,6 +26,8 @@ Sign in as `super@vitopia.test` with the `LOCAL_ADMIN_PASSWORD` that `setup:loca
 | `npm run dev` | Development server |
 | `npm run build`, `npm start` | Production build and server |
 | `npm run check` | Type check, lint and unit tests |
+| `node scripts/scan-secrets.mjs` | Looks for passwords and keys in the files; add `--history` for everything git ever kept |
+| `node scripts/load-test.mjs` | Made-up visitors, on this computer only |
 | `npm run test:e2e` | Browser tests against the production build (run `npm run build` first) |
 | `npm run db:reset:local` | Deletes the local database; it is rebuilt from the migrations and sample data |
 | `npm run db:migrate` | Applies migrations to `DATABASE_URL` |
@@ -51,5 +53,5 @@ Browser tests use Microsoft Edge. Set `PW_CHANNEL=chrome` to use Chrome.
 
 ## More
 
-[ADMIN_GUIDE.md](ADMIN_GUIDE.md), [THEME_GUIDE.md](THEME_GUIDE.md), [DEPLOYMENT.md](DEPLOYMENT.md), [TASKS.md](TASKS.md),
+[ADMIN_GUIDE.md](ADMIN_GUIDE.md), [THEME_GUIDE.md](THEME_GUIDE.md), [DEPLOYMENT.md](DEPLOYMENT.md), [TASKS.md](TASKS.md), [SECURITY.md](SECURITY.md),
 [content inventory](docs/CONTENT_INVENTORY.md), [asset requirements](docs/ASSET_REQUIREMENTS.md), [testing report](docs/TESTING_REPORT.md)

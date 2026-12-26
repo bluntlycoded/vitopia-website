@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { claims } from "@/lib/database/claims";
+import { claims, passAll } from "./claims";
 import { unlock } from "./unlock";
 
 let pg: PGlite;
@@ -10,6 +10,7 @@ const id: Record<string, string> = {};
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 async function as(who: string | null, sql: string, params: unknown[] = []): Promise<Row[]> {
   return pg.transaction(async (t) => {
+    await passAll(t);
     await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", ((role) => [claims({ role, userId: who ? id[who]! : null }), role])(who ? "authenticated" : "anon"));
     return (await t.query<Row>(sql, params)).rows;
   });
@@ -148,8 +149,10 @@ it("a coordinator gets nothing else in the dashboard", async () => {
   expect(await as("kabaddi", "update public.events set title = 'x' returning 1")).toHaveLength(0);
 });
 it("one DigiLocker account verifies one person", async () => {
-  await as("e", "select app.record_digilocker('ref1','E Verified','2004-05-05','male')"); expect((await mine("e")).member.digilocker_ref).toBeUndefined(); expect((await mine("e")).member.full_name).toBe("E Verified");
-  await expect(as("solo", "select app.record_digilocker('ref1','X Y','2004-05-05','male')")).rejects.toThrow(/another registration/); await expect(as("solo", "select app.record_digilocker('ref2','X Y','2004-05-05','female')")).rejects.toThrow(/different gender/);
+  await expect(as("e", "select app.record_digilocker('ref1','E Verified','2004-05-05','male')")).rejects.toThrow(/permission denied/); // nobody can vouch for themselves
+  const vouch = (who: string, sql: string) => pg.transaction(async (t) => { await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', 'google_desk', true)", [claims({ role: "google_desk", userId: id[who]! })]); await t.query(sql); });
+  await vouch("e", "select app.record_digilocker('ref1','E Verified','2004-05-05','male')"); expect((await mine("e")).member.digilocker_ref).toBeUndefined(); expect((await mine("e")).member.full_name).toBe("E Verified");
+  await expect(vouch("solo", "select app.record_digilocker('ref1','X Y','2004-05-05','male')")).rejects.toThrow(/another registration/); await expect(vouch("solo", "select app.record_digilocker('ref2','X Y','2004-05-05','female')")).rejects.toThrow(/different gender/);
 });
 it("someone already registered keeps their access when an approval is removed", async () => { await as("events", "delete from public.portal_emails where name = '@x.test'"); expect((await as(null, "select app.may_register('a@x.test') as a, app.may_register('stranger@x.test') as b"))[0]).toEqual({ a: true, b: false }); });
 it("a player can add a university, which stays off the public list until an admin accepts it", async () => {

@@ -6,7 +6,9 @@ import { z } from "zod";
 import { authorise, ForbiddenError, getUser } from "@/lib/auth/session";
 import { endSession, organiserSignIn } from "@/lib/auth/sign-in";
 import { ROLES } from "@/lib/auth/permissions";
-import { rateLimit } from "@/lib/auth/rate-limit";
+import { limit } from "@/lib/auth/rate-limit";
+import { passStep } from "@/lib/auth/second-step";
+import { securityEvent } from "@/lib/security-log";
 import { asUser, type Row, type Sql } from "@/lib/database/client";
 import { backend } from "@/lib/env";
 import { SETTINGS } from "@/lib/content/settings";
@@ -17,12 +19,13 @@ import { isThemeSlug } from "@/lib/theme/definitions";
 import { HOMEPAGE_FIELDS, REGISTRATION_FIELDS, RESOURCES, resource, resourceByTable, type Field, type Resource } from "@/lib/admin/resources";
 import { emptyValues, registrationSchema, schemaFor, slugify, type FormValues } from "@/lib/admin/schema";
 import { istToUtc } from "@/lib/time";
-import { storeImage, removeImage } from "@/lib/admin/storage";
+import { hideImage, storeImage, removeImage } from "@/lib/admin/storage";
 import { googleUserId } from "@/lib/auth/google-session";
+import { OLD_PUBLIC } from "@/lib/media/sizes";
 import { isKind, type Kind } from "@/lib/vote/kinds";
 import { resultsCsv, type Tally } from "@/lib/vote/csv";
 
-export interface Result { ok: boolean; message: string; fields?: Record<string, string>; id?: string; secret?: string; /** Nothing has changed yet: a Super Admin has to approve it. */ waiting?: boolean }
+export interface Result { ok: boolean; message: string; fields?: Record<string, string>; id?: string; secret?: string; /** Nothing has changed yet: a Super Admin has to approve it. */ waiting?: boolean; /** Ask for a code from the authenticator app, then send the same thing again. */ again?: boolean; /** Recovery codes, shown once. */ codes?: string[] }
 const good = (message: string, more: Partial<Result> = {}): Result => ({ ok: true, message, ...more });
 const bad = (message: string, fields?: Record<string, string>): Result => ({ ok: false, message, fields });
 const invalid = (e: z.ZodError) => bad("Some fields need attention.", Object.fromEntries(e.issues.map((i) => [String(i.path[0] ?? ""), i.message]).reverse()));
@@ -33,6 +36,8 @@ async function run(fn: () => Promise<Result>): Promise<Result> {
   catch (e) {
     if (e instanceof ForbiddenError) return bad(e.message);
     const { code, message = "" } = e as { code?: string; message?: string };
+    if (code === "28000") return { ...bad("Enter a code from your authenticator app first."), again: true };
+    if (code === "57014" || code === "55P03") return bad("The database is busy. Try again in a moment.");
     if (code === "42501") return bad("Your role does not allow this change.");
     if (code === "23505") return bad(message.includes("year") ? "There is already an edition for that year." : "Something else already uses that web address.", message.includes("slug") ? { slug: "Already in use" } : undefined);
     if (code === "23503" || code === "23001") return bad("Other records still use this one. Archive it instead, or remove those first.");
@@ -60,16 +65,39 @@ export async function signIn(_: Result | null, form: FormData): Promise<Result> 
   redirect("/vitapadmins");
 }
 export async function signOut() { await endSession(); redirect("/vitapadmins/login"); }
+/** A code from the authenticator app: the second step of signing in, or "is it still you" before something that cannot be undone. */
+export async function enterCode(_: Result | null, form: FormData): Promise<Result> {
+  return run(async () => {
+    const user = await getUser();
+    if (!user) return bad("You have been signed out. Sign in again.");
+    if (user.todo === "password") return bad("Choose your own password first.");
+    const r = await passStep(user, String(form.get("code") ?? "").slice(0, 40));
+    return r.ok ? good(r.left !== undefined ? `That recovery code is used up. You have ${r.left} left.` : "Thank you. That code is right.", { codes: r.codes }) : bad(r.message);
+  });
+}
 export async function setPassword(_: Result | null, form: FormData): Promise<Result> {
   const user = await getUser();
   if (!user) return bad("Your link has expired. Ask a Super Admin for a new invitation.");
   if (await googleUserId()) return bad("You signed in with Google, so there is no password to choose. To change a password, sign in with it first.");
-  const password = String(form.get("password") ?? "");
-  if (password.length < 12 || password.length > 200) return bad("Use at least 12 characters.");
+  if (user.todo && user.todo !== "password") return bad("Finish signing in first.");
+  const password = String(form.get("password") ?? ""), now = String(form.get("now") ?? ""), local = backend() === "local" ? await import("@/lib/auth/local") : null, live = local ? null : await import("@/lib/auth/supabase");
+  if (password.length < 12 || password.length > 72) return bad("Use 12 to 72 characters.");
   if (password !== form.get("again")) return bad("The two passwords are different.");
-  if (backend() === "local") await (await import("@/lib/auth/local")).localSetPassword(user.id, password);
-  else { const { supabaseServer } = await import("@/lib/auth/supabase"); const { error } = await (await supabaseServer()).auth.updateUser({ password }); if (error) return bad(error.message); }
-  return good("Password changed.");
+  if (new Set(password.toLowerCase()).size < 6 || password.toLowerCase().includes(user.email.split("@")[0]!.toLowerCase())) return bad("That password is too easy to guess. Leave out your name and repeated letters.");
+  if (user.todo !== "password") { // someone who finds this browser open must not be able to take the account over
+    if (!(await limit(`password:${user.id}`, 8, 600))) return bad("Too many tries. Wait ten minutes, then try again.");
+    if (!now || now.length > 200 || !(await (local ? local.localPasswordIs(user.id, now) : live!.supabasePasswordIs(user.email, now)))) return bad("Your present password is not right.");
+  }
+  if (password === now) return bad("Choose a password that is different from the present one.");
+  if (local) await local.localSetPassword(user.id, password);
+  else {
+    const { auth } = await live!.supabaseServer(), { error } = await auth.updateUser({ password });
+    if (error) return bad(error.message);
+    await auth.signOut({ scope: "others" });
+  }
+  await asUser(user.id, (sql) => sql("select app.password_changed()"));
+  securityEvent("password_changed", { who: user.email });
+  return good("Password changed. Every other browser has been signed out.");
 }
 
 /* ---------- content records ---------- */
@@ -172,7 +200,7 @@ export async function saveRegistration(eventId: string | null, values: FormValue
 export async function uploadMedia(form: FormData): Promise<Result> {
   return run(async () => {
     const user = await authorise("overview"); // anyone who edits something may add a picture for it. This does not wait: a picture shows nowhere until a change that uses it is approved
-    if (!rateLimit(`upload:${user.id}`, 60, 10 * 60_000)) return bad("That is a lot of uploads. Wait a few minutes.");
+    if (!(await limit(`upload:${user.id}`, 60, 600))) return bad("That is a lot of uploads. Wait a few minutes.");
     const meta = z.object({ alt: z.string().trim().min(3, "Describe the picture for people who cannot see it").max(300), credit: z.string().trim().max(120), rights: z.literal("on", "Confirm that we may use this picture") }).safeParse({ alt: form.get("alt") ?? "", credit: form.get("credit") ?? "", rights: form.get("rights") });
     if (!meta.success) return invalid(meta.error);
     const file = form.get("file");
@@ -180,9 +208,9 @@ export async function uploadMedia(form: FormData): Promise<Result> {
     const saved = await storeImage(file, randomUUID());
     if ("error" in saved) return bad(saved.error, { file: saved.error });
     try {
-      const [row] = await asUser(user.id, (sql) => sql<{ id: string }>("insert into public.media(path, url, alt, credit, mime, width, height, bytes, rights_confirmed, uploaded_by) values ($1,$2,$3,$4,'image/webp',$5,$6,$7,true,$8) returning id", [saved.path, saved.url, meta.data.alt, meta.data.credit, saved.width, saved.height, saved.bytes, user.id]));
+      const [row] = await asUser(user.id, (sql) => sql<{ id: string }>("insert into public.media(path, url, alt, credit, mime, width, height, bytes, rights_confirmed, uploaded_by, bucket) values ($1,$2,$3,$4,'image/webp',$5,$6,$7,true,$8,$9) returning id", [saved.path, saved.url, meta.data.alt, meta.data.credit, saved.width, saved.height, saved.bytes, user.id, saved.bucket]));
       return good("Uploaded.", { id: row!.id });
-    } catch (e) { await removeImage(saved.path).catch(() => {}); throw e; }
+    } catch (e) { await removeImage(saved.bucket, saved.path).catch(() => {}); throw e; }
   });
 }
 export async function editMedia(mediaId: string, alt: string, credit: string): Promise<Result> {
@@ -197,14 +225,27 @@ export async function editMedia(mediaId: string, alt: string, credit: string): P
 export async function deleteMedia(mediaId: string): Promise<Result> {
   return run(async () => {
     const user = await authorise("media");
-    let file = "";
+    let file: { path: string; bucket: "media" | "vault" } | undefined;
     const r = await save(user, { action: "deleteMedia", target: `media:${mediaId}`, about: async (sql) => { const [m] = await sql<{ alt: string; url: string }>("select alt, url from public.media where id = $1", [id.parse(mediaId)]); return { title: `Delete the picture ${quote(m?.alt)} for good`, args: [mediaId], changes: m ? [{ label: "Picture", to: m.alt, image: m.url }] : [] }; } }, async (sql) => {
-      const [row] = await sql<{ path: string }>("delete from public.media where id = $1 returning path", [id.parse(mediaId)]);
-      file = row?.path ?? "";
+      const [row] = await sql<{ path: string; bucket: "media" | "vault" }>("delete from public.media where id = $1 returning path, bucket", [id.parse(mediaId)]);
+      file = row;
       return row ? good("Deleted the picture.") : bad("This picture no longer exists.");
     });
-    if (r.ok && !r.waiting) await removeImage(file);
+    if (r.ok && !r.waiting && file) await removeImage(file.bucket, file.path);
     return r;
+  });
+}
+
+/** Pictures from before uploads were private. Those on show stay where they are; the rest move, a few at a time. */
+export async function hidePictures(): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("users"); await asUser(user.id, (sql) => sql("select app.require_fresh()"));
+    const until = Date.now() + 20_000; let moved = 0, missing = 0;
+    const list = await asUser(user.id, (sql) => sql<{ id: string; path: string }>(`select id, path from public.media where ${OLD_PUBLIC} order by created_at`));
+    for (const m of list) { if (Date.now() > until) break; if (await hideImage(m.path, () => asUser(user.id, (sql) => sql("update public.media set bucket = 'vault', url = '/media/' || path where id = $1", [m.id])).then(() => {}))) moved++; else missing++; }
+    if (moved) { await asUser(user.id, (sql) => sql("select app.log_activity('update', 'media', null, $1)", [`${moved} older pictures made private`])); }
+    const left = list.length - moved - missing;
+    return good(`${moved} ${moved === 1 ? "picture is" : "pictures are"} private now.${left ? ` ${left} to go: press it again.` : ""}${missing ? ` ${missing} had no file.` : ""}`);
   });
 }
 
@@ -250,9 +291,14 @@ export async function publishShirtResults(kind: Kind, show: boolean) { return !i
 export async function newShirtRound(kind: Kind, title: string) { const t = z.string().trim().min(1).max(80).safeParse(title); return !isKind(kind) ? NO_VOTE : t.success ? sports("users", "new_shirt_round($1, $2)", [t.data, kind], "New round ready. It starts closed, with no votes.") : bad("Give the round a name."); }
 /** Empties one of the two logs for good. The database lets only Super Admins, and keeps a line that says who cleared it. */
 export async function clearLog(which: "changes" | "sign-ins"): Promise<Result> {
-  return run(async () => { const user = await authorise("activity"); return save(user, null, async (sql) => { const [{ n } = { n: 0 }] = await sql<{ n: number }>("select app.clear_log($1) as n", [which]); return good(n ? `Cleared ${n} ${n === 1 ? "entry" : "entries"}.` : "There was nothing to clear."); }); });
+  return run(async () => { const user = await authorise("activity"); return save(user, null, async (sql) => { const [{ n } = { n: 0 }] = await sql<{ n: number }>("select app.clear_log($1) as n", [which]); securityEvent("log_cleared", { actor: user.email, detail: `${which}: ${n}` }); return good(n ? `Cleared ${n} ${n === 1 ? "entry" : "entries"}.` : "There was nothing to clear."); }); });
 }
-export async function deleteShirtVote(poll: string, email: string) { return z.uuid().safeParse(poll).success && email ? sports("users", "delete_shirt_vote($1, $2)", [poll, String(email)], `The vote of ${email} is deleted.`) : bad("Choose a vote from the list."); }
+export async function deleteShirtVote(poll: string, email: string) { 
+  if (!z.uuid().safeParse(poll).success || !email) return bad("Choose a vote from the list.");
+  const r = await sports("users", "delete_shirt_vote($1, $2)", [poll, String(email)], `The vote of ${email} is deleted.`);
+  if (r.ok) securityEvent("vote_deleted", { actor: (await getUser())?.email, detail: poll });
+  return r;
+}
 /** Searches by email. An action, not a link, so nobody's address ends up in a web address or a server log. */
 export async function findShirtVoters(poll: string, search: string, page: number) {
   const user = await authorise("users"), q = z.object({ poll: z.uuid(), search: z.string().max(120), page: z.number().int().min(0).max(100_000) }).parse({ poll, search, page });
@@ -316,7 +362,7 @@ export interface Scan { result: "valid" | "used" | "invalid"; message: string; t
 export async function scanTicket(code: string): Promise<Scan | null> {
   try {
     const user = await authorise("entries");
-    if (!rateLimit(`scan:${user.id}`, 300, 10 * 60_000)) return { result: "invalid", message: "Too many scans. Wait a minute." };
+    if (!(await limit(`scan:${user.id}`, 300, 600))) return { result: "invalid", message: "Too many scans. Wait a minute." };
     return (await asUser(user.id, (sql) => sql<{ r: Scan }>("select app.scan_ticket($1) as r", [String(code).slice(0, 100)])))[0]!.r;
   } catch (e) { if (!(e instanceof ForbiddenError)) console.error(e); return null; }
 }
@@ -356,8 +402,18 @@ export async function setUserAccess(userId: string, role: string, active: boolea
     const user = await authorise("users");
     const p = z.union([z.literal(""), z.enum(ROLES)]).safeParse(role);
     if (!p.success) return bad("Unknown role.");
-    await asUser(user.id, (sql) => sql("select app.set_user_access($1, $2, $3)", [id.parse(userId), p.data || null, active === true]));
+    const [who] = await asUser(user.id, async (sql) => { await sql("select app.set_user_access($1, $2, $3)", [id.parse(userId), p.data || null, active === true]); return sql<{ email: string }>("select email from public.profiles where id = $1", [userId]); });
+    securityEvent("access_changed", { actor: user.email, who: who?.email, detail: `${p.data || "no role"}${active ? "" : ", switched off"}` });
     return good("Access updated. It applies immediately.");
+  });
+}
+/** For someone who lost their phone and their recovery codes. They set up a new authenticator app at their next sign-in. */
+export async function resetSecondStep(userId: string): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("users");
+    const [who] = await asUser(user.id, async (sql) => { await sql("select app.reset_second_step($1)", [id.parse(userId)]); return sql<{ email: string }>("select email from public.profiles where id = $1", [userId]); });
+    securityEvent("second_step_reset", { actor: user.email, who: who?.email });
+    return good("Done. They are signed out, and set up a new authenticator app when they sign in again.");
   });
 }
 export async function inviteUser(_: Result | null, form: FormData): Promise<Result> {
@@ -366,12 +422,14 @@ export async function inviteUser(_: Result | null, form: FormData): Promise<Resu
     const p = z.object({ email: z.email("That email address looks incomplete").max(200), name: z.string().trim().min(1, "Add their name").max(80), role: z.enum(ROLES) }).safeParse(Object.fromEntries(form));
     if (!p.success) return invalid(p.error);
     const { email, name, role } = p.data;
+    await asUser(user.id, (sql) => sql("select app.require_fresh()")); // before the account exists, not after
     // someone who has only ever signed in as a sports player is not in the list on this page, so adding them here gives that account the role
     const [known] = await asUser(user.id, (sql) => sql<{ id: string; listed: boolean }>("select id, role_id is not null or not is_participant as listed from public.profiles where lower(email) = $1", [email.toLowerCase()]));
     if (known?.listed) return bad("That person already has an account. Change their role in the list below.", { email: "Already in the list" });
     const local = backend() === "local" ? await import("@/lib/auth/local") : null, live = local ? null : await import("@/lib/auth/supabase");
     const secret = known ? await (local ? local.localFirstPassword(known.id) : live!.supabaseFirstPassword(known.id, email)) : await (local ? local.localInvite(email, name) : live!.supabaseInvite(email, name));
-    await asUser(user.id, async (sql) => { const [row] = await sql<{ id: string }>("select id from public.profiles where email = $1", [email.toLowerCase()]); await sql("select app.set_user_access($1, $2, true)", [row!.id, role]); });
-    return good(`${known ? "This person had signed in as a sports player, and now has this role too." : "Account created."} Pass on this first password yourself: it is shown only now. They sign in at /vitapadmins/login and change it under Password. With a campus address they can also just use Google.`, { secret });
+    await asUser(user.id, async (sql) => { const [row] = await sql<{ id: string }>("select id from public.profiles where email = $1", [email.toLowerCase()]); await sql("select app.set_user_access($1, $2, true)", [row!.id, role]); await sql("select app.gave_first_password($1)", [row!.id]); });
+    securityEvent("account_created", { actor: user.email, who: email, detail: role });
+    return good(`${known ? "This person had signed in as a sports player, and now has this role too." : "Account created."} Pass on this first password yourself: it is shown only now and works for three days. They sign in at /vitapadmins/login and choose their own. With a campus address they can also just use Google.`, { secret });
   });
 }

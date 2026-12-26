@@ -8,7 +8,7 @@ import { GoogleLink, refused } from "@/components/shared/GoogleLink";
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  if ((await getUser())?.role) redirect("/vitapadmins");
+  const user = await getUser(); if (user?.role || user?.todo) redirect("/vitapadmins");
   const { error } = await searchParams, why = refused(error), google = googleReady("desk");
   return <main className="gate"><div className="gate-brand"><Image src="/brand/vitopia-logo-2027.webp" alt="VITopia" width={485} height={191} preload /><Image src="/brand/vitap-university.webp" alt="VIT-AP University" width={300} height={80} /></div><section><h1>Sign in to manage VITopia</h1>{why && <p className="note bad" role="alert">{why}</p>}<LoginForm />{google && <><p className="gate-or">or</p><GoogleLink className="b gate-google" href="/vitapadmins/google">Sign in with Google</GoogleLink></>}</section></main>;
 }
