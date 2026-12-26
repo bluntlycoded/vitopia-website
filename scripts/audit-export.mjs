@@ -7,7 +7,7 @@ const [what, file] = process.argv.slice(2);
 if (!["save", "check", "compare"].includes(what) || !file) { console.error("save | check | compare, then a file"); process.exit(1); }
 const read = () => readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const chain = (rows) => { let prev = "start", n = 0; for (const r of rows) { n++; if (r.prev !== prev || Number(r.seq) !== n) return n; prev = r.hash; } return null; };
-const db = async (fn) => { const { default: postgres } = await import("postgres"), sql = postgres(process.env.DATABASE_URL, { prepare: false, max: 1 }); try { return await fn(sql); } finally { await sql.end(); } };
+const db = async (fn) => { const { connect } = await import("./connect.mjs"), sql = connect(); try { return await fn(sql); } finally { await sql.end(); } };
 if (what === "save") {
   if (existsSync(file)) throw new Error("That file exists already");
   const rows = await db((sql) => sql.unsafe("select t.seq::text, t.at::text, t.source, t.actor, t.action, t.entity, t.entity_id, t.detail, t.prev, t.hash, app.audit_hash(t) = t.hash as fits from app.audit_trail t order by t.seq"));

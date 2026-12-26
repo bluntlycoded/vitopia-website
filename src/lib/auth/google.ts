@@ -9,7 +9,7 @@ import { hostCookie, openSession as openVoter, signingSecret } from "@/lib/vote/
 import { readGoogle, seal, unseal, type Refusal, type Voter } from "@/lib/vote/token";
 import { isCampusEmail } from "./campus-email";
 import { openGoogleSession } from "./google-session";
-import { clientIp, limit } from "./rate-limit";
+import { clientIp, guard, limit } from "./rate-limit";
 import { endStep } from "./second-step";
 import { recordSignIn } from "./sign-in-log";
 
@@ -57,7 +57,7 @@ export async function googleAnswer(req: Request, lost: string): Promise<Response
   const jar = await cookies(), asked = unseal<[string, Door]>(signingSecret(), "nonce", jar.get(hostCookie("google-nonce"))?.value);
   jar.set(hostCookie("google-nonce"), "", { ...NOTE, maxAge: 0 }); // one try each
   if (!(await limit(`google:${clientIp(req.headers)}`, 3000, 600))) return go(lost);
-  if (!asked || !(await limit(`google-answer:${asked[0]}`, 1, 3600))) return go(lost); // whoever this is did not come from one of our buttons, so they learn nothing about where those are
+  if (!asked || (await guard([`google-answer:${asked[0]}`, 1, 3600])) !== "ok") return go(lost); // whoever this is did not come from one of our buttons, so they learn nothing about where those are
   const [nonce, door] = asked;
   let no: No | null = "google", refused = "";
   if (Number(req.headers.get("content-length") ?? 0) < 20_000) try {

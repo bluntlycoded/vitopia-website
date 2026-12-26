@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator } from "@playwright/test";
-import { quietIntro, state, THEMES, watch } from "./helpers";
+import { quietIntro, state, THEMES, watch, draws3d } from "./helpers";
 const PAGES = ["/", "/about", "/events", "/sports", "/culturals", "/non-prime", "/events/kabaddi-women-2026", "/artists", "/pro-shows", "/guest", "/schedule", "/gallery", "/editions", "/editions/2025", "/sponsors", "/merchandise", "/team", "/accommodation", "/transportation", "/campus-map", "/faqs", "/contact", "/registration", "/itinerary"];
 const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920];
 test.use({ storageState: state("super") }); // staff previews show every theme without changing the live one
@@ -49,7 +49,7 @@ test("maya shows sports and culturals as cards, by category", async ({ page }) =
   const problems = watch(page); await quietIntro(page); await page.goto("/preview/maya/sports"); const part = (slug: string) => page.locator(`.mcs section#${slug}`), badminton = part("racquet-and-board").locator(".mc").filter({ has: page.getByRole("heading", { name: "Badminton" }) });
   await expect(page.locator(".mcs section > header h3")).toHaveText(["Team sports", "Racquet and board", "Track and field", "Strength"]); await expect(badminton).toHaveCount(1); await expect(badminton.getByRole("link")).toHaveCount(4); await expect(badminton.getByRole("button")).toHaveCount(5);
   const count = async () => parseInt(await page.locator(".filter-count").innerText()); expect(await page.locator(".mc-body li a").count()).toBe(await count()); // every event is still reachable
-  await badminton.scrollIntoViewIfNeeded(); await expect(badminton.locator("canvas[data-drawn]")).toHaveCount(1); await badminton.getByRole("button", { name: "Save Badminton Doubles (Women)" }).click(); await expect(badminton.getByRole("button", { name: "Remove Badminton Doubles (Women)" })).toBeVisible();
+  await badminton.scrollIntoViewIfNeeded(); if (await draws3d(page)) await expect(badminton.locator("canvas[data-drawn]")).toHaveCount(1); await badminton.getByRole("button", { name: "Save Badminton Doubles (Women)" }).click(); await expect(badminton.getByRole("button", { name: "Remove Badminton Doubles (Women)" })).toBeVisible();
   // the button or link covers the picture, so press the spot itself. The whole card opens: several events ask which one, a single one goes straight to its page
   const press = async (card: Locator) => { const art = card.locator(".mc-art"); await art.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); const r = (await art.boundingBox())!; await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
   await press(badminton); const pop = page.getByRole("dialog", { name: "Badminton" }); await expect(pop.getByRole("link")).toHaveCount(4); await page.keyboard.press("Escape"); await expect(pop).toHaveCount(0); await expect(badminton.getByRole("button", { name: "Badminton", exact: true })).toBeFocused();

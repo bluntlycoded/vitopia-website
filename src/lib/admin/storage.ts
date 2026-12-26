@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp, { type OutputInfo } from "sharp";
 import { backend, env } from "@/lib/env";
@@ -40,19 +40,37 @@ export async function storeImage(file: File, name: string): Promise<Saved | { er
   }
   return { path: key, url: `/media/${key}`, bucket: "vault", ...size };
 }
-/** Moves a picture from the old public folder to the private one. The old copy goes only once the new one has been read back and is the same. */
-export async function hideImage(key: string, keepNew: () => Promise<void>): Promise<boolean> {
-  if (!/^[a-z0-9-]+\.webp$/.test(key)) return false;
-  if (backend() === "local") { await keepNew(); return true; } // one folder here
-  const old = await readUpload("media", key); if (!old) return false;
-  const vault = await store("vault"), { error } = await vault.upload(key, old, { contentType: "image/webp", upsert: true });
-  if (error) throw new Error(error.message);
-  const copy = await readUpload("vault", key); if (!copy?.equals(old)) throw new Error("The private copy does not match");
-  await keepNew();
-  await removeImage("media", key); return true;
+/** Gives up after a while, so that one silent answer cannot hold up everything behind it. */
+const within = <T,>(p: Promise<T>, ms = 15_000) => { let t: NodeJS.Timeout; return Promise.race([p, new Promise<never>((_ok, no) => { t = setTimeout(() => no(new Error("The picture store did not answer in time")), ms); })]).finally(() => clearTimeout(t)); };
+const NAME = /^[a-z0-9-]+\.webp$/;
+/** Whether the file is there. Throws when the store does not say. */
+async function there(bucket: Bucket, key: string): Promise<boolean> { return (await within((await store(bucket)).exists(key))).data; }
+/** Whether the old public address still hands the file out. The query makes it a new question, not a remembered answer. */
+async function openToAll(key: string): Promise<boolean> { return (await fetch(`${env.supabaseUrl()}/storage/v1/object/public/media/${key}?check=${Date.now()}`, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(8000) })).ok; }
+/** Puts a picture from the public folder into the private one as well, reads it back and compares every byte. False when there is nothing to copy. Doing it twice does no harm. */
+export async function copyToVault(key: string): Promise<boolean> {
+  if (!NAME.test(key)) return false;
+  if (backend() === "local") return true; // one folder here
+  if (!(await there("media", key))) return there("vault", key); // an earlier try got this far
+  const old = await within(readUpload("media", key)); if (!old) throw new Error("The public copy could not be read");
+  const { error } = await within((await store("vault")).upload(key, old, { contentType: "image/webp", upsert: true })); if (error) throw new Error(error.message);
+  if (!(await within(readUpload("vault", key)))?.equals(old)) throw new Error("The private copy does not match");
+  return true;
 }
-export async function removeImage(bucket: Bucket, key: string): Promise<void> {
-  if (!/^[a-z0-9-]+\.webp$/.test(key)) return;
-  if (backend() === "local") { await unlink(path.join(folder(), key)).catch(() => {}); return; }
-  await (await store(bucket)).remove([key]);
+/** Deletes a file and then makes sure that it is gone. Throws in every other case, so that nobody can take a failure for a success. */
+export async function removeUpload(bucket: Bucket, key: string): Promise<void> {
+  if (!NAME.test(key)) throw new Error("Not the name of a picture");
+  if (backend() === "local") { if (bucket === "vault") await unlink(path.join(folder(), key)).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); return; }
+  const { error } = await within((await store(bucket)).remove([key])); if (error) throw new Error(error.message);
+  if (await there(bucket, key)) throw new Error("The store still has the file");
+  if (bucket === "media" && await openToAll(key)) throw new Error("The public address still answers");
+}
+/** Every file in a folder. */
+export async function listUploads(bucket: Bucket): Promise<{ name: string; at: number }[]> {
+  if (backend() === "local") return bucket === "media" ? [] : (await readdir(folder()).catch(() => [])).map((name) => ({ name, at: 0 }));
+  const box = await store(bucket), all: { name: string; at: number }[] = [];
+  for (;;) {
+    const { data, error } = await within(box.list("", { limit: 1000, offset: all.length, sortBy: { column: "name", order: "asc" } })); if (error) throw new Error(error.message);
+    all.push(...data.map((f) => ({ name: f.name, at: Date.parse(f.created_at ?? "") || 0 }))); if (data.length < 1000) return all;
+  }
 }

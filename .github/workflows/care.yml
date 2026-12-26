@@ -1,0 +1,65 @@
+# Looks after the live database from outside it: an encrypted copy and the permanent record every night, and a look for trouble every three hours.
+# Does nothing until the owner adds two secrets to the repository (see INCIDENT_RESPONSE_PLAN.md): BACKUP_DATABASE_URL, the read-only sign-in
+# from supabase/backup_reader.sql, and BACKUP_PASSPHRASE. GitHub runs this from the main branch only, and emails the owner when a run fails.
+name: care
+on:
+  schedule:
+    - cron: "45 20 * * *" # 2:15 at night in India
+    - cron: "20 */3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: care-${{ github.event.schedule || 'by-hand' }}
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main' && github.event.schedule != '20 */3 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - id: ready
+        run: if [ -n "$DATABASE_URL" ] && [ -n "$BACKUP_PASSPHRASE" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "::warning::No backup was made. The two secrets are not set yet."; fi
+      - if: steps.ready.outputs.go
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - if: steps.ready.outputs.go
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - if: steps.ready.outputs.go
+        run: npm ci --ignore-scripts
+        env: { DATABASE_URL: "", BACKUP_PASSPHRASE: "" } # other people's code does not get to see them
+      - if: steps.ready.outputs.go
+        run: |
+          mkdir out
+          node scripts/backup.mjs save out/vitopia.backup > /dev/null
+          node scripts/backup.mjs drill out/vitopia.backup
+          node scripts/audit-export.mjs save record.jsonl
+          node scripts/backup.mjs lock record.jsonl
+          mv record.jsonl.backup out/ && rm record.jsonl
+          echo "KEEP=$([ "$(date -u +%u)" = 7 ] && echo 90 || echo 14)" >> "$GITHUB_ENV" # Sunday's copy for three months, the others for two weeks
+      - if: steps.ready.outputs.go
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "vitopia-${{ github.run_id }}", path: out/, retention-days: "${{ env.KEEP }}", if-no-files-found: error }
+  watch:
+    if: github.ref == 'refs/heads/main' && github.event.schedule != '45 20 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+    steps:
+      - id: ready
+        run: if [ -n "$DATABASE_URL" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "::warning::Nobody looked. The secret is not set yet."; fi
+      - if: steps.ready.outputs.go
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - if: steps.ready.outputs.go
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - if: steps.ready.outputs.go
+        run: npm ci --ignore-scripts
+        env: { DATABASE_URL: "" }
+      - if: steps.ready.outputs.go
+        run: node scripts/watch.mjs 200

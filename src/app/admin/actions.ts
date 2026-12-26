@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { authorise, ForbiddenError, getUser } from "@/lib/auth/session";
 import { endSession, organiserSignIn } from "@/lib/auth/sign-in";
-import { ROLES } from "@/lib/auth/permissions";
-import { limit } from "@/lib/auth/rate-limit";
-import { passStep } from "@/lib/auth/second-step";
+import { ROLES, SECOND_STEP } from "@/lib/auth/permissions";
+import { DOWN, guard, limit } from "@/lib/auth/rate-limit";
+import { openSetup, passStep, type Setup } from "@/lib/auth/second-step";
 import { securityEvent } from "@/lib/security-log";
 import { asUser, type Row, type Sql } from "@/lib/database/client";
 import { backend } from "@/lib/env";
@@ -19,20 +19,20 @@ import { isThemeSlug } from "@/lib/theme/definitions";
 import { HOMEPAGE_FIELDS, REGISTRATION_FIELDS, RESOURCES, resource, resourceByTable, type Field, type Resource } from "@/lib/admin/resources";
 import { emptyValues, registrationSchema, schemaFor, slugify, type FormValues } from "@/lib/admin/schema";
 import { istToUtc } from "@/lib/time";
-import { hideImage, storeImage, removeImage } from "@/lib/admin/storage";
+import { storeImage } from "@/lib/admin/storage";
+import { checkFolders, dropUpload, finishRemovals, moveOldPictures } from "@/lib/admin/pictures";
 import { googleUserId } from "@/lib/auth/google-session";
-import { OLD_PUBLIC } from "@/lib/media/sizes";
 import { isKind, type Kind } from "@/lib/vote/kinds";
 import { resultsCsv, type Tally } from "@/lib/vote/csv";
 
-export interface Result { ok: boolean; message: string; fields?: Record<string, string>; id?: string; secret?: string; /** Nothing has changed yet: a Super Admin has to approve it. */ waiting?: boolean; /** Ask for a code from the authenticator app, then send the same thing again. */ again?: boolean; /** Recovery codes, shown once. */ codes?: string[] }
+export interface Result { ok: boolean; message: string; fields?: Record<string, string>; id?: string; secret?: string; /** Nothing has changed yet: a Super Admin has to approve it. */ waiting?: boolean; /** Ask for a code from the authenticator app, then send the same thing again. */ again?: boolean; /** Recovery codes, shown once. */ codes?: string[]; /** What to scan, for the browser that typed the setup code. */ setup?: Setup & { qr: string }; /** A setup code to pass on, shown once. */ setupCode?: string; /** Something did change although this did not go through: draw the page again. */ stale?: boolean }
 const good = (message: string, more: Partial<Result> = {}): Result => ({ ok: true, message, ...more });
 const bad = (message: string, fields?: Record<string, string>): Result => ({ ok: false, message, fields });
 const invalid = (e: z.ZodError) => bad("Some fields need attention.", Object.fromEntries(e.issues.map((i) => [String(i.path[0] ?? ""), i.message]).reverse()));
 
 /** Turns database errors into sentences. Anything unexpected is logged and stays generic. */
-async function run(fn: () => Promise<Result>): Promise<Result> {
-  try { const r = await fn(); if (r.ok) revalidatePath("/", "layout"); return r; }
+async function run(fn: () => Promise<Result>, draw = true): Promise<Result> {
+  try { const r = await fn(); if (draw && (r.ok || r.stale)) revalidatePath("/", "layout"); return r; }
   catch (e) {
     if (e instanceof ForbiddenError) return bad(e.message);
     const { code, message = "" } = e as { code?: string; message?: string };
@@ -71,9 +71,20 @@ export async function enterCode(_: Result | null, form: FormData): Promise<Resul
     const user = await getUser();
     if (!user) return bad("You have been signed out. Sign in again.");
     if (user.todo === "password") return bad("Choose your own password first.");
-    const r = await passStep(user, String(form.get("code") ?? "").slice(0, 40));
+    const r = await passStep(user, String(form.get("code") ?? "").slice(0, 40), String(form.get("setup") ?? ""));
     return r.ok ? good(r.left !== undefined ? `That recovery code is used up. You have ${r.left} left.` : "Thank you. That code is right.", { codes: r.codes }) : bad(r.message);
   });
+}
+/** The setup code a Super Admin gave this person. The right one opens the page with the picture to scan. */
+export async function beginSetup(_: Result | null, form: FormData): Promise<Result> {
+  return run(async () => {
+    const user = await getUser();
+    if (user?.todo !== "enrol") return bad("Reload the page and sign in again.");
+    const code = String(form.get("setup") ?? "").trim(), r = await openSetup(user, code);
+    if (!r.ok) return bad(r.message);
+    const { renderSVG } = await import("uqr");
+    return { ...good("Now scan the picture."), setupCode: code, setup: { ...r.setup, qr: renderSVG(r.setup.uri, { ecc: "M", border: 2 }) } };
+  }, false);
 }
 export async function setPassword(_: Result | null, form: FormData): Promise<Result> {
   const user = await getUser();
@@ -85,7 +96,7 @@ export async function setPassword(_: Result | null, form: FormData): Promise<Res
   if (password !== form.get("again")) return bad("The two passwords are different.");
   if (new Set(password.toLowerCase()).size < 6 || password.toLowerCase().includes(user.email.split("@")[0]!.toLowerCase())) return bad("That password is too easy to guess. Leave out your name and repeated letters.");
   if (user.todo !== "password") { // someone who finds this browser open must not be able to take the account over
-    if (!(await limit(`password:${user.id}`, 8, 600))) return bad("Too many tries. Wait ten minutes, then try again.");
+    const may = await guard([`password:${user.id}`, 8, 600]); if (may !== "ok") return bad(may === "down" ? DOWN : "Too many tries. Wait ten minutes, then try again.");
     if (!now || now.length > 200 || !(await (local ? local.localPasswordIs(user.id, now) : live!.supabasePasswordIs(user.email, now)))) return bad("Your present password is not right.");
   }
   if (password === now) return bad("Choose a password that is different from the present one.");
@@ -210,7 +221,7 @@ export async function uploadMedia(form: FormData): Promise<Result> {
     try {
       const [row] = await asUser(user.id, (sql) => sql<{ id: string }>("insert into public.media(path, url, alt, credit, mime, width, height, bytes, rights_confirmed, uploaded_by, bucket) values ($1,$2,$3,$4,'image/webp',$5,$6,$7,true,$8,$9) returning id", [saved.path, saved.url, meta.data.alt, meta.data.credit, saved.width, saved.height, saved.bytes, user.id, saved.bucket]));
       return good("Uploaded.", { id: row!.id });
-    } catch (e) { await removeImage(saved.bucket, saved.path).catch(() => {}); throw e; }
+    } catch (e) { await dropUpload(saved.bucket, saved.path); throw e; }
   });
 }
 export async function editMedia(mediaId: string, alt: string, credit: string): Promise<Result> {
@@ -231,21 +242,32 @@ export async function deleteMedia(mediaId: string): Promise<Result> {
       file = row;
       return row ? good("Deleted the picture.") : bad("This picture no longer exists.");
     });
-    if (r.ok && !r.waiting && file) await removeImage(file.bucket, file.path);
-    return r;
+    if (!r.ok || r.waiting || !file) return r;
+    // the picture is out of the library, and its file is on the list of files to remove: that much is certain. The rest is said only once it is true
+    const { path, bucket } = file, gone = await finishRemovals().then((x) => x.done.some((d) => d.path === path && d.bucket === bucket), () => false);
+    return gone ? r : good(`Out of the library. Its file could not be removed yet${bucket === "media" ? ", and still opens for anyone who has the exact address" : ""}. The website tries again by itself.`);
   });
 }
 
-/** Pictures from before uploads were private. Those on show stay where they are; the rest move, a few at a time. */
+const some = (n: number, one = "picture") => `${n} ${one}${n === 1 ? "" : "s"}`;
+/** What did not leave the public folder, in plain words, or nothing. */
+const stillOpen = (failed: { bucket: string; why: string }[]) => { const f = failed.filter((x) => x.bucket === "media"); return f.length ? `${some(f.length)} could not be removed from the public folder and still ${f.length === 1 ? "opens" : "open"} for anyone who has the exact address (${f[0]!.why}). Press the button again in a minute.` : ""; };
+/** Pictures from before uploads were private, a few at a time. Says "private" only of those whose public copy was checked to be gone. */
 export async function hidePictures(): Promise<Result> {
   return run(async () => {
     const user = await authorise("users"); await asUser(user.id, (sql) => sql("select app.require_fresh()"));
-    const until = Date.now() + 20_000; let moved = 0, missing = 0;
-    const list = await asUser(user.id, (sql) => sql<{ id: string; path: string }>(`select id, path from public.media where ${OLD_PUBLIC} order by created_at`));
-    for (let i = 0; i < list.length && Date.now() < until; i += 8) await Promise.all(list.slice(i, i + 8).map(async (m) => { if (await hideImage(m.path, () => asUser(user.id, (sql) => sql("update public.media set bucket = 'vault', url = '/media/' || path where id = $1", [m.id])).then(() => {}))) moved++; else missing++; }));
-    if (moved) { await asUser(user.id, (sql) => sql("select app.log_activity('update', 'media', null, $1)", [`${moved} older pictures made private`])); }
-    const left = list.length - moved - missing;
-    return good(`${moved} ${moved === 1 ? "picture is" : "pictures are"} private now.${left ? ` ${left} to go: press it again.` : ""}${missing ? ` ${missing} had no file.` : ""}`);
+    const m = await moveOldPictures(user.id), open = stillOpen(m.removed.failed), n = m.removed.done.filter((d) => d.bucket === "media").length;
+    if (!m.moved && !m.missing && !m.failed && !m.left && !n && !open) return good("Nothing to do: every uploaded picture is private already.");
+    const says = [n && `${some(n)} ${n === 1 ? "is" : "are"} private now, and the public ${n === 1 ? "copy is" : "copies are"} gone.`, open, m.failed && `${some(m.failed)} could not be copied and stayed as ${m.failed === 1 ? "it was" : "they were"} (${m.why}).`, m.left && `${m.left} to go: press it again.`, m.missing && `${some(m.missing)} had no file.`].filter(Boolean).join(" ");
+    return open || m.failed ? { ...bad(says), stale: true } : good(says);
+  });
+}
+/** Compares the picture folders with the library, for files that were left behind. */
+export async function checkPictures(): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("users"); await asUser(user.id, (sql) => sql("select app.require_fresh()"));
+    const c = await checkFolders(user.id), open = stillOpen(c.removed.failed), says = [open, c.strays && `Found ${some(c.strays, "file")} in the public folder that nothing uses, and moved ${c.strays === 1 ? "it" : "them"} to the private one.`, c.missing.length && `${some(c.missing.length)} in the library ${c.missing.length === 1 ? "has" : "have"} no file: ${c.missing.slice(0, 3).join(", ")}.`, c.odd && `${some(c.odd, "public file")} with a name that is not ours. Look at the folder in Supabase.`, c.loose && `${some(c.loose, "private file")} that nothing uses. Nobody can open ${c.loose === 1 ? "it" : "them"}.`].filter(Boolean).join(" ");
+    return open || c.missing.length || c.odd ? { ...bad(says), stale: true } : good(says || "Everything fits: each picture has its file, and the public folder is empty.");
   });
 }
 
@@ -407,13 +429,24 @@ export async function setUserAccess(userId: string, role: string, active: boolea
     return good("Access updated. It applies immediately.");
   });
 }
+const PASS_ON = "Give them this setup code yourself, face to face or by phone, and not in the same message as a password. It is shown only now, works for three days, and lets them set up an authenticator app when they sign in.";
+/** For someone who has no authenticator app yet: without this code, a stolen password could register a stranger's phone. */
+export async function giveSetupCode(userId: string): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("users");
+    const [who] = await asUser(user.id, (sql) => sql<{ email: string; code: string | null }>("select email, app.give_setup_code(id) as code from public.profiles where id = $1", [id.parse(userId)]));
+    if (!who?.code) return bad("Their authenticator app is set up already. Use Reset app if they lost it.");
+    securityEvent("setup_code_given", { actor: user.email, who: who.email });
+    return good(PASS_ON, { setupCode: who.code });
+  });
+}
 /** For someone who lost their phone and their recovery codes. They set up a new authenticator app at their next sign-in. */
 export async function resetSecondStep(userId: string): Promise<Result> {
   return run(async () => {
     const user = await authorise("users");
-    const [who] = await asUser(user.id, async (sql) => { await sql("select app.reset_second_step($1)", [id.parse(userId)]); return sql<{ email: string }>("select email from public.profiles where id = $1", [userId]); });
+    const [who] = await asUser(user.id, async (sql) => { await sql("select app.reset_second_step($1)", [id.parse(userId)]); return sql<{ email: string; code: string }>("select email, app.give_setup_code(id) as code from public.profiles where id = $1", [userId]); });
     securityEvent("second_step_reset", { actor: user.email, who: who?.email });
-    return good("Done. They are signed out, and set up a new authenticator app when they sign in again.");
+    return good("Done. They are signed out. " + PASS_ON, { setupCode: who?.code });
   });
 }
 export async function inviteUser(_: Result | null, form: FormData): Promise<Result> {
@@ -428,8 +461,8 @@ export async function inviteUser(_: Result | null, form: FormData): Promise<Resu
     if (known?.listed) return bad("That person already has an account. Change their role in the list below.", { email: "Already in the list" });
     const local = backend() === "local" ? await import("@/lib/auth/local") : null, live = local ? null : await import("@/lib/auth/supabase");
     const secret = known ? await (local ? local.localFirstPassword(known.id) : live!.supabaseFirstPassword(known.id, email)) : await (local ? local.localInvite(email, name) : live!.supabaseInvite(email, name));
-    await asUser(user.id, async (sql) => { const [row] = await sql<{ id: string }>("select id from public.profiles where email = $1", [email.toLowerCase()]); await sql("select app.set_user_access($1, $2, true)", [row!.id, role]); await sql("select app.gave_first_password($1)", [row!.id]); });
+    const setupCode = await asUser(user.id, async (sql) => { const [row] = await sql<{ id: string }>("select id from public.profiles where email = $1", [email.toLowerCase()]); await sql("select app.set_user_access($1, $2, true)", [row!.id, role]); await sql("select app.gave_first_password($1)", [row!.id]); return SECOND_STEP.includes(role) ? (await sql<{ c: string | null }>("select app.give_setup_code($1) as c", [row!.id]))[0]?.c ?? undefined : undefined; });
     securityEvent("account_created", { actor: user.email, who: email, detail: role });
-    return good(`${known ? "This person had signed in as a sports player, and now has this role too." : "Account created."} Pass on this first password yourself: it is shown only now and works for three days. They sign in at /vitapadmins/login and choose their own. With a campus address they can also just use Google.`, { secret });
+    return good(`${known ? "This person had signed in as a sports player, and now has this role too." : "Account created."} Pass on this first password yourself: it is shown only now and works for three days. They sign in at /vitapadmins/login and choose their own. With a campus address they can also just use Google.`, { secret, setupCode });
   });
 }

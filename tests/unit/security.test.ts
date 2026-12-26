@@ -1,11 +1,13 @@
 // What an attacker would try, against the real migrations. Each of these worked, or was not checked, before the hardening of December 2026.
 import { OLD_PUBLIC } from "@/lib/media/sizes";
 import { readdirSync, readFileSync } from "node:fs";
+import { X509Certificate } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { passFor, passLeft } from "@/lib/media/pass";
 import { claims as serverClaims } from "@/lib/database/claims";
 import { base32, checkCode, codeFor, hashRecovery, lock, newSecret, open, recoveryCodes, stepAt, unbase32 } from "@/lib/auth/totp";
+import { databaseAddress, SUPABASE_CA, tlsFor } from "../../scripts/db-tls.mjs";
 import { claims, passAll, stepOf } from "./claims";
 
 describe("codes from an authenticator app", () => {
@@ -31,9 +33,9 @@ describe("codes from an authenticator app", () => {
 describe("links to private pictures", () => {
   const S = "s".repeat(40), now = 1_800_000_123_000;
   it("open one picture, for at most three hours", () => {
-    const p = passFor(S, "a.webp", now); expect(passLeft(S, "a.webp", p, now)).toBeGreaterThan(2 * 3600); expect(passLeft(S, "a.webp", p, now)).toBeLessThanOrEqual(3 * 3600);
+    const p = passFor(S, "a.webp", now); expect(passLeft(S, "a.webp", p, now)).toBeGreaterThan(3600); expect(passLeft(S, "a.webp", p, now)).toBeLessThanOrEqual(2 * 3600);
     expect(passFor(S, "a.webp", now + 1000)).toBe(p); // the same for everyone in that hour, so the network can keep it
-    expect(passLeft(S, "b.webp", p, now)).toBe(0); expect(passLeft("t".repeat(40), "a.webp", p, now)).toBe(0); expect(passLeft(S, "a.webp", p, now + 4 * 3_600_000)).toBe(0);
+    expect(passLeft(S, "b.webp", p, now)).toBe(0); expect(passLeft("t".repeat(40), "a.webp", p, now)).toBe(0); expect(passLeft(S, "a.webp", p, now + 2 * 3_600_000)).toBe(0);
     const [t, sig] = p.split("."); for (const x of [null, "", ".", t!, `${t}.`, `${t}.${sig}.x`, `${(parseInt(t!, 36) + 3600).toString(36)}.${sig}`, `${t}.${sig!.slice(0, -1)}`]) expect(passLeft(S, "a.webp", x, now)).toBe(0);
   });
 });
@@ -58,6 +60,18 @@ describe("a hosted server", () => {
   });
 });
 
+describe("the way to the database", () => {
+  it("is encrypted, and only leads to a server that proves who it is", () => {
+    for (const h of ["aws-0-ap-south-1.pooler.supabase.com:6543", "db.abc.supabase.co:5432"]) { const t = tlsFor(`postgresql://u:p@${h}/postgres`); expect(t).toMatchObject({ rejectUnauthorized: true, servername: h.split(":")[0], minVersion: "TLSv1.2", ca: SUPABASE_CA }); }
+    for (const h of ["db.example.com", "evil-supabase.com", "supabase.com.evil.example", "10.0.0.5"]) { const t = tlsFor(`postgresql://u:p@${h}/postgres`); expect(t, h).toMatchObject({ rejectUnauthorized: true }); expect(t, h).not.toHaveProperty("ca"); } expect(tlsFor("postgresql://u:p@localhost:5432/x")).toBe(false);
+    expect(databaseAddress('DATABASE_URL="postgresql://u:p@db.abc.supabase.co:5432/postgres?sslmode=disable&x=1"')).toBe("postgresql://u:p@db.abc.supabase.co:5432/postgres?x=1"); // nobody can switch it off in the address
+  });
+  it("trusts exactly the certificate Supabase publishes", () => { const c = new X509Certificate(SUPABASE_CA); expect(c.fingerprint256).toBe("80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA"); expect(Date.parse(c.validTo)).toBeGreaterThan(Date.now() + 90 * 86_400_000); });
+  it("is shut for trial deployments of a branch", async () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://u:p@db.example.com/x"); vi.stubEnv("VERCEL_ENV", "preview"); const { env } = await import("@/lib/env"); expect(() => env.databaseUrl()).toThrow(/preview/); vi.stubEnv("VERCEL_ENV", "production"); expect(env.databaseUrl()).toContain("db.example.com"); vi.unstubAllEnvs();
+    const { git } = JSON.parse(readFileSync("vercel.json", "utf8")) as { git: { deploymentEnabled: Record<string, boolean> } }; expect(git.deploymentEnabled).toEqual({ "**": false, main: true });
+  });
+});
 type Rows = Record<string, any>[]; // eslint-disable-line @typescript-eslint/no-explicit-any
 describe("the database", () => {
   let pg: PGlite; const id: Record<string, string> = {}, ROLES = ["super_admin", "admin", "event_admin", "media_admin", "content_admin", "viewer", "coordinator", "radio_coordinator"];
@@ -82,7 +96,7 @@ describe("the database", () => {
   it("gives a role only to someone who came through the website and passed the second step", async () => {
     const role = async (q: typeof as, w: string) => (await q(w, "select app.current_role_slug() as r"))[0]!.r;
     for (const r of ROLES) {
-      const must = ROLES.slice(0, 5).includes(r);
+      const must = ROLES.slice(0, 6).includes(r);
       expect(await role(as, r), r).toBe(r); expect(await role(half, r), `${r}, password only`).toBe(must ? null : r); expect(await role(around, r), `${r}, around the website`).toBeNull();
     }
     expect((await half("super_admin", "select step, role from app.my_access()"))[0]).toEqual({ step: "enrol", role: "super_admin" }); expect((await as("super_admin", "select step from app.my_access()"))[0]!.step).toBeNull();
@@ -111,24 +125,44 @@ describe("the database", () => {
   it("wants a new code for what cannot be undone or hands out power", async () => {
     await root("update app.mfa_passes set verified_at = now() - interval '16 minutes'");
     const poll = (await root("select id from public.shirt_polls limit 1"))[0]!.id;
-    for (const sql of [`set_user_access('${id.player}', 'admin', true)`, `delete_shirt_vote('${poll}', 'a@vitap.ac.in')`, "clear_log('changes')", "show_shirt_results(true, 'tshirt')", "new_shirt_round('x', 'tshirt')", `reset_second_step('${id.admin}')`, `gave_first_password('${id.admin}')`]) await expect(as("super_admin", `select app.${sql}`), sql).rejects.toThrow(/Confirm that it is you/);
+    for (const sql of [`set_user_access('${id.player}', 'admin', true)`, `delete_shirt_vote('${poll}', 'a@vitap.ac.in')`, "clear_log('changes')", "show_shirt_results(true, 'tshirt')", "new_shirt_round('x', 'tshirt')", `reset_second_step('${id.admin}')`, `gave_first_password('${id.admin}')`, `give_setup_code('${id.admin}')`]) await expect(as("super_admin", `select app.${sql}`), sql).rejects.toThrow(/Confirm that it is you/);
     expect((await root("select r.slug from public.profiles p left join public.roles r on r.id = p.role_id where p.id = $1", [id.player]))[0]!.slug).toBeNull();
     expect((await as("super_admin", "select count(*)::int as n from public.profiles"))[0]!.n).toBeGreaterThan(5); // ordinary work goes on
   });
-  it("sets up an authenticator once, takes each code once, and each recovery code once", async () => {
-    const u = id.admin!, T = (n: number) => String(n).padStart(64, "0"), codes = Array.from({ length: 10 }, (_, i) => `h${i}`), arr = `{${codes.join()}}`;
-    expect((await desk("select app.mfa_begin($1,'first') as s", [u]))[0]!.s).toBe("first"); expect((await desk("select app.mfa_begin($1,'second') as s", [u]))[0]!.s).toBe("first");
-    const pass = async (step: number, token: string, c = "{}") => (await desk("select app.mfa_pass($1,$2,$3,$4::text::text[]) as ok", [u, step, token, c]))[0]!.ok;
-    expect(await pass(10, T(1))).toBe(false); expect(await pass(10, T(1), arr)).toBe(true); // the first time comes with ten recovery codes
-    expect((await desk("select app.mfa_begin($1,'thief') as s", [u]))[0]!.s).toBeNull(); expect(await pass(10, T(2))).toBe(false); expect(await pass(9, T(2))).toBe(false); expect(await pass(11, T(2))).toBe(true);
-    const rec = async (c: string, t: string) => (await desk("select app.mfa_recover($1,$2,$3) as n", [u, c, t]))[0]!.n; expect(await rec("h3", T(3))).toBe(9); expect(await rec("h3", T(4))).toBeNull(); expect(await rec("nope", T(4))).toBeNull();
+  const T = (n: number) => String(n).padStart(64, "0"), TEN = `{${Array.from({ length: 10 }, (_, i) => `h${i}`).join()}}`;
+  const code = async (who: string) => (await as("super_admin", "select app.give_setup_code($1) as c", [id[who]]))[0]!.c as string;
+  const begin = async (who: string, c: string, secret = "s") => (await desk("select app.mfa_open($1,$2,$3) as ok", [id[who], c, secret]))[0]!.ok, enrol = async (who: string, c: string, step: number, token: string, codes = TEN) => (await desk("select app.mfa_enrol($1,$2,$3,$4,$5::text::text[]) as ok", [id[who], c, step, token, codes]))[0]!.ok;
+  it("lets nobody register a phone with a password alone", async () => {
+    const kept = async () => (await root("select secret from app.mfa_factors where user_id = $1", [id.content_admin]))[0]?.secret;
+    expect(await begin("content_admin", "")).toBe(false); expect(await begin("content_admin", "0000-0000-0000-0000")).toBe(false); expect(await enrol("content_admin", "", 1, T(1))).toBe(false); expect(await kept()).toBeUndefined();
+    await expect(desk("select app.mfa_begin($1,'x')", [id.content_admin])).rejects.toThrow(/setup code from a Super Admin/); // the way in before this
+    const c = await code("content_admin"); expect(c).toMatch(/^([0-9A-F]{4}-){3}[0-9A-F]{4}$/); expect(await root("select 1 from app.mfa_invites where code_hash like '%' || $1 || '%'", [c])).toEqual([]);
+    expect(await begin("media_admin", c)).toBe(false); // it belongs to one person
+    expect(await begin("content_admin", c.toLowerCase().replaceAll("-", " "), "one")).toBe(true); expect(await begin("content_admin", c, "two")).toBe(true); expect(await kept()).toBe("two"); // each time a new secret, so one that was seen on a screen is worth nothing
+    expect(await enrol("content_admin", "0000-0000-0000-0000", 5, T(1))).toBe(false); expect(await enrol("content_admin", c, 5, T(1), "{}")).toBe(false); expect(await enrol("content_admin", c, 5, T(1))).toBe(true);
+    expect(await enrol("content_admin", c, 6, T(2))).toBe(false); expect(await begin("content_admin", c, "thief")).toBe(false); expect(await kept()).toBe("two"); expect(await code("content_admin")).toBeNull(); // used up, and an app that is set up cannot be replaced
+  });
+  it("ends a setup code after ten wrong ones, after three days, and when a new one is given", async () => {
+    let c = await code("media_admin"); for (let i = 0; i < 10; i++) expect(await begin("media_admin", "1111-1111-1111-1111")).toBe(false); expect(await begin("media_admin", c)).toBe(false);
+    c = await code("media_admin"); const next = await code("media_admin"); expect(await begin("media_admin", c)).toBe(false); await root("update app.mfa_invites set until = now() - interval '1 second' where user_id = $1", [id.media_admin]); expect(await begin("media_admin", next)).toBe(false);
+  });
+  it("lets only a Super Admin with a recent code give setup codes, and never to themselves", async () => {
+    for (const who of ["admin", "event_admin", "viewer", "coordinator", "player"]) await expect(as(who, "select app.give_setup_code($1)", [id.admin]), who).rejects.toThrow(/Super Admin/); await expect(half("super_admin", "select app.give_setup_code($1)", [id.admin])).rejects.toThrow(/Super Admin/); await expect(around("super_admin", "select app.give_setup_code($1)", [id.admin])).rejects.toThrow(/Super Admin/);
+    await expect(as("super_admin", "select app.give_setup_code($1)", [id.super_admin])).rejects.toThrow(/Another Super Admin/); await expect(as("admin", "select * from app.second_steps()")).rejects.toThrow(/Super Admin/);
+    expect(await root("select action, summary from public.activity_logs where action = 'setup_code' order by at desc limit 1").catch(() => root("select action, summary from public.activity_logs where action = 'setup_code' limit 1"))).toMatchObject([{ action: "setup_code" }]);
+    const st = Object.fromEntries((await as("super_admin", "select user_id, state from app.second_steps()")).map((r) => [r.user_id, r.state])); expect([st[id.content_admin!], st[id.media_admin!], st[id.viewer!]]).toEqual(["set", "none", "none"]);
+  });
+  it("takes each code from the app once, and each recovery code once, also when two come together", async () => {
+    const u = id.admin!, c = await code("admin"); await begin("admin", c); expect(await enrol("admin", c, 10, T(11))).toBe(true); const pass = async (step: number, token: string) => (await desk("select app.mfa_pass($1,$2,$3,'{}') as ok", [u, step, token]))[0]!.ok;
+    expect(await pass(10, T(12))).toBe(false); expect(await pass(9, T(12))).toBe(false); expect((await Promise.all([pass(11, T(12)), pass(11, T(13)), pass(11, T(14))])).filter(Boolean)).toHaveLength(1);
+    const rec = async (x: string, t: string) => (await desk("select app.mfa_recover($1,$2,$3) as n", [u, x, t]))[0]!.n; expect((await Promise.all([rec("h3", T(15)), rec("h3", T(16))])).sort()).toEqual([9, null]); expect(await rec("h3", T(17))).toBeNull(); expect(await rec("nope", T(17))).toBeNull();
     await expect(as("super_admin", "select app.reset_second_step($1)", [id.super_admin])).rejects.toThrow(/Another Super Admin/); await expect(as("admin", "select app.reset_second_step($1)", [id.super_admin])).rejects.toThrow(/Super Admin/);
-    await as("super_admin", "select app.reset_second_step($1)", [u]); expect((await half("admin", "select step from app.my_access()"))[0]!.step).toBe("enrol"); expect(await rec("h4", T(5))).toBeNull();
+    await as("super_admin", "select app.reset_second_step($1)", [u]); expect(await root("select 1 from app.mfa_passes where user_id = $1", [u])).toEqual([]); expect((await half("admin", "select step from app.my_access()"))[0]!.step).toBe("enrol"); expect(await rec("h4", T(18))).toBeNull(); expect(await pass(99, T(18))).toBe(false); expect(await begin("admin", c)).toBe(false);
   });
   it("shows secrets and sign-in tools to nobody but the server's own role", async () => {
     for (const q of [(s: string) => anon(s), (s: string) => as("super_admin", s), (s: string) => around("super_admin", s)]) {
-      for (const t of ["mfa_factors", "mfa_codes", "mfa_passes", "audit_trail", "rate_hits"]) await expect(q(`select * from app.${t}`), t).rejects.toThrow(/permission denied/);
-      for (const f of [`mfa_secret('${id.admin}')`, `mfa_begin('${id.admin}','x')`, `mfa_pass('${id.admin}',1,'x','{}')`, `mfa_recover('${id.admin}','x','x')`, "take('x',1,1)", "sign_in_email('x')", `must_choose_password('${id.admin}')`, `second_step_done('${id.admin}')`, `written_role('${id.admin}')`]) await expect(q(`select app.${f}`), f).rejects.toThrow(/permission denied/);
+      for (const t of ["mfa_factors", "mfa_codes", "mfa_passes", "mfa_invites", "media_removals", "audit_trail", "rate_hits"]) await expect(q(`select * from app.${t}`), t).rejects.toThrow(/permission denied/);
+      for (const f of [`mfa_secret('${id.admin}')`, `mfa_begin('${id.admin}','x')`, `mfa_pass('${id.admin}',1,'x','{}')`, `mfa_recover('${id.admin}','x','x')`, "take('x',1,1)", "sign_in_email('x')", `make_setup_code('${id.admin}')`, `setup_code_fits('${id.admin}','x')`, `mfa_open('${id.admin}','x','x')`, `mfa_enrol('${id.admin}','x',1,'x','{}')`, `must_choose_password('${id.admin}')`, `second_step_done('${id.admin}')`, `written_role('${id.admin}')`]) await expect(q(`select app.${f}`), f).rejects.toThrow(/permission denied/);
     }
     for (const t of ["mfa_factors", "mfa_codes", "mfa_passes", "audit_trail", "rate_hits", "profiles", "shirt_ballots"].map((t) => (t.startsWith("mfa") || ["audit_trail", "rate_hits"].includes(t) ? `app.${t}` : `public.${t}`))) await expect(desk(`select * from ${t}`), t).rejects.toThrow(/permission denied/);
   });
@@ -172,7 +206,7 @@ describe("the database", () => {
     const old = await add("old.webp", "https://store.example/old.webp"), used = await add("used.webp", "https://store.example/used.webp"), code = await add("code.webp", "/art/code.webp");
     await root("insert into public.artists(name, slug, image_id, status, is_revealed, edition_id) select v.n, v.n, v.i, 'published', true, e.id from (values ('with-picture', $1::uuid), ('without-picture', null)) v(n, i), (select id from public.festival_editions limit 1) e", [used]);
     expect((await root("select count(*)::int as n from app.shown_media() s(id) where s.id is null"))[0]!.n).toBe(1); // the empty line that once hid every older picture
-    const found = (await as("super_admin", `select id from public.media where ${OLD_PUBLIC}`)).map((r) => r.id); expect(found).toContain(old); expect(found).not.toContain(used); expect(found).not.toContain(code);
+    const found = (await as("super_admin", `select id from public.media where ${OLD_PUBLIC}`)).map((r) => r.id); expect(found).toContain(old); expect(found).toContain(used); expect(found).not.toContain(code); // those on show move too: visitors get them through /media/<name>
   });
   it("does not tell visitors who may see the live counts", async () => { await expect(anon("select results_for from public.shirt_polls")).rejects.toThrow(/permission denied/); expect((await anon("select title from public.shirt_polls")).length).toBeGreaterThan(0); });
   it("does not fill up with made-up page addresses", async () => {

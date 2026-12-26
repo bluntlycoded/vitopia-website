@@ -66,6 +66,12 @@ export function Vote() {
       if (location.search) history.replaceState(null, "", location.pathname + location.hash);
     });
   }, [take]);
+  // the links to the pictures run out after an hour or two, so an open page fetches new ones in good time. Nothing else on it changes
+  useEffect(() => {
+    if (!me?.email || !base) return;
+    let last = Date.now(); const renew = () => { if (document.hidden || Date.now() - last < 40 * 60_000) return; last = Date.now(); void fetchAll(base).then((r) => { if (r?.who.email) take(r); }); };
+    const t = setInterval(renew, 60_000); document.addEventListener("visibilitychange", renew); return () => { clearInterval(t); document.removeEventListener("visibilitychange", renew); };
+  }, [me?.email, base, take]);
   useEffect(() => { if (me?.email) keep.set("vote-picks", JSON.stringify(all)); }, [all, me]);
   useEffect(() => { keep.set("vote-kind", kind); }, [kind]);
   // the two votes have addresses of their own, so Back and a shared link work

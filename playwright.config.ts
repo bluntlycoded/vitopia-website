@@ -3,7 +3,7 @@ const port = 3100;
 // Tests run against the production build with their own throwaway database, never the one in .data.
 export default defineConfig({
   testDir: "tests/e2e", timeout: 60_000, workers: 4, fullyParallel: true, reporter: [["list"]],
-  use: { actionTimeout: 15_000, baseURL: `http://localhost:${port}`, channel: process.env.PW_CHANNEL ?? "msedge", trace: "retain-on-failure" },
+  use: { actionTimeout: 15_000, baseURL: `http://localhost:${port}`, channel: process.env.PW_CHANNEL ?? "msedge", trace: "retain-on-failure", ...(process.env.PW_NO_GPU && { launchOptions: { args: ["--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } }) },
   projects: [
     { name: "setup", testMatch: "setup.ts" },
     { name: "public", testMatch: "public.spec.ts", dependencies: ["setup"] },

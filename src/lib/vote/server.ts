@@ -63,7 +63,7 @@ export async function board(): Promise<Board> {
     return { title: p?.title ?? "", open: !!p?.is_open && !over && !early && ready, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, announced: !!p?.show_results };
   }) };
 }
-/** A link that lets this voter's browser fetch a private picture for the next two hours. */
+/** A link that lets this voter's browser fetch a private picture for the next hour or two. */
 const opened = (url: string) => { const s = env.authSecret(), name = /^\/media\/([a-z0-9-]+\.webp)$/.exec(url)?.[1]; return s && name ? `${url}?k=${passFor(s, name)}` : url; };
 /** The designs of a vote, and its results once they are published. Only for someone who has signed in. */
 export interface Rack { shirts: Shirt[]; results: { id: string; points: number; firsts: number }[] | null }

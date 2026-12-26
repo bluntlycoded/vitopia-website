@@ -1,6 +1,7 @@
 import "server-only";
 import { backend, env } from "@/lib/env";
 import { stepHash } from "@/lib/auth/step-cookie";
+import { databaseAddress, tlsFor } from "../../../scripts/db-tls.mjs";
 import { claims } from "./claims";
 
 export type Row = Record<string, unknown>;
@@ -16,7 +17,8 @@ const SESSION_SQL = "select set_config('statement_timeout', '10000', true), set_
 
 async function supabaseDriver(): Promise<Driver> {
   const { default: postgres } = await import("postgres");
-  const pg = postgres(env.databaseUrl(), {
+  const url = databaseAddress(env.databaseUrl()), pg = postgres(url, {
+    ssl: tlsFor(url), // encrypted, and only with a server that proves it is the right one
     prepare: false, // required by the transaction pooler
     max: 5,
     idle_timeout: 20,

@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { expect, it } from "vitest";
-import { dump, restore, seal, unseal } from "../../scripts/lib-backup.mjs";
+import { drill, dump, restore, seal, unseal } from "../../scripts/lib-backup.mjs";
+import { look } from "../../scripts/lib-watch.mjs";
 import { claims, passAll } from "./claims";
 const PASS = "a made-up passphrase for tests";
 async function fresh() {
@@ -36,3 +37,16 @@ it("the secret scan finds what it should, and does not say what it found", () =>
     for (const [f, t] of Object.entries(made)) writeFileSync(path.join(dir, f), t); execFileSync("git", ["add", "-f", "."], { cwd: dir }); const r = run(); expect(r.status).toBe(1); for (const f of Object.keys(made)) expect(r.stdout, f).toContain(f); expect(r.stdout).not.toMatch(/A1b2A1b2|x9Y8|hunter|0123456789/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }, 30_000);
+it("a backup of a hosted database is tried out in memory, and a damaged one is noticed", async () => {
+  const pg = await PGlite.create(); await pg.exec("create schema app; create table app.migrations (name text primary key, applied_at timestamptz not null default now())"); await pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8")); await pg.exec("alter table auth.users add column phone text; create table auth.identities (id text, user_id uuid, provider text)");
+  for (const f of readdirSync("supabase/migrations").sort()) { await pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8")); await pg.query("insert into app.migrations(name) values ($1)", [f]); } await pg.exec(readFileSync("supabase/seed.sql", "utf8")); await pg.exec("insert into auth.users(email, phone) values ('a@x.test', '1'); insert into auth.identities values ('i', null, 'email'); insert into public.activity_logs(actor_email, action, entity, summary) select 'a@x.test', 'update', 'faqs', g::text from generate_series(1, 5) g");
+  const data = await pg.transaction((t) => dump(async (s: string, p: unknown[] = []) => (await t.query(s, p)).rows)), ok = await drill(data); expect(ok).toMatchObject({ off: [], broken: null, record: 5 }); expect(ok.rows).toBeGreaterThan(50);
+  const bent = structuredClone(data), rows = bent.tables["app.audit_trail"].rows as string[]; rows[2] = rows[2]!.replace("a@x.test", "b@x.test"); expect((await drill(bent)).broken).toBe("3");
+}, 60_000);
+it("the watch is quiet on an ordinary day and speaks up about each kind of trouble, without names", async () => {
+  const pg = await fresh(), see = async () => (await look(async (s: string, p: unknown[] = []) => (await pg.query(s, p)).rows, 200)) as { alarm: boolean; says: string }[]; await pg.exec(readFileSync("supabase/seed.sql", "utf8")); await pg.exec("insert into public.sign_ins(door, how, outcome, who) select 'dashboard','password','wrong','x@x.test' from generate_series(1, 5)"); expect(await see()).toEqual([]);
+  await pg.exec("insert into public.sign_ins(door, how, outcome, who) select 'dashboard','password','wrong','x@x.test' from generate_series(1, 20)"); await pg.exec("insert into public.sign_ins(door, how, outcome, who) values ('dashboard','password','blocked','x@x.test')"); await pg.exec("insert into public.activity_logs(actor_email, action, entity, summary) values ('boss@x.test','set_access','profiles','someone@x.test'), ('boss@x.test','delete','shirt_votes','voter@x.test')");
+  await pg.exec("insert into app.rate_hits values ('shirt:abc', 1, 40, now() + interval '1 minute')"); await pg.exec("insert into app.media_removals(bucket, path, queued_at) values ('media','a.webp', now() - interval '1 hour')"); await pg.exec("delete from public.activity_logs"); // clearing the log hides nothing
+  const all = await see(), text = all.map((x) => x.says).join("\n"); for (const t of ["25 sign-ins", "guessing", "access changed", "votes deleted", "(shirt)", "public copy"]) expect(text).toContain(t); expect(text).not.toContain("@"); expect(all.every((x) => x.alarm)).toBe(true);
+  await pg.exec("alter table app.audit_trail disable trigger final; update app.audit_trail set actor = 'x' where seq = 2"); expect((await see()).map((x) => x.says).join()).toContain("DOES NOT FIT from entry 2");
+}, 60_000);

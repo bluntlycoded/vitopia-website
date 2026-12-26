@@ -1,10 +1,8 @@
 // Applies supabase/migrations to DATABASE_URL, once each, in order. Add --upto <start of a file name> to stop after that one.
 // Add --seed to load supabase/seed.sql into an EMPTY database.
 import { readdirSync, readFileSync } from "node:fs";
-import postgres from "postgres";
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("Set DATABASE_URL first");
-const sql = postgres(url, { prepare: false, max: 1 });
+import { connect } from "./connect.mjs";
+const sql = connect();
 try {
   await sql.unsafe("create schema if not exists app; create table if not exists app.migrations (name text primary key, applied_at timestamptz not null default now())");
   const done = new Set((await sql.unsafe("select name from app.migrations")).map((r) => r.name));

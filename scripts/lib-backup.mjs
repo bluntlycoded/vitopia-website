@@ -6,7 +6,7 @@ export function seal(data, pass) { if (!(pass?.length >= 20)) throw new Error("B
 export function unseal(file, pass) { if (!file.subarray(0, HEAD.length).equals(HEAD)) throw new Error("Not a VITopia backup"); const b = file.subarray(HEAD.length), d = createDecipheriv("aes-256-gcm", scryptSync(pass, b.subarray(0, 16), 32, LIMITS), b.subarray(16, 28), { authTagLength: 16 }); d.setAAD(HEAD); d.setAuthTag(b.subarray(28, 44)); return JSON.parse(gunzipSync(Buffer.concat([d.update(b.subarray(44)), d.final()])).toString("utf8")); }
 const q = (s) => `"${s.replaceAll('"', '""')}"`, full = (t) => t.split(".").map(q).join(".");
 /** Tries, sign-ins and passes are left out: they are worth nothing after a restore, and everybody signs in again. */
-const SKIP = new Set(["app.rate_hits", "app.mfa_passes", "public.google_sessions"]);
+const SKIP = new Set(["app.rate_hits", "app.mfa_passes", "app.mfa_invites", "public.google_sessions"]);
 const TABLES = `select n.nspname || '.' || c.relname as t, (select array_agg(a.attname::text order by a.attnum) from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = '') as cols
   from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and (n.nspname in ('public','app') or (n.nspname = 'auth' and c.relname in ('users','identities'))) order by 1`;
 /** run(sql, params) gives rows. Reads everything as of one moment when it is called inside a repeatable-read transaction. */
@@ -28,3 +28,16 @@ export async function restore(run, data) {
   return counts(run, names);
 }
 export async function counts(run, names) { const o = {}; for (const t of names) o[t] = Number((await run(`select count(*)::int as n from ${full(t)}`))[0].n); return o; }
+/** A real restore, into a database that exists only in this program's memory. It uses the migrations named in the backup, so a backup from last week can be tried as well. */
+export async function drill(data) {
+  const { PGlite } = await import("@electric-sql/pglite"), { readFileSync } = await import("node:fs"), pg = await PGlite.create(), at = (f) => new URL(`../supabase/${f}`, import.meta.url);
+  try {
+    await pg.exec("create schema app; create table app.migrations (name text primary key, applied_at timestamptz not null default now())"); await pg.exec(readFileSync(at("local/00_supabase_shim.sql"), "utf8"));
+    const ran = (data.tables["app.migrations"]?.rows ?? []).map((x) => JSON.parse(x).name).sort(); if (!ran.length) throw new Error("The backup does not say which migrations it had"); for (const f of ran) { if (!/^[\w.-]+\.sql$/.test(f)) throw new Error("Odd migration name"); await pg.exec(readFileSync(at(`migrations/${f}`), "utf8")); await pg.query("insert into app.migrations(name) values ($1)", [f]); }
+    // the parts of Supabase's own tables that the small copy on this computer does not have
+    const have = new Map((await pg.query(TABLES)).rows.map((x) => [x.t, x.cols])); for (const [t, { cols }] of Object.entries(data.tables)) if (t.startsWith("auth.")) { if (!have.has(t)) await pg.exec(`create table ${full(t)} (${cols.map((c) => `${q(c)} text`).join(", ")})`); else for (const c of cols) if (!have.get(t).includes(c)) await pg.exec(`alter table ${full(t)} add column ${q(c)} text`); }
+    const n = await pg.transaction((t) => restore(async (x, p = []) => (await t.query(x, p)).rows, data)), names = Object.keys(n), off = names.filter((t) => n[t] !== data.tables[t].rows.length);
+    const [c] = (await pg.query("with x as (select t.seq, t.hash, t.prev, app.audit_hash(t) as should, lag(t.hash) over (order by t.seq) as before from app.audit_trail t) select count(*)::int as n, (min(seq) filter (where hash <> should or prev <> coalesce(before, 'start')))::text as broken from x")).rows;
+    return { tables: names.length, rows: names.reduce((a, t) => a + n[t], 0), off, record: c.n, broken: c.broken };
+  } finally { await pg.close(); }
+}

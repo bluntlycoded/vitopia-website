@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { closeGoogleSession } from "@/lib/auth/google-session";
-import { clientIp, limit } from "@/lib/auth/rate-limit";
+import { clientIp, DOWN, guard, limit } from "@/lib/auth/rate-limit";
 import { getUser } from "@/lib/auth/session";
 import { asUser } from "@/lib/database/client";
 import { backend } from "@/lib/env";
@@ -42,7 +42,8 @@ export async function sendCode(f: FormData): Promise<Reply> {
   if (!(await here())) return ELSEWHERE;
   const email = emailOf(f);
   if (!email.success) return bad("Enter your email address.", { email: "This address looks incomplete" });
-  if (!(await limit(`code-ip:${clientIp(await headers())}`, 200, TEN_MINUTES)) || !(await limit(`code:${email.data}`, 4, TEN_MINUTES))) return bad("Too many codes. Wait ten minutes, then try again.");
+  const may = await guard([`code-ip:${clientIp(await headers())}`, 200, TEN_MINUTES], [`code:${email.data}`, 4, TEN_MINUTES]);
+  if (may !== "ok") return bad(may === "down" ? DOWN : "Too many codes. Wait ten minutes, then try again.");
   const [allowed] = await asPublic((sql) => sql<{ ok: boolean }>("select app.may_register($1) as ok", [email.data]));
   if (!allowed?.ok) return bad("This email address is not approved for registration. Use your campus email, or ask the organisers to add yours.");
   if (backend() === "local") {
@@ -55,7 +56,8 @@ export async function verifyCode(f: FormData): Promise<Reply> {
   if (!(await here())) return ELSEWHERE;
   const email = emailOf(f), code = text(f, "code").replace(/\s/g, "");
   if (!email.success || !/^\d{6,8}$/.test(code)) return bad("Enter the numbers from the email.");
-  if (!(await limit(`verify-ip:${clientIp(await headers())}`, 300, TEN_MINUTES)) || !(await limit(`verify:${email.data}`, 10, TEN_MINUTES))) return bad("Too many tries. Wait ten minutes, then ask for a new code.");
+  const may = await guard([`verify-ip:${clientIp(await headers())}`, 300, TEN_MINUTES], [`verify:${email.data}`, 10, TEN_MINUTES]);
+  if (may !== "ok") return bad(may === "down" ? DOWN : "Too many tries. Wait ten minutes, then ask for a new code.");
   const ok = backend() === "local" ? await (await import("@/lib/auth/local")).localVerifyCode(email.data, code) : await (await import("@/lib/auth/supabase")).supabaseVerifyCode(email.data, code);
   if (!ok) return bad("That code is wrong or has expired.");
   await closeGoogleSession(); // the account just signed in to is the one in use

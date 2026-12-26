@@ -7,6 +7,8 @@ updates:
     open-pull-requests-limit: 5
     groups:
       small: { update-types: [minor, patch] }
+    ignore: # new main versions are a decision, not a routine: they come by hand, with the whole test run. Security fixes still arrive
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

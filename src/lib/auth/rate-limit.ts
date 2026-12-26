@@ -22,6 +22,18 @@ async function everywhere(key: string, max: number, seconds: number, n: number):
 export async function limit(key: string, max: number, seconds: number): Promise<boolean> {
   return here(key, max, seconds) <= max && everywhere(key, max, seconds, 1);
 }
+export type Answer = "ok" | "over" | "down";
+/**
+ * For signing in, codes and votes. Several counts in one question to the database, in order, stopping at the first that is full.
+ * Unlike limit(), it says "down" when the shared count cannot be reached, and the caller refuses: a guesser must not gain tries by catching the database at a bad moment.
+ */
+export async function guard(...tries: [key: string, max: number, seconds: number][]): Promise<Answer> {
+  for (const [key, max, seconds] of tries) if (here(key, max, seconds) > max) return "over";
+  const each = tries.map((_t, i) => `when not app.take($${3 * i + 1}, $${3 * i + 2}::int, $${3 * i + 3}::int) then false`).join(" ");
+  try { return (await asGoogleDesk((sql) => sql<{ ok: boolean }>(`select case ${each} else true end as ok`, tries.flatMap(([key, max, seconds]) => [secretKey(key), max, seconds]))))[0]!.ok ? "ok" : "over"; }
+  catch (e) { console.error("Rate limit, refusing:", e instanceof Error ? e.message : "failed"); return "down"; }
+}
+export const DOWN = "This is not available for a moment. Try again shortly.";
 /** For things that happen all the time, such as page views: the shared count hears about every 25th, so it costs next to nothing. */
 export async function limitBulk(key: string, max: number, seconds: number): Promise<boolean> {
   if ((shut.get(key) ?? 0) > Date.now()) return false;

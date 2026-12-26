@@ -55,7 +55,7 @@ export function ActionButton({ run, children, confirm, className = "", then, dis
   const toast = useToast(), router = useRouter(), dialog = useRef<HTMLDialogElement>(null), look = useViewOnly(), asks = useAsks(), confirmed = useConfirmed();
   const go = () => start(async () => {
     dialog.current?.close();
-    try { const r = await confirmed(run); toast(r); if (r.ok) { if (then) router.push(then); router.refresh(); } } catch { toast({ ok: false, message: "The server did not answer. Try again." }); }
+    try { const r = await confirmed(run); toast(r); if (r.stale) router.refresh(); if (r.ok) { if (then) router.push(then); router.refresh(); } } catch { toast({ ok: false, message: "The server did not answer. Try again." }); }
   });
   if (look) return null;
   return <><button type="button" className={`b ${className}`} disabled={busy || disabled} onClick={() => (confirm ? dialog.current?.showModal() : go())}>{children}</button>
