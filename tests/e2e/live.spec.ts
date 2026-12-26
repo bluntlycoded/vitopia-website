@@ -3,7 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { approveAll, quietIntro, state, THEMES, watch, ownPassword, secondStep, draws3d, enterCode } from "./helpers";
+import { approveAll, bossPage, quietIntro, state, THEMES, watch, ownPassword, secondStep, draws3d, enterCode } from "./helpers";
 test.describe.configure({ mode: "serial" });
 const theme = (p: Page) => p.locator("[data-theme]");
 const toast = (p: Page, t: string | RegExp) => expect(p.locator(".toasts")).toContainText(t, { timeout: 20_000 });
@@ -11,7 +11,7 @@ async function activate(p: Page, name: string) { await p.goto("/vitapadmins/them
 
 test("switching the theme reaches open tabs, new visitors and survives reloads", async ({ browser }) => {
   test.setTimeout(120_000);
-  const admin = await (await browser.newContext({ storageState: state("super") })).newPage(), a = await (await browser.newContext()).newPage(), b = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(), problems = watch(a);
+  const admin = await bossPage(browser), a = await (await browser.newContext()).newPage(), b = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(), problems = watch(a);
   for (const p of [a, b]) { await quietIntro(p); await p.goto("/"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse"); }
   await activate(admin, "Maya");
   for (const p of [a, b]) await expect(theme(p)).toHaveAttribute("data-theme", "maya", { timeout: 25_000 }); // nobody reloaded
@@ -23,7 +23,7 @@ test("switching the theme reaches open tabs, new visitors and survives reloads",
 });
 test("Maya's home page: its sponsor cards stand side by side, and its light and dark switch reaches the page around its frame", async ({ browser }) => {
   test.setTimeout(120_000);
-  const admin = await (await browser.newContext({ storageState: state("super") })).newPage(), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p);
+  const admin = await bossPage(browser), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p);
   await activate(admin, "Maya"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), sw = p.locator(".my-top .mode-switch"), cards = home.locator(".vx-belt-run ul:first-child li");
   await expect(cards.first()).toBeAttached({ timeout: 25_000 }); const edges = await cards.evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; })); edges.slice(1).forEach(([left], i) => expect(left!).toBeGreaterThanOrEqual(edges[i]![1]!));
   await expect(sw).toHaveAttribute("aria-checked", "false"); await sw.click(); await expect(sw).toHaveAttribute("aria-checked", "true"); await expect(home.locator("html")).toHaveClass(/light/); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
@@ -50,7 +50,7 @@ test("Maya's home page: its sponsor cards stand side by side, and its light and 
   await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
 });
 test("the song is a circle while the page moves, and a pill only where it covers nothing", async ({ browser }) => {
-  const admin = await (await browser.newContext({ storageState: state("super") })).newPage(), page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
+  const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
   const song = page.locator(".vx-song"); await expect(async () => { await page.goto("/sports"); await expect(song).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 25_000 });
   const seen = new Set<string>();
   for (const y of [330, 500, 700, 1000, 1300, 1700, 2100, 2500, 3000, 3500, 4000, 1e6, 0]) {
@@ -65,7 +65,7 @@ test("only the active theme's code is downloaded", async ({ browser }) => {
   await p.goto("/"); await expect(p.locator("canvas")).toHaveCount(await draws3d(p) ? 3 : 1); await p.waitForTimeout(800); const js = sizes.join(""); expect(js).not.toContain("latheGeometry"); expect(js).not.toContain("nr-lamp"); await ctx.close();
 });
 test("previews and drafts stay private until published", async ({ browser }) => {
-  const admin = await (await browser.newContext({ storageState: state("super") })).newPage(), visitor = await (await browser.newContext()).newPage(); await quietIntro(visitor);
+  const admin = await bossPage(browser), visitor = await (await browser.newContext()).newPage(); await quietIntro(visitor);
   for (const t of THEMES) { await admin.goto(`/preview/${t}`); await expect(theme(admin)).toHaveAttribute("data-theme", t); }
   await visitor.goto("/about"); await expect(theme(visitor)).toHaveAttribute("data-theme", "rangverse");
   const primary = () => theme(visitor).evaluate((e) => getComputedStyle(e).getPropertyValue("--primary"));
@@ -75,11 +75,11 @@ test("previews and drafts stay private until published", async ({ browser }) => 
   await admin.goto("/vitapadmins/themes/rangverse"); await admin.getByRole("button", { name: "Publish settings" }).click(); await toast(admin, "Published these settings"); await visitor.reload(); expect(await primary()).toBe("#00AA55");
   await admin.goto("/vitapadmins/themes"); await admin.getByRole("button", { name: "Undo this change" }).first().click(); await admin.locator("dialog[open]").getByRole("button", { name: "Restore" }).click(); await toast(admin, "Restored those settings"); await visitor.reload(); expect(await primary()).toBe("#FF006E");
 });
-test("unreadable colours cannot be published", async ({ browser }) => { const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/themes/maya"); await p.getByLabel("Text", { exact: true }).first().fill("#0a0b20"); await expect(p.getByRole("button", { name: "Publish settings" })).toBeDisabled(); });
+test("unreadable colours cannot be published", async ({ browser }) => { const p = await bossPage(browser); await p.goto("/vitapadmins/themes/maya"); await p.getByLabel("Text", { exact: true }).first().fill("#0a0b20"); await expect(p.getByRole("button", { name: "Publish settings" })).toBeDisabled(); });
 
 test("an admin adds the 2027 dates, a secret artist and an event", async ({ browser }) => {
   test.setTimeout(120_000);
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage(), v = await (await browser.newContext()).newPage(); await quietIntro(v);
+  const p = await bossPage(browser), v = await (await browser.newContext()).newPage(); await quietIntro(v);
   await v.goto("/"); await expect(v.locator("body")).toContainText("Dates to be announced");
   // artist, first as a draft
   await p.goto("/vitapadmins/artists/new"); await p.getByLabel("Name (required)").fill("Test Headliner"); await expect(p.getByLabel(/^Web address/)).toHaveValue("test-headliner"); await expect(p.getByLabel(/^Edition/).locator("option:checked")).toHaveText("VITopia 2027"); await p.getByLabel("Festival day").fill("1"); await p.getByRole("button", { name: "Add artist" }).click(); await toast(p, "Added the artist"); await expect(p).toHaveURL(/artists\/[0-9a-f-]{36}$/);
@@ -117,7 +117,7 @@ test("registration opens, counts the click and only ever leads to the portal", a
 });
 test("a deleted record can be brought back", async ({ browser }) => { const p = await (await browser.newContext({ storageState: state("events") })).newPage(); await p.goto("/vitapadmins/events"); await p.getByRole("link", { name: "Test Relay" }).click(); await p.getByRole("button", { name: "Delete" }).first().click(); await p.locator("dialog[open]").getByRole("button", { name: "Delete" }).click(); await expect(p).toHaveURL(/vitapadmins\/events$/); expect(await approveAll(browser)).toEqual(["Delete “Test Relay” from Events"]); await p.reload(); await expect(p.getByRole("link", { name: "Test Relay" })).toHaveCount(0); await p.goto("/vitapadmins/publishing"); await p.locator(".lines li").filter({ hasText: "Deleted Test Relay" }).getByRole("button", { name: "Bring back" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Restore" }).click(); await toast(p, "Sent to a Super Admin"); expect(await approveAll(browser)).toEqual(["Bring back “Test Relay” in Events"]); await p.goto("/events/test-relay"); await expect(p.getByRole("heading", { level: 1 })).toHaveText("Test Relay"); });
 test("pictures are checked, converted and served", async ({ browser }) => {
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/media"); const up = p.locator(".uploader");
+  const p = await bossPage(browser); await p.goto("/vitapadmins/media"); const up = p.locator(".uploader");
   await up.getByLabel("Description").fill("Test picture"); await up.getByRole("checkbox").check(); await up.locator("input[type=file]").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("<script>alert(1)</script>") }); await up.getByRole("button", { name: "Upload picture" }).click(); await toast(p, "not a picture we can read");
   await up.locator("input[type=file]").setInputFiles("public/brand/vitopia-logo-2027.png"); await up.getByRole("button", { name: "Upload picture" }).click(); await toast(p, "Uploaded"); await expect(p.locator(".mediagrid li")).toHaveCount(1); const path = (await p.locator(".path").textContent())!; const r = await p.request.get(path); expect(r.headers()["content-type"]).toBe("image/webp");
   await p.getByRole("button", { name: "Delete" }).click(); await p.getByRole("button", { name: "Delete picture" }).click(); await toast(p, "Deleted the picture"); expect((await p.request.get(path)).status()).toBe(404);
@@ -125,7 +125,7 @@ test("pictures are checked, converted and served", async ({ browser }) => {
 test("a picture over the host's request limit is shrunk before it is sent", async ({ browser }) => {
   const width = 1600, height = 1200, buffer = await sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } }).png().toBuffer();
   expect(buffer.length).toBeGreaterThan(4_500_000); expect(buffer.length).toBeLessThan(8 * 1024 * 1024);
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage();
+  const p = await bossPage(browser);
   // Playwright does not report upload sizes, so measure the picture as the page hands it to fetch.
   await p.addInitScript(() => { const real = window.fetch; window.fetch = (input, init) => { if (init?.body instanceof FormData) for (const v of init.body.values()) if (v instanceof File) document.documentElement.dataset.sent = String(v.size); return real(input, init); }; });
   await p.goto("/vitapadmins/media"); const up = p.locator(".uploader");
@@ -136,7 +136,7 @@ test("a picture over the host's request limit is shrunk before it is sent", asyn
 });
 test("roles are enforced by the server, not just the menu", async ({ browser }) => {
   test.setTimeout(120_000);
-  const sup = await (await browser.newContext({ storageState: state("super") })).newPage(), ev = await browser.newContext({ storageState: state("events") }), evp = await ev.newPage(), look = await browser.newContext({ storageState: state("viewer") }), anon = await browser.newContext();
+  const sup = await bossPage(browser), ev = await browser.newContext({ storageState: state("events") }), evp = await ev.newPage(), look = await browser.newContext({ storageState: state("viewer") }), anon = await browser.newContext();
   await evp.goto("/vitapadmins"); await expect(evp.getByRole("link", { name: "Theme Manager" })).toHaveCount(0); for (const s of ["themes", "users", "settings", "activity", "faqs"]) { await evp.goto(`/vitapadmins/${s}`); await expect(evp.getByRole("heading", { level: 1 })).toHaveText("Not part of your role"); }
   // capture the Super Admin's real request, then replay it as other people
   const sent = sup.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"], { timeout: 45_000 }); await activate(sup, "Navarasa"); const r = await sent, req = { headers: { "next-action": r.headers()["next-action"]!, "content-type": r.headers()["content-type"]!, origin: "http://localhost:3100" }, data: r.postData()!.replace("navarasa", "maya") }; expect(req.data).toContain("maya");
@@ -146,7 +146,7 @@ test("only Super Admins see who signed in and who tried, and no password is kept
   const g = await (await browser.newContext()).newPage(), go = async (who: string, pw: string) => { await g.goto("/vitapadmins/login"); await g.getByLabel("Email").fill(who); await g.getByLabel("Password").fill(pw); await g.getByRole("button", { name: "Sign in", exact: true }).click(); await expect(g.getByRole("alert").filter({ hasText: "do not match" })).toBeVisible(); };
   await go("Stranger@Example.com", "Guess-One-1234"); await go("My-Secret-Pass", "Guess-Two-1234"); await go("media@vitopia.test", "Guess-Three-1234");
   const door = (email: string, d: string) => g.request.post("/merchvoting/test-voter", { data: { email, door: d }, headers: { Origin: "http://localhost:3100" } }); expect((await door("nobody.here@vitap.ac.in", "desk")).status()).toBe(403);
-  const p = await (await browser.newContext({ storageState: state("super"), viewport: { width: 390, height: 844 } })).newPage(), out = watch(p); await p.goto("/vitapadmins/activity"); await p.getByRole("link", { name: "Sign-ins" }).click(); const row = (t: string) => p.getByRole("row").filter({ hasText: t }).first();
+  const p = await bossPage(browser, { viewport: { width: 390, height: 844 } }), out = watch(p); await p.goto("/vitapadmins/activity"); await p.getByRole("link", { name: "Sign-ins" }).click(); const row = (t: string) => p.getByRole("row").filter({ hasText: t }).first();
   await expect(row("stranger@example.com")).toContainText("Wrong details"); await expect(row("stranger@example.com")).toContainText("Nobody with an account here"); await expect(row("media@vitopia.test")).toContainText("Local Media Admin"); await expect(row("Not an email address")).toContainText("Wrong details"); await expect(row("nobody.here@vitap.ac.in")).toContainText("with Google"); await expect(row("super@vitopia.test")).toContainText("Signed in");
   expect(await p.locator("main").innerText()).not.toMatch(/guess-|my-secret/i); expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); expect((await new AxeBuilder({ page: p }).analyze()).violations.map((x) => x.id)).toEqual([]);
   await p.getByRole("link", { name: "Show only failed tries" }).click(); await expect(p.getByRole("link", { name: "Show every sign-in" })).toBeVisible(); await expect(p.locator(".badge.published")).toHaveCount(0);
@@ -154,13 +154,13 @@ test("only Super Admins see who signed in and who tried, and no password is kept
   await p.getByRole("link", { name: "Changes" }).click(); await expect(p.locator(".lines li").first()).toContainText("cleared the list of sign-ins"); expect(out).toEqual([]);
   for (const who of ["viewer", "admin", "events"]) { const c = await (await browser.newContext({ storageState: state(who) })).newPage(); await c.goto("/vitapadmins/activity?show=sign-ins"); await expect(c.locator("body")).not.toContainText("stranger@example.com"); await expect(c.getByRole("link", { name: "Sign-ins" })).toHaveCount(0); }
 });
-test("the last Super Admin cannot lock everyone out, and activity is recorded", async ({ browser }) => { const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/users"); const me = p.getByRole("row", { name: /\(you\)/ }); await me.getByRole("combobox").selectOption(""); await me.getByRole("button", { name: "Save" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Change access" }).click(); await toast(p, "at least one active Super Admin"); await p.goto("/vitapadmins/activity"); await expect(p.locator(".lines")).toContainText("switched the theme to Rangverse");
+test("the last Super Admin cannot lock everyone out, and activity is recorded", async ({ browser }) => { const p = await bossPage(browser); await p.goto("/vitapadmins/users"); const me = p.getByRole("row", { name: /\(you\)/ }); await me.getByRole("combobox").selectOption(""); await me.getByRole("button", { name: "Save" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Change access" }).click(); await toast(p, "at least one active Super Admin"); await p.goto("/vitapadmins/activity"); await expect(p.locator(".lines")).toContainText("switched the theme to Rangverse");
   // the changes of one person, then the whole list cleared
   await p.getByLabel("Changes by").selectOption({ label: "Local Event Admin (events@vitopia.test)" }); await p.getByRole("button", { name: "Show", exact: true }).click(); await p.waitForURL(/by=/); const by = await p.locator(".lines li").allTextContents(); expect(by.length).toBeGreaterThan(0); for (const t of by) expect(t).toMatch(/^events@vitopia\.test|(approved|declined) .*asked by (Local Event Admin|events@vitopia\.test)/); await p.setViewportSize({ width: 390, height: 844 }); await expect(p.getByLabel("Changes by")).toBeVisible();
   expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); expect((await new AxeBuilder({ page: p }).analyze()).violations.map((x) => x.id)).toEqual([]);
   await p.getByRole("button", { name: "Clear log" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Clear log" }).click(); await toast(p, "Cleared"); await p.goto("/vitapadmins/activity"); for (const t of await p.locator(".lines li").allTextContents()) expect(t).toContain("cleared the list of"); });
 test("invited people get exactly the role they were given", async ({ browser }) => {
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/users"); await p.getByLabel("Name", { exact: true }).fill("New Person"); await p.getByLabel("Email", { exact: true }).fill("new@vitopia.test"); await p.locator("form select[name=role]").selectOption("content_admin"); await p.getByRole("button", { name: "Create account" }).click(); const pw = (await p.locator(".inline p > code").textContent())!, setup = (await p.locator(".inline .setup-code code").textContent())!;
+  const p = await bossPage(browser); await p.goto("/vitapadmins/users"); await p.getByLabel("Name", { exact: true }).fill("New Person"); await p.getByLabel("Email", { exact: true }).fill("new@vitopia.test"); await p.locator("form select[name=role]").selectOption("content_admin"); await p.getByRole("button", { name: "Create account" }).click(); const pw = (await p.locator(".inline p > code").textContent())!, setup = (await p.locator(".inline .setup-code code").textContent())!;
   const n = await (await browser.newContext()).newPage(); await n.goto("/vitapadmins/login"); await n.getByLabel("Email").fill("new@vitopia.test"); await n.getByLabel("Password").fill("wrong-password"); await n.getByRole("button", { name: "Sign in" }).click(); await expect(n.getByRole("alert").filter({ hasText: "do not match" })).toBeVisible(); await n.getByLabel("Email").fill("new@vitopia.test"); await n.getByLabel("Password").fill(pw); await n.getByRole("button", { name: "Sign in" }).click();
   await expect(n.getByRole("heading", { level: 1 })).toHaveText("Choose a password");
   for (const path of ["", "/faqs", "/users", "/verify"]) { await n.goto(`/vitapadmins${path}`); await expect(n).toHaveURL(/\/vitapadmins\/password$/); } // the password they were given opens nothing else
@@ -170,7 +170,7 @@ test("invited people get exactly the role they were given", async ({ browser }) 
 });
 test("an admin releases merchandise and every theme shows it", async ({ browser }) => {
   test.setTimeout(120_000); // six pages in three themes, drawn without a graphics card
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage(), v = await (await browser.newContext()).newPage(); await quietIntro(v);
+  const p = await bossPage(browser), v = await (await browser.newContext()).newPage(); await quietIntro(v);
   await v.goto("/merchandise"); await expect(v.locator("#main")).toContainText("coming soon");
   await p.goto("/vitapadmins/merchandise/new"); await p.getByLabel("Name (required)").fill("Test Tee"); await p.getByLabel("Price").fill("₹1"); await p.getByLabel("Availability").selectOption("available"); await p.getByLabel("Where to order").fill("https://example.com/tee"); await p.getByRole("button", { name: "Add item" }).click(); await toast(p, "Added the item");
   await v.reload(); await expect(v.locator("#main")).not.toContainText("Test Tee");
@@ -180,7 +180,7 @@ test("an admin releases merchandise and every theme shows it", async ({ browser 
 });
 test("a radio coordinator's update reaches the website, and they can do nothing else", async ({ browser }) => {
   test.setTimeout(90_000);
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/users"); await p.getByLabel("Name", { exact: true }).fill("Radio Person"); await p.getByLabel("Email", { exact: true }).fill("radio@vitopia.test"); await p.locator("form select[name=role]").selectOption("radio_coordinator"); await p.getByRole("button", { name: "Create account" }).click(); const pw = (await p.locator(".inline p > code").textContent())!;
+  const p = await bossPage(browser); await p.goto("/vitapadmins/users"); await p.getByLabel("Name", { exact: true }).fill("Radio Person"); await p.getByLabel("Email", { exact: true }).fill("radio@vitopia.test"); await p.locator("form select[name=role]").selectOption("radio_coordinator"); await p.getByRole("button", { name: "Create account" }).click(); const pw = (await p.locator(".inline p > code").textContent())!;
   const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), r = await c.newPage(); await r.goto("/vitapadmins/login"); await r.getByLabel("Email").fill("radio@vitopia.test"); await r.getByLabel("Password").fill(pw); await r.getByRole("button", { name: "Sign in" }).click();
   await ownPassword(r, "six green kites 2027"); await r.getByRole("link", { name: "Continue" }).click();
   await expect(r).toHaveURL(/\/vitapadmins\/radio$/); await expect(r.locator("#adm-nav a")).toHaveText(["My requests", "Radio updates"]);
@@ -195,7 +195,7 @@ test("a radio coordinator's update reaches the website, and they can do nothing 
 });
 test("an Admin's change waits for a Super Admin, who sees exactly what would change", async ({ browser }) => {
   test.setTimeout(120_000);
-  const a = await (await browser.newContext({ storageState: state("admin") })).newPage(), boss = await (await browser.newContext({ storageState: state("super"), viewport: { width: 390, height: 844 } })).newPage(), v = (await browser.newContext()).request, out = watch(a), faqs = async () => (await v.get("/faqs")).text();
+  const a = await (await browser.newContext({ storageState: state("admin") })).newPage(), boss = await bossPage(browser, { viewport: { width: 390, height: 844 } }), v = (await browser.newContext()).request, out = watch(a), faqs = async () => (await v.get("/faqs")).text();
   await a.goto("/vitapadmins"); const nav = a.getByRole("navigation", { name: "Admin sections" }); for (const s of ["Homepage", "All events", "Media library", "FAQs", "Radio updates", "My requests"]) await expect(nav.getByRole("link", { name: s })).toBeVisible(); for (const s of ["Users", "Theme Manager", "Website settings", "Activity log"]) await expect(nav.getByRole("link", { name: s })).toHaveCount(0);
   for (const s of ["users", "themes", "settings", "activity"]) { await a.goto(`/vitapadmins/${s}`); await expect(a.getByRole("heading", { level: 1 })).toHaveText("Not part of your role"); }
   // a new record, refused once
@@ -226,7 +226,7 @@ test("Google sign-in opens the dashboard only for people a Super Admin added", a
   const enter = (c: typeof stranger, email: string, door = "desk") => c.request.post("/merchvoting/test-voter", { data: { email, door }, headers: { Origin: O } });
   for (const [email, no] of [["nobody@vitap.ac.in", "unknown"], ["super@vitopia.test", "domain"], ["someone@gmail.com", "domain"]]) { const r = await enter(stranger, email!); expect([r.status(), await r.json()], email).toEqual([403, { no }]); } await p.goto("/vitapadmins/users"); await expect(p).toHaveURL(/admins\/login/);
 
-  const boss = await (await browser.newContext({ storageState: state("super") })).newPage(); await boss.goto("/vitapadmins/users"); await boss.getByLabel("Name", { exact: true }).fill("Google Person"); await boss.getByLabel("Email", { exact: true }).fill("Google.Person@vitap.ac.in"); await boss.locator("form select[name=role]").selectOption("media_admin"); await boss.getByRole("button", { name: "Create account" }).click(); const setup = (await boss.locator(".inline .setup-code code").textContent())!;
+  const boss = await bossPage(browser); await boss.goto("/vitapadmins/users"); await boss.getByLabel("Name", { exact: true }).fill("Google Person"); await boss.getByLabel("Email", { exact: true }).fill("Google.Person@vitap.ac.in"); await boss.locator("form select[name=role]").selectOption("media_admin"); await boss.getByRole("button", { name: "Create account" }).click(); const setup = (await boss.locator(".inline .setup-code code").textContent())!;
   const mine = await browser.newContext(), m = await mine.newPage(), out = watch(m); expect((await enter(mine, "google.person@vitap.ac.in")).status()).toBe(204);
   const kept = (await mine.cookies()).find((c) => c.name.endsWith("vitopia-google"))!; expect(kept).toMatchObject({ httpOnly: true, sameSite: "Lax" });
   await m.goto("/vitapadmins/media"); await expect(m).toHaveURL(/\/verify$/); await secondStep(m, "google", setup); await expect(m).toHaveURL(/\/vitapadmins$/); await m.goto("/vitapadmins/login"); await expect(m).toHaveURL(/\/vitapadmins$/); await m.goto("/vitapadmins/users"); await expect(m.getByRole("heading", { level: 1 })).toHaveText("Not part of your role"); await m.goto("/vitapadmins/media"); await expect(m.getByRole("heading", { level: 1 })).toHaveText("Media library");
@@ -235,7 +235,7 @@ test("Google sign-in opens the dashboard only for people a Super Admin added", a
 });
 test("a viewer sees every page a Super Admin sees, and can change nothing", async ({ browser }) => {
   test.setTimeout(300_000);
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/users"); await p.getByLabel("Name", { exact: true }).fill("Look Only"); await p.getByLabel("Email", { exact: true }).fill("look.only@vitap.ac.in"); await p.locator("form select[name=role]").selectOption({ label: "Viewer (view only)" }); await p.getByRole("button", { name: "Create account" }).click(); const pw = (await p.locator(".inline p > code").textContent())!, setup = (await p.locator(".inline .setup-code code").textContent())!;
+  const p = await bossPage(browser); await p.goto("/vitapadmins/users"); await p.getByLabel("Name", { exact: true }).fill("Look Only"); await p.getByLabel("Email", { exact: true }).fill("look.only@vitap.ac.in"); await p.locator("form select[name=role]").selectOption({ label: "Viewer (view only)" }); await p.getByRole("button", { name: "Create account" }).click(); const pw = (await p.locator(".inline p > code").textContent())!, setup = (await p.locator(".inline .setup-code code").textContent())!;
   const c = await browser.newContext(), v = await c.newPage(), out = watch(v); await v.goto("/vitapadmins/login"); await v.getByLabel("Email").fill("look.only@vitap.ac.in"); await v.getByLabel("Password").fill(pw); await v.getByRole("button", { name: "Sign in" }).click(); await ownPassword(v, "nine quiet rivers 27"); await v.getByRole("link", { name: "Continue" }).click(); await secondStep(v, "look", setup); await expect(v.getByRole("heading", { level: 1 })).toHaveText("Hello, Look");
   const links = (q: Page) => q.locator("#adm-nav a").evaluateAll((a) => a.map((x) => x.getAttribute("href")!).filter((h) => h.startsWith("/vitapadmins"))), all = (await links(p)).filter((h) => h !== "/vitapadmins/approvals"); expect(all.length).toBeGreaterThan(20); expect(await links(v)).toEqual(all); await expect(v.getByRole("link", { name: /Entries and QR/ })).toHaveCount(0);
   await v.goto("/vitapadmins/approvals"); await expect(v.getByRole("heading", { level: 1 })).toHaveText("Not part of your role"); // requests can name players

@@ -1,7 +1,7 @@
 // The website attacked from outside, on this computer, with made-up accounts only.
 import sharp from "sharp";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { approveAll, enterCode, nextCode, PASSWORD, state } from "./helpers";
+import { approveAll, bossPage, enterCode, nextCode, PASSWORD, state } from "./helpers";
 test.describe.configure({ mode: "serial" });
 const O = "http://localhost:3100", V = "/merchvoting";
 const headersOf = async (r: APIRequestContext, p: string) => (await r.get(p, { maxRedirects: 0 })).headers();
@@ -56,7 +56,7 @@ test("a password change wants the present one and signs every other browser out"
   await a.goto("/vitapadmins/faqs"); await expect(a).toHaveURL(/faqs/); await b.goto("/vitapadmins/faqs"); await expect(b).toHaveURL(/login/); await enter("blue lanterns 2027 x");
 });
 test("an uploaded picture stays private until something published uses it", async ({ browser, request }) => {
-  const c = await browser.newContext({ storageState: state("super") }), p = await c.newPage(); await p.goto("/vitapadmins/media");
+  const p = await bossPage(browser), c = p.context(); await p.goto("/vitapadmins/media");
   const photo = await sharp({ create: { width: 900, height: 700, channels: 3, background: "#884422" } }).jpeg().withExif({ IFD0: { Copyright: "SECRET-PLACE" } }).toBuffer();
   await p.locator("input[type=file]").setInputFiles({ name: "x.jpg", mimeType: "image/jpeg", buffer: photo }); await p.locator("[data-n=alt]").fill("Private picture"); await p.locator("[data-n=rights]").check(); await p.getByRole("button", { name: "Upload picture" }).click(); await expect(p.locator(".toasts")).toContainText("Uploaded");
   const url = (await p.locator(".card.media", { has: p.locator("input[value='Private picture']") }).locator(".path").innerText()).trim(); expect(url).toMatch(/^\/media\/[0-9a-f-]{36}\.webp$/);
@@ -71,27 +71,26 @@ test("an uploaded picture stays private until something published uses it", asyn
   await p.goto("/vitapadmins/gallery"); await p.locator("td.act").getByRole("button", { name: "Unpublish" }).first().click(); await expect(p.locator(".toasts")).toContainText("Moved back to drafts"); expect((await request.get(url)).status()).toBe(404);
 });
 test("a file that only pretends to be a picture is refused", async ({ browser }) => {
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/media");
+  const p = await bossPage(browser); await p.goto("/vitapadmins/media");
   const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><script>alert(1)</script></svg>'), frames = await sharp({ create: { width: 8, height: 16, channels: 3, background: "red" } }).gif().toBuffer();
   for (const [name, mimeType, buffer] of [["a.png", "image/png", svg], ["b.jpg", "image/jpeg", Buffer.from("<html><script>1</script>")], ["c.webp", "image/webp", frames]] as const) { await p.locator("input[type=file]").setInputFiles({ name, mimeType, buffer }); await p.locator("[data-n=alt]").fill("Trick file"); await p.locator("[data-n=rights]").check(); await p.getByRole("button", { name: "Upload picture" }).click(); await expect(p.locator(".uploader .err").first(), name).toContainText(/picture/); }
 });
 test("lost phone: a Super Admin resets the app, every session ends, and only the new setup code opens the way", async ({ browser }) => {
-  test.setTimeout(200_000); const boss = await (await browser.newContext({ storageState: state("super") })).newPage(), was = await browser.newContext({ storageState: state("content") }), w = await was.newPage(); await w.goto("/vitapadmins/faqs"); await expect(w).toHaveURL(/login|verify|faqs/);
+  test.setTimeout(200_000); const boss = await bossPage(browser), was = await browser.newContext({ storageState: state("content") }), w = await was.newPage(); await w.goto("/vitapadmins/faqs"); await expect(w).toHaveURL(/login|verify|faqs/);
   const row = boss.getByRole("row", { name: /content@vitopia\.test/ }); await boss.goto("/vitapadmins/users"); await expect(row.getByRole("button", { name: "Setup code" })).toHaveCount(0); await row.getByRole("button", { name: "Reset app" }).click(); await boss.locator("dialog[open]").getByRole("button", { name: "Reset it" }).click();
-  const again = boss.locator("dialog[open]").getByLabel("Code"), shown = row.getByTestId("setup-code"); await expect(again.or(shown).first()).toBeVisible(); if (await again.isVisible()) { await again.fill(await nextCode("super")); await boss.locator("dialog[open]").getByRole("button", { name: "Continue" }).click(); }
-  const code = await shown.innerText(); expect(code).toMatch(/^([0-9A-F]{4}-){3}[0-9A-F]{4}$/); await w.goto("/vitapadmins/faqs"); await expect(w).toHaveURL(/login|verify/);
+  const shown = row.getByTestId("setup-code"); await expect(shown).toBeVisible(); const code = await shown.innerText(); expect(code).toMatch(/^([0-9A-F]{4}-){3}[0-9A-F]{4}$/); await w.goto("/vitapadmins/faqs"); await expect(w).toHaveURL(/login|verify/);
   const n = await (await browser.newContext()).newPage(); await n.goto("/vitapadmins/login"); await n.getByLabel("Email").fill("content@vitopia.test"); await n.getByLabel("Password").fill(PASSWORD()); await n.getByRole("button", { name: "Sign in" }).click();
   await expect(n.getByRole("heading", { level: 1 })).toHaveText("Set up your authenticator app"); await boss.reload(); await expect(row).toContainText(/Has a setup code|No authenticator app yet/); await expect(row.getByTestId("setup-code")).toHaveCount(0); // shown once
   const sample = await n.getByTestId("sample-setup-code").innerText(); await n.getByLabel("Setup code").fill(code); await n.getByRole("button", { name: "Continue" }).click(); await expect(n.getByRole("alert").filter({ hasText: "not right" })).toBeVisible(); // the sample account's page made a newer one, which ends the first
   await n.getByLabel("Setup code").fill(sample); await n.getByRole("button", { name: "Continue" }).click(); await expect(n.getByTestId("step-key")).toBeAttached();
 });
 test("the picture folders can be checked, and an ordinary admin cannot ask for it", async ({ browser }) => {
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/media"); await expect(p.getByRole("heading", { name: "Picture files" })).toBeVisible(); await expect(p.getByRole("button", { name: "Make them private" })).toHaveCount(0);
-  await p.getByRole("button", { name: "Check the folders" }).click(); const again = p.locator("dialog[open]").getByLabel("Code"), said = p.locator(".toasts"); await expect(again.or(said.getByText(/\w/)).first()).toBeVisible(); if (await again.isVisible()) { await again.fill(await nextCode("super")); await p.locator("dialog[open]").getByRole("button", { name: "Continue" }).click(); } await expect(said).toContainText(/Everything fits|private file/);
+  const p = await bossPage(browser); await p.goto("/vitapadmins/media"); await expect(p.getByRole("heading", { name: "Picture files" })).toBeVisible(); await expect(p.getByRole("button", { name: "Make them private" })).toHaveCount(0);
+  await p.getByRole("button", { name: "Check the folders" }).click(); await expect(p.locator(".toasts")).toContainText(/Everything fits|private file/);
   const e = await (await browser.newContext({ storageState: state("admin") })).newPage(); await e.goto("/vitapadmins/media"); await expect(e.getByRole("heading", { name: "Media library" })).toBeVisible(); await expect(e.getByRole("heading", { name: "Picture files" })).toHaveCount(0);
 });
 test("fifty tries at once make one vote", async ({ browser }) => {
-  test.setTimeout(120_000); const c = await browser.newContext({ storageState: state("super") }), p = await c.newPage();
+  test.setTimeout(120_000); const p = await bossPage(browser);
   await approveAll(browser); // nothing left over from the tests above
   // three designs, then voting opens
   for (const n of [1, 2, 3]) {
@@ -111,5 +110,5 @@ test("fifty tries at once make one vote", async ({ browser }) => {
   expect((await cast(other, ids)).status()).toBe(409);
 });
 test("the permanent record is shown as whole", async ({ browser }) => {
-  const p = await (await browser.newContext({ storageState: state("super") })).newPage(); await p.goto("/vitapadmins/activity"); await expect(p.getByTestId("permanent-record")).toContainText(/\d+ entries.*complete/);
+  const p = await bossPage(browser); await p.goto("/vitapadmins/activity"); await expect(p.getByTestId("permanent-record")).toContainText(/\d+ entries.*complete/);
 });

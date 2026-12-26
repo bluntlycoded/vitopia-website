@@ -42,8 +42,8 @@ for (const theme of THEMES) test(`${theme} cleans up after itself while moving a
 });
 
 test("maya opens a sport with its own animation, then the event", async ({ page }) => {
-  const problems = watch(page); await quietIntro(page); await page.goto("/preview/maya/sports"); await page.locator('a[data-loader="cricket"]').first().click();
-  await expect(page.locator(".my-loader")).toBeVisible(); await expect(page.locator(".my-loader")).toContainText("Cricket"); await page.waitForURL(/events\/cricket/); await expect(page.locator(".my-loader")).toBeHidden({ timeout: 12_000 }); await expect(page.locator("h1")).toContainText("Cricket"); expect(problems).toEqual([]);
+  const problems = watch(page); await quietIntro(page); // pressed before the page's script has arrived, a card is an ordinary link: then the test goes back and presses again
+  await expect(async () => { await page.goto("/preview/maya/sports"); await page.locator('a[data-loader="cricket"]').first().click(); await expect(page.locator(".my-loader")).toContainText("Cricket", { timeout: 3000 }); }).toPass(); await page.waitForURL(/events\/cricket/); await expect(page.locator(".my-loader")).toBeHidden({ timeout: 12_000 }); await expect(page.locator("h1")).toContainText("Cricket"); expect(problems).toEqual([]);
 });
 test("maya shows sports and culturals as cards, by category", async ({ page }) => {
   const problems = watch(page); await quietIntro(page); await page.goto("/preview/maya/sports"); const part = (slug: string) => page.locator(`.mcs section#${slug}`), badminton = part("racquet-and-board").locator(".mc").filter({ has: page.getByRole("heading", { name: "Badminton" }) });

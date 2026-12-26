@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { state, watch } from "./helpers";
+import { answersCode, state, watch } from "./helpers";
 const V = "/merchvoting", O = "http://localhost:3100";
 type Kind = "tshirt" | "hoodie";
 const id = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, LOGO = "/brand/vitopia-logo-2027.webp";
@@ -105,7 +105,7 @@ test.describe("T-shirt vote and hoodie vote", () => {
   });
 });
 test.describe("The votes, Super Admin", () => {
-  test.use({ storageState: state("super") });
+  test.use({ storageState: state("super") }); test.beforeEach(async ({ page }) => { await answersCode(page); });
   test("run from the dashboard, one page for each", async ({ page }) => {
     const h1 = page.getByRole("heading", { level: 1 }), open = async (what: string) => { await page.getByRole("button", { name: "Open voting" }).first().click(); const box = page.getByRole("dialog"); await expect(box.getByRole("heading", { name: `Open voting for the ${what}?` })).toBeVisible(); await box.getByRole("button", { name: "Open voting" }).click(); await expect(page.locator(".toasts p:not([inert])")).toHaveText("Publish at least three designs first."); await page.waitForTimeout(500); }; // the message fades in, while an earlier one (inert) may still be fading out
     await page.goto("/vitapadmins"); await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: "Voting and results" }).click(); await expect(h1).toHaveText("T-shirt vote"); await expect(page.getByRole("heading", { name: /^Who voted/ })).toBeVisible(); await expect(page.getByText("Nobody has voted yet.")).toBeVisible(); await open("T-shirts"); await clean(page);

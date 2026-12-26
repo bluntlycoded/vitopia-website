@@ -1,7 +1,7 @@
 // Sports registration from an empty set-up to a scanned ticket.
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { approveAll, enterCode, PASSWORD, secondStep, quietIntro, state, watch } from "./helpers";
+import { approveAll, bossPage, enterCode, PASSWORD, secondStep, quietIntro, state, watch } from "./helpers";
 test.describe.configure({ mode: "serial" });
 const PORTAL = "http://localhost:3100/sportsportal";
 const toast = (p: Page, t: string | RegExp) => expect(p.locator(".toasts")).toContainText(t, { timeout: 20_000 });
@@ -17,7 +17,7 @@ async function player(browser: Browser, name: string, side: "men" | "women", cam
 test("the portal and the public website stay apart", async ({ browser }) => {
   const p = await (await browser.newContext()).newPage(); await quietIntro(p);
   for (const path of ["/portal", "/portal/me", "/portal/staff/login", "/api/digilocker/start", "/sports-registration", "/me", "/staff"]) expect((await p.goto(path))!.status(), path).toBe(404);
-  const boss = await (await browser.newContext({ storageState: state("super") })).newPage(); expect((await boss.goto("/preview/maya/portal"))!.status()).toBe(404);
+  const boss = await bossPage(browser); expect((await boss.goto("/preview/maya/portal"))!.status()).toBe(404);
   for (const path of ["/", "/sports", "/registration", "/sitemap.xml", "/robots.txt"]) { const html = await (await p.request.get(path)).text(); expect(html, path).not.toMatch(/sportsportal|\/portal|sports portal/i); }
   for (const path of ["/vitapadmins", "/vitapadmins/login", "/sports", "/about", "/sitemap.xml", "/preview/maya", "/portal"]) { const r = (await p.goto(PORTAL + path))!; expect(r.status(), path).toBe(404); expect(await p.locator("[data-theme]").count(), path).toBe(0); }
   const first = (await p.goto(PORTAL))!; expect(first.headers()["x-robots-tag"]).toContain("noindex"); await expect(p.getByText("Registration is not open right now")).toBeVisible();
@@ -45,7 +45,7 @@ test("players and coordinators can use Google", async ({ browser, request }) => 
   await a.goto(`${PORTAL}/me`); await a.getByRole("button", { name: "Sign out" }).click(); await expect(a.getByRole("link", { name: "Continue with Google" })).toBeVisible();
   expect((await enter("google.player@campus.example.com", "staff"))[1]).toBe(403);
   // the same person can be given a role afterwards, although players are not in the Users list
-  const boss = await (await browser.newContext({ storageState: state("super") })).newPage(), add = async () => { await boss.goto("/vitapadmins/users"); await boss.getByLabel("Name", { exact: true }).fill("Player Too"); await boss.getByLabel("Email", { exact: true }).fill("google.player@campus.example.com"); await boss.locator("form select[name=role]").selectOption("radio_coordinator"); await boss.getByRole("button", { name: "Create account" }).click(); };
+  const boss = await bossPage(browser), add = async () => { await boss.goto("/vitapadmins/users"); await boss.getByLabel("Name", { exact: true }).fill("Player Too"); await boss.getByLabel("Email", { exact: true }).fill("google.player@campus.example.com"); await boss.locator("form select[name=role]").selectOption("radio_coordinator"); await boss.getByRole("button", { name: "Create account" }).click(); };
   await add(); await expect(boss.getByText("had signed in as a sports player")).toBeVisible(); await expect(boss.locator(".inline code")).toBeVisible(); await expect(boss.getByRole("region", { name: "Users" })).toContainText("google.player@campus.example.com");
   await add(); await expect(boss.getByText("already has an account")).toBeVisible();
 });
@@ -68,7 +68,7 @@ test("players form a team, a coordinator confirms it, and each ticket works once
   const c = await (await browser.newContext()).newPage(); await c.goto(`${PORTAL}/staff`); await expect(c).toHaveURL(/staff\/login/); await c.getByLabel("Email").fill("coordinator@vitopia.test"); await c.getByLabel("Password").fill(PASSWORD()); await c.getByRole("button", { name: "Sign in" }).click();
   await expect(c.getByText("You have no sports yet")).toBeVisible(); await c.getByRole("button", { name: "Sign out" }).click(); await expect(c.getByRole("heading", { name: "Coordinator sign-in" })).toBeVisible(); await c.goto(`${PORTAL}/staff/scan`); await expect(c).toHaveURL(/staff\/login/);
   await c.getByLabel("Email").fill("coordinator@vitopia.test"); await c.getByLabel("Password").fill(PASSWORD()); await c.getByRole("button", { name: "Sign in" }).click(); await expect(c.getByRole("heading", { name: "Scan tickets" })).toBeVisible(); const staffProblems = watch(c); const main = await c.context().newPage(); await main.goto("/vitapadmins/login"); await expect(main.getByRole("link", { name: "Open the sports portal" })).toHaveAttribute("href", `${PORTAL}/staff`); for (const u of ["/vitapadmins/users", "/vitapadmins/events"]) { await main.goto(u); await expect(main.getByRole("heading", { name: "Coordinators work in the sports portal" })).toBeVisible(); } await main.goto("/preview/maya"); await expect(main).toHaveURL("/");
-  const boss = await (await browser.newContext({ storageState: state("super") })).newPage(); await boss.goto("/vitapadmins/users"); await expect(boss.getByText("test.captain@campus.example.com")).toHaveCount(0);
+  const boss = await bossPage(browser); await boss.goto("/vitapadmins/users"); await expect(boss.getByText("test.captain@campus.example.com")).toHaveCount(0);
   await boss.locator(".sports-pick").getByLabel("Test Doubles (Men)").check(); await boss.getByRole("button", { name: "Save sports" }).click(); await toast(boss, "Sports updated");
   await c.goto(`${PORTAL}/staff`); await expect(c.getByRole("link", { name: "Test Doubles (Women)" })).toHaveCount(0); await c.getByLabel("Search").fill("smash"); await c.getByRole("button", { name: "Show" }).click(); await expect(c).toHaveURL(/sportsportal\/staff\?.*q=smash/); await c.getByRole("link", { name: "Test Smashers" }).click(); await expect(c.getByRole("button", { name: "Confirm entry" }).first()).toBeDisabled();
   for (let i = 1; i <= 2; i++) { await c.getByRole("button", { name: "ID matches" }).first().click(); await c.locator("dialog[open]").getByRole("button", { name: "It matches" }).click(); await toast(c, "Sent to a Super Admin"); await expect(c.locator(".pending")).toContainText("ID checked and correct for"); await approveAll(browser); await c.reload(); await expect(c.locator(".players .badge.published")).toHaveCount(i); }

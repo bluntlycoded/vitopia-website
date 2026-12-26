@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { codeFor, stepAt } from "../../src/lib/auth/totp";
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 export const PASSWORD = () => /LOCAL_ADMIN_PASSWORD=(.*)/.exec(readFileSync(".env.local", "utf8"))![1]!.trim();
 /** Finishes signing in: sets up the authenticator app the way a person would, from the setup code and the key on the page, and keeps that key for later codes. setup: the code a Super Admin was shown. The sample accounts see theirs on the page. */
 export async function secondStep(page: Page, who: string, setup?: string) {
@@ -35,9 +35,19 @@ export function watch(page: Page) {
   return out;
 }
 export const quietIntro = (page: Page) => page.addInitScript(() => { try { sessionStorage.setItem("vitopia:intro", "1"); } catch { /* storage blocked */ } });
+/**
+ * The website wants a new code before the few things that matter most when the last one is over 15 minutes old. A slow machine takes longer than that for all
+ * the tests, so the Super Admin types one whenever asked, like a person. A new code ends the pass before it, so the saved sign-in is renewed for the tests that follow.
+ */
+export async function answersCode(page: Page) {
+  const box = page.locator("dialog[open]").filter({ hasText: "Is it still you?" });
+  await page.addLocatorHandler(box, async () => { await box.getByLabel("Code").fill(await nextCode("super")); await box.getByRole("button", { name: "Continue" }).click(); await expect(box).toBeHidden(); await page.context().storageState({ path: state("super") }); });
+  return page;
+}
+export const bossPage = async (browser: Browser, more: BrowserContextOptions = {}) => answersCode(await (await browser.newContext({ storageState: state("super"), ...more })).newPage());
 /** A Super Admin approves everything that is waiting. Returns the titles, oldest first. */
 export async function approveAll(browser: Browser) {
-  const c = await browser.newContext({ storageState: state("super") }), p = await c.newPage(), done: string[] = []; await p.goto("/vitapadmins/approvals");
+  const p = await bossPage(browser), c = p.context(), done: string[] = []; await p.goto("/vitapadmins/approvals");
   while (await p.locator(".request").count()) { const n = await p.locator(".request").count(), first = p.locator(".request").first(); done.push(await first.locator("> h2").innerText()); await first.getByRole("button", { name: "Approve" }).click(); await expect(p.locator(".toasts")).toContainText("Approved. The change is made"); await expect(p.locator(".request")).toHaveCount(n - 1); }
   await c.close(); return done;
 }
