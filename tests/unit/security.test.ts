@@ -38,7 +38,7 @@ describe("links to private pictures", () => {
 });
 
 describe("a hosted server", () => {
-  const KEYS = ["VITOPIA_BACKEND", "SITE_URL", "VERCEL", "AWS_REGION", "TEST_SIGN_IN", "VOTE_SECRET", "SUPABASE_SECRET_KEY", "AUTH_SECRET", "LOCAL_AUTH_SECRET", "SECURITY_WEBHOOK_URL"], was = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
+  const KEYS = ["VITOPIA_BACKEND", "SITE_URL", "VERCEL", "AWS_REGION", "AWS_EXECUTION_ENV", "TEST_SIGN_IN", "VOTE_SECRET", "SUPABASE_SECRET_KEY", "AUTH_SECRET", "LOCAL_AUTH_SECRET", "SECURITY_WEBHOOK_URL"], was = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
   beforeEach(() => { for (const k of KEYS) delete process.env[k]; vi.resetModules(); });
   afterEach(() => { for (const k of KEYS) if (was[k] === undefined) delete process.env[k]; else process.env[k] = was[k]; });
   const load = () => import("@/lib/env");
