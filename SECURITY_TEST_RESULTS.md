@@ -11,7 +11,7 @@ All on one Windows computer, against its own database, with made-up people. The 
 | Production build with the host's settings (`build:hosted`) | Passed in 31 seconds |
 | Packages (`npm audit`) | 0 known problems |
 | Secrets in the files, the built browser code and all history | Nothing found. Checked with planted keys: all found |
-| Code scan (Semgrep 1.190.0, 110 rules, 347 files) | 3 findings, all in files new in this branch, all three fixed. Not run again since |
+| Code scan (Semgrep 1.190.0, 110 rules, 354 files) | 0 findings. The first run had 3, all in files new in this branch, now fixed |
 | New sign-in pages and team page at 360, 390, 430, 768, 1024, 1366, 1440 and 1920 | Nothing too wide, no errors |
 | YouTube player and Cloudflare's robot check under the new browser rules | Both loaded, nothing blocked |
 
