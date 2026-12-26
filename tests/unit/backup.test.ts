@@ -50,3 +50,8 @@ it("the watch is quiet on an ordinary day and speaks up about each kind of troub
   const all = await see(), text = all.map((x) => x.says).join("\n"); for (const t of ["25 sign-ins", "guessing", "access changed", "votes deleted", "(shirt)", "public copy"]) expect(text).toContain(t); expect(text).not.toContain("@"); expect(all.every((x) => x.alarm)).toBe(true);
   await pg.exec("alter table app.audit_trail disable trigger final; update app.audit_trail set actor = 'x' where seq = 2"); expect((await see()).map((x) => x.says).join()).toContain("DOES NOT FIT from entry 2");
 }, 60_000);
+it("the backup's own sign-in reads everything it needs and can change nothing", async () => {
+  const pg = await fresh(); await pg.exec(readFileSync("supabase/seed.sql", "utf8")); await pg.exec("insert into public.activity_logs(actor_email, action, entity, summary) values ('a@x.test', 'update', 'faqs', 'x')"); await pg.exec(readFileSync("supabase/backup_reader.sql", "utf8")); await pg.exec("set role backup_reader");
+  const run = async (s: string, p: unknown[] = []) => (await pg.query(s, p)).rows, data = await pg.transaction((t) => dump(async (s: string, p: unknown[] = []) => (await t.query(s, p)).rows)); expect(data.tables["app.audit_trail"].rows).toHaveLength(1); expect(data.tables["public.faqs"].rows.length).toBeGreaterThan(0); expect(await look(run, 200)).toEqual([]);
+  for (const q of ["update public.faqs set question = 'x'", "delete from app.audit_trail", "create table public.x (a int)", "select app.make_setup_code('00000000-0000-4000-8000-000000000000')"]) await expect(pg.query(q)).rejects.toThrow(/permission denied/);
+}, 60_000);

@@ -8,11 +8,13 @@ Write to the convenor, convenor.vitopia@vitap.ac.in, with "Security" in the subj
 
 | Part | Rule | Where |
 |---|---|---|
-| Sign-in | Password or university Google account. Everyone who can change the site also needs a code from an authenticator app, for 12 hours at a time | `src/lib/auth` |
+| Sign-in | Password or university Google account. Everyone in the dashboard, viewers too, also needs a code from an authenticator app, for 12 hours at a time. To set the app up they need a setup code that a Super Admin gives them | `src/lib/auth` |
 | Dangerous actions | Need a code entered in the last 15 minutes | `app.require_fresh` in the database |
 | Who may do what | Decided by the database for every row, not by the page. A role counts only for someone who came through the website and passed the second step | `supabase/migrations` |
-| Limits on tries | Counted in the database, so all servers count together | `src/lib/auth/rate-limit.ts` |
-| Pictures | Uploads are re-encoded and private until something published uses them | `src/app/media`, `src/lib/admin/storage.ts` |
+| Limits on tries | Counted in the database, so all servers count together. If the database does not answer, sign-in, codes and votes stop, and ordinary pages carry on | `src/lib/auth/rate-limit.ts` |
+| Pictures | Uploads are re-encoded and private until something published uses them. A removal counts only once the file is seen to be gone, and is tried again until it is | `src/app/media`, `src/lib/admin/pictures.ts` |
+| Database connection | Encrypted, and only to a server that Supabase's own certificate vouches for | `scripts/db-tls.mjs` |
+| Watch and backup | Every night and every three hours, from GitHub, once the owner adds two secrets | `.github/workflows/care.yml` |
 | Browser rules | A script runs only with a code that is new for each page | `src/lib/csp.ts`, `src/proxy.ts` |
 | Record | A copy of both logs that nobody can edit or clear in the dashboard, and that shows if it was changed | `app.audit_trail`, `scripts/audit-export.mjs` |
 | Votes | One ballot for each person and vote, held by a unique key | `supabase/migrations` |

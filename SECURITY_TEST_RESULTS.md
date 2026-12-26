@@ -1,4 +1,46 @@
-# Test results, 26 December 2026
+# Test results
+
+## Final round, 26 December 2026, commit `30885e8`
+
+On one Windows computer, against its own database, with made-up people.
+
+| Check | Result |
+|---|---|
+| Types, lint | 0 errors; 2 lint warnings, on purpose |
+| Unit and database rules (`vitest`) | **235 of 235 passed** |
+| Browser (`playwright`, production build, Edge) | **183 of 183 passed** in 5.1 minutes |
+| The same without a graphics chip, as on GitHub's machines | **183 of 183 passed** in 5.6 minutes |
+| Production build with the host's settings (`build:hosted`) | Passed in 42 seconds |
+| Packages (`npm audit`, signatures) | 0 known problems |
+| Secrets in 549 files, 85 built files and all history (59,423 lines) | Nothing found |
+| Code scan (Semgrep, 110 rules, 364 files) | 0 findings |
+| Setup pages at eight widths, 360 to 1920 | Nothing too wide, no errors |
+| GitHub's own checks | Every run before this one failed: its machines have no graphics card, and three tests expected 3D. The tests now know that. The result of this branch is on GitHub under Actions |
+
+**New things tried:** a deletion that storage refuses, one it says is done while the file stays, a connection cut in the middle, a stop between copy and database, two people at once, trying again · a password without a setup code, a wrong code, an old code, a code used twice · the database switched off during sign-in, code, setup and vote · a false certificate on the database · every table of a backup brought back, and one changed letter in the record noticed.
+
+## Seen on the live website and its database (only reading)
+
+| | Result |
+|---|---|
+| Database steps | 20 recorded, `security_base` and `security_lock` among them |
+| Row rules | On for all 44 public and 6 internal tables; no function without a fixed search path |
+| What a stranger may run | 8 harmless functions |
+| Private pictures | 324 in the private folder, the public one is empty; all 324 old addresses closed |
+| Permanent record | 326 entries, whole |
+| Encrypted connection with the new code | Works; a false certificate is refused |
+| A backup, brought back in memory | 49 tables, 2,336 rows, all back |
+| The new database step on that copy | Ran; nothing lost |
+| Headers on 11 addresses | HTTPS only, a fresh script code on every page, no private page kept by the network |
+| Its 23 scripts | No secret, no source maps |
+| Google return addresses | The live one and `localhost:3200`; others refused |
+| Previews | Ask for a Vercel login |
+
+**Not tested:** the new code on the live servers (it is not published); many voters at once on the real servers; the nightly job with the real secrets; a restore into a second Supabase project; Safari, Firefox and real phones; DigiLocker.
+
+---
+
+# First round (branch `security-hardening`), 26 December 2026
 
 All on one Windows computer, against its own database, with made-up people. The live website and its data were not tested against, apart from reading its settings.
 

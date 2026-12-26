@@ -6,10 +6,9 @@ Audited: commit `5b7ea7a`, which is the version that was live on 26 December 202
 | | Critical | High | Medium | Low | Info |
 |---|---|---|---|---|---|
 | Found | 0 | 2 | 11 | 10 | 4 |
-| Fixed in the `security-hardening` branch | 0 | 2 | 11 | 10 | 1 |
-| **Fixed on the live website today** | 0 | 0 | 0 | 0 | 0 |
+| **Fixed on the live website** (published 26 December 2026, both database steps run) | 0 | 2 | 11 | 10 | 1 |
 
-The live website changes only when the branch is published and both database steps have run.
+A second look on the same day found six more things. They are at the end, under "Second look". Their fixes are in the branch `security-final` and are **not live yet**.
 
 ## High
 
@@ -60,7 +59,7 @@ The live website changes only when the branch is published and both database ste
 
 - I1. `app.migrations` had no row security. It is not reachable from outside. Fixed.
 - I2. Styles still allow `unsafe-inline`: React and the animations set them all the time. A style cannot run code.
-- I3. Whoever first signs in with an account that has no authenticator yet can set theirs up. Every admin should do it on the day it goes live.
+- I3. Whoever first signs in with an account that has no authenticator yet can set theirs up. Closed by S3 below.
 - I4. A Google client secret and some passwords were pasted into chats during the project. They are not in the code or its history. **They should all be replaced.**
 
 ## OWASP Top 10
@@ -79,3 +78,16 @@ The live website changes only when the branch is published and both database ste
 | A10 Requests to other servers | The server calls only fixed addresses. The one it can be given (`SECURITY_WEBHOOK_URL`) is a server setting |
 
 Also looked at and found sound: tickets and invite codes are long and random and work once in one database step; one ballot for each person by a unique key; links out go only to an approved list; no secret file was ever in git; the live site's `SameSite`, `HttpOnly` and `Secure` cookies; the sign-in with Google checks signature, issuer, audience, time, nonce and university.
+
+## Second look, 26 December 2026 (live version `b0c8286`)
+
+| | How serious | Finding | Live | Branch `security-final` |
+|---|---|---|---|---|
+| S1 | Medium | The website and the scripts spoke to the database **without encryption**. *Verified: the library does not encrypt unless told to, and Supabase accepts it. The value in Vercel was not read.* Someone on the way between Vercel and Supabase could have read the traffic. No sign that anyone did | Open | Fixed. Encrypted, and refused when the certificate is not Supabase's |
+| S2 | Medium | Moving or deleting a picture did not check that the public file was really gone, and could say "done" while it was still open. *Verified in the code. On the live site all 324 old addresses were tried and none opens any more* | Open in the code, no picture affected | Fixed. A list in the database, tried again until the file is seen to be gone |
+| S3 | Medium | Five of six admins have not set up their phone app. Whoever knows one of their passwords could set it up first. *Verified: counts in the database* | **Open** | Fixed. A setup code from a Super Admin is needed |
+| S4 | Medium | If the database did not answer, each server counted tries on its own, also for sign-in and codes. *Verified in the code* | Open | Fixed for sign-in, codes, setup, portal codes and votes: they stop |
+| S5 | Low | A viewer could read players' and voters' details with a password alone. *Verified. No viewer exists on the live site* | No one affected | Fixed. Viewers need the app too |
+| S6 | Low | Preview versions on Vercel have the live database's address in their settings. *Verified. Previews ask for a Vercel login, and strangers were turned away* | Open | A preview now refuses to use it, and only `main` is built. Removing the setting is for the owner |
+
+Also found: "Make them private" could end with an error after it had done its work (a rule in the database refused its log line). Nothing was lost. Fixed.

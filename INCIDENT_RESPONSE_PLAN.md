@@ -27,9 +27,21 @@
 
 **A bad version is live.** Vercel, Deployments, the last good one, Promote.
 
-**The database is lost or wrong.** Close the vote and the portal. New Supabase project, `migrate.mjs`, then `backup.mjs restore FILE` with the new project's address in `.env.restore`. Put the new address and keys in Vercel. Everybody signs in again. Pictures are not in the backup: copy the storage folders `media` and `vault` from the old project, or upload them again.
+**The database is lost or wrong.** Close the vote and the portal.
+1. Newest backup: GitHub, Actions, care, the last green run, Artifacts. Unpack it.
+2. Try it first: `node --env-file=.env.supabase scripts/backup.mjs drill vitopia.backup` brings it back in memory only.
+3. New Supabase project, its address in `.env.restore`, `migrate.mjs`, then `backup.mjs restore vitopia.backup`.
+4. The new address and keys into Vercel, redeploy. Everybody signs in again. The phone apps still work if `AUTH_SECRET` is the same.
+5. Pictures are not in the backup: copy the storage folder `vault` from the old project, or upload them again.
 
-**The only Super Admin lost their phone and codes.** `node --env-file=.env.supabase scripts/reset-mfa.mjs THEIR-EMAIL`, then again with `--go`.
+**An email says "care" failed.** Open the run and read the red lines. They hold counts, never names.
+- *access changed, app reset, setup code, votes deleted:* ask the Super Admin whether it was them. If not: "An admin account is in the wrong hands".
+- *wrong sign-ins, guessing, unusually many tries:* Activity log, Sign-ins. If it goes on: Vercel, Attack Mode.
+- *a public copy:* Media library shows it, with a button to try again.
+- *the permanent record does not fit:* see below.
+- *the backup itself:* press "Re-run". Twice in a row: make one by hand.
+
+**The only Super Admin lost their phone and codes.** `node --env-file=.env.supabase scripts/reset-mfa.mjs THEIR-EMAIL`, then again with `--go`. It prints a setup code.
 
 **"The permanent record does not fit together."** Someone changed it with the database's own password. Treat it as serious, 1. Compare with the last export: `audit-export.mjs compare FILE`. Change the database password.
 
@@ -45,9 +57,11 @@ What happened, why, what stopped it, what to change, who does it, by when. No bl
 
 | When | What |
 |---|---|
-| Every week | Backup, kept in two places. Permanent record exported to a place dashboard admins cannot reach. Read Sign-ins |
+| Every night, by itself | Encrypted backup, tried out, and the permanent record, kept at GitHub. *Starts once the two secrets are set: checklist, D. Until then by hand every week* |
+| Every three hours, by itself | A look for trouble |
+| Every week | Read Sign-ins. Keep one backup away from GitHub too, for instance on the festival office's drive |
 | Every month | Look at who has access. Merge Dependabot's updates |
-| Before the festival | Restore the newest backup into an empty project. Practise "an admin account is in the wrong hands" |
+| Before the festival | Restore the newest backup into an empty Supabase project. Copy the picture folder `vault`. Practise "an admin account is in the wrong hands" |
 
-**Kept for:** activity and sign-in logs 180 days; permanent record until a year after the festival; backups 90 days; personal data of players and voters until the festival office no longer needs it, then deleted. *The office has to confirm these.*
-**Aims:** at most one week of work lost (one day in festival month, with daily backups), working again within four hours. The four hours have not been tried with the real project.
+**Kept for:** activity and sign-in logs 180 days; permanent record until a year after the festival; backups 14 days, Sunday's 90 days; personal data of players and voters until the festival office no longer needs it, then deleted. *The office has to confirm these.*
+**Aims:** at most one day of work lost, working again within four hours. A backup of the live database was brought back in memory on 26 December 2026, every row. The four hours have not been tried with a second project.

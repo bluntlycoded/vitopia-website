@@ -1,61 +1,62 @@
-# Going live with the security update
+# Going live, and the settings only you can change
 
-Nothing here has been done yet. The order matters: a step that is out of turn can lock every admin out.
+The first update is live since 26 December 2026. This is for `security-final`. The order matters.
 
-## A. The day itself (about half an hour, when nobody is editing)
+## A. Publishing (about 20 minutes)
 
-1. [ ] **Tell the six admins.** Each needs a phone with Google Authenticator or Microsoft Authenticator.
-2. [ ] **Take a backup.** Choose a passphrase of 20 characters or more, keep it in a password manager, and put it in `.env.supabase` as `BACKUP_PASSPHRASE`. Then:
-   `node --env-file=.env.supabase scripts/backup.mjs save before-security.backup`
-3. [ ] **Vercel, Settings, Environment Variables, Production.** Add `AUTH_SECRET` and `VOTE_SECRET`, two different values, marked Sensitive. Make each with:
-   `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`
-   Keep `AUTH_SECRET` safe: if it is lost, everybody sets up their app again. A new `VOTE_SECRET` signs voters out; their votes stay.
-4. [ ] **Database, part 1** (adds things; the old site keeps working, tested):
-   `node --env-file=.env.supabase scripts/migrate.mjs --upto 20261226091000`
-5. [ ] **Publish** the branch: merge it into `main`. Wait until Vercel says Ready.
-6. [ ] **Every admin signs in today**, sets up the app and saves the ten recovery codes. Super Admins first. Until someone has done this, whoever knows their password could do it for them.
-7. [ ] **Database, part 2** (closes the old ways in), only after step 5 works:
-   `node --env-file=.env.supabase scripts/migrate.mjs`
-8. [ ] **Old pictures**: Dashboard, Media library, "Make them private". Press again until none are left. Run step 2 again first if days have passed.
-9. [ ] **Look**: home page, a sport, the team page, the song, the vote with a real campus account, one upload, one approval, one ticket scan. Activity log shows "Permanent record: … complete".
+1. [ ] Backup: `node --env-file=.env.supabase scripts/backup.mjs save before-final-2.backup`, then `drill` in place of `save` to see that it comes back.
+2. [ ] Database: `node --env-file=.env.supabase scripts/migrate.mjs`. The live site keeps working. Nobody can set up a new phone app until step 3 is done.
+3. [ ] Merge `security-final` into `main` and wait until Vercel says Ready.
+4. [ ] Look: home page, sign in, one upload, Media library, "Check the folders", the vote with a campus account.
+5. [ ] Users: press **Setup code** beside each of the five admins, and give it to them in person or by phone. It works for 3 days. Not in the same message as a password.
+6. [ ] Only now: Supabase, Database, Settings, **Enforce SSL on incoming connections**. Before step 3 this would stop the live site. The database restarts for a moment.
 
-**Going back.** Before step 7: Vercel, Deployments, the previous one, Promote. After step 7 the old site can no longer sign staff in, so fix forward instead.
+**Going back.** Vercel, Deployments, the previous one, Promote. If step 6 is done, switch it off first. The database step can stay.
 
 ## B. Replace what was seen in chats
 
-- [ ] Google client secret: Google Cloud, Credentials, the web client, add a new secret, remove the old one. The website does not use it, so nothing breaks.
-- [ ] Database password: Supabase, Settings, Database. Then `DATABASE_URL` in Vercel and `.env.supabase`, and redeploy.
-- [ ] Any password that was ever pasted into a chat.
-- [ ] Every six months, and when someone leaves: `SUPABASE_SECRET_KEY`, `TURNSTILE_SECRET_KEY`, the database password. Make the new one, put it in Vercel, redeploy, test, then remove the old one.
+One at a time, in this order. After each: does the site open, can you sign in? Keep your present sign-in open in a second browser until the end.
 
-## C. Settings only the account owners can change
+1. [ ] **Google client secret.** Google Cloud, the project with the web client, Clients: add a secret, then delete the old one. The website does not use it, so nothing breaks. (The project "VITopia" that opens first is empty. It is another project or another Google account.)
+2. [ ] **Dashboard passwords** that were in a chat. Each person changes their own under Account. Every other sign-in of theirs ends.
+3. [ ] **Database password**, if it was ever in a chat. Supabase, Database, Settings, Reset password. The site is down from that moment until Vercel has the new `DATABASE_URL` and is redeployed: about 3 minutes, so do it at night. Then `.env.supabase`. The backup has its own sign-in and does not change.
+4. [ ] **Supabase secret key.** Settings, API keys: make a second one, put it in Vercel, redeploy, test an upload, then delete the old one.
+5. [ ] **Cloudflare Turnstile.** The widget, Rotate secret key: the old one works for 2 more hours. Vercel, redeploy, vote once.
+6. **Leave `AUTH_SECRET` and `VOTE_SECRET`.** They are apart, 64 characters each, never shown. Changing `AUTH_SECRET` makes everybody set up their phone app again.
 
-**Vercel**
-- [ ] Firewall: turn on Bot Protection in *log* mode, look at it for a day, then *challenge*. Leave `/merchvoting/google/back` and `/api/digilocker/callback` out.
-- [ ] The Hobby plan has one rate-limit rule. Use it for `/vitapadmins` and `/merchvoting/cast`, `POST` only, by IP: 600 in a minute, then challenge. Do not go lower: a whole hostel can share one address.
-- [ ] Know the button **Attack Challenge Mode** for a flood.
-- [ ] Two-step sign-in for every member. Deployment Protection for previews.
-- [ ] Preview settings must not hold the live `DATABASE_URL` or `SUPABASE_SECRET_KEY`. Use a second Supabase project for staging.
-- [ ] Before the festival: check the plan. Hobby is for personal, non-commercial use and has fixed limits.
-- [ ] Optional: `SECURITY_WEBHOOK_URL`, an incoming webhook of a private Teams or Slack channel.
+**If you are locked out:** `node --env-file=.env.supabase scripts/reset-mfa.mjs YOUR-EMAIL --go` prints a new setup code.
+Every six months, and when someone leaves: 3, 4 and 5.
 
-**Supabase**
-- [ ] Two-step sign-in for every member. Public sign-ups stay off.
-- [ ] Authentication: minimum password length 12, leaked-password check on (needs a paid plan), access token life 1 hour or less.
-- [ ] Settings, Database: enforce SSL.
-- [ ] The Free plan makes no backups of its own. Take one with step 2 every week and before every migration, or move to Pro (daily, kept for 7 days).
+## C. Settings, as seen on 26 December 2026
 
-**Google Cloud**
-- [ ] Remove the `localhost` redirect address from the live client. Two-step sign-in on the owner's account.
+| | Seen | To do |
+|---|---|---|
+| **Vercel** previews | Closed to strangers | Nothing |
+| Vercel, Environment Variables | The two secrets for signing are for Production only. `DATABASE_URL`, `VITOPIA_BACKEND` and `NEXT_PUBLIC_*` are for Previews as well | Untick Preview on `DATABASE_URL` and `VITOPIA_BACKEND` |
+| Vercel, Firewall | Flood protection on. No rules of your own. Managed rules need Pro | One rule: path starts with `/vitapadmins`, method POST, by IP, 600 in a minute, then Challenge. Not lower: a hostel can share one address. For a flood: Attack Mode |
+| Vercel plan | Hobby: for personal, non-commercial use | Ask whether the festival, with sponsors, fits; otherwise Pro |
+| **Supabase** encryption | Not enforced | Step A6 |
+| Supabase sign-ups | Off, also anonymous ones. Only the email way is on | Nothing |
+| Supabase return addresses | The live site twice, and an old test address | Remove the one that starts with `bhczxtest` |
+| Supabase staging | None. The only project holds the real data | Make a second project before testing on real servers |
+| Supabase plan | Free: no backups of its own | Section D, or Pro |
+| **Google** return addresses | The live site and `http://localhost:3200` | Remove localhost once you no longer test Google sign-in on your computer |
+| **Cloudflare** Turnstile | One widget, one host name, managed | Open it and see that the name is `vitopia27webtest.protryx.com` |
+| **GitHub** branch rules | None. On a private repository they need a paid plan | With GitHub Team: a rule for `main` with a pull request, one approval, and the checks `secrets`, `code`, `scan`, `browser`; no force pushes. Until then Vercel's own checks stop a broken version |
+| GitHub, Advanced Security | Dependency graph and all alerts are **off** | Turn on Dependency graph, Dependabot alerts and security updates: free |
+| GitHub secret scanning | Not offered on this plan | `scan-secrets.mjs` does it on every push and every build |
+| Two-step sign-in | Not seen: the pages ask for your password | Turn it on for GitHub, Vercel, Supabase, Google and Cloudflare. Whoever opens one of these opens the website |
 
-**Cloudflare**
-- [ ] Turnstile: only the real host names in the widget's list. If the domain is behind Cloudflare: Full (strict), managed rules on, and no caching of `/vitapadmins`, `/merchvoting`, `/sportsportaltestone`.
+## D. Nightly backup and watch (10 minutes)
 
-**GitHub** (Settings, Branches, rule for `main`)
-- [ ] Require a pull request with one approval, a review from code owners, and the checks `secrets`, `code`, `scan`, `browser`. Block force pushes. *Private repositories need a paid plan for this. Until then the host's own checks still stop a broken version.*
-- [ ] Secret scanning and push protection where the plan has them. Two-step sign-in for everyone. Remove people who no longer work on it.
+1. [ ] Supabase, SQL editor: paste `supabase/backup_reader.sql` with a new random password in it, and run it. This sign-in can read and change nothing.
+2. [ ] GitHub, Settings, Secrets and variables, Actions, two new secrets:
+   - `BACKUP_DATABASE_URL`: your `DATABASE_URL` with `backup_reader` in place of the name `postgres`, and the new password
+   - `BACKUP_PASSPHRASE`: the same passphrase as in `.env.supabase`. **Keep it in a password manager as well: without it no backup opens.**
+3. [ ] GitHub, Actions, care, Run workflow. Both parts should turn green.
+4. [ ] GitHub, your picture, Settings, Notifications, Actions: email for failed workflows.
 
-## D. Kept apart
+## E. Kept apart
 
 | | Local | Staging | Live |
 |---|---|---|---|
