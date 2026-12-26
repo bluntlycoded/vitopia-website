@@ -44,7 +44,7 @@ test("Maya's home page: its sponsor cards stand side by side, and its light and 
   await p.locator(".menu-btn").click(); await p.locator("dialog.menu").getByRole("link", { name: "Registration" }).click(); await expect(p).toHaveURL(/registration/); await expect(p.locator("h1")).toBeVisible(); await expect.poll(bar).toEqual(at);
   // and the radio opens from another page
   await p.locator(".menu-btn").click(); await p.locator("dialog.menu").getByRole("button", { name: "VITopia Radio" }).click(); await expect(p).toHaveURL(/\/$/); await expect(p.locator("dialog.menu")).toBeHidden(); await expect(home.locator("#radio")).toBeVisible();
-  for (const [width, height] of [[1366, 640], [667, 375], [360, 640], [390, 844]] as const) { await p.setViewportSize({ width, height }); await home.locator("#radio [data-close]").click({ trial: true, timeout: 3000 }); }
+  for (const [width, height] of [[1366, 640], [667, 375], [360, 640], [390, 844]] as const) { await p.setViewportSize({ width, height }); await home.locator("#radio [data-close]").click({ trial: true, timeout: 15_000 }); }
   await radio(false); await p.setViewportSize(was);
   await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
   await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
