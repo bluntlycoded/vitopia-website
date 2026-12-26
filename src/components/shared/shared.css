@@ -35,6 +35,14 @@
 .archive-note { padding: .7rem 1rem; border-left: 4px solid var(--highlight); max-width: none !important; }
 .contacts, .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(260px, 30%)), 1fr)); /* never more than three to a row, so long names keep to one or two lines */ gap: 1.5rem 2rem; width: 100%; }
 .contact, .team li { display: grid; gap: .15rem; overflow-wrap: anywhere; } .contact b, .team b { font-size: 1.12em; }
+/* the team page: a card for each person, always centred, three to a row. One person left over stands alone at the top, not at the bottom */
+.people { --card: min(260px, calc((100% - 2 * 1.25rem) / 3)); display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem; width: 100%; max-width: 860px; margin: 1.25rem auto 0; padding: 0; list-style: none; }
+.people li { flex: 0 0 var(--card); display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .75rem .75rem 1.1rem; text-align: center; overflow-wrap: anywhere; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 16px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.people[data-one-first] li:first-child { margin-inline: calc((100% - var(--card)) / 2); }
+.people li > :is(img, .who) { width: 100%; height: auto; aspect-ratio: 1; margin-bottom: .5rem; object-fit: cover; border-radius: 10px; } .people b { font-size: 1.12em; line-height: 1.25; } .people li > p { margin: .3rem 0 0; font-size: .95em; }
+.people .who { display: grid; place-items: center; font-size: clamp(1.8rem, 6vw, 3.4rem); font-weight: 700; background: color-mix(in srgb, currentColor 9%, transparent); }
+.page.team-page .sheet > h2 { justify-content: center; } .page.team-page .sheet > :is(h2, p) { justify-self: center; width: auto; max-width: none; margin-inline: auto; text-align: center; }
+@media (max-width: 640px) { .people { --card: calc((100% - .75rem) / 2); gap: .75rem; } .people li { padding: .5rem .4rem .9rem; } .people b { font-size: .95em; hyphens: none; } .people li > span:not(.who) { font-size: .9em; } }
 .contact a { display: inline-flex; gap: .4rem; align-items: center; min-height: 32px; }
 .qa details { width: 100%; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); } /* the arrow stands beside the question, so a second line begins under the first word and the answer lines up with it */
 .qa { gap: 0; } .qa h2 { margin-bottom: 1rem; } .qa summary { position: relative; list-style: none; padding: 1.35rem 0 1.35rem 1.35em; font-weight: 700; font-size: 1.1em; min-height: 48px; } .qa summary::-webkit-details-marker { display: none; } .qa summary::before { content: ""; position: absolute; left: .2em; top: calc(1.35rem + .5em); border-block: .3em solid transparent; border-left: .5em solid currentColor; transition: rotate .15s; } .qa details[open] > summary::before { rotate: 90deg; } .qa details > div { padding: 0 0 1.2rem 1.485em; }
