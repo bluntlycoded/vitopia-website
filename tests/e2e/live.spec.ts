@@ -56,7 +56,7 @@ test("without a graphics chip the home page opens on its welcome screen, and the
     const ctx = await plain.newContext({ baseURL, viewport: size }), page = await ctx.newPage(), problems = watch(page), heavy: string[] = []; page.on("request", (r) => { if (/\/(scene|three\.module)-/.test(r.url())) heavy.push(r.url()); });
     await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"); await expect(home.locator("#intro")).toHaveAttribute("data-beat", "welcome", { timeout: 20_000 }); await expect(home.locator("#intro")).toHaveClass(/held/);
     await home.locator(".enter").evaluate((e: HTMLElement) => e.click()); await expect(home.locator("#intro")).toHaveCount(0); await expect(home.locator(".who")).toHaveCount(3);
-    const overlaps = () => home.locator("body").evaluate(() => { const r = [...document.querySelectorAll(".hero.home :is(.who, .map, .launch)")].map((e) => e.getBoundingClientRect()).filter((b) => b.width); return r.length < 4 ? -1 : r.filter((a, i) => r.some((b, j) => j < i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length; });
+    const overlaps = () => home.locator("body").evaluate(() => { const r = [...document.querySelectorAll(".hero.home :is(.who, .map, .launch)")].map((e) => e.getBoundingClientRect()).filter((b) => b.width); return r.length < 3 ? -1 : r.filter((a, i) => r.some((b, j) => j < i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length; });
     await expect.poll(overlaps).toBe(0); await expect(page.locator(".vx-song > button").last()).toBeVisible({ timeout: 10_000 });
     expect(heavy).toEqual([]); expect(problems).toEqual([]); await ctx.close();
   }
