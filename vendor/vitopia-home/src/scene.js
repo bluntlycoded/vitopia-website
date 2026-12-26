@@ -198,6 +198,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
     t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = mip; t.anisotropy = 4;
     t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; return t;
   };
+  const hand = async t => { try { await t.image.decode(); } catch {} renderer.initTexture(t); await new Promise(r => setTimeout(r, 16)); };
   const q = small ? '_2k' : '';
   const [tB, m1, m2, ...castTex] = await Promise.all([tex(`pB${q}.webp`), tex('m1.webp', false), tex('m2.webp', false), ...CAST.map(c => tex(`hero_${c.key}.webp`))]);
 
@@ -209,7 +210,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({ ...flat, transparent: false, uniforms: U, vertexShader: uvVert, fragmentShader: plateFrag }));
   plate.renderOrder = 0; scene.add(plate);
   const aReady = calm.then(() => tex(`pA${q}.webp`)).then(   // the zones' plate, not needed on the first screen: handing it to the graphics chip held a phone up for half a second in mid-flight
-   t => { renderer.initTexture(t); U.tA.value = t; });
+   async t => { await hand(t); U.tA.value = t; });
 
   /* Things in front of the plate sit on the line from the home camera to their painted position,
      so at rest they line up exactly, and any camera move gives true parallax. */
@@ -363,6 +364,8 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
   // let the driver build the shaders in the background, and draw each two-sided surface once
   scene.traverse(o => { for (const m of [o.material].flat()) if (m) m.forceSinglePass = true; });
   resize(); await renderer.compileAsync(scene, cam);
+  // the pictures go to the graphics chip one at a time, each already unpacked: all together in the first frame they held the page up for half a second on a slow machine
+  for (const t of [tB, m1, m2, ...castTex]) await hand(t);
   return {
     start() { new ResizeObserver(resize).observe(canvas.parentElement); requestAnimationFrame(tick); },
     sleep(v) { asleep = v; }, flyTo, hover, zoneAt, panBy, aReady, onLayout(f) { layoutCb = f; },

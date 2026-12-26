@@ -10,7 +10,7 @@ export function flagTexture(img) { // the fly end, cut to a swallowtail, is on t
   x.fillStyle = '#fff8ea'; x.fillRect(0, 0, w, h);
   [['#0f8f88', 0], ['#19b9a8', 22], ['#ffc240', 44]].forEach(([s, y]) => { x.fillStyle = s; x.fillRect(0, y, w, 22); x.fillRect(0, h - y - 22, w, 22); });
   x.fillStyle = '#0b1730'; x.fillRect(w - 40, 0, 40, h);
-  const k = Math.min(1690 / img.naturalWidth, (h - 190) / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k; x.drawImage(img, 246 + (1690 - iw) / 2, (h - ih) / 2, iw, ih);
+  const k = Math.min(1690 / img.width, (h - 190) / img.height), iw = img.width * k, ih = img.height * k; x.drawImage(img, 246 + (1690 - iw) / 2, (h - ih) / 2, iw, ih);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 

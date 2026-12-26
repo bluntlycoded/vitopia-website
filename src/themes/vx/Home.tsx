@@ -55,7 +55,7 @@ export async function VxHome({ site }: { site: Site }) {
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <link rel="modulepreload" href={M.js} />
     <link rel="modulepreload" href={M.intro} />
-    <link rel="preload" as="image" href="/art/flaglogo-2027.webp" />
+    <link rel="preload" as="fetch" crossOrigin="anonymous" href="/art/flaglogo-2027.webp" />
     <link rel="preload" as="image" href="/art/poster.webp" imageSrcSet="/art/poster_1k.webp 1000w, /art/poster.webp 1720w" imageSizes="100vw" />
     <style>{CSS + CSS_NO_SVH}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(withDates(M.before, data), nonce) }} suppressHydrationWarning />

@@ -28,7 +28,7 @@ export async function playIntro({ el, ready, wake, welcome, done, patience }) {
   el.querySelector('.skipb').onclick = finish; el.querySelector('.enter').onclick = finish; addEventListener('keydown', key);
   let flown; const flight = new Promise(r => { flown = r; });
   try {
-    const img = new Image(); img.src = '/art/flaglogo-2027.webp'; await img.decode(); if (stop()) return;
+    const img = await fetch('/art/flaglogo-2027.webp').then(r => r.blob()).then(createImageBitmap); if (stop()) return;   // unpacked beside the page's own work, not in the middle of it
     gl = new THREE.WebGLRenderer({ canvas: el.querySelector('canvas'), alpha: true, antialias: true }); gl.setPixelRatio(Math.min(devicePixelRatio, gpu() === 'fine' ? 2 : 1)); gl.toneMapping = THREE.NeutralToneMapping; size(); addEventListener('resize', size);
     scene.add(new THREE.HemisphereLight('#f4fbff', '#6d8fb0', 1.9)); const sun = new THREE.DirectionalLight('#fff0d6', 2.9), rim = new THREE.DirectionalLight('#4fd8c8', 2.2); sun.position.set(9, 4, 5); rim.position.set(-6, 3, -5); scene.add(sun, rim);
     const { g: drone, props } = buildDrone(); scene.add(drone);

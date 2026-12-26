@@ -33,7 +33,7 @@ const zoneHero = (key, extra = '') => `<section class="hero zhero"><div class="h
 
 const home = () => `
 <section class="hero home" id="hero">
-  <h1 class="title"><img src="/art/logo-2027.webp" width="1600" height="640" alt="VITOPIA27, the annual festival of VIT-AP Amaravati"></h1>
+  <h1 class="title"><img src="/art/logo-2027.webp" srcset="/art/logo-2027-480.webp 480w, /art/logo-2027-800.webp 800w, /art/logo-2027.webp 1600w" sizes="(max-width: 760px) 260px, 27vw" width="1600" height="640" alt="VITOPIA27, the annual festival of VIT-AP Amaravati"></h1>
   <a class="ball" href="/sports" data-zone="sports" aria-label="Sports Arena"></a>
   <a class="sign" href="/stage" data-zone="stage" data-sign="stage" aria-label="Main Stage: Dance and Music"></a>
   <a class="sign" href="/vasudaikam" data-zone="vasudaikam" data-sign="vasudaikam" aria-label="Vasudaikam"></a>
