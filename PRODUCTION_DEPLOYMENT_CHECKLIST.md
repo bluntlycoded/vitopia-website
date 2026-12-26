@@ -49,10 +49,10 @@ Every six months, and when someone leaves: 3, 4 and 5.
 
 ## D. Nightly backup and watch (10 minutes)
 
-1. [ ] Supabase, SQL editor: paste `supabase/backup_reader.sql` with a new random password in it, and run it. This sign-in can read and change nothing.
+1. [ ] `node --env-file=.env.supabase scripts/backup-secrets.mjs` makes a sign-in that can read and change nothing (`supabase/backup_reader.sql`), and puts the two values below on the clipboard one after the other.
 2. [ ] GitHub, Settings, Secrets and variables, Actions, two new secrets:
-   - `BACKUP_DATABASE_URL`: your `DATABASE_URL` with `backup_reader` in place of the name `postgres`, and the new password
-   - `BACKUP_PASSPHRASE`: the same passphrase as in `.env.supabase`. **Keep it in a password manager as well: without it no backup opens.**
+   - `BACKUP_DATABASE_URL`: the first value
+   - `BACKUP_PASSPHRASE`: the second value, the same passphrase as in `.env.supabase`. **Keep it in a password manager as well: without it no backup opens.**
 3. [ ] GitHub, Actions, care, Run workflow. Both parts should turn green.
 4. [ ] GitHub, your picture, Settings, Notifications, Actions: email for failed workflows.
 
