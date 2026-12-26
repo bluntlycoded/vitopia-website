@@ -203,3 +203,7 @@ test("a day's heading on the schedule never slides over its own event count", as
   await page.setViewportSize({ width: 1366, height: 768 }); await page.goto("/preview/maya/schedule");
   for (const y of [0, 500, 1100, 1700]) { await page.evaluate((top) => scrollTo(0, top), y); await page.waitForTimeout(150); expect(await page.locator(".sb-day > header > div").evaluateAll((all) => all.every((d) => { const h = d.querySelector("h2")!.getBoundingClientRect(), p = d.querySelector("p")?.getBoundingClientRect(); return !p || p.top >= h.bottom - 1; })), `scrolled ${y}`).toBe(true); }
 });
+test("the team page has its three sections, in order", async ({ page }) => {
+  await page.goto("/team"); await expect(page.locator("main .sheet h2")).toHaveText(["Team", "Faculty Coordinators", "Student Coordinators"]);
+  await expect(page.locator("main .sheet").nth(1).locator(".people li").first()).toContainText("onvenor"); await expect(page.getByText("Names will be listed here once they are confirmed.")).toHaveCount(2); // the sample data has the convenors only
+});
