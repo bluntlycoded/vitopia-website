@@ -153,10 +153,6 @@ export const UNI = {
   stats: [
     [200, '', 'acres', 'of campus in Amaravati', 'M12 21v-7M12 14 8.5 11M12 12l3-2.5M7 15a4 4 0 0 1-1.6-7.6A6.5 6.5 0 0 1 18 6.6 4.4 4.4 0 0 1 17 15ZM4 21h16'],
     [8, '', 'schools', 'from engineering to law and business', 'm2 9 10-5 10 5-10 5ZM6 11.5V16c3 3 9 3 12 0v-4.500M22 9v6'],
-    [70, '+', 'clubs', 'technical, cultural, regional and social', 'M4 5h16v6a8 8 0 0 1-16 0ZM8 10h2M14 10h2M8.500 14c2 2 5 2 7 0'],
-    [700, '+', 'companies', 'recruiting through the Career Development Centre', 'M3 8h18v12H3ZM9 8V5h6v3M3 13h18M12 12v2.500'],
-    [11, '', 'storeys', 'in the Central Block, 4,61,303 sq ft', 'M3 21V6q9 4 18 0v15ZM3 11q9 4 18 0M3 16q9 4 18 0M12 21v-3'],
-    [6, '', 'badminton courts', 'among the indoor sports, with squash and rock climbing', 'M9 17a3 3 0 0 0 6 0l3-11-4 2-2-4-2 4-4-2ZM9 17h6M12 4v13'],
   ],
   schools: ['Computer Science and Engineering', 'Electronics Engineering', 'Mechanical Engineering', 'Advanced Sciences', 'Social Sciences and Humanities', 'Law', 'Business', 'Bio Sciences and Technology'],
 };

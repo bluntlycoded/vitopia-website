@@ -9,10 +9,10 @@ export type ColorToken = (typeof COLOR_TOKENS)[number];
 export const COLOR_LABELS: Record<ColorToken, string> = {
   bg: "Background", surface: "Panels", ink: "Text", muted: "Quiet text", primary: "Primary", secondary: "Secondary", accent: "Accent", highlight: "Highlight",
 };
-export const FONT_KEYS = ["shrikhand", "anek", "rozha", "mukta", "forum", "hind", "yatra", "laila"] as const;
+export const FONT_KEYS = ["shrikhand", "anek", "rozha", "mukta", "forum", "hind", "yatra", "laila", "lilita", "roboto"] as const;
 export type FontKey = (typeof FONT_KEYS)[number];
 export const FONT_LABELS: Record<FontKey, string> = {
-  shrikhand: "Shrikhand", anek: "Anek Latin", rozha: "Rozha One", mukta: "Mukta", forum: "Forum", hind: "Hind", yatra: "Yatra One", laila: "Laila",
+  shrikhand: "Shrikhand", anek: "Anek Latin", rozha: "Rozha One", mukta: "Mukta", forum: "Forum", hind: "Hind", yatra: "Yatra One", laila: "Laila", lilita: "Lilita One", roboto: "Roboto Condensed",
 };
 export const EFFECTS = ["scene", "particles", "cursor", "transitions", "scroll", "loader", "texture"] as const;
 export type Effect = (typeof EFFECTS)[number];
@@ -21,7 +21,7 @@ export const EFFECT_LABELS: Record<Effect, string> = {
   scroll: "Scroll animation", loader: "Opening animation", texture: "Patterns and textures",
 };
 export interface ThemeDefinition {
-  slug: ThemeSlug; name: string; colors: Record<ColorToken, string>; heading: FontKey; body: FontKey; scheme: "light" | "dark";
+  slug: ThemeSlug; name: string; colors: Record<ColorToken, string>; heading: FontKey; body: FontKey; /** The big title of a page, where it differs from the other headings. */ title?: FontKey; scheme: "light" | "dark";
 }
 export const THEMES: Record<ThemeSlug, ThemeDefinition> = {
   rangverse: {
@@ -33,7 +33,7 @@ export const THEMES: Record<ThemeSlug, ThemeDefinition> = {
     colors: { bg: "#1B0F14", surface: "#F3E6CF", ink: "#FBF1DF", muted: "#DCC7AE", primary: "#E7A93B", secondary: "#B3121D", accent: "#1E7A5A", highlight: "#F6D27A" },
   },
   maya: {
-    slug: "maya", name: "Maya", scheme: "dark", heading: "yatra", body: "laila",
+    slug: "maya", name: "Maya", scheme: "dark", heading: "lilita", body: "roboto", title: "yatra",
     colors: { bg: "#090B25", surface: "#141742", ink: "#F1ECFF", muted: "#B4B4DC", primary: "#EBC36B", secondary: "#642BFF", accent: "#00E5D4", highlight: "#D946EF" },
   },
 };

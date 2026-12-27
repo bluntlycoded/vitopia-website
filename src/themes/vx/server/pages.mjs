@@ -788,50 +788,19 @@ var UNI = {
 	motto: "Apply Knowledge. Improve Life!",
 	vision: "We shall transform higher education and contribute to the improvement of life itself by the application of knowledge.",
 	about: "VIT-AP is the Andhra Pradesh campus of the Vellore Institute of Technology, at the heart of Amaravati, the state capital. Flexible courses, Engineering Clinics, a mentoring scheme and international transfer programmes sit alongside a campus that never really goes quiet.",
-	stats: [
-		[
-			200,
-			"",
-			"acres",
-			"of campus in Amaravati",
-			"M12 21v-7M12 14 8.5 11M12 12l3-2.5M7 15a4 4 0 0 1-1.6-7.6A6.5 6.5 0 0 1 18 6.6 4.4 4.4 0 0 1 17 15ZM4 21h16"
-		],
-		[
-			8,
-			"",
-			"schools",
-			"from engineering to law and business",
-			"m2 9 10-5 10 5-10 5ZM6 11.5V16c3 3 9 3 12 0v-4.500M22 9v6"
-		],
-		[
-			70,
-			"+",
-			"clubs",
-			"technical, cultural, regional and social",
-			"M4 5h16v6a8 8 0 0 1-16 0ZM8 10h2M14 10h2M8.500 14c2 2 5 2 7 0"
-		],
-		[
-			700,
-			"+",
-			"companies",
-			"recruiting through the Career Development Centre",
-			"M3 8h18v12H3ZM9 8V5h6v3M3 13h18M12 12v2.500"
-		],
-		[
-			11,
-			"",
-			"storeys",
-			"in the Central Block, 4,61,303 sq ft",
-			"M3 21V6q9 4 18 0v15ZM3 11q9 4 18 0M3 16q9 4 18 0M12 21v-3"
-		],
-		[
-			6,
-			"",
-			"badminton courts",
-			"among the indoor sports, with squash and rock climbing",
-			"M9 17a3 3 0 0 0 6 0l3-11-4 2-2-4-2 4-4-2ZM9 17h6M12 4v13"
-		]
-	],
+	stats: [[
+		200,
+		"",
+		"acres",
+		"of campus in Amaravati",
+		"M12 21v-7M12 14 8.5 11M12 12l3-2.5M7 15a4 4 0 0 1-1.6-7.6A6.5 6.5 0 0 1 18 6.6 4.4 4.4 0 0 1 17 15ZM4 21h16"
+	], [
+		8,
+		"",
+		"schools",
+		"from engineering to law and business",
+		"m2 9 10-5 10 5-10 5ZM6 11.5V16c3 3 9 3 12 0v-4.500M22 9v6"
+	]],
 	schools: [
 		"Computer Science and Engineering",
 		"Electronics Engineering",
@@ -1389,29 +1358,34 @@ var FEST = () => [
 	[
 		DAYS,
 		"days",
-		DATES
+		DATES,
+		"/schedule"
 	],
 	[
 		COUNTS.sports[0],
 		"sports events",
 		"team and solo",
+		"/sports",
 		COUNTS.sports[1]
 	],
 	[
 		COUNTS.stage[0],
 		"stage events",
 		"dance, music and more",
+		"/stage",
 		COUNTS.stage[1]
 	],
 	[
 		SHOWS.length,
 		"pro-show nights",
-		"artists revealing soon"
+		"artists revealing soon",
+		"/pro-shows"
 	],
 	[
 		3,
 		"zones",
-		"Sports Arena, Dance &amp; Stage, Vasudaikam"
+		"Sports Arena, Dance &amp; Stage, Vasudaikam",
+		"#zones"
 	]
 ].filter((f) => f[0] > 0);
 var EVENTS = () => MARQUEE ?? [...new Set([...SPORTS, ...STAGE].flatMap((g) => g.rows.map((r) => r[0])).concat(["Vasudaikam", "Pro-shows"]))];
@@ -1493,7 +1467,7 @@ var home = () => `
 </section>
 <section class="wrap about" id="about" aria-labelledby="abouth">${head("<span id=\"abouth\">About VITopia</span>")}
   <div class="agrid"><div>${ABOUT.map((p) => `<p>${p}</p>`).join("")}<div class="btns"><a class="btn" href="/events">See the events</a><a class="btn ghost" href="#legacy">The VITopia story</a></div></div>
-  <div><h3>VITopia in numbers</h3><ul class="nums">${FEST().map(([n, a, b, p = ""]) => `<li><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span><i>${b}</i></li>`).join("")}</ul></div></div></section>
+  <ul class="tally" aria-label="VITopia in numbers">${FEST().map(([n, a, b, go, p = ""]) => `<li><a href="${go}"><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span><i>${b}</i></a></li>`).join("")}</ul></div></section>
 <div class="marquee loop" aria-hidden="true"><div>${EVENTS().map((e) => `<span>${e}</span>`).join("").repeat(2)}</div></div>
 <section class="zones wrap" id="zones">${head("Campus Zones &amp; Events")}<div class="zgrid">${zoneBig()}</div></section>
 ${guest()}
@@ -1508,13 +1482,13 @@ ${!SCHEDULE.length ? "" : `<section class="wrap" id="schedule">${head("Three day
   <div id="slots" role="tabpanel" aria-labelledby="t0"></div>${SCHEDULE_NOTE ? `<p class="note">${SCHEDULE_NOTE}</p>` : ""}</section>`}
 
 <section class="legacy" id="legacy"><div class="wrap story"><header><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><img src="/art/gold_0.webp" alt="" width="660" height="660" loading="lazy" decoding="async"><canvas id="emblem"></canvas></i><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
-  <div><h2>The VITopia story</h2><p>VIT-AP sits on 200 acres in Amaravati, with more than 21,000 students. For three days in February the whole campus turns into this.</p>${HISTORY.length ? "<p class=\"pick\">Pick a year to see who came and what happened.</p>" : ""}</div></header>
+  <div><h2>The VITopia story</h2><p>For three days in February, the whole VIT-AP campus turns into this.</p>${HISTORY.length ? "<p class=\"pick\">Pick a year to see who came and what happened.</p>" : ""}</div></header>
   ${HISTORY.length ? editions("hed") : ""}</div></section>
 
 <section class="host"><div class="wrap">${head("Hosted at <span class=\"nw\">VIT-AP</span>, Amaravati")}
   <div class="post"><a class="pcard" href="/campus"><img src="/art/campus-card.webp" alt="The Central Block of VIT-AP, drawn in 3D" width="1200" height="675" loading="lazy" decoding="async"><b>${UNI.motto}</b><span>Walk the campus in 3D</span></a>
   <ul class="stamps">${UNI.stats.map(([n, p, a, , d]) => `<li><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span></div></li>`).join("")}</ul></div>
-  <div class="pmore"><details><summary>More about VIT-AP</summary><div><p>${UNI.about}</p><p><b>Vision</b> ${UNI.vision}</p><p><b>Eight schools</b> ${UNI.schools.join(", ")}</p><p><b>In numbers</b> ${UNI.stats.map(([n, p, a, b]) => `${n}${p} ${a} ${b}`).join("; ")}</p></div></details>${out(UNI.site, "Visit vitap.ac.in")}</div></div></section>
+  <div class="pmore"><details><summary>More about VIT-AP</summary><div><p>${UNI.about}</p><p><b>Vision</b> ${UNI.vision}</p><p><b>In numbers</b> ${UNI.stats.map(([n, p, a, b]) => `${n}${p} ${a} ${b}`).join("; ")}</p></div></details>${out(UNI.site, "Visit vitap.ac.in")}</div></div></section>
 ` + touch();
 var bill = () => `<ol class="bill soon">${SHOWS.map((s, i) => `<li style="--i:${i}"><span>${s.day}<i>${s.date}, ${s.time}</i></span><div class="q" aria-hidden="true">?</div><h3>${s.name}</h3><p>${s.genre}</p></li>`).join("")}</ol><p class="note">${SHOWS_NOTE}</p>`;
 var cta = (title, text, btns) => `<section class="cta"><div class="wrap"><h2>${title}</h2><p>${text}</p><div class="btns">${btns}</div></div></section>`;

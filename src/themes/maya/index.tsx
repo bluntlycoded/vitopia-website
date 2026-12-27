@@ -30,6 +30,7 @@ import { Timetable } from "./Timetable";
 import { MayaTitle } from "./Title";
 import { RadioButton } from "../vx/RadioButton";
 import { Haptics } from "./Haptics";
+import { LettersRoll } from "./LettersRoll";
 import { Sky } from "../vx/Sky";
 import { isVxHome } from "../vx/when";
 
@@ -41,7 +42,7 @@ const follow = (g: { instagram: string; facebook: string; linkedin: string; yout
 /** The pages named in the top bar itself where there is room; the side menu and the Menu button have the rest. */
 const BAR = [["/guest", "Who is the guest?"], ["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/sponsors", "Sponsors"], ["/team", "Team"], ["/contact", "Contact"]] as const;
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
-  <><Haptics /><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
+  <><Haptics /><LettersRoll /><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
     <header className="my-top"><SiteLink href="/" aria-label="VITopia home" className="my-brand"><Image src="/art/mark-2027.webp" alt="VITopia" width={620} height={244} sizes="150px" preload /></SiteLink>
       <nav className="my-links" aria-label="Quick links, top">{BAR.map(([href, label]) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>
       <SiteLink href="/registration" className="btn my-reg">Register</SiteLink>{isVxHome(site) && <RadioButton />}

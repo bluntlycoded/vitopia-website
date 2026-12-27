@@ -51,6 +51,7 @@ export function themeTokens(slug: ThemeSlug, config: ThemeConfig): Record<string
   const vars: Record<string, string> = {};
   for (const t of COLOR_TOKENS) { vars[`--${t}`] = colors[t]; vars[`--on-${t}`] = readableOn(colors[t]); }
   vars["--font-heading"] = font(config.headingFont, def.heading);
+  vars["--font-title"] = font(config.headingFont, def.title ?? def.heading); // a heading font chosen in the dashboard is for the titles too
   vars["--font-body"] = font(config.bodyFont, def.body);
   vars["--heading-scale"] = String(config.headingScale);
   vars["--motion"] = String(config.animationIntensity);

@@ -266,6 +266,11 @@ main a[href^="mailto:"]:not(.contact a) { padding-block: .65rem; }
 @media (max-width: 560px) { .gg-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gg-kinds label > span { grid-template-columns: 40px minmax(0, 1fr); align-items: center; justify-items: start; padding: .5rem .7rem; text-align: left; } .gg-kinds .figure { height: 46px; } .gp article { grid-template-columns: minmax(0, 1fr); } .gp ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gp-pic { height: 165px; } .gg-stub span { font-size: .82rem; } }
 @media (prefers-reduced-motion: reduce) { .gg-ticket { transition: none; } }
 html.light .gg-kinds .figure { padding: 5px; border-radius: 10px; background: #2a1870; }   /* the figures are drawn in white */
+/* three fonts: Yatra One for the big title of a page, Lilita One for every other heading, Roboto Condensed for text (lib/theme/definitions.ts). The first two have one weight and are never thickened */
+[data-theme="maya"] { font-synthesis-weight: none; } .site[data-theme="maya"] h1 { font-family: var(--font-title), var(--font-heading), serif; font-weight: 400; } .site[data-theme="maya"] :is(h2, h3) { font-weight: 400; } .site[data-theme="maya"] .menu-main a { font-family: var(--font-body), system-ui, sans-serif; font-weight: 700; }
+/* the letters of a pressed button roll over (LettersRoll.tsx), on the site's pages and in the home page's frame alike */
+.btn[data-roll] { filter: brightness(1.12); } .btn[data-roll], .btn[data-roll] :not(.roll, .roll *) { -webkit-text-fill-color: transparent; text-shadow: none; } .btn > .roll { position: absolute; inset: 0; pointer-events: none; } .btn > .roll, .roll * { text-shadow: none !important; }
+.roll i { position: absolute; overflow-x: visible; overflow-y: clip; font-style: inherit; white-space: pre; -webkit-text-fill-color: currentColor; } .roll i::before, .roll i::after { content: attr(data-c); position: absolute; left: 0; top: 0; animation: roll-out .16s cubic-bezier(.5, 0, .2, 1) var(--d) both; } .roll i::after { animation-name: roll-in; } @keyframes roll-out { to { transform: translateY(-100%); } } @keyframes roll-in { from { transform: translateY(100%); } }
 
 /* choices: one rounded box everywhere */
 [data-theme="maya"] :is(.chips button, .filter-more, .filters .field, .filters select, .sb-who a) { border-radius: 12px; }
