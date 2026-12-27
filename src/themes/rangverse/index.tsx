@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SceneSlot } from "@/components/effects/SceneSlot";
 import { Person, type PersonName } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
@@ -42,9 +43,9 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => (
     </footer>
   </>
 );
-export function Socials({ site }: { site: Site }) {
+export function Socials({ site, icons }: { site: Site; icons?: Record<string, ReactNode> }) {
   const links = ([["Instagram", site.general.instagram], ["Facebook", site.general.facebook], ["LinkedIn", site.general.linkedin], ["X", site.general.x], ["YouTube", site.general.youtube || "https://www.youtube.com/@VITAP"]] as const).filter(([, u]) => u);
-  return links.length ? <nav aria-label="Social media"><h2>Follow</h2>{links.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener">{n}</a>)}</nav> : null;
+  return links.length ? <nav aria-label="Social media"><h2>Follow</h2>{links.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener">{icons ? <>{icons[n]}<span>{n}</span></> : n}</a>)}</nav> : null;
 }
 
 const Home: ThemeKit["Home"] = ({ site }) => {

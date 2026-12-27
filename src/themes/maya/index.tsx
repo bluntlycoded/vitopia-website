@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { CalendarDays, Drama, Mic2, Ticket, Trophy } from "lucide-react";
 import { Person } from "@/components/shared/Attire";
 import { Announcements, LiveStrip } from "@/components/shared/Banners";
 import { CategoryLink, EventBody, EventFacts, Photo, RegisterLink, editionDates, tentativeDates, related, whole, eventTitle } from "@/components/shared/bits";
@@ -18,8 +17,10 @@ import { formatIst } from "@/lib/time";
 import type { Artist } from "@/types/content";
 import type { ThemeKit } from "../types";
 import { Chakra } from "./Chakra";
+import { Dock } from "./Dock";
 import { HeroStage } from "./HeroStage";
 import { EventCards } from "./EventCards";
+import { Fold } from "./Fold";
 import { BeatRing, Foot } from "./Foot";
 import { SportLoader } from "./SportLoader";
 import { Veil } from "./Veil";
@@ -43,10 +44,10 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColo
       <nav className="my-links" aria-label="Quick links, top">{BAR.map(([href, label]) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>
       <SiteLink href="/registration" className="btn my-reg">Register</SiteLink>{isVxHome(site) && <RadioButton />}
       <a className="my-uni" href={site.general.universityUrl} target="_blank" rel="noopener">{(["vitap", "vitap_red"] as const).map((f) => <Image key={f} src={`/art/${f}.webp`} alt="VIT-AP University" width={480} height={128} sizes="160px" />)}</a>{LIGHT_MODE && <ModeSwitch dark={c.bg} />}
-      <MenuDialog decoration={<BeatRing />}><ul className="menu-main"><li><SiteLink href="/">Home</SiteLink></li>{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.filter((n) => !NAV_MENU.some((m) => m.href === n.href)).map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{g.title === "VITopia" && isVxHome(site) && <li><RadioButton text /></li>}</ul></section>)}</MenuDialog></header>
+      <MenuDialog decoration={<BeatRing />}><ul className="menu-main"><li><SiteLink href="/">Home</SiteLink></li>{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <Fold key={g.title} as="section" title={g.title}><ul>{g.items.filter((n) => !NAV_MENU.some((m) => m.href === n.href)).map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{g.title === "VITopia" && isVxHome(site) && <li><RadioButton text /></li>}</ul></Fold>)}</MenuDialog></header>
     <nav className="my-orbit" aria-label="Main">{NAV_MAIN.map((n, i) => <NavLink key={n.href} href={n.href} className={`o${i}`}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>
     {isVxHome(site) && <nav className="my-orbit my-orbit-r" aria-label="Follow VITopia">{follow(site.general).map(([n, u], i) => <a key={n} href={u} target="_blank" rel="noopener" className={`o${i + 1}`}><i aria-hidden /><span>{n}</span></a>)}</nav>}
-    <nav className="my-dock" aria-label="Quick links">{([["/sports", "Sports", Trophy], ["/culturals", "Culturals", Drama], ["/pro-shows", "Pro shows", Mic2], ["/schedule", "Schedule", CalendarDays], ["/registration", "Register", Ticket]] as const).map(([h, l, I]) => <NavLink key={h} href={h}><I size={20} aria-hidden /><span>{l}</span></NavLink>)}</nav>
+    <Dock />
     <div className="my-main"><Announcements site={site} /><LiveStrip site={site} /><main id="main">{children}</main>
       <Foot site={site} /></div></>); };
 

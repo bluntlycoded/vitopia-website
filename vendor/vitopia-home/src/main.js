@@ -268,6 +268,7 @@ function initCampus() {
     const back = e => { if (e.origin === location.origin && e.source === window.parent && e.data?.vxWalk === false) on?.leave(); }; addEventListener('message', back); cleanup.push(() => removeEventListener('message', back));
     const pickStop = k => { const b = $(`[data-stop="${k}"]`); if (!b) return; $$('[data-stop]').forEach(s => s.setAttribute('aria-pressed', s === b)); b.parentElement.scrollTo({ left: b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' }); c.flyTo(k); $('.cfact').innerHTML = keep(PLACES[k] ?? ''); if (window.parent !== window) window.parent.postMessage({ vxPlace: k }, location.origin); /* inside the website the line about the place stands under the map (CampusPlace.tsx) */ };
     box.addEventListener('click', e => { const b = e.target.closest('.stops button'); if (!b) return; if ('walk' in b.dataset) return void walk(); if (b.dataset.zoom) return c.zoom(+b.dataset.zoom); pickStop(b.dataset.stop); });
+    if ((() => { try { return new URLSearchParams(window.parent.location.search).has('walk'); } catch { return false; } })()) walk();   // /campus-map?walk=1 goes straight in
   }).catch(e => { if (dead) return; console.warn('3D campus unavailable', e); $('.ctext p').textContent = 'The 3D view could not start on this device. Use the Google Maps link below instead.'; $('.stops').remove(); $('.cload')?.remove(); });
   cleanup.push(() => { dead = true; ro.disconnect(); c?.dispose(); });
   if (gpu() !== 'none') return void open();

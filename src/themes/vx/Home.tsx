@@ -5,12 +5,14 @@ import { SiteLink } from "@/components/shared/SiteContext";
 import { mediaOf, type Site } from "@/lib/content/site";
 import { themeTokens } from "@/lib/theme/config";
 import { LIGHT_MODE, MODE_BOOT } from "@/lib/theme/mode";
+import { CampusWalk } from "../maya/CampusWalk";
 import { Foot } from "../maya/Foot";
 import { Boot, Ours } from "./Boot";
 import { homeData } from "./data";
 import M from "./markup.json";
 import { PAGES, applyData } from "./server/pages.mjs";
 import { hasClass, keepWhole, split } from "./split";
+
 
 export { isVxHome } from "./when";
 const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/culturals", "/campus": "/campus-map", "/passes": "/registration", "/travel": "/transportation" };
@@ -48,6 +50,7 @@ export async function VxHome({ site }: { site: Site }) {
     merch: <Ours key="merch" {...theme}>
       {h.showMerch && <section className="my-line my-merch"><h2>Merchandise</h2>{merch.length ? <><MerchShelf site={site} items={merch.slice(0, 4)} /><SiteLink className="btn btn-quiet" href="/merchandise">All merchandise</SiteLink></> : <MerchTeaser edition={current?.name} link />}</section>}
     </Ours>,
+    walk: <Ours key="walk" {...theme} className={`${theme.className} cw-only`}><CampusWalk /></Ours>,
     cta: h.showSponsors ? <SponsorBelt key="belt" site={site} /> : null,
   };
   return <>
@@ -64,6 +67,7 @@ export async function VxHome({ site }: { site: Site }) {
       {parts.flatMap((s, i) => {
         if (hasClass(s, "guest")) return [ours.merch];   // their guest teaser has a page of its own here (/guest); the merchandise stands in its place
         const el = createElement(s.tag, { key: i, ...s.props, suppressHydrationWarning: true, dangerouslySetInnerHTML: { __html: s.html } });
+        if (s.props.id === "about") return [el, ours.walk];   // phones: the way into the 3D campus, after "About VITopia"
         return hasClass(s, "cta") ? [ours.cta, el] : [el];   // the sponsors strip runs just above "Partner with VITopia"
       })}
     </main>
@@ -195,7 +199,33 @@ main#page :is(.faq details p,.schools){text-align:start;hyphens:manual}main#page
 /* monitors wider than 1920: the text grows with the screen there, so the columns, the bar at the top and its logos grow by the same measure */
 @media (min-width:1921px){.wrap,.vx-belt .rule,.vx-belt-note{max-width:82.5rem}main#page>.wrap{max-width:calc(82.5rem + 440px)}.faq>div,.lineups .eds{max-width:61.25rem}.nav{width:min(107.5rem,calc(100% - 2 * var(--gap)));height:4.7rem}.nav nav{height:3.75rem;gap:2.25rem;padding:0 3.25rem}.nav .pline{top:4.15rem;left:calc(50% - 12.5rem);right:calc(50% - 12.5rem)}.nav .brand{width:9.9rem;height:4.1rem}.nav .brand img{width:9.1rem}.nav .uni img{width:9.9rem}.nav .reg{flex:none}.nav .play{width:2.9rem;height:2.9rem}.hero.home .hud.map{width:17rem}}
 /* links in one line stay big enough for a finger */
-.tgrid .soc a{padding-block:4px}`;
+.tgrid .soc a{padding-block:4px}
+/* phones: the same sections, packed for a thumb. What stood in a tall pile is a row to swipe, with the next one showing at the edge */
+@media (max-width:760px) and (orientation:portrait){
+main#page>section:not(.hero){padding-block:30px!important}
+main#page .rule{margin-bottom:18px}main#page .rule h2{font-size:1.75rem}
+main#page :is(.zgrid,.gboards,.nights,.nums.uni){display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(var(--gap) * -1);padding:6px var(--gap);scroll-padding-inline:var(--gap)}
+main#page :is(.zgrid,.gboards,.nights,.nums.uni)::-webkit-scrollbar{display:none}
+main#page :is(.zgrid,.gboards,.nights,.nums.uni)>*{flex:none;scroll-snap-align:start;transform:none}
+main#page .zgrid>*{width:78%}main#page .gboards.wrap.wrap{margin-inline:0;padding-inline:24px;scroll-padding-inline:24px;gap:10px}main#page .gboards.wrap.wrap>*{width:100%;box-sizing:border-box;scroll-snap-align:center}main#page .nights>*{width:62%}main#page .nums.uni>*{width:42%}
+.zbig .zt{padding:12px 16px 0}.zbig .zd{padding:6px 16px 0;font-size:1rem;line-height:1.4}.zbig .zn{margin:12px 16px 0;padding:10px 0 12px}
+.gboard{padding:14px}.gboard li a{grid-template-columns:42px minmax(0,1fr) auto;gap:11px;min-height:60px;padding:7px 2px}.gpic{width:42px;height:42px;border-radius:12px}.gpic svg{height:34px}.gwho small{font-size:.88rem;line-height:1.25}.gboard i{font-size:1.3rem}.gboard ul{display:flex;flex-direction:column;justify-content:space-around}.gboard .btn{min-height:46px}
+main#page .about .nums{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}main#page .about .agrid{gap:24px}
+main#page .count{gap:18px}main#page .count .digits{margin-top:12px}
+main#page .legacy .story>header{gap:10px}main#page .legacy .emblem{max-width:230px}main#page .legacy h2{font-size:2.1rem}main#page .legacy header p{margin:8px 0 0}main#page .eds{margin-top:18px}
+main#page .hgrid{gap:22px}main#page .motto{font-size:1.6rem;margin-bottom:10px}
+.vx-ours .my-merch{padding-block:30px}
+.vx-belt-run{margin-top:14px;padding-block:12px}.vx-belt-run li a{height:64px;min-width:150px}
+/* under the painting: the countdown is a strip with its button beside it, and the map takes the full width below */
+.hero.home{grid-template:78px minmax(0,1fr)/minmax(0,1fr)!important}.hero.home .hud{max-height:none!important}
+.hero.home .launch{order:-1;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:0 12px!important;padding:8px 12px!important}.hero.home .launch p{font-size:.86rem!important;text-align:left!important;margin:0}.hero.home .launch b{font-size:clamp(1.25rem,7vw,1.85rem)!important;grid-row:2;text-align:left}.hero.home .launch .btn{grid-area:1/2/span 2;margin:0!important;min-height:46px;padding-inline:14px}.hero.home .map .go3d{min-height:46px}
+@media (max-width:360px){.hero.home .launch b{font-size:1.05rem!important}.hero.home .launch .btn{padding-inline:10px;font-size:.78rem!important}}@media (max-height:700px){.hero.home .mapbox{display:none!important}.hero.home{grid-template-rows:78px 62px!important}}
+.hero.home .who{min-height:44px!important;box-sizing:border-box}
+/* the painting ends with room for the song and the bottom bar: the next heading begins right under that room, not a whole section further down */
+main#page>#about{margin-top:-74px}html{overscroll-behavior-x:none}
+/* back to the top: a tab on the edge, like the song's on the other side, so it no longer lies over the numbers */
+.totop{right:0!important;width:28px!important;height:48px!important;border-radius:14px 0 0 14px!important;overflow:hidden}.totop b,.totop circle,.totop .ring{display:none}.totop svg{position:absolute;left:50%;top:50%;width:62px;height:62px;translate:-50% -50%}
+}`;
 // browsers that do not know svh (Android before 2022) would lose every height set with it: the same rules again, in vh, for them only
 const CSS_NO_SVH = `@supports not (height:1svh){${CSS.replaceAll("svh", "vh")}}`;
 

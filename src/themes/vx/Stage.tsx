@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { going } from "@/components/shared/Offline";
 import { useSitePath } from "@/components/shared/SiteContext";
@@ -61,16 +61,58 @@ function empty(x: number, y: number, w: number, h: number) {
   }
   return true;
 }
-/** Phones: the song is a circle while the page moves, and opens into its pill once the page stands still and the pill would cover nothing (stage.css). */
-let still = 0;
+/** Phones: the song is a circle while the page moves. Once the page stands still it opens into its pill if that would cover nothing, and if even the circle would cover something it slides to the edge of the screen (stage.css). */
+let still = 0, pulled = false, pushed = false;
 function room(moving: boolean) {
+  if (moving) pulled = false; else if (pulled) return;   // pulled out by hand it stays out until the page moves
   const mark = (on: boolean) => document.documentElement.toggleAttribute("data-vx-wide", on);
-  if (!matchMedia("(max-width: 760px)").matches) { clearTimeout(still); return mark(false); }
-  if (moving) mark(false); clearTimeout(still);
+  const tuck = (on: boolean) => document.documentElement.toggleAttribute("data-vx-tuck", on);
+  if (!matchMedia("(max-width: 760px)").matches) { clearTimeout(still); tuck(false); return mark(false); }
+  if (moving) { mark(false); calmNudge(); } clearTimeout(still);
+  if (pushed) { mark(false); return tuck(true); }   // put away by hand it stays away until it is pulled out
   still = window.setTimeout(() => {
-    const song = document.querySelector<HTMLElement>(".vx-song"); if (!song || !matchMedia("(max-width: 760px)").matches) return mark(false);
-    const r = song.getBoundingClientRect(); try { mark(empty(r.left, r.top, parseFloat(getComputedStyle(song).getPropertyValue("--song-w")), r.height)); } catch { mark(false); }
+    const song = document.querySelector<HTMLElement>(".vx-song"); if (!song || !matchMedia("(max-width: 760px)").matches) { tuck(false); return mark(false); }
+    // its own place, wherever it has slid to (a transform does not change these)
+    const x = song.offsetLeft, y = song.offsetTop, h = song.offsetHeight;
+    try { const free = empty(x, y, h, h); tuck(!free); if (!free) nudge(); mark(free && empty(x, y, parseFloat(getComputedStyle(song).getPropertyValue("--song-w")), h)); } catch { tuck(false); mark(false); }
   }, 400);
+}
+/** Phones: the pill opened by hand, or put away at the edge by hand. Opened, it stays open until the page moves; put away, it stays away until it is opened. */
+function byHand(open: boolean) { const root = document.documentElement; calmNudge(); clearTimeout(still); pulled = open; pushed = !open; root.toggleAttribute("data-vx-tuck", !open); root.toggleAttribute("data-vx-wide", open); }
+/** The first time the song tucks itself away on this device, its tab leans out twice, to show that it can be pulled (stage.css). */
+const NUDGED = "vitopia-song-nudged"; let nudging = 0;
+function nudge() {
+  const root = document.documentElement; try { if (localStorage.getItem(NUDGED)) return; } catch { return; }
+  if (root.hasAttribute("data-vx-menu") || document.querySelector("dialog[open]") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  root.setAttribute("data-vx-nudge", ""); clearTimeout(nudging);
+  nudging = window.setTimeout(() => { root.removeAttribute("data-vx-nudge"); try { localStorage.setItem(NUDGED, "1"); } catch { /* storage blocked */ } }, 1900);
+}
+const calmNudge = () => { clearTimeout(nudging); document.documentElement.removeAttribute("data-vx-nudge"); };
+/**
+ * Phones: a swipe to the right beside the tucked song pulls it out, opened into its pill, and a swipe to the left on the song puts it away again. The outer
+ * 40 pixels belong to the phone, whose own Back swipe starts there and cannot be stopped by a page, so the swipe counts from beside the tab; one on the tab
+ * itself counts too, where the phone lets it through. It only listens: what lies under the finger is pressed and scrolled as always, and a row that itself
+ * moves sideways keeps its swipes. Over rows marked data-song-yields a small unseen patch beside the tab (.vx-grab) takes the swipe instead of the row.
+ */
+function pullable(w: Window) {
+  let from: { x: number; y: number; out: boolean } | null = null; const root = document.documentElement;
+  const set = (d: number) => { root.toggleAttribute("data-vx-pulling", d > 0); if (d > 0) root.style.setProperty("--pull", `${d}px`); else root.style.removeProperty("--pull"); };
+  const sideways = (e: Element | null) => { for (; e; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(w.getComputedStyle(e).overflowX)) return true; return false; };
+  const start = (e: TouchEvent) => {
+    from = null; set(0); const song = document.querySelector<HTMLElement>(".vx-song"), t = e.touches[0]; if (!song || !t || e.touches.length > 1 || !matchMedia("(max-width: 760px)").matches) return;
+    const on = t.target as Element, own = !!on.closest?.(".vx-song"), out = root.hasAttribute("data-vx-tuck");
+    if (!own && (!out || t.clientX < 40 || t.clientX > 170 || Math.abs(t.clientY - song.offsetTop - song.offsetHeight / 2) > 64 || on.closest?.("input, select, textarea, dialog, .my-dock") || sideways(on))) return;
+    calmNudge(); from = { x: t.clientX, y: t.clientY, out };
+  };
+  const move = (e: TouchEvent) => {
+    const t = e.touches[0]; if (!from || !t) return; const d = (t.clientX - from.x) * (from.out ? 1 : -1), dy = Math.abs(t.clientY - from.y);
+    if (e.touches.length > 1 || dy > 24 || (dy > 8 && dy > d)) { from = null; return set(0); }
+    if (d < 36) return set(d > dy ? d : 0);
+    const { out } = from; from = null; byHand(out); root.style.removeProperty("--pull");
+  };
+  const end = () => { from = null; set(0); };
+  w.addEventListener("touchstart", start, { passive: true }); w.addEventListener("touchmove", move, { passive: true }); w.addEventListener("touchend", end); w.addEventListener("touchcancel", end);
+  return () => { end(); w.removeEventListener("touchstart", start); w.removeEventListener("touchmove", move); w.removeEventListener("touchend", end); w.removeEventListener("touchcancel", end); };
 }
 /** Going down a page the song card folds to its moving bars; going up, or at the top, its button is there again (wider screens; phones: room). */
 let lastY = 0;
@@ -96,7 +138,7 @@ function follow(w: Window) {
 const hooked = new WeakSet<Document>();
 /** Joins the home page's frame to the site, once: its scroll moves the sky and its first tap may start the song. */
 function hook(w: Window | null | undefined) {
-  try { if (!w || w.location.pathname !== "/vx-home" || w.document.readyState !== "complete" || hooked.has(w.document)) return; hooked.add(w.document); autoStart(w); follow(w); } catch { /* not this site's page */ }
+  try { if (!w || w.location.pathname !== "/vx-home" || w.document.readyState !== "complete" || hooked.has(w.document)) return; hooked.add(w.document); autoStart(w); follow(w); pullable(w); } catch { /* not this site's page */ }
 }
 function autoStart(target: Window) {
   const go = () => { if (waiting) return; if (stopped) return off(); if (!state.playing) song.play(); else off(); };
@@ -121,12 +163,17 @@ export const song = {
 const useSong = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state, () => state);
 
 const position = () => audio?.currentTime ?? at, progress = () => { const d = audio?.duration ?? 0; return d > 0 ? Math.min(1, position() / d) : 0; };
+/** A tap on the unseen patch beside the tab goes to what lies under it. */
+const through = (e: MouseEvent<HTMLElement>) => { const patch = e.currentTarget; patch.style.display = "none"; const under = document.elementFromPoint(e.clientX, e.clientY); patch.style.display = ""; if (under instanceof HTMLElement) under.click(); else under?.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true })); };
 
-/** The song card, bottom left on every page: the bars move while it plays, the button pauses and plays it, and the card itself opens the disc. */
+const PHONE = "(max-width: 760px)";
+const usePhone = () => useSyncExternalStore((f) => { const m = matchMedia(PHONE); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, () => matchMedia(PHONE).matches, () => false);
+/** The song card, bottom left on every page: the bars move while it plays, the button pauses and plays it, and the card itself opens the disc. On phones it only opens into its pill, and tapped again it goes back to the edge. */
 export function SongDock() {
-  const s = useSong(), [disc, setDisc] = useState<{ from: DOMRect | null } | null>(null);
+  const s = useSong(), phone = usePhone(), [disc, setDisc] = useState<{ from: DOMRect | null } | null>(null);
   return <><section className="vx-song" data-on={s.playing || undefined} aria-label="VITopia song">
-    <button type="button" className="vx-open" aria-label="VITopia song: open the player" aria-haspopup="dialog" onClick={(e) => { setDisc({ from: e.currentTarget.getBoundingClientRect() }); if (!state.playing && !state.held) song.toggle(); }}>
+    <div className="vx-grab" aria-hidden onClick={through} />
+    <button type="button" className="vx-open" aria-label={phone ? "VITopia song: show or put away its button" : "VITopia song: open the player"} aria-haspopup={phone ? undefined : "dialog"} onClick={(e) => { if (phone) return byHand(!document.documentElement.hasAttribute("data-vx-wide")); setDisc({ from: e.currentTarget.getBoundingClientRect() }); if (!state.playing && !state.held) song.toggle(); }}>
       <span className="vx-eq" aria-hidden><i /><i /><i /><i /></span><b>VITopia song</b></button>
     <button type="button" aria-pressed={s.playing} disabled={s.held} onClick={() => song.toggle()}>{s.held ? "Radio on" : s.playing ? "Pause" : "Play"}</button>
   </section>
@@ -156,8 +203,9 @@ export function VxStage({ start: first }: { start: boolean }) {
     const read = () => { if (!document.querySelector(".vx-mark")) fold(window.scrollY); };
     fold(0); window.addEventListener("scroll", read, { passive: true });
     // the page grew or shrank under the song: filters opened, a list arrived, the phone was turned
-    const grown = new ResizeObserver(() => room(false)); grown.observe(document.body); return () => { window.removeEventListener("scroll", read); grown.disconnect(); clearTimeout(still); };
+    const grown = new ResizeObserver(() => room(false)); grown.observe(document.body); return () => { window.removeEventListener("scroll", read); grown.disconnect(); clearTimeout(still); calmNudge(); };
   }, [path]);
+  useEffect(() => pullable(window), []);
   // arriving shows the frame; leaving fades it out over the next page, then keeps it loaded and resting, so coming back is instant
   const [was, setWas] = useState(home);
   if (home !== was) { setWas(home); if (home) { setShown(true); setOut(false); setAway(false); setZoom(false); } else { setAway(false); setOut(true); } }
