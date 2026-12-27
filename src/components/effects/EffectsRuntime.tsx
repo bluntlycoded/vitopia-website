@@ -5,10 +5,10 @@ import { useSite, useSitePath } from "@/components/shared/SiteContext";
 import type { ThemeSlug } from "@/lib/theme/definitions";
 import { useQuality } from "./quality";
 
-const CURSORS: Record<ThemeSlug, ComponentType<{ density: number }>> = {
+/** Maya has none: nothing follows the pointer there, and its pages scroll the way the computer itself does. */
+const CURSORS: Partial<Record<ThemeSlug, ComponentType<{ density: number }>>> = {
   rangverse: dynamic(() => import("@/themes/rangverse/Cursor"), { ssr: false }),
   navarasa: dynamic(() => import("@/themes/navarasa/Cursor"), { ssr: false }),
-  maya: dynamic(() => import("@/themes/maya/Cursor"), { ssr: false }),
 };
 /**
  * The single owner of scroll animation. GSAP drives scroll-linked movement and Lenis feeds it;
@@ -18,7 +18,7 @@ export function EffectsRuntime() {
   const { theme, version, smoothScroll } = useSite();
   const path = useSitePath();
   const q = useQuality();
-  const scroll = q.on("scroll"), motion = q.motion, lenisOn = scroll && smoothScroll && !q.coarse;
+  const scroll = q.on("scroll"), motion = q.motion, lenisOn = scroll && smoothScroll && !q.coarse && theme !== "maya";
   const Cursor = CURSORS[theme];
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export function EffectsRuntime() {
     return () => { dead = true; cleanup(); };
   }, [path, theme, version, scroll, motion, lenisOn]);
 
-  return <>{q.on("cursor") && <Cursor key={theme} density={q.particles} />}{q.on("transitions") && <PageTransition />}</>;
+  return <>{q.on("cursor") && Cursor && <Cursor key={theme} density={q.particles} />}{q.on("transitions") && <PageTransition />}</>;
 }
 /** Plays the theme's wipe after a navigation or theme change. Purely decorative: it never delays the new page. */
 function PageTransition() {

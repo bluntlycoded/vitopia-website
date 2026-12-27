@@ -58,10 +58,10 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
   .vx-song b { display: none; } .vx-song .vx-open.vx-open { box-sizing: border-box; flex: none; justify-content: center; width: 45px; min-width: 0; height: 100%; min-height: 0; margin: 0; padding: 0; }
   .vx-song > button:last-child { flex: 1; min-width: 0; margin-right: 5px; padding: 0; overflow: hidden; white-space: nowrap; transition: opacity .2s ease, visibility .28s; } html:not([data-vx-wide]) .vx-song > button:last-child:not(:focus-visible) { margin: 0; opacity: 0; visibility: hidden; }
   .vx-song .vx-eq { transition: transform .28s ease; }
-  html[data-vx-tuck] .vx-song:not(:has(:focus-visible)) { --tuck: calc(48px + .75rem - 15px); transform: translateX(min(0px, calc(var(--pull, 0px) - var(--tuck)))); border-radius: 0 14px 14px 0; } /* --pull: how far a finger has drawn it out (pullable in Stage.tsx) */
-  html[data-vx-tuck] .vx-song:not(:has(:focus-visible)) .vx-eq { transform: translate(15.5px, -7px) scale(.5, .7); }
+  html[data-vx-tuck] .vx-song:not(:has(:focus-visible)) { --tuck: calc(48px + .75rem - 12px); transform: translateX(min(0px, calc(var(--pull, 0px) - var(--tuck)))); border-radius: 0 14px 14px 0; } /* --pull: how far a finger has drawn it out (pullable in Stage.tsx) */
+  html[data-vx-tuck] .vx-song:not(:has(:focus-visible)) .vx-eq { transform: translate(16.5px, -7px) scale(.4, .7); }
   /* the tab's little arrow: it can be pulled out */
-  .vx-song::after { content: ""; position: absolute; right: 6px; bottom: 10px; box-sizing: border-box; width: 7px; height: 7px; border: solid #ffc24d; border-width: 2px 2px 0 0; rotate: 45deg; opacity: 0; pointer-events: none; transition: opacity .2s ease; } html[data-vx-tuck] .vx-song:not(:has(:focus-visible))::after { opacity: 1; }
+  .vx-song::after { content: ""; position: absolute; right: 4px; bottom: 10px; box-sizing: border-box; width: 7px; height: 7px; border: solid #ffc24d; border-width: 2px 2px 0 0; rotate: 45deg; opacity: 0; pointer-events: none; transition: opacity .2s ease; } html[data-vx-tuck] .vx-song:not(:has(:focus-visible))::after { opacity: 1; }
   .vx-song { touch-action: pan-y; } html[data-vx-pulling] .vx-song { transition: none; } /* under the finger it follows at once */
   html[data-vx-pulling]:not([data-vx-tuck]) .vx-song { transform: translateX(calc(-1 * var(--pull, 0px))); }
   /* beside the tab, 40 to 130 pixels from the screen's edge: only on pages with a row that would take the swipe itself */
