@@ -35,7 +35,7 @@ const zoneHero = (key, extra = '') => `<section class="hero zhero"><div class="h
 
 const home = () => `
 <section class="hero home" id="hero">
-  <h1 class="title"><img src="/art/logo-2027.webp" srcset="/art/logo-2027-480.webp 480w, /art/logo-2027-800.webp 800w, /art/logo-2027.webp 1600w" sizes="(max-width: 760px) 260px, 27vw" width="1600" height="640" alt="VITOPIA27, the annual festival of VIT-AP Amaravati"></h1>
+  <h1 class="title"><img src="/art/logo-2027.webp" srcset="/art/logo-2027-480.webp 480w, /art/logo-2027-800.webp 800w, /art/logo-2027.webp 1600w" sizes="(max-width: 760px) 260px, max(28vw, 72vh)" width="1600" height="640" alt="VITOPIA27, the annual festival of VIT-AP Amaravati"></h1>
   <a class="ball" href="/sports" data-zone="sports" aria-label="Sports Arena"></a>
   <a class="sign" href="/stage" data-zone="stage" data-sign="stage" aria-label="Main Stage: Dance and Music"></a>
   <a class="sign" href="/vasudaikam" data-zone="vasudaikam" data-sign="vasudaikam" aria-label="Vasudaikam"></a>
@@ -122,8 +122,7 @@ const hero = (h, p, btns = '') => `<section class="hero zhero"><div class="htext
 const card = ([n, r, m]) => `<li class="person"><i aria-hidden="true">${ini(n)}</i><b>${n}</b><span>${r}</span>${m ? `<a href="mailto:${m}">${m}</a>` : ''}</li>`;
 
 const touch = () => `<section class="touch" id="contact"><div class="wrap tgrid"><div><h2>Get in touch</h2><p>${D.CONVENOR.tagline}</p><a class="btn" href="mailto:${D.CONVENOR.mail}">Write to us</a></div>
-  <dl>${D.CONVENOR.name ? `<div><dt>${D.CONVENOR.role}</dt><dd>${D.CONVENOR.name}</dd></div>` : ''}<div><dt>Enquiries</dt><dd><a href="mailto:${D.CONVENOR.mail}">${D.CONVENOR.mail}</a></dd></div>
-  <div><dt>Follow VITopia</dt><dd class="soc"><a href="${D.LINKS.instagram}" target="_blank" rel="noopener">Instagram</a><a href="${D.LINKS.facebook}" target="_blank" rel="noopener">Facebook</a><a href="${D.LINKS.linkedin}" target="_blank" rel="noopener">LinkedIn</a><a href="${D.LINKS.youtube}" target="_blank" rel="noopener">YouTube</a></dd></div></dl></div></section>`;
+  <dl>${D.CONVENOR.name ? `<div><dt>${D.CONVENOR.role}</dt><dd>${D.CONVENOR.name}</dd></div>` : ''}<div><dt>Enquiries</dt><dd><a href="mailto:${D.CONVENOR.mail}">${D.CONVENOR.mail}</a></dd></div></dl></div></section>`;
 const team = () => hero('The team', 'The people behind VITopia.', '<a class="btn" href="#join">Join a student team</a><a class="btn ghost" href="#contact">Get in touch</a>')
   + `<section class="wrap crew"><p class="lede2">VITopia 2027 is organised by faculty coordinators, working with student teams on every desk to bring three days of sport, music and culture to the VIT-AP campus.</p>
     <div><h2>Convenor</h2><div class="conv"><i aria-hidden="true">${ini(D.CONVENOR.name)}</i><div><span>${D.CONVENOR.role}</span><b>${D.CONVENOR.name}</b><a href="mailto:${D.CONVENOR.mail}">Enquiries · ${D.CONVENOR.mail}</a></div></div></div></section>`

@@ -37,7 +37,7 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 @media (prefers-reduced-motion: reduce) { html[data-vx-zoom] .my-main { animation: none; } .vx-frame { transition: none; } }
 
 .vx-song { position: fixed; z-index: 36; left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 99px; background: #0d2224; border: 1.5px solid #2c5a55; box-shadow: 0 8px 22px #04100f; color: #e9f6f2; font: 700 .86rem/1 var(--font-body), system-ui, sans-serif; }
-.vx-song b { white-space: nowrap; }
+.vx-song b { white-space: nowrap; } .vx-grab { display: none; }
 .vx-song button { min-width: 74px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: linear-gradient(90deg, #6fe0d4, #ffc24d); color: #10201f; font: inherit; cursor: pointer; }
 .vx-song button:disabled { opacity: .6; cursor: default; }
 .vx-song button:focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }
@@ -51,13 +51,26 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 @media (max-width: 1179px) { .vx-song { left: .75rem; bottom: calc(max(.75rem, env(safe-area-inset-bottom)) + 66px); } }
 
 /* phones: a circle with the moving bars, just above the bottom bar. Once the page stands still and the place beside it is empty it opens
-   into a pill with the button (data-vx-wide, set by room() in Stage.tsx, which reads --song-w: the pill's width) */
+   into a pill with the button (data-vx-wide, set by room() in Stage.tsx, which reads --song-w: the pill's width). Where even the circle
+   would cover something it slides to the edge as a slim tab, inside the page's own margin (data-vx-tuck); focus brings it back out */
 @media (max-width: 760px) {
-  .vx-song { --song-w: 140px; box-sizing: border-box; width: 48px; height: 48px; bottom: calc(var(--bar-h, calc(52px + .4rem)) + env(safe-area-inset-bottom) + .6rem); padding: 0; gap: 0; transition: width .28s ease; } html[data-vx-wide] .vx-song, .vx-song:has(> button:last-child:focus-visible) { width: var(--song-w); }
+  .vx-song { --song-w: 140px; box-sizing: border-box; width: 48px; height: 48px; bottom: calc(var(--bar-h, calc(52px + .4rem)) + env(safe-area-inset-bottom) + .6rem); padding: 0; gap: 0; transition: width .28s ease, transform .28s ease, border-radius .28s ease; } html[data-vx-wide] .vx-song, .vx-song:has(> button:last-child:focus-visible) { width: var(--song-w); }
   .vx-song b { display: none; } .vx-song .vx-open.vx-open { box-sizing: border-box; flex: none; justify-content: center; width: 45px; min-width: 0; height: 100%; min-height: 0; margin: 0; padding: 0; }
   .vx-song > button:last-child { flex: 1; min-width: 0; margin-right: 5px; padding: 0; overflow: hidden; white-space: nowrap; transition: opacity .2s ease, visibility .28s; } html:not([data-vx-wide]) .vx-song > button:last-child:not(:focus-visible) { margin: 0; opacity: 0; visibility: hidden; }
+  .vx-song .vx-eq { transition: transform .28s ease; }
+  html[data-vx-tuck] .vx-song:not(:has(:focus-visible)) { --tuck: calc(48px + .75rem - 15px); transform: translateX(min(0px, calc(var(--pull, 0px) - var(--tuck)))); border-radius: 0 14px 14px 0; } /* --pull: how far a finger has drawn it out (pullable in Stage.tsx) */
+  html[data-vx-tuck] .vx-song:not(:has(:focus-visible)) .vx-eq { transform: translate(15.5px, -7px) scale(.5, .7); }
+  /* the tab's little arrow: it can be pulled out */
+  .vx-song::after { content: ""; position: absolute; right: 6px; bottom: 10px; box-sizing: border-box; width: 7px; height: 7px; border: solid #ffc24d; border-width: 2px 2px 0 0; rotate: 45deg; opacity: 0; pointer-events: none; transition: opacity .2s ease; } html[data-vx-tuck] .vx-song:not(:has(:focus-visible))::after { opacity: 1; }
+  .vx-song { touch-action: pan-y; } html[data-vx-pulling] .vx-song { transition: none; } /* under the finger it follows at once */
+  html[data-vx-pulling]:not([data-vx-tuck]) .vx-song { transform: translateX(calc(-1 * var(--pull, 0px))); }
+  /* beside the tab, 40 to 130 pixels from the screen's edge: only on pages with a row that would take the swipe itself */
+  html[data-vx-tuck]:not([data-list]) .site:has([data-song-yields]) .vx-grab { display: block; position: absolute; left: 73px; top: -8px; width: 90px; height: 60px; touch-action: pan-y; }
+  html[data-vx-nudge][data-vx-tuck] .vx-song { animation: vx-nudge 1.4s .4s ease-in-out; } @keyframes vx-nudge { 22%, 66% { translate: 16px; } 44%, 100% { translate: 0; } }
+ 
 }
-@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .vx-song { transition: none; } }
+@media (max-width: 760px) { html { overscroll-behavior-x: none; } } /* a sideways swipe that moves nothing is not the browser's Back */
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .vx-song, .vx-song .vx-eq { transition: none; } }
 /* scrolling down with the phone bar showing: only the moving bars stay, so the card stops covering the lists; scrolling up brings the button back (Stage.tsx) */
 @media (min-width: 761px) and (max-width: 1179px) { .vx-song > button:last-child { transition: min-width .28s ease, padding .28s ease, opacity .2s ease, visibility .28s; }
   html[data-vx-small] .vx-song { gap: 0; padding-right: 6px; } html[data-vx-small] .vx-song > button:last-child:not(:focus-visible) { min-width: 0; width: 0; padding: 0; opacity: 0; visibility: hidden; overflow: hidden; } }

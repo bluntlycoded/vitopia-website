@@ -1,0 +1,80 @@
+/* Phones. The same pages as on a desktop, packed for a small screen: what stands in a tall pile there is a row to swipe or a group to open here.
+   Loaded after styles.css and light.css, by the site (app/(public)/layout.tsx) and by the home page's frame (app/vx-home/layout.tsx). */
+.fold > h2 > button { display: none; } .fold-in { display: contents; }
+/* the social pages: a mark before each name; on phones the marks alone */
+.my-foot nav a:has(.my-soc) { display: inline-flex; align-items: center; gap: .6rem; } .my-soc { flex: none; width: 20px; height: 20px; color: var(--primary); }
+
+@media (max-width: 760px) {
+  /* groups of links, in the menu and in the footer */
+  .site .fold > h2 { margin: 0; } .site .fold > h2 > span { display: none; }
+  .site .fold > h2 > button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; font: inherit; color: inherit; }
+  .site .fold > h2 > button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; } .fold > h2 svg { transition: rotate .2s; } .fold[data-open] > h2 svg { rotate: 180deg; }
+  .fold-in { display: none; } .fold[data-open] > .fold-in { display: grid; padding-bottom: .7rem; }
+
+  /* the menu: the main pages large, the rest folded, all of it on one screen */
+  .site[data-theme="maya"] .menu-body { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 4.4rem var(--pad) 2rem; } .site[data-theme="maya"] .menu-main { margin-bottom: .9rem; } .site[data-theme="maya"] .menu-main li { border-bottom: 1px solid color-mix(in srgb, var(--primary) 22%, transparent); }
+  .site[data-theme="maya"] .menu-main a { width: 100%; min-height: 48px; font-size: calc(1.6rem * var(--heading-scale)); }
+  .site[data-theme="maya"] .menu .fold { border-bottom: 1px solid color-mix(in srgb, var(--primary) 22%, transparent); } .site[data-theme="maya"] .menu .fold > h2 { font-size: 1.1rem; opacity: 1; } .site[data-theme="maya"] .menu .fold-in ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+
+  /* the footer: the logos on one line, the links folded, the social pages in a row */
+  .my-foot.my-foot { margin-top: 1.5rem; padding-bottom: calc(var(--bar-h) + 1rem + env(safe-area-inset-bottom)); }
+  .my-foot .my-foot-in { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 1.6rem 0; }
+  .my-foot .my-foot-brand { grid-template-columns: auto auto; justify-content: start; align-items: center; gap: .4rem 1.2rem; padding-bottom: 1rem; } .my-foot .my-foot-brand .logo-vitopia { width: 118px; } .my-foot-brand .logo-plate img { width: 128px; height: auto; } .my-foot-brand p { grid-column: 1 / -1; }
+  .my-foot nav { border-top: 1px solid color-mix(in srgb, var(--primary) 26%, transparent); } .my-foot nav.fold h2 { font-size: 1.15rem; } .my-foot .fold[data-open] > .fold-in { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; } .my-foot .fold a { display: flex; align-items: center; min-height: 44px; }
+  .my-foot nav:not(.fold) { display: flex; flex-wrap: wrap; gap: 0 1.1rem; padding-block: .4rem; } .my-foot nav:not(.fold) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .my-foot nav:not(.fold) a { display: inline-flex; align-items: center; min-height: 44px; }
+  .my-foot.my-foot nav:has(.my-soc) { gap: .6rem; padding: .6rem 0; } .my-foot nav h2 + a:has(.my-soc) { margin-left: -9px; } .my-foot.my-foot nav a:has(.my-soc) { position: relative; justify-content: center; width: 46px; height: 46px; } .my-foot nav a .my-soc { width: 28px; height: 28px; } .my-foot nav a .my-soc + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* merchandise still to come: the box beside its words */
+  .site[data-theme="maya"] .merch-teaser { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; } .site[data-theme="maya"] .merch-teaser > div:last-child { justify-items: start; text-align: left; } .site[data-theme="maya"] .merch-teaser .mbox { --s: 82px; } .site.vx-ours[data-theme="maya"] .merch-teaser p { text-align: left; }
+  .site .my-foot .copyright { padding-top: .8rem; margin-top: 0; font-size: .88rem; }
+}
+
+@media (max-width: 700px) {
+  .site[data-theme="maya"] {
+    /* the title is one line, and what the page is for follows at once */
+    & .my-head { padding-top: 1.15rem; } & main .my-head h1:not(.my-title) { font-size: calc(2.35rem * var(--heading-scale)); } & .my-head > .my-ring { opacity: .3; }
+    & .my-head + .page { padding-top: .7rem; gap: 1.1rem; } & .archive-note { font-size: .92rem; line-height: 1.4; }
+    & .results:not(:first-child) { margin-top: .9rem; } & .filters-fold { gap: .6rem; } & .filter-count { font-size: .92rem; }
+    & .halves a { padding: .6rem .8rem; } & .halves span { font-size: .85rem; }
+
+    /* event cards: a shorter picture, the facts on one line each, and Men and Women side by side, so the cards of a row are alike */
+    & .mcs { gap: 1.9rem; } & .mcs > section { gap: .8rem; } & .mcs > section > header { justify-items: start; text-align: left; gap: .1rem; } & .mcs > section > header h3 { font-size: 1.55rem; } & .mcs > section > header p { font-size: .92rem; opacity: .85; }
+    & .mc-list { gap: .65rem; } & .mc-list .mc-body { padding: .6rem .65rem .65rem; gap: .4rem; } & .mc-list .mc-body > :is(h3, h4) { font-size: 1.2rem; } & .mc-list .mc-facts { font-size: .8rem; } & .mc-list .mc-facts p { gap: .35rem; } & .mc-list .mc-facts svg { width: 13px; height: 13px; }
+    & .mc-list .mc-in { grid-template-rows: auto 1fr; } & .mc-list .mc-body { grid-template-rows: auto 1fr auto; } & .mc-list .mc-body > ul { align-self: end; }
+    & .mc-list .mc:first-child:nth-last-child(odd) .mc-in { grid-template: auto / 46% minmax(0, 1fr); } & .mc-list .mc:first-child:nth-last-child(odd) .mc-art { aspect-ratio: auto; min-height: 150px; } & .mc-list .mc:first-child:nth-last-child(odd) canvas { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: 100%; height: auto; aspect-ratio: 320 / 208; }
+    & .mc-list .mc-body:not(.mc-one) > ul:not(:has(> li:nth-child(3))) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .mc-list .mc-body:not(.mc-one) > ul:not(:has(> li:nth-child(3))) > li { grid-template-columns: minmax(0, 1fr); border: 0; } & .mc-list .mc-body:not(.mc-one) > ul:not(:has(> li:nth-child(3))) > li + li { border-left: 1px solid var(--line); padding-left: .5rem; }
+
+    & .mc-list .mc-body:not(.mc-one) .icon-btn { display: none; } & .mc-list .mc-body:not(.mc-one) > ul > li { grid-template-columns: minmax(0, 1fr); } & .mc-list .mc-body li a { font-size: .95rem; } & .mc-list .mc-body:not(.mc-one) > ul:not(:has(> li:nth-child(3))) > li a { font-size: min(.92rem, 3.5vw); } /* where a card holds several events, saving one is a tap further, in the opened card */
+
+    /* one event: its picture beside its name, so the dates and the button are on the first screen */
+    & .my-detail { position: relative; padding-block: 1.1rem 2rem; gap: 1.6rem; }
+    & .my-gate { position: absolute; right: var(--pad); top: .9rem; width: 124px; max-width: none; margin: 0; } & .my-gate > div { width: 70%; border-width: 2px; }
+    & .my-detail > .my-glass { gap: .85rem; } & .my-detail > .my-glass > :is(.crumb, h1) { max-width: calc(100% - 134px); } & .my-detail h1 { font-size: calc(clamp(1.7rem, 8.4vw, 2.3rem) * var(--heading-scale)); } & .my-detail > .my-glass > h1 { min-height: 84px; }
+    & .my-detail > .my-glass > .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; width: 100%; } & .my-detail > .my-glass > .actions > * { width: 100%; justify-content: center; padding-inline: .6rem; font-size: .95rem; } & .my-detail .reg-box, & .my-detail .reg-box > .btn { width: 100%; }
+
+    /* the schedule: the days in one row to swipe, the kinds in another */
+    & .filters-chips { gap: .7rem; } & .filters-chips .chips { flex: 1 1 100%; display: flex; gap: .45rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(var(--pad) * -1); padding: 5px var(--pad); } & .filters-chips .chips::-webkit-scrollbar { display: none; }
+    & .filters-chips .chips legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } & .filters-chips .chips button { flex: none; margin: 0; } & .chips[data-key="day"] button { min-width: 58px; min-height: 66px; padding: .3rem; } & .chips[data-key="day"] button b { font-size: 1.45rem; }
+    & .sb { gap: .9rem; } & .sb-day > header { padding: .45rem .9rem; } & .sb-day > header b { font-size: 2.3rem; } & .sb-place h3 { padding-top: .7rem; } & .sb-place li { padding: .4rem 0; }
+
+    /* past editions: a row each, the year on the left and who came on the right */
+    & .my-editions { grid-template-columns: minmax(0, 1fr); gap: .7rem; } & .my-editions a { grid-template-columns: 6.2rem minmax(0, 1fr); place-content: stretch; align-items: center; justify-items: start; gap: .9rem; max-width: none; min-height: 78px; aspect-ratio: auto; border-radius: 16px; padding: .7rem 1rem; text-align: left; outline: 0; border-width: 1.5px; background: linear-gradient(100deg, color-mix(in srgb, var(--secondary) 62%, var(--bg)), color-mix(in srgb, var(--surface) 90%, transparent) 55%); } & .my-editions a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } & .my-editions b { font-size: 2.5rem; } & .my-editions a > p > span { display: block; }
+
+    /* the guest page: each year's guests are a row to swipe */
+    & .gx { gap: 2.6rem !important; } & .gp article { gap: .7rem; padding-top: 1rem; } & .gp h3 { font-size: 2.2rem; } & .gp article > div { min-width: 0; }
+    & .gp ul { display: flex; gap: .8rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); scroll-padding-inline: var(--pad); } & .gp ul::-webkit-scrollbar { display: none; } & .gp li { flex: 0 0 38%; scroll-snap-align: start; } & .gp li b { font-size: 1.15rem; } & .gp-pic { height: 132px; margin-bottom: .45rem; }
+
+    /* people: who they are on the left, one press away on the line below; every address is big enough for a thumb */
+    & .contacts { gap: .2rem; } & .contact { padding-block: .55rem .2rem; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); } & .contact a { min-height: 44px; }
+    & .about-people { height: 9.5rem; }
+  }
+}
+@media (max-width: 339px) { .site[data-theme="maya"] { & .my-gate { position: relative; right: auto; top: auto; margin-inline: auto; } & .my-detail > .my-glass > :is(.crumb, h1) { max-width: none; min-height: 0; } & .mc-list .mc .mc-in { grid-template: auto / 40% minmax(0, 1fr); } & .mc-list .mc .mc-art { aspect-ratio: auto; min-height: 130px; } & .mc-list .mc .mc-art > canvas { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: 100%; height: auto; aspect-ratio: 320 / 208; } } }
+@media (prefers-reduced-motion: reduce) { .fold > h2 svg { transition: none; } }
+
+/* the home page: the way into a walk through the 3D campus, on phones only */
+.cw-only { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .cw-only { display: block; } .cw { display: grid; gap: .7rem; padding: 1.5rem 24px 2rem; } .site .cw h2 { font-size: calc(2rem * var(--heading-scale)); } .cw .btn { width: 100%; min-height: 52px; justify-content: center; text-align: center; }
+  .cw-view { position: relative; display: block; aspect-ratio: 16 / 10; margin: .3rem 0; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent); overflow: hidden; } .cw-view img { object-fit: cover; }
+}
