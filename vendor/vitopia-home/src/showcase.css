@@ -110,3 +110,4 @@ html.light .nights li, html.light .edp { border-color: #d6e8e6; } html.light .di
 .zbig .zd { padding: 10px 20px 0; font-size: 1.06rem; line-height: 1.5; color: #d5dcec; }
 .zbig .zn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 18px 20px 0; padding: 14px 0 18px; border-top: 1px solid #ffffff2b; } .zbig .zn b { font: 400 1.9rem / 1 'Lilita One', sans-serif; color: #ffc24d; }
 .zbig em { margin-left: auto; font-style: normal; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+.count .cwhere { margin: 6px 0 0; color: var(--amber); font-weight: 600; }

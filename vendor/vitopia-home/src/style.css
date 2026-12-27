@@ -264,12 +264,11 @@ h1, h2, h3, .digits b, .zcard b, .years b, .launch b, .flag, .marquee span { fon
 .nums b { font: 400 clamp(2.6rem, 4.4vw, 4.2rem) / 1 'Lilita One', 'Roboto Condensed Variable', sans-serif; color: var(--amber); font-variant-numeric: tabular-nums; }
 .nums span { font-weight: 650; text-transform: uppercase; } .nums i { font-style: normal; color: var(--dim); font-size: .95rem; line-height: 1.35; }
 .host { background: linear-gradient(180deg, #1f4e49, #19293d 45%, var(--night)); }
-.hgrid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px clamp(30px, 4vw, 64px); align-items: center; }
-.hpic { display: block; overflow: hidden; border-radius: 18px; } .hpic img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; object-position: 24% 0; }
+.hgrid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px clamp(30px, 6vw, 90px); align-items: start; }
 .hgrid > div > p { font-size: 1.12rem; } .motto { font: 400 clamp(2rem, 3.4vw, 3rem) / 1.05 'Lilita One', sans-serif; color: var(--amber); margin-bottom: 18px; }
-.vision { margin-top: 14px; color: var(--dim); } .vision b { color: var(--cream); margin-right: 4px; }
-.hgrid .btns { margin-top: 26px; }
-.nums.uni { grid-template-columns: repeat(3, 1fr); gap: 26px 28px; } .nums.uni li { border-top-color: var(--amber); }
+.vision { margin-top: 18px; padding-left: 16px; border-left: 3px solid var(--amber); color: var(--dim); } .vision b { display: block; color: var(--cream); text-transform: uppercase; font-size: .95rem; }
+.hgrid .btns { margin-top: 26px; } .nums.uni { grid-template-columns: repeat(3, 1fr); gap: 26px 28px; } .nums.uni li { border-top-color: var(--amber); }
+.schools { margin-top: clamp(30px, 4vw, 54px); color: var(--dim); line-height: 1.7; } .schools b { color: var(--cream); text-transform: uppercase; margin-right: 14px; }
 .faq > div { display: grid; gap: 10px; max-width: 980px; margin-inline: auto; }
 .faq details { background: #151e2a; border: 1.5px solid #273343; border-radius: 13px; transition: border-color .2s; } .faq details[open] { border-color: var(--edge); }
 .faq summary { display: flex; gap: 18px; align-items: center; min-height: 58px; padding: 12px 20px; font-size: 1.2rem; font-weight: 650; cursor: pointer; list-style: none; } .faq summary::-webkit-details-marker { display: none; }
@@ -334,11 +333,7 @@ html.light .mode { background: #ffffff; } html.light .mode a:hover { background:
 /* about VITopia, convenor and get in touch */
 .agrid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 36px clamp(30px, 6vw, 90px); align-items: start; }
 .agrid p { font-size: 1.16rem; margin-bottom: 16px; } .agrid p:first-child { font-size: clamp(1.4rem, 1.9vw, 1.9rem); line-height: 1.35; font-weight: 600; } .agrid .btn { margin-top: 10px; }
-/* the festival's numbers: one line each, and each line opens its page */
-.tally li { border-bottom: 1px solid rgb(173 195 225 / .25); } .tally li:last-child { border-bottom: 0; }
-.tally a { display: grid; grid-template-columns: 2.1ch minmax(0, 1fr); align-items: center; column-gap: clamp(16px, 2vw, 28px); padding: 14px 0; color: var(--cream); text-decoration: none; font-size: clamp(2.4rem, 3.4vw, 3.4rem); }
-.tally b { grid-row: 1 / span 2; font: 400 1em / 1 'Lilita One', 'Roboto Condensed Variable', sans-serif; color: var(--amber); text-align: right; font-variant-numeric: tabular-nums; }
-.tally span { align-self: end; font: 400 1.45rem / 1.15 'Lilita One', 'Roboto Condensed Variable', sans-serif; transition: color .2s; } .tally span::first-letter { text-transform: uppercase; } .tally i { align-self: start; font-style: normal; font-size: 1rem; line-height: 1.35; color: var(--dim); } .tally a:hover span { color: var(--amber); }
+.agrid h3 { font-size: 1.5rem; margin-bottom: 14px; } .agrid .nums { grid-template-columns: repeat(3, 1fr); gap: 22px 24px; }
 .lede2 { font-size: 1.2rem; max-width: 62ch; color: var(--dim); }
 .conv { display: flex; gap: 20px; align-items: center; max-width: 640px; padding: 22px; border-radius: 16px; background: linear-gradient(120deg, #2aa397, #31537f); color: #fff8ea; }
 .conv i { flex: 0 0 auto; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; font: 400 1.9rem 'Lilita One', sans-serif; font-style: normal; color: #172333; background: linear-gradient(135deg, #ffb43c, #68e6da); }

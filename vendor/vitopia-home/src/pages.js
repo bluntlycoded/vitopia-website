@@ -66,13 +66,13 @@ ${!D.SCHEDULE.length ? '' : `<section class="wrap" id="schedule">${head('Three d
   <div id="slots" role="tabpanel" aria-labelledby="t0"></div>${D.SCHEDULE_NOTE ? `<p class="note">${D.SCHEDULE_NOTE}</p>` : ''}</section>`}
 
 <section class="legacy" id="legacy"><div class="wrap story"><header><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><img src="/art/gold_0.webp" alt="" width="660" height="660" loading="lazy" decoding="async"><canvas id="emblem"></canvas></i><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
-  <div><h2>The VITopia story</h2><p>For three days in February, the whole VIT-AP campus turns into this.</p>${D.HISTORY.length ? '<p class="pick">Pick a year to see who came and what happened.</p>' : ''}</div></header>
+  <div><h2>The VITopia story</h2><p>VIT-AP sits on 200 acres in Amaravati, with more than 21,000 students. For three days in February the whole campus turns into this.</p>${D.HISTORY.length ? '<p class="pick">Pick a year to see who came and what happened.</p>' : ''}</div></header>
   ${D.HISTORY.length ? editions('hed') : ''}</div></section>
 
 <section class="host"><div class="wrap">${head('Hosted at <span class="nw">VIT-AP</span>, Amaravati')}
   <div class="post"><a class="pcard" href="/campus"><img src="/art/campus-card.webp" alt="The Central Block of VIT-AP, drawn in 3D" width="1200" height="675" loading="lazy" decoding="async"><b>${D.UNI.motto}</b><span>Walk the campus in 3D</span></a>
   <ul class="stamps">${D.UNI.stats.map(([n, p, a, , d]) => `<li><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span></div></li>`).join('')}</ul></div>
-  <div class="pmore"><details><summary>More about VIT-AP</summary><div><p>${D.UNI.about}</p><p><b>Vision</b> ${D.UNI.vision}</p><p><b>In numbers</b> ${D.UNI.stats.map(([n, p, a, b]) => `${n}${p} ${a} ${b}`).join('; ')}</p></div></details>${out(D.UNI.site, 'Visit vitap.ac.in')}</div></div></section>
+  <div class="pmore"><details><summary>More about VIT-AP</summary><div><p>${D.UNI.about}</p><p><b>Vision</b> ${D.UNI.vision}</p><p><b>Eight schools</b> ${D.UNI.schools.join(', ')}</p><p><b>In numbers</b> ${D.UNI.stats.map(([n, p, a, b]) => `${n}${p} ${a} ${b}`).join('; ')}</p></div></details>${out(D.UNI.site, 'Visit vitap.ac.in')}</div></div></section>
 ` + touch();
 
 const board = (groups, cols, row) => groups.map(g => `

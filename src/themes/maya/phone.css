@@ -24,13 +24,13 @@
   /* the footer: the logos on one line, the links folded, the social pages in a row */
   .my-foot.my-foot { margin-top: 1.5rem; padding-bottom: calc(var(--bar-h) + 1rem + env(safe-area-inset-bottom)); }
   .my-foot .my-foot-in { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 1.6rem 0; }
-  .my-foot .my-foot-brand { gap: .4rem; padding-bottom: 1rem; } .my-foot .my-foot-brand .logo-vitopia { width: 118px; } .my-foot-end .logo-plate { position: absolute; top: 1.8rem; right: var(--pad); } .my-foot-end .logo-plate img { width: 128px; height: auto; }
+  .my-foot .my-foot-brand { gap: .4rem; padding-bottom: 1rem; } .my-foot .my-foot-brand .logo-vitopia { width: 118px; } .my-foot-brand .logo-plate { position: absolute; top: 1.8rem; right: var(--pad); } .my-foot-brand .logo-plate img { width: 128px; height: auto; }
   .my-foot nav { border-top: 1px solid color-mix(in srgb, var(--primary) 26%, transparent); } .my-foot nav.fold h2 { font-size: 1.15rem; } .my-foot .fold[data-open] > .fold-in { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; } .my-foot .fold a { display: flex; align-items: center; min-height: 44px; }
   .my-foot nav:not(.fold) { display: flex; flex-wrap: wrap; gap: 0 1.1rem; padding-block: .4rem; } .my-foot nav:not(.fold) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .my-foot nav:not(.fold) a { display: inline-flex; align-items: center; min-height: 44px; }
   .my-foot.my-foot nav:has(.my-soc) { gap: .6rem; padding: .6rem 0; } .my-foot nav h2 + a:has(.my-soc) { margin-left: -9px; } .my-foot.my-foot nav a:has(.my-soc) { position: relative; justify-content: center; width: 46px; height: 46px; } .my-foot nav a .my-soc { width: 28px; height: 28px; } .my-foot nav a .my-soc + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* merchandise still to come: the box beside its words */
   .site[data-theme="maya"] .merch-teaser { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; } .site[data-theme="maya"] .merch-teaser > div:last-child { justify-items: start; text-align: left; } .site[data-theme="maya"] .merch-teaser .mbox { --s: 82px; } .site.vx-ours[data-theme="maya"] .merch-teaser p { text-align: left; }
-  .site .my-foot .copyright { font-size: .88rem; padding-inline: 6px; text-wrap: balance; } .site .my-foot .my-foot-end { border-top: 0; padding-top: .8rem; }
+  .site .my-foot .copyright { padding-top: .8rem; margin-top: 0; font-size: .88rem; padding-inline: 6px; text-wrap: balance; border-top: 0; }
 }
 
 @media (max-width: 700px) {
@@ -43,7 +43,7 @@
 
     /* event cards: a shorter picture, the facts on one line each, and Men and Women side by side, so the cards of a row are alike */
     & .mcs { gap: 1.9rem; } & .mcs > section { gap: .8rem; } & .mcs > section > header { justify-items: start; text-align: left; gap: .1rem; } & .mcs > section > header h3 { font-size: 1.55rem; } & .mcs > section > header p { font-size: .92rem; opacity: .85; }
-    & .mc-list { justify-content: flex-start; } & .mc-list .mc-body { padding: .6rem .65rem .65rem; gap: .4rem; } & .mc-list .mc-body > :is(h3, h4) { font-size: 1.2rem; } & .mc-list .mc-facts { font-size: .8rem; } & .mc-list .mc-facts p { gap: .35rem; } & .mc-list .mc-facts svg { width: 13px; height: 13px; }
+    & .mc-list .mc-body { padding: .6rem .65rem .65rem; gap: .4rem; } & .mc-list .mc-body > :is(h3, h4) { font-size: 1.2rem; } & .mc-list .mc-facts { font-size: .8rem; } & .mc-list .mc-facts p { gap: .35rem; } & .mc-list .mc-facts svg { width: 13px; height: 13px; }
     & .mc-list .mc-in { grid-template-rows: auto 1fr; } & .mc-list .mc-body { grid-template-rows: auto 1fr auto; } & .mc-list .mc-body > ul { align-self: end; }
     & .mc-list .mc-body:not(.mc-one) > ul:not(:has(> li:nth-child(3))) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     & .mc-list .mc-body:not(.mc-one) > ul:not(:has(> li:nth-child(3))) > li { grid-template-columns: minmax(0, 1fr); border: 0; } & .mc-list .mc-body:not(.mc-one) > ul:not(:has(> li:nth-child(3))) > li + li { border-left: 1px solid var(--line); padding-left: .5rem; }

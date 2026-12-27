@@ -13,7 +13,7 @@ import "./cards.css";
 type Site = Parameters<ThemeKit["EventGrid"]>[0]["site"];
 function Card({ site, card, level }: { site: Site; card: EventCard; level: "h3" | "h4" }) {
   const { grouping } = categoryOf(site, card.events[0]!.event), Title = level, img = card.events.map((x) => mediaOf(site, x.event.image_id)).find(Boolean), when = shared(card.events.map((x) => whenLabel(x.event))), entry = shared(card.events.map((x) => entryLabel(x.event)));
-  const art = (playing: boolean) => img ? <Photo media={img} sizes={playing ? "(max-width: 700px) 94vw, 600px" : "(max-width: 700px) 50vw, 420px"} /> : <CardArt art={artFor(card.name, grouping)} playing={playing} />;
+  const art = (playing: boolean) => img ? <Photo media={img} sizes={playing ? "(max-width: 700px) 94vw, 600px" : "(max-width: 700px) 50vw, 420px"} /> : <><i className="mc-ring" aria-hidden /><CardArt art={artFor(card.name, grouping)} playing={playing} /></>;
   const inside = <>
       {(entry || when) && <div className="mc-facts">{entry && <p><Users size={16} aria-hidden />{entry}</p>}{when && <p><CalendarDays size={16} aria-hidden />{when}</p>}</div>}
       <ul>{card.events.map(({ event: e, which }) => { const reg = registrationFor(site, e).state, more = [!entry && !/^(singles|doubles)/i.test(which) && entryLabel(e), !when && whenLabel(e)].filter(Boolean).join(", "), tag = reg === "open" ? "Registration open" : reg === "sold_out" ? "Sold out" : null;
