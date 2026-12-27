@@ -22,9 +22,13 @@ function places(items: ScheduleItem[]): Place[] {
   }
   return out;
 }
-export const Timetable: ThemeKit["Timetable"] = ({ site, days }) => <div className="sb">{days.map((d) => {
+/** The spiked wheel around a day's number, the festival's own shape. */
+const SPIKES = Array.from({ length: 28 }, (_, i) => { const at = (r: number, a: number) => `${(100 + r * Math.sin(a)).toFixed(1)} ${(100 - r * Math.cos(a)).toFixed(1)}`, a = (i * Math.PI) / 14; return `M${at(82, a - 0.075)}L${at(98, a)}L${at(82, a + 0.075)}Z`; }).join("");
+/** The festival's days along one winding road of lights: a wheel for each day, now on the left, now on the right, and beside it what happens,
+    hung like lanterns from a garland at each place. On phones the road runs straight down. */
+export const Timetable: ThemeKit["Timetable"] = ({ site, days }) => <div className="sb">{days.map((d, n) => {
   return <section key={d.day} id={d.day} className="sb-day">
-    <header><div><h2 aria-label={formatIst(d.first, "dayLong")}><b>{Number(d.day.slice(8))}</b><span>{formatIst(d.first, "weekday")}</span><span>{formatIst(d.first, "month")}</span></h2>
+    <header><div><svg className="sb-wheel" viewBox="0 0 200 200" aria-hidden><path d={SPIKES} /><circle cx="100" cy="100" r="78" /><circle className="in" cx="100" cy="100" r="70" /></svg><h2 aria-label={formatIst(d.first, "dayLong")}><b>{Number(d.day.slice(8))}</b><span>{formatIst(d.first, "weekday")}</span><span>{formatIst(d.first, "month")}</span></h2>
       <p>{d.items.length} {d.items.length === 1 ? "event" : "events"}</p></div></header>
     <div className="sb-places">{places(d.items).map((p) => <section key={p.venue} className="sb-place"><h3><MapPin size={17} aria-hidden />{p.venue || "Venue to be announced"}</h3><ul>{p.rows.map((r) => {
       const first = r.items[0]!, about = [...new Set(r.items.map(({ item }) => item.time_tba ? runsFor(item) : slotTime(item)))].filter(Boolean).join(", ");
@@ -33,4 +37,4 @@ export const Timetable: ThemeKit["Timetable"] = ({ site, days }) => <div classNa
       return <li key={r.name + first.item.id}><span className="sb-fig" aria-hidden><Figure name={figureFor(first.item.title, of ? categoryOf(site, of).slug : first.item.kind === "pro_show" ? "pro-shows" : "")} /></span>
         <div><h4>{alone ? link(first.item, r.name) : r.name}</h4>{about && <p>{about}</p>}{alone && first.item.description && <p>{first.item.description}</p>}</div>
         {!alone && <div className="sb-who">{r.items.map(({ item, which }) => <span key={item.id}><span className="sr-only">{r.name}, </span>{link(item, which || "Details")}</span>)}</div>}</li>;
-    })}</ul></section>)}</div></section>; })}</div>;
+    })}</ul></section>)}</div>{n < days.length - 1 && <svg className="sb-road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d="M0 0C0 62 100 38 100 100" /><path className="lit" d="M0 0C0 62 100 38 100 100" /></svg>}</section>; })}</div>;

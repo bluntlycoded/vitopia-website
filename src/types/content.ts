@@ -23,7 +23,7 @@ export interface ScheduleItem {
   venue: string; starts_at: string; ends_at: string | null; time_tba: boolean; event_id: string | null; artist_id: string | null;
 }
 export interface Sponsor { id: string; edition_id: string; name: string; tier: "title" | "platinum" | "gold" | "silver" | "partner" | "media"; url: string; logo_id: string | null }
-export interface GalleryItem { id: string; edition_id: string; media_id: string; caption: string }
+export interface GalleryItem { id: string; edition_id: string; media_id: string; caption: string; event_id?: string | null; artist_id?: string | null }
 export interface TeamMember { id: string; edition_id: string; name: string; role: string; group_name: string; bio: string; image_id: string | null }
 export interface Contact { id: string; edition_id: string; name: string; role: string; group_name: string; email: string; phone: string }
 export interface MerchItem { id: string; edition_id: string; name: string; kind: "tshirt" | "hoodie" | "cap" | "bag" | "badge" | "poster" | "other"; description: string; price_label: string; sizes: string; buy_url: string; availability: "coming" | "available" | "sold_out"; image_id: string | null }

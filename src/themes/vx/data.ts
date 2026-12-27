@@ -61,7 +61,7 @@ export function homeData(site: Site) {
     for (const a of [...acts].sort((x, y) => (x.day_number ?? 99) - (y.day_number ?? 99))) { const k = a.day_number ? `Day ${a.day_number}` : "Line-up"; nights.set(k, [...(nights.get(k) ?? []), [esc(a.name), esc(a.role), a.is_headliner]]); }
     const top = e.highlights || acts.filter((a) => a.is_headliner).map((a) => a.name).slice(0, 2).join(", ") || e.tagline;
     // the pictures of that year from the dashboard's Gallery, in its order
-    const photos = !h.showGallery ? [] : site.gallery.filter((g) => g.edition_id === e.id).flatMap((g) => { const m = mediaOf(site, g.media_id); return m ? [{ src: esc(m.url), alt: esc(m.alt), cap: esc([g.caption, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")) }] : []; }).slice(0, 7);
+    const photos = !h.showGallery ? [] : site.gallery.filter((g) => g.edition_id === e.id).flatMap((g) => { const m = mediaOf(site, g.media_id); return m ? [{ src: esc(m.url), alt: esc(m.alt), cap: esc([g.caption, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")) }] : []; }).slice(0, 24);
     return { year: String(e.year), top: esc(top), text: esc(e.summary || e.highlights || ""), href: e.source_url ? esc(e.source_url) : "", page: `/editions/${e.slug}`, nights: nights.size ? [...nights] : [["Highlights", e.highlights.split(/\r?\n/).filter(Boolean).map((t) => [esc(t), "", false])]], photos };
   });
 

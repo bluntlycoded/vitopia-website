@@ -4,7 +4,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import './style.css';
 import './vasudaikam.css';
 import Lenis from 'lenis';
-import { mountShowcase } from './showcase.js';
+import { mountShowcase, shotsOf } from './showcase.js';
 import { mountZones } from './zones.js';
 import { ROUTES, SIGNS, WHO } from './routes.js';
 import { PAGES, slots, footer, keep } from './pages.js';
@@ -176,6 +176,7 @@ addEventListener('popstate', () => go(location.href, false));
 document.addEventListener('click', e => {
   const t = e.target.closest('a, button'); if (!t) return;
   if (t.matches('[data-film]')) return openFilm(t.dataset.film);
+  if (t.matches('[data-shot]')) return openShot(t.closest('.wall').dataset.wall, +t.dataset.shot, t);
   if (t.matches('[data-live]')) { if (!web.hasStream) return toast('The live show goes on air during the festival. Updates are read out here meanwhile.'); return web.toggleLive(); }
   if (t.matches('[data-read]')) return web.readLatest();
   if (t.matches('[data-play]')) { web.stopLive(); return radio.toggle(); }
@@ -341,7 +342,17 @@ if (opening) {
 
 // ---------- the Vasudaikam film: opens whenever someone goes to the Vasudaikam page
 // the aftermovie keeps its picture but takes the VITopia song for its music: the film plays muted, the song plays on
-const FILMS = { vasudaikam: { id: VIDEOS.vasudaikam, name: 'Vasudaikam film' }, dance: { id: VIDEOS.dance, name: 'VITopia 2026 aftermovie', scored: true } };
+const FILMS = { vasudaikam: { id: VIDEOS.vasudaikam, name: 'Vasudaikam film' }, dance: { id: VIDEOS.dance, name: 'VITopia 2026 aftermovie', scored: true }, song: { id: VIDEOS.song, name: 'Welcome to VITopia 2026' } };
+// the photographs, one at a time and large; the arrow keys turn them too
+function openShot(year, i, from) {
+  const m = $('#vmodal'), box = $('.vin', m), all = shotsOf(year); if (!all.length) return;
+  const esc = s => { const d = document.createElement('i'); d.textContent = s; return d.innerHTML; };
+  const show = (n, step) => { i = (n + all.length) % all.length; const p = all[i]; box.innerHTML = `<div class="shotbox"><img src="${p.big ?? p.src}" class="${p.still ? 'still' : ''}" alt="${p.alt}"><p>${p.cap || p.alt}<br>${i + 1} of ${all.length}</p><button type="button" data-step="-1" aria-label="Previous photo">‹</button><button type="button" data-step="1" aria-label="Next photo">›</button></div>`; m.setAttribute('aria-label', `Photos of VITopia ${esc(year)}`); if (step) $(`[data-step="${step}"]`, box).focus(); };
+  const close = () => { m.hidden = true; box.innerHTML = ''; behind(false); lenis?.start(); removeEventListener('keydown', keys); if (from?.isConnected) from.focus({ preventScroll: true }); };
+  const keys = e => { if (e.key === 'Escape') close(); const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) show(i + d, d); };
+  m.classList.remove('scored'); m.hidden = false; behind(true); lenis?.stop(); show(i);
+  m.onclick = e => { const b = e.target.closest('[data-step]'); if (b) return show(i + +b.dataset.step, b.dataset.step); if (e.target === m || e.target.closest('.vx')) close(); }; addEventListener('keydown', keys); $('.vx', m).focus();
+}
 function openFilm(kind = 'vasudaikam') {
   const m = $('#vmodal'), box = $('.vin', m), f = FILMS[kind] || FILMS.vasudaikam, id = f.id ? encodeURIComponent(f.id) : '';
   m.setAttribute('aria-label', f.name); m.classList.toggle('scored', !!f.scored);

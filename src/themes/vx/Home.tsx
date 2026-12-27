@@ -70,10 +70,10 @@ export async function VxHome({ site }: { site: Site }) {
     <script nonce={nonce} dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} data-ssr="" suppressHydrationWarning>
       {parts.flatMap((s, i) => {
-        if (hasClass(s, "guest")) return [ours.merch];   // their guest teaser has a page of its own here (/guest); the merchandise stands in its place
+        if (hasClass(s, "guest")) return [ours.merch];   // the merchandise stands in the place of their guest teaser
         const el = createElement(s.tag, { key: i, ...s.props, suppressHydrationWarning: true, dangerouslySetInnerHTML: { __html: s.html } });
-        if (s.props.id === "about") return [el, ours.walk];   // phones: the way into the 3D campus, after "About VITopia"
-        return hasClass(s, "host") ? [el, ours.cta] : [el];   // the sponsors strip runs just below the university
+        if (s.props.id === "about") return [el, ours.cta, ours.walk];   // the sponsors right below "About VITopia"; then, on phones, the way into the 3D campus
+        return [el];
       })}
     </main>
     <Ours id="foot" {...theme}><Haptics /><LettersRoll /><CardDeck /><Foot site={site} /></Ours>
@@ -95,7 +95,7 @@ function SponsorBelt({ site }: { site: Site }) {
     : Array.from({ length: 6 }, (_, i) => <li key={i}><a href="/sponsors"><b>Your brand here</b></a></li>);
   return <section className="vx-belt" aria-labelledby="vxbelt">
     <div className="rule"><h2 id="vxbelt">Sponsors &amp; partners</h2></div>
-    <div className="vx-belt-run">{[0, 1].map((k) => <ul key={k} aria-hidden={k === 1 || undefined} inert={k === 1}>{items}</ul>)}</div>
+    <div className="vx-belt-run"><ul>{items}</ul></div>
     <p className="vx-belt-note">{many ? <a href="/sponsors">All sponsors</a> : <>{site.current?.name ?? "VITopia"} partners will be announced here. <a href="/sponsors">Become a partner</a></>}</p>
   </section>;
 }
@@ -117,7 +117,7 @@ ${LIGHT_MODE ? "" : ".nav .theme,"}.mode{display:none!important}
 /* wide screens: the hero runs the full width under the side menu, a soft shade keeps the menu readable, and the
    sections below sit centred between it and the matching social menu on the right, so no words run under either */
 @media (min-width:1180px){main#page>:not(.hero):not(.vx-ours):not(.marquee):not(.vx-belt){padding-inline:220px}main#page>.wrap{max-width:1760px}
-main#page>:is(.marquee,.vx-belt){margin-inline:220px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}.vx-ours .my-merch{padding-inline:calc(var(--pad) + 220px)}/* the map sits against the side menu, above the song card, so the player beside it is in full view */
+main#page>.vx-belt{margin-inline:220px}main#page>.marquee{margin-inline:220px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,calc(100% - 70px),transparent)}.vx-ours .my-merch{padding-inline:calc(var(--pad) + 220px)}/* the map sits against the side menu, above the song card, so the player beside it is in full view */
 .hero.home .hud.map{left:200px;bottom:84px;width:clamp(148px,calc(50vw - 555px),270px);padding:10px}.hero.home .map h2{font-size:clamp(.74rem,1vw,1rem);margin-bottom:8px;text-align:center}.hero.home .map .go3d{margin-top:9px;min-height:42px;gap:8px;font-size:clamp(.86rem,1vw,1.05rem);letter-spacing:.03em}.hero.home .map .go3d svg{width:20px;height:20px}
 .hero.home .hud{z-index:4}.hero.home::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px),linear-gradient(270deg,rgb(14 10 36 / .78),rgb(14 10 36 / .35) 180px,transparent 300px)}
 /* narrower columns: words evenly spaced instead of stretched to both edges, and the four numbers two by two */
@@ -156,18 +156,14 @@ main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
 .vx-zoom .hero.home>*,.vx-zoom .nav,.vx-zoom .socials,.vx-zoom .pline{opacity:0!important;transition:opacity .45s!important;pointer-events:none}
 .vx-belt{overflow:hidden}
 .vx-belt .rule{margin:0 auto;max-width:1320px;padding-inline:var(--gap)}
-.vx-belt-run{display:flex;width:max-content;margin-top:clamp(22px,2.5vw,34px);padding-block:18px;background:rgb(23 40 61 / .38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-block:1px solid #adc3e140}
-.vx-belt-run ul{display:flex;gap:22px;padding-right:22px;animation:vx-belt 38s linear infinite}
-.vx-belt-run:hover ul{animation-play-state:paused}
-.vx-belt-run li a{display:grid;place-items:center;height:84px;min-width:190px;padding:0 26px;border-radius:14px;background:#ffffff0f;border:1px solid #adc3e140;text-decoration:none;opacity:.9}
-.vx-belt-run li img{max-height:60px;max-width:180px;object-fit:contain}
+.vx-belt-run{max-width:1000px;margin:clamp(22px,2.5vw,34px) auto 0;padding-inline:var(--gap)}
+.vx-belt-run ul{display:flex;flex-wrap:wrap;justify-content:center;gap:18px}.vx-belt-run li{flex:0 1 calc((100% - 36px) / 3);min-width:0}
+.vx-belt-run li a{display:grid;place-items:center;height:92px;padding:0 14px;text-align:center;border-radius:14px;background:#ffffff0f;border:1px solid #adc3e140;text-decoration:none;opacity:.9}
+.vx-belt-run li img{max-height:60px;max-width:100%;object-fit:contain}
 .vx-belt-run li b{font:400 1.25rem/1 "Lilita One",sans-serif;letter-spacing:.02em;color:var(--cream)}
 .vx-belt-note{max-width:1320px;margin:18px auto 0;padding-inline:var(--gap);text-align:center!important;color:var(--dim)}
 .vx-belt-note a{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
-@keyframes vx-belt{to{transform:translateX(-100%)}}
-.vx-belt-run :is(ul,li){flex:none}
 /* without movement the strip is one row that can be swiped; its cards used to be squeezed on top of each other */
-@media (prefers-reduced-motion:reduce){.vx-belt-run ul{animation:none}.vx-belt-run{width:auto;overflow-x:auto}.vx-belt-run ul+ul{display:none}.vx-belt-run ul{margin-inline:auto;padding-inline:22px}}
 .vx-nb{white-space:nowrap}
 /* text begins at the left on every screen: only between 761 and 1179 wide was it still stretched to both edges, with words cut by hyphens */
 @media (min-width:761px) and (max-width:1179px){main p,footer p,main li>p,main dd{text-align:start;-webkit-hyphens:manual;hyphens:manual}}
@@ -216,7 +212,7 @@ main#page .legacy .emblem{margin-inline:auto;width:100%}main#page .legacy :is(he
 main#page .legacy .discs button{padding:36px 0 14px;justify-items:center}main#page .legacy .discs button::before{left:calc(50% - 12.5px)}main#page .legacy .discs::before{left:12.5%;right:12.5%;background:#ffc24d}
 main#page .legacy .nights{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:16px 12px;overflow:visible;margin-inline:0;padding:0}main#page .legacy .nights>*{width:auto;min-width:0}main#page .legacy .nights .top b{font-size:clamp(1rem,4.6vw,1.25rem);overflow-wrap:anywhere}
 .vx-ours .my-merch{padding-block:30px}
-.vx-belt-run{margin-top:16px;padding-block:12px}.vx-belt-run li a{height:64px;min-width:150px}
+.vx-belt-run{margin-top:16px}.vx-belt-run ul{gap:10px}.vx-belt-run li{flex-basis:calc((100% - 10px) / 2)}.vx-belt-run li a{height:68px}.vx-belt-run li b{font-size:1.05rem}
 /* under the painting: the countdown is a strip with its button beside it, and the map takes the full width below */
 .hero.home{grid-template:112px minmax(0,1fr)/minmax(0,1fr)!important}.hero.home .hud{max-height:none!important}
 /* the launch card: its days on one line, then Register and Enter festival side by side */

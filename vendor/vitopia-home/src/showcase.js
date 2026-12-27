@@ -24,10 +24,26 @@ export const ring = (cls = '') => {
 
 const nightsOf = h => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r, top]) => `<li${top ? ' class="top"' : ''}><b>${n}</b>${r ? `<span>${r}</span>` : ''}</li>`).join('')}</ul></div>`).join('');
 const short = h => h.top.split(/\r?\n/).filter(Boolean).slice(0, 2).join(', ');
-// the pictures of a year: the aftermovie first where there is one (a press plays it), then the photos from the dashboard's Gallery
-const FILMS = { 2026: VIDEOS.dance };
-const picsOf = h => { const film = FILMS[h.year], pics = h.photos ?? []; if (!film && !pics.length) return '';
-  return `<ul class="edpics" data-n="${Math.min(8, pics.length + (film ? 1 : 0))}">${film ? `<li class="film"><button type="button" data-film="dance" aria-label="Play the VITopia ${h.year} aftermovie"><img src="https://i.ytimg.com/vi/${film}/maxresdefault.jpg" alt="" loading="lazy" width="1280" height="720"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>VITopia ${h.year} aftermovie</span></button></li>` : ''}${pics.map(p => `<li><figure><img src="${p.src}" alt="${p.alt}" loading="lazy">${p.cap ? `<figcaption>${p.cap}</figcaption>` : ''}</figure></li>`).join('')}</ul>`; };
+// the wall of a year: its films on the screen in the middle, photographs hung on both sides that keep changing. The photographs come from the
+// dashboard's Gallery; until there are six of them, stills of VIT-AP's own films (YouTube's, never copied here) fill the places
+const still = (id, n, alt) => ({ id, src: `https://i.ytimg.com/vi/${id}/sd${n}.jpg`, big: `https://i.ytimg.com/vi/${id}/maxres${n}.jpg`, alt, still: true });
+const WALLS = { 2026: { films: [['dance', VIDEOS.dance, 'Aftermovie', 3], ['vasudaikam', VIDEOS.vasudaikam, 'Vasudaikam, the state rally', 2], ['song', VIDEOS.song, 'Welcome to VITopia', 1]],
+  stills: [still(VIDEOS.dance, 1, 'Folk dancers in feathered headdresses, from the VITopia 2026 aftermovie'), still(VIDEOS.vasudaikam, 1, 'Guests watching the state rally, from the Vasudaikam film'), still(VIDEOS.dance, 2, 'A performer on stage in warm light, from the VITopia 2026 aftermovie'), still(VIDEOS.song, 3, 'Glowing wristbands, from the VITopia 2026 film'),
+    still(VIDEOS.dance, 3, 'A singer on the main stage, from the VITopia 2026 aftermovie'), still(VIDEOS.vasudaikam, 2, 'Students at the VIT-AP podium, from the Vasudaikam film'), still(VIDEOS.song, 2, 'A dancer among coloured smoke, from the VITopia 2026 film')] } };
+export const shotsOf = year => { const pics = HISTORY.find(h => h.year === String(year))?.photos ?? []; return pics.length > 5 ? pics : [...pics, ...(WALLS[year]?.stills ?? [])]; };
+const shot = (p, year, i) => `<img src="${p.src}" alt=""${p.still ? ' class="still"' : ''} loading="lazy" decoding="async"><span class="sr">Open photo ${i + 1}: ${p.alt || `VITopia ${year}`}</span>`;
+const picsOf = h => { const films = WALLS[h.year]?.films ?? [], pics = shotsOf(h.year), n = Math.min(films.length ? 4 : 8, pics.length); if (!films.length && !n) return '';
+  return `<div class="wall" data-wall="${h.year}" data-side="${n}">${films.length ? `<div class="wscreen"><button type="button" class="wfilm" data-film="${films[0][0]}" aria-label="Play ${films[0][2]}"><img class="${films[0][0]}" src="https://i.ytimg.com/vi/${films[0][1]}/maxres${films[0][3]}.jpg" alt="" loading="lazy" width="1280" height="720"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg><b>${films[0][2]}</b></span></button></div>` : ''}
+    ${pics.slice(0, n).map((p, i) => `<button type="button" class="wpic" data-shot="${i}">${shot(p, h.year, i)}</button>`).join('')}
+    <div class="wbar">${films.length > 1 ? `<div class="wpick" role="group" aria-label="Films">${films.map((f, i) => `<button type="button" data-pick="${i}" aria-pressed="${!i}">${f[2]}</button>`).join('')}</div>` : ''}${n ? `<button type="button" class="btn" data-shot="0" data-all>Open the gallery</button>${pics.length > n ? '<button type="button" class="whold" aria-pressed="false">Pause photos</button>' : ''}` : ''}</div></div>`; };
+// one photograph at a time turns over to one that is not on the wall; nothing moves while the wall is out of sight, pointed at, paused or behind a window
+function turnWall(turn) {
+  const w = document.querySelector('.wall'), r = w?.getBoundingClientRect(); if (!r || document.hidden || w.dataset.hold || r.bottom < 80 || r.top > innerHeight - 80 || w.matches(':hover, :focus-within') || document.querySelector('.vmodal:not([hidden])')) return false;
+  const year = w.dataset.wall, pics = shotsOf(year), tiles = [...w.querySelectorAll('.wpic')], up = tiles.map(t => +t.dataset.shot), onScreen = w.querySelector('.wfilm img')?.src ?? '';
+  const free = pics.map((_, i) => i).filter(i => !up.includes(i) && !(pics[i].still && onScreen === pics[i].big)); if (!free.length || !tiles.length) return false;
+  const tile = tiles[[0, 3, 1, 2, 4, 7, 5, 6][turn % 8] % tiles.length], last = +tile.dataset.shot, next = free.find(i => i > last) ?? free[0], img = new Image();
+  img.onload = () => { if (!tile.isConnected) return; tile.classList.add('turn'); setTimeout(() => { tile.dataset.shot = next; tile.innerHTML = shot(pics[next], year, next); tile.classList.remove('turn'); }, 280); }; img.src = pics[next].src; return true;
+}
 // past editions along a line of years; the chosen one opens below with its line-up and its pictures
 export const editions = (id = 'ed') => `<div class="eds" data-eds>
   <div class="discs" role="tablist" aria-label="Past editions">${HISTORY.map((h, i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-ed="${i}" style="--i:${i}"><b>${h.year}</b><span>${short(h)}</span></button>`).join('')}</div>
@@ -57,6 +73,13 @@ export function mountShowcase({ reduced }) {
     const show = (i, focus) => { tabs.forEach((t, j) => { t.setAttribute('aria-selected', i === j); t.tabIndex = i === j ? 0 : -1; }); panel.innerHTML = edPanel(i); panel.setAttribute('aria-labelledby', tabs[i].id); panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap'); if (focus) tabs[i].focus(); };
     tabs.forEach((t, i) => { t.onclick = () => show(i); t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) show((i + d + tabs.length) % tabs.length, true); }; });
   });
+  // the wall: choosing a film, pausing the photographs, and their turning
+  const onWall = e => { const w = e.target.closest?.('.wall'), b = e.target.closest?.('[data-pick], .whold'); if (!w || !b) return;
+    if (b.matches('.whold')) { const held = !w.dataset.hold; if (held) w.dataset.hold = '1'; else delete w.dataset.hold; b.setAttribute('aria-pressed', held); return; }
+    const f = WALLS[w.dataset.wall].films[+b.dataset.pick], film = w.querySelector('.wfilm'), img = film.querySelector('img'); w.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    film.dataset.film = f[0]; film.setAttribute('aria-label', `Play ${f[2]}`); film.querySelector('b').textContent = f[2]; img.className = f[0]; img.src = `https://i.ytimg.com/vi/${f[1]}/maxres${f[3]}.jpg`; };
+  document.addEventListener('click', onWall); offs.push(() => document.removeEventListener('click', onWall));
+  if (!reduced) { let turn = 0; const t = setInterval(() => { if (turnWall(turn)) turn++; }, 2600); offs.push(() => clearInterval(t)); }
   // rise into view, a little after each other
   const rise = [...document.querySelectorAll('[data-rise], .discs button')];
   if (reduced) rise.forEach(el => el.classList.add('in'));

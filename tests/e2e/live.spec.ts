@@ -25,7 +25,9 @@ test("Maya's home page: its sponsor cards stand side by side, and its light and 
   test.setTimeout(240_000);
   const admin = await bossPage(browser), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p);
   await activate(admin, "Maya"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), sw = p.locator(".my-top .mode-switch"), cards = home.locator(".vx-belt-run ul:first-child li");
-  await expect(cards.first()).toBeAttached({ timeout: 25_000 }); const edges = await cards.evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; })); edges.slice(1).forEach(([left], i) => expect(left!).toBeGreaterThanOrEqual(edges[i]![1]!));
+  await expect(cards.first()).toBeAttached({ timeout: 25_000 }); expect(await home.locator("main > *").evaluateAll((all) => all.findIndex((e) => e.matches(".vx-belt")) - all.findIndex((e) => e.id === "about"))).toBe(1); // right below About VITopia
+  const boxes = () => cards.evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })), first = await boxes(); await p.waitForTimeout(400); expect(await boxes()).toEqual(first); // standing still, inside the screen, none over another
+  first.forEach(([l, t, r, b], i) => { expect(l!).toBeGreaterThanOrEqual(0); expect(r!).toBeLessThanOrEqual(390); first.slice(i + 1).forEach(([L, T, R, B]) => expect(l! >= R! || r! <= L! || t! >= B! || b! <= T!).toBe(true)); });
   await expect(sw).toHaveAttribute("aria-checked", "false"); await sw.click(); await expect(sw).toHaveAttribute("aria-checked", "true"); await expect(home.locator("html")).toHaveClass(/light/); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
   // a frame whose colour scheme differs from its page gets a solid sheet behind it, which would hide the sky
   expect([await p.locator("iframe.vx-frame").evaluate((e) => getComputedStyle(e).colorScheme), await home.locator("html").evaluate((e) => getComputedStyle(e).colorScheme)]).toEqual(["light", "light"]);

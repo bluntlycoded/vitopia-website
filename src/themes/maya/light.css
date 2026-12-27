@@ -23,8 +23,8 @@ html[data-mode="light"] [data-theme="maya"] { --bg: #FBF5E8 !important; --surfac
 html[data-mode="light"] .my-still { background-image: url("/art/sky_wide_light.webp"); } @media (max-aspect-ratio: 1 / 1) { html[data-mode="light"] .my-still { background-image: url("/art/sky_tall_light.webp"); } }
 html[data-mode="light"] .my-sky canvas { filter: invert(1) hue-rotate(180deg) saturate(1.25); } html[data-mode="light"] .my-sky::after { opacity: .62; }
 html[data-mode="light"] [data-theme="maya"] main h1:not(.my-title), html[data-mode="light"] :is(.my-about h2, .my-chart > h2, .my-doors > h2, .my-line > h2, .my-voices .head strong, [data-theme="maya"] .year-block > h2, .my-notice h2) { background-image: linear-gradient(178deg, #d28a12 10%, #a8680a 55%, #7a4605 95%); filter: drop-shadow(0 .014em 0 #fff6dc) drop-shadow(0 .03em .05em #7a460540); }
-html[data-mode="light"] [data-theme="maya"] .btn:not(.btn-quiet, .btn-off) { background: #F0B53C; color: #1B1430; } html[data-mode="light"] [data-theme="maya"] .btn:not(.btn-quiet, .btn-off):hover { background: #1B2440; color: #fff; }
-html[data-mode="light"] [data-theme="maya"] .btn-quiet { background: #CFE9E5; color: #0C4A46; }
+html[data-mode="light"] [data-theme="maya"] .btn { --rim: linear-gradient(#ffe9ae, #d9982a 40%, #8a5510 85%, #d9982a); --face: linear-gradient(#ffd978, #f0b53c 50%, #e39a22); --stud: #7a4408; color: #1B1430; }
+html[data-mode="light"] [data-theme="maya"] .btn-quiet { --rim: linear-gradient(#8fcfc7, #0c6a63 80%); --face: linear-gradient(#f0fbf9, #cfe9e5 60%, #b5dcd6); --stud: #0c6a63; color: #0C4A46; } html[data-mode="light"] [data-theme="maya"] .btn:focus-visible { color: #fff; }
 html[data-mode="light"] .my-top { background: #fff9f0f5; border-color: #4c69904d; box-shadow: 0 8px 22px #364d6a29; color: #182535; } html[data-mode="light"] .my-uni img { display: none; } html[data-mode="light"] .my-uni img + img { display: block; } html[data-mode="light"] .my-links a:is(:hover, [aria-current]), html[data-mode="light"] .my-top .menu-btn:hover { color: #8a5a06; }
 html[data-mode="light"] .my-foot-brand .logo-vitopia { filter: none; }
 /* figures stay white on their purple discs */
@@ -42,11 +42,9 @@ html.light main#page :is(p, li, dd, span, small, address, h2, h3, b, strong) { t
 html.light main#page :is(.cta, .touch, .hero, .zcard) :is(p, li, dd, span, small, h2, h3, b, strong) { text-shadow: 0 1px 3px rgb(0 0 0 / .65); }
 @media (min-width: 1180px) { html.light .hero.home::after { background: linear-gradient(90deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px), linear-gradient(270deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px); } html.light .hero.home .hud { z-index: 4; } }
 html.light .faq details { background: #ffffffd9 !important; border-color: #d9cfb8; }
-html.light :is(.marquee.loop, .vx-belt-run) { background: #ffffffa6; border-color: #cdbf9d; } html.light .marquee.loop { color: #182535; }
+html.light .marquee.loop { background: #ffffffa6; border-color: #cdbf9d; } html.light .marquee.loop { color: #182535; }
 html.light .vx-belt-run li a { background: #fff; border-color: #d9cfb8; }
 html.light .y27 b { background-image: linear-gradient(180deg, #ffd76a 14%, #f0a92c 52%, #b9720f 86%); }
-/* "Who is the guest?" keeps its night: a dark stage in the middle of the day page */
-html.light .vx-ours .mg { --bg: #090B25; --ink: #F1ECFF; --muted: #B4B4DC; --primary: #EBC36B; --secondary: #642BFF; --accent: #00E5D4; --highlight: #D946EF; color: var(--ink); background: radial-gradient(ellipse at 50% 60%, #1b1650, #090b25 70%); }
 html.light[data-mode="light"] { --dim: #465166; --amber: #8A5A04; --pink: #0B6B63; } html.light[data-mode="light"] .nav .play { background: #ffb43c; color: #1b1430; }
 html.light main#page .nights h4 { color: #0A5F58; }
 html.light #foot .marquee { --cream: #182535; color: #182535; background: #ffffffa6; } html.light #foot .marquee span { text-shadow: none; }
@@ -54,11 +52,6 @@ html.light #foot .marquee { --cream: #182535; color: #182535; background: #fffff
 html[data-mode="light"] .mbox { --primary: #EBC36B; --secondary: #642BFF; } html[data-mode="light"] .mbox-glow { background: radial-gradient(ellipse at 50% 100%, #ffd97a, #ffc24d8c 34%, transparent 68%); } html[data-mode="light"] .mbox-floor { background: radial-gradient(closest-side, #1b244073, transparent); }
 /* the dark bands stop short of the side menus, so the menus always stand on the light page */
 @media (min-width: 1180px) {
-  html.light .vx-ours .mg { width: calc(100% - 400px); margin-inline: 200px !important; clip-path: inset(0 round 28px); }
   html.light main#page > :is(.cta, .touch) { margin-inline: max(222px, 13.9rem); padding-inline: 0; border-radius: 28px; } html.light main#page > :is(.cta, .touch) .wrap { padding-inline: 32px; } html.light main#page > :is(.cta, .touch) :is(p, dd, a) { -webkit-hyphens: manual; hyphens: manual; }
 }
 /* the page of its own: the same night stage, set in the day page between the bar at the top and the side menus */
-html[data-mode="light"] [data-theme="maya"] .mg { --bg: #090B25 !important; --ink: #F1ECFF !important; --muted: #B4B4DC !important; --primary: #EBC36B !important; --secondary: #642BFF !important; --accent: #00E5D4 !important; --highlight: #D946EF !important; color: var(--ink); text-shadow: 0 0 2px #090B25, 0 0 12px #090B25, 0 0 26px #090B25; }
-html[data-mode="light"] [data-theme="maya"] .mg-stage { background: radial-gradient(ellipse at 50% 60%, #1b1650, #090b25 70%); clip-path: inset(76px 10px 10px round 22px); } html[data-mode="light"] .mg:not([data-live]) .mg-stage { clip-path: inset(4px 10px 10px round 22px); }
-@media (min-width: 1180px) { html[data-mode="light"] [data-theme="maya"] .mg-stage { clip-path: inset(76px max(222px, 13.9rem) 14px round 28px); } html[data-mode="light"] .mg:not([data-live]) .mg-stage { clip-path: inset(4px max(222px, 13.9rem) 14px round 28px); } }
-html[data-mode="light"] [data-theme="maya"] main .mg h1:not(.my-title) { background-image: linear-gradient(178deg, #fffbe8 12%, #EBC36B 52%, #b98a2e 95%); filter: drop-shadow(0 .03em .05em #0008); }

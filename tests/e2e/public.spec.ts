@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator } from "@playwright/test";
 import { quietIntro, state, THEMES, watch, draws3d } from "./helpers";
-const PAGES = ["/", "/about", "/events", "/sports", "/culturals", "/non-prime", "/events/kabaddi-women-2026", "/artists", "/pro-shows", "/guest", "/schedule", "/gallery", "/editions", "/editions/2025", "/sponsors", "/merchandise", "/team", "/accommodation", "/transportation", "/campus-map", "/faqs", "/contact", "/registration", "/itinerary"];
+const PAGES = ["/", "/about", "/events", "/sports", "/culturals", "/non-prime", "/events/kabaddi-women-2026", "/artists", "/pro-shows", "/schedule", "/gallery", "/editions", "/editions/2025", "/sponsors", "/merchandise", "/team", "/accommodation", "/transportation", "/campus-map", "/faqs", "/contact", "/registration", "/itinerary"];
 const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920];
 test.use({ storageState: state("super") }); // staff previews show every theme without changing the live one
 
@@ -136,17 +136,9 @@ test("the light and dark switch fits the bar at every width", async ({ page }) =
     expect((await page.locator(".my-brand img").first().boundingBox())!.width, `logo at ${width}`).toBeGreaterThan(70);
   }
 });
-test("the guest teaser has a page of its own, opened from the menu", async ({ page }) => {
-  await quietIntro(page); await page.goto("/preview/maya/sports"); await page.locator(".menu-btn").click(); await page.locator(".menu-main a[href$='/guest']").click(); await page.waitForURL("**/guest");
-  await expect(page.locator("h1")).toHaveText("Who is the guest?"); await expect(page.locator(".mg[data-live]")).toHaveCount(1);
-});
-test("the guest stage fits the first screen, and phones have the YouTube link too", async ({ page }) => {
-  for (const [width, height] of [[1366, 768], [390, 844], [844, 390]] as const) {
-    await page.setViewportSize({ width, height }); await page.goto("/preview/maya/guest"); await expect(page.locator(".mg[data-live]")).toBeVisible();
-    const line = page.locator(".mg-guess .mg-f0"); await page.addStyleTag({ content: ".mg-guess p { transition: none !important }" }); await expect(line).toHaveCSS("transform", "none"); // measured in its place, not on its way there
-    const words = (await line.boundingBox())!, bar = await page.locator(".my-dock").boundingBox(); expect(words.y + words.height, `at ${width}`).toBeLessThanOrEqual(bar?.y ?? height);
-  }
-  await expect(page.locator("footer").getByRole("link", { name: "YouTube" })).toHaveCount(1);
+test("the top bar has its six links in order, the guest page is gone, and the footer has the YouTube link", async ({ page }) => {
+  await quietIntro(page); await page.setViewportSize({ width: 1440, height: 900 }); await page.goto("/preview/maya/sports"); await expect(page.locator(".my-links a")).toHaveText(["About", "Sponsors", "Team", "Accommodation", "Transportation", "Contact"]); await expect(page.locator(".my-links")).toBeVisible();
+  await expect(page.locator("a[href$='/guest']")).toHaveCount(0); await page.goto("/guest"); await expect(page).toHaveURL(/\/pro-shows$/); await page.goto("/preview/maya/sports"); await expect(page.locator("footer").getByRole("link", { name: "YouTube" })).toHaveCount(1);
 });
 test("every page starts its title at one height, and the footer keeps the page's edges", async ({ page }) => {
   await quietIntro(page); await page.emulateMedia({ reducedMotion: "reduce" });
@@ -193,12 +185,6 @@ test.describe("phones", () => {
   });
 });
 
-test("the guest page takes a guess, keeps it on the device, and names those who came before", async ({ page }) => {
-  await page.goto("/preview/maya/guest");
-  await page.getByRole("radio", { name: "A dancer" }).click(); await expect(page.locator(".gg-ticket")).toContainText("A dancer"); await page.getByLabel("Name", { exact: true }).fill("Somebody"); await page.getByRole("button", { name: "Keep my guess" }).click();
-  await expect(page.locator(".gg-ticket[data-kept]")).toContainText("Somebody"); await page.reload(); await expect(page.locator(".gg-ticket[data-kept]")).toContainText("Somebody");
-  await expect(page.getByRole("heading", { name: "They stood here before" })).toBeVisible(); expect(await page.locator(".gp li").count()).toBeGreaterThan(0);
-});
 test("a day's heading on the schedule never slides over its own event count", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 }); await page.goto("/preview/maya/schedule");
   for (const y of [0, 500, 1100, 1700]) { await page.evaluate((top) => scrollTo(0, top), y); await page.waitForTimeout(150); expect(await page.locator(".sb-day > header > div").evaluateAll((all) => all.every((d) => { const h = d.querySelector("h2")!.getBoundingClientRect(), p = d.querySelector("p")?.getBoundingClientRect(); return !p || p.top >= h.bottom - 1; })), `scrolled ${y}`).toBe(true); }
@@ -206,4 +192,14 @@ test("a day's heading on the schedule never slides over its own event count", as
 test("the team page has its three sections, in order", async ({ page }) => {
   await page.goto("/team"); await expect(page.locator("main .sheet h2")).toHaveText(["Team", "Faculty Coordinators", "Student Coordinators"]);
   await expect(page.locator("main .sheet").nth(1).locator(".people li").first()).toContainText("onvenor"); await expect(page.getByText("Names will be listed here once they are confirmed.")).toHaveCount(2); // the sample data has the convenors only
+});
+test("the wall of films and photos: a film is chosen, a photo opens large and turns, and the photos change by themselves until paused", async ({ page }) => {
+  await quietIntro(page); await page.setViewportSize({ width: 1366, height: 900 }); await page.goto("/preview/maya"); const home = page.frameLocator("iframe.vx-frame"), wall = home.locator(".wall");
+  await wall.scrollIntoViewIfNeeded({ timeout: 25_000 }); await expect(wall.locator(".wpic")).toHaveCount(4); await wall.getByRole("button", { name: "Vasudaikam, the state rally", exact: true }).click(); await expect(wall.locator(".wfilm")).toHaveAttribute("aria-label", "Play Vasudaikam, the state rally");
+  await wall.locator(".wpic").first().click({ force: true }); const box = home.locator("#vmodal"); await expect(box.locator(".shotbox p")).toContainText("1 of "); await page.keyboard.press("ArrowRight"); await expect(box.locator(".shotbox p")).toContainText("2 of "); await page.keyboard.press("Escape"); await expect(box).toBeHidden();
+  await wall.getByRole("button", { name: "Pause photos" }).click(); await expect(wall.getByRole("button", { name: "Pause photos" })).toHaveAttribute("aria-pressed", "true");
+});
+test("an event's page has its past photos, and the schedule's events link to their pages", async ({ page }) => {
+  await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();
+  await page.goto("/preview/maya/schedule"); const link = page.locator(".sb-place a[href*='/events/']").first(); await expect(link).toBeVisible(); await page.goto((await link.getAttribute("href"))!); await expect(page.locator(".pp h2")).toContainText("in past years");
 });

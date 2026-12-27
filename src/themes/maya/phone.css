@@ -7,8 +7,6 @@
 @media (max-width: 760px) {
   /* the top bar runs from edge to edge, like the bottom one, and is solid: no page shows above it or through it */
   .my-top.my-top { top: 0; width: 100%; margin: 0; border-width: 0 0 1px; border-radius: 0; background: #18233a; } .site .my-top.my-top::before { content: none; } html[data-mode="light"] .my-top.my-top { background: #fff9f0; }
-  /* two buttons: gold for the main one, a quiet one in the same shape. Home's own are in vx/Home.tsx */
-  .site[data-theme="maya"] .btn-quiet { background: color-mix(in srgb, var(--primary) 20%, var(--bg)); color: var(--ink); } html[data-mode="light"] .site[data-theme="maya"] .btn-quiet { background: #F3E3BD; color: #1B1430; }
 
   /* groups of links, in the menu and in the footer */
   .site .fold > h2 { margin: 0; } .site .fold > h2 > span { display: none; }
@@ -59,14 +57,10 @@
     /* the schedule: the days in one row to swipe, the kinds in another */
     & .filters-chips { gap: .7rem; } & .filters-chips .chips { flex: 1 1 100%; display: flex; gap: .45rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(var(--pad) * -1); padding: 5px var(--pad); } & .filters-chips .chips::-webkit-scrollbar { display: none; }
     & .filters-chips .chips legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } & .filters-chips .chips button { flex: none; margin: 0; } & .chips[data-key="day"] button { min-width: 58px; min-height: 66px; padding: .3rem; } & .chips[data-key="day"] button b { font-size: 1.45rem; }
-    & .sb { gap: .9rem; } & .sb-day > header { padding: .45rem .9rem; } & .sb-day > header b { font-size: 2.3rem; } & .sb-place h3 { padding-top: .7rem; } & .sb-place li { padding: .4rem 0; }
 
     /* past editions: a row each, the year on the left and who came on the right */
     & .my-editions { grid-template-columns: minmax(0, 1fr); gap: .7rem; } & .my-editions a { grid-template-columns: 6.2rem minmax(0, 1fr); place-content: stretch; align-items: center; justify-items: start; gap: .9rem; max-width: none; min-height: 78px; aspect-ratio: auto; border-radius: 16px; padding: .7rem 1rem; text-align: left; outline: 0; border-width: 1.5px; background: linear-gradient(100deg, color-mix(in srgb, var(--secondary) 62%, var(--bg)), color-mix(in srgb, var(--surface) 90%, transparent) 55%); } & .my-editions a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } & .my-editions b { font-size: 2.5rem; } & .my-editions a > p > span { display: block; }
 
-    /* the guest page: each year's guests are a row to swipe */
-    & .gx { gap: 2.6rem !important; } & .gp article { gap: .7rem; padding-top: 1rem; } & .gp h3 { font-size: 2.2rem; } & .gp article > div { min-width: 0; }
-    & .gp ul { display: flex; gap: .8rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: calc(var(--pad) * -1); margin-block: -6px; padding-inline: var(--pad); padding-block: 6px; scroll-padding-inline: var(--pad); } & .gp ul::-webkit-scrollbar { display: none; } & .gp li { flex: 0 0 38%; scroll-snap-align: start; } & .gp li b { font-size: 1.15rem; } & .gp-pic { height: 132px; margin-bottom: .45rem; }
 
     /* people: who they are on the left, one press away on the line below; every address is big enough for a thumb */
     & .contacts { gap: .2rem; } & .contact { padding-block: .55rem .2rem; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); } & .contact a { min-height: 44px; }

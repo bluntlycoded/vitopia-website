@@ -3,6 +3,7 @@ import { SiteLink } from "@/components/shared/SiteContext";
 import { getSite } from "@/lib/content/site";
 import { themeKit } from "@/themes/registry";
 import { RegisterLink } from "@/components/shared/bits";
+import { ShowPhotos } from "@/components/shared/PastPhotos";
 export const metadata: Metadata = { title: "Pro shows", description: "Headline nights on the VITopia main stage." };
 export default async function Page() {
   const site = await getSite();
@@ -14,5 +15,6 @@ export default async function Page() {
     {upcoming.length ? <section className="year-block"><h2>{current!.name}</h2><Lineup site={site} artists={upcoming} /><RegisterLink site={site} /></section>
       : <Notice title={`${current?.name ?? "The next"} line-up coming soon`} body="Artists will be announced here." action={<SiteLink className="btn btn-quiet" href="/artists">See past artists</SiteLink>} />}
     {last && <section className="year-block past-show"><h2>Last time, at {last.name}</h2><Lineup site={site} artists={site.artists.filter((a) => a.edition_id === last.id)} /></section>}
+    <ShowPhotos site={site} />
   </div></>;
 }

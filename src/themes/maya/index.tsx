@@ -1,3 +1,4 @@
+import { EventPhotos } from "@/components/shared/PastPhotos";
 import Image from "next/image";
 import { MenuIcon } from "./DockIcons";
 import { Person } from "@/components/shared/Attire";
@@ -41,7 +42,7 @@ const Star = () => <svg viewBox="0 0 20 20" className="my-star" aria-hidden focu
 const follow = (g: { instagram: string; facebook: string; linkedin: string; youtube: string }) => ([["Instagram", g.instagram], ["Facebook", g.facebook], ["LinkedIn", g.linkedin], ["YouTube", g.youtube || "https://www.youtube.com/@VITAP"]] as const).filter(([, u]) => u);
 
 /** The pages named in the top bar itself where there is room; the side menu and the Menu button have the rest. */
-const BAR = [["/guest", "Who is the guest?"], ["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/sponsors", "Sponsors"], ["/team", "Team"], ["/contact", "Contact"]] as const;
+const BAR = [["/about", "About"], ["/sponsors", "Sponsors"], ["/team", "Team"], ["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/contact", "Contact"]] as const;
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
   <><Haptics /><LettersRoll /><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
     <header className="my-top"><HomeLink label="VITopia home" className="my-brand"><Image src="/art/mark-2027.webp" alt="VITopia" width={620} height={244} sizes="150px" preload /></HomeLink>
@@ -77,6 +78,7 @@ const EventGrid: ThemeKit["EventGrid"] = EventCards;
 const EventDetail: ThemeKit["EventDetail"] = ({ site, event }) => { const c = categoryOf(site, event), img = mediaOf(site, event.image_id), reg = registrationFor(site, event), more = related(site, event);
   return <article className="my-detail"><div className="my-gate"><BeatRing spin={120} /><div>{img ? <Photo media={img} sizes="40vw" priority /> : <Figure name={figureFor(event.title, c.slug)} />}</div></div>
     <div className="my-glass"><CategoryLink site={site} event={event} /><h1>{eventTitle(event.title)}</h1><EventFacts site={site} event={event} /><div className="reg-box"><RegisterLink site={site} event={event} reg={reg} />{reg.detail && <p>{reg.detail}</p>}</div><div className="actions"><BookmarkButton slug={event.slug} title={event.title} wide /><ShareButton title={event.title} path={`/events/${event.slug}`} /></div><EventBody site={site} event={event} /></div>
+    <EventPhotos site={site} event={event} />
     {more.length > 0 && <div className="my-more"><h2>More events</h2><EventGrid site={site} events={more} /></div>}</article>; };
 const Lineup: ThemeKit["Lineup"] = ({ site, artists }) => { const days = [...new Set(artists.map((a) => a.day_number))].sort((a, b) => (a ?? 99) - (b ?? 99));
   const one = (a: Artist) => { const img = mediaOf(site, a.image_id); return <li key={a.id} id={a.slug} className={a.is_headliner ? "head" : ""}>{img && <Photo media={img} sizes="260px" />}<strong>{a.name}</strong>{a.role && <span>{a.role}</span>}{!a.is_revealed && a.reveal_at && <Countdown to={a.reveal_at} label="Reveal" refreshAtZero />}</li>; };

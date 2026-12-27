@@ -1146,11 +1146,55 @@ var ring = (cls = "") => {
 };
 var nightsOf = (h) => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r, top]) => `<li${top ? " class=\"top\"" : ""}><b>${n}</b>${r ? `<span>${r}</span>` : ""}</li>`).join("")}</ul></div>`).join("");
 var short = (h) => h.top.split(/\r?\n/).filter(Boolean).slice(0, 2).join(", ");
-var FILMS = { 2026: VIDEOS.dance };
+var still = (id, n, alt) => ({
+	id,
+	src: `https://i.ytimg.com/vi/${id}/sd${n}.jpg`,
+	big: `https://i.ytimg.com/vi/${id}/maxres${n}.jpg`,
+	alt,
+	still: true
+});
+var WALLS = { 2026: {
+	films: [
+		[
+			"dance",
+			VIDEOS.dance,
+			"Aftermovie",
+			3
+		],
+		[
+			"vasudaikam",
+			VIDEOS.vasudaikam,
+			"Vasudaikam, the state rally",
+			2
+		],
+		[
+			"song",
+			VIDEOS.song,
+			"Welcome to VITopia",
+			1
+		]
+	],
+	stills: [
+		still(VIDEOS.dance, 1, "Folk dancers in feathered headdresses, from the VITopia 2026 aftermovie"),
+		still(VIDEOS.vasudaikam, 1, "Guests watching the state rally, from the Vasudaikam film"),
+		still(VIDEOS.dance, 2, "A performer on stage in warm light, from the VITopia 2026 aftermovie"),
+		still(VIDEOS.song, 3, "Glowing wristbands, from the VITopia 2026 film"),
+		still(VIDEOS.dance, 3, "A singer on the main stage, from the VITopia 2026 aftermovie"),
+		still(VIDEOS.vasudaikam, 2, "Students at the VIT-AP podium, from the Vasudaikam film"),
+		still(VIDEOS.song, 2, "A dancer among coloured smoke, from the VITopia 2026 film")
+	]
+} };
+var shotsOf = (year) => {
+	const pics = HISTORY.find((h) => h.year === String(year))?.photos ?? [];
+	return pics.length > 5 ? pics : [...pics, ...WALLS[year]?.stills ?? []];
+};
+var shot = (p, year, i) => `<img src="${p.src}" alt=""${p.still ? " class=\"still\"" : ""} loading="lazy" decoding="async"><span class="sr">Open photo ${i + 1}: ${p.alt || `VITopia ${year}`}</span>`;
 var picsOf = (h) => {
-	const film = FILMS[h.year], pics = h.photos ?? [];
-	if (!film && !pics.length) return "";
-	return `<ul class="edpics" data-n="${Math.min(8, pics.length + (film ? 1 : 0))}">${film ? `<li class="film"><button type="button" data-film="dance" aria-label="Play the VITopia ${h.year} aftermovie"><img src="https://i.ytimg.com/vi/${film}/maxresdefault.jpg" alt="" loading="lazy" width="1280" height="720"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>VITopia ${h.year} aftermovie</span></button></li>` : ""}${pics.map((p) => `<li><figure><img src="${p.src}" alt="${p.alt}" loading="lazy">${p.cap ? `<figcaption>${p.cap}</figcaption>` : ""}</figure></li>`).join("")}</ul>`;
+	const films = WALLS[h.year]?.films ?? [], pics = shotsOf(h.year), n = Math.min(films.length ? 4 : 8, pics.length);
+	if (!films.length && !n) return "";
+	return `<div class="wall" data-wall="${h.year}" data-side="${n}">${films.length ? `<div class="wscreen"><button type="button" class="wfilm" data-film="${films[0][0]}" aria-label="Play ${films[0][2]}"><img class="${films[0][0]}" src="https://i.ytimg.com/vi/${films[0][1]}/maxres${films[0][3]}.jpg" alt="" loading="lazy" width="1280" height="720"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg><b>${films[0][2]}</b></span></button></div>` : ""}
+    ${pics.slice(0, n).map((p, i) => `<button type="button" class="wpic" data-shot="${i}">${shot(p, h.year, i)}</button>`).join("")}
+    <div class="wbar">${films.length > 1 ? `<div class="wpick" role="group" aria-label="Films">${films.map((f, i) => `<button type="button" data-pick="${i}" aria-pressed="${!i}">${f[2]}</button>`).join("")}</div>` : ""}${n ? `<button type="button" class="btn" data-shot="0" data-all>Open the gallery</button>${pics.length > n ? "<button type=\"button\" class=\"whold\" aria-pressed=\"false\">Pause photos</button>" : ""}` : ""}</div></div>`;
 };
 var editions = (id = "ed") => `<div class="eds" data-eds>
   <div class="discs" role="tablist" aria-label="Past editions">${HISTORY.map((h, i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-ed="${i}" style="--i:${i}"><b>${h.year}</b><span>${short(h)}</span></button>`).join("")}</div>
