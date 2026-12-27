@@ -792,4 +792,4 @@ html.light .btn:not(.ghost) { background: #f0b53c; color: #1b1430; } html.light 
 .touch .tline { display: block; border: 0; padding: 0; } .touch .tline::before { content: none; } .touch .tline :is(span, b) { display: inline; color: inherit; font: inherit; }
 /* by day: the stamps' paper stands off the page, and the motto off the sky */
 html.light .stamps { filter: drop-shadow(0 1px 1px rgba(60, 40, 10, .35)) drop-shadow(0 4px 8px rgba(60, 40, 10, .18)); } .pcard.pcard b { text-shadow: 0 2px 0 #10203a, 0 0 12px rgba(11, 23, 48, .85) !important; } .hero.home .who { text-shadow: none; }
-html.light .touch :is(p, b, a, strong, span, h3) { text-shadow: none; }
+html.light .touch.touch * { text-shadow: none !important; }
