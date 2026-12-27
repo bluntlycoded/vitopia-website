@@ -1,7 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 // These tests change the shared test site, so they run one after another.
 import { randomBytes } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { approveAll, bossPage, quietIntro, state, THEMES, watch, ownPassword, secondStep, draws3d, enterCode } from "./helpers";
 test.describe.configure({ mode: "serial" });
@@ -59,6 +59,33 @@ test("the song is a circle while the page moves, and a pill only where it covers
     expect(await page.evaluate((b) => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), hit: string[] = []; while (w.nextNode()) { if (!w.currentNode.nodeValue!.trim() || w.currentNode.parentElement!.closest(".sr-only, .vx-song, .my-dock")) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); if ([...r.getClientRects()].some((c) => c.left < b.x + b.width && c.right > b.x && c.top < b.y + b.height && c.bottom > b.y)) hit.push(w.currentNode.nodeValue!); } return hit; }, box), `at ${y}`).toEqual([]);
   }
   expect([...seen].sort()).toEqual(["circle", "pill"]); await activate(admin, "Rangverse");
+});
+const mayaOn = async (browser: Browser) => { const admin = await bossPage(browser); if (!/data-theme="maya"/.test(await (await admin.request.get("/")).text())) await activate(admin, "Maya"); };
+/** The home page opened for the first time, on its way through the drone's flight. */
+async function firstVisit(browser: Browser, size: { width: number; height: number }, before?: () => void) {
+  const page = await (await browser.newContext({ viewport: size })).newPage(), errors = watch(page), asked: string[] = []; if (before) await page.addInitScript(before);
+  let threads = 0; page.on("worker", () => { threads++; }); page.on("request", (q) => { asked.push(q.url()); }); await page.goto("/");
+  const home = page.frameLocator("iframe.vx-frame"), welcome = home.locator('#intro[data-beat="welcome"]');
+  /** How many different pictures a part of the screen shows, looked at six times: more than one means that it moves. */
+  const moves = async (clip: { x: number; y: number; width: number; height: number }) => { const seen = new Set<string>(); for (let i = 0; i < 6; i++) { seen.add((await page.screenshot({ clip })).toString("base64")); await page.waitForTimeout(350); } return seen.size; };
+  return { page, home, welcome, errors, asked, moves, threads: () => threads };
+}
+for (const [how, size, before] of [["on a computer", { width: 1366, height: 768 }, undefined], ["on a phone", { width: 390, height: 844 }, undefined], ["on a tablet", { width: 820, height: 1180 }, undefined], ["in a browser that draws on the page itself", { width: 1366, height: 768 }, () => { delete (HTMLCanvasElement.prototype as { transferControlToOffscreen?: unknown }).transferControlToOffscreen; }]] as const)
+  test(`the opening plays and the painting behind the home page keeps moving ${how}`, async ({ browser }) => {
+    await mayaOn(browser); const v = await firstVisit(browser, size, before);
+    await expect(v.home.locator("#intro.flying")).toBeAttached({ timeout: 40_000 }); await expect(v.welcome).toBeAttached({ timeout: 60_000 }); expect(v.threads()).toBe(before ? 0 : 1);
+    await v.home.locator(".enter").evaluate((b: HTMLElement) => b.click()); await expect(v.home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await expect(v.home.locator("html")).toHaveClass(/\blive\b/);
+    const box = (await v.home.locator("#gl").boundingBox())!, part = { x: Math.round(size.width * .2), y: Math.round(box.y + box.height * .25), width: Math.round(size.width * .6), height: Math.round(box.height * .4) };
+    expect(await v.moves(part)).toBeGreaterThan(1);
+    // to another page and back: the same painting, moving again
+    await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await v.page.goBack(); await expect(v.page).toHaveURL(/3100\/$/); await v.page.waitForTimeout(2500);
+    expect(await v.moves(part)).toBeGreaterThan(1); expect(v.errors.filter((e) => !/youtube|ERR_|Failed to load resource/i.test(e))).toEqual([]);
+  });
+test("YouTube is asked for only once somebody is there, and pictures come once, in the small form", async ({ browser }) => {
+  await mayaOn(browser); const v = await firstVisit(browser, { width: 1366, height: 768 });
+  await expect(v.welcome).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube/.test(u))).toEqual([]);
+  for (const n of ["flaglogo-2027", "hero_dancer", "m1", "pB_2k", "poster", "welcome"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
+  await v.page.mouse.move(500, 400); await expect.poll(() => v.asked.some((u) => u.includes("youtube.com/iframe_api"))).toBe(true); await activate(await bossPage(browser), "Rangverse"); // as the tests below expect
 });
 test("only the active theme's code is downloaded", async ({ browser }) => {
   const ctx = await browser.newContext(), p = await ctx.newPage(); await quietIntro(p); const sizes: string[] = []; p.on("response", async (r) => { if (r.url().endsWith(".js")) sizes.push(await r.text().catch(() => "")); });

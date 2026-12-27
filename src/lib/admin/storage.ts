@@ -44,9 +44,25 @@ export async function storeImage(file: File, name: string): Promise<Saved | { er
 const within = <T,>(p: Promise<T>, ms = 15_000) => { let t: NodeJS.Timeout; return Promise.race([p, new Promise<never>((_ok, no) => { t = setTimeout(() => no(new Error("The picture store did not answer in time")), ms); })]).finally(() => clearTimeout(t)); };
 const NAME = /^[a-z0-9-]+\.webp$/;
 /** Whether the file is there. Throws when the store does not say. */
-async function there(bucket: Bucket, key: string): Promise<boolean> { return (await within((await store(bucket)).exists(key))).data; }
-/** Whether the old public address still hands the file out. The query makes it a new question, not a remembered answer. */
-async function openToAll(key: string): Promise<boolean> { return (await fetch(`${env.supabaseUrl()}/storage/v1/object/public/media/${key}?check=${Date.now()}`, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(8000) })).ok; }
+async function there(bucket: Bucket, key: string): Promise<boolean> {
+  const { data, error } = await within((await store(bucket)).exists(key));
+  // "no" counts only when the store says that there is no such file: any other error (no permission, too busy, out of order) says nothing about the file
+  if (error && !missing(error)) throw new Error(`The store could not say whether it has the file: ${error.message}`);
+  return data;
+}
+/** The store's own words for "no such file". It answers 404, or 400 with the reason in words. */
+function missing(e: { message?: string; status?: number; code?: string }): boolean { return e.status === 404 || e.code === "NoSuchKey" || /not.?found|no.?such.?key/i.test(e.message ?? ""); }
+/**
+ * Whether the old public address still hands the file out. The query makes it a new question, not a remembered answer.
+ * Only a clear "no such file" is a no. Every other answer (too many questions, an error of the store, a detour) throws, and the removal is tried again.
+ */
+async function openToAll(key: string): Promise<boolean> {
+  const res = await fetch(`${env.supabaseUrl()}/storage/v1/object/public/media/${key}?check=${Date.now()}`, { headers: { Range: "bytes=0-0" }, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (res.ok) { await res.body?.cancel(); return true; }
+  if (res.status === 404) return false;
+  if (res.status === 400) { const said = (await res.json().catch(() => null)) as { statusCode?: string | number; error?: string; message?: string } | null; if (said && (String(said.statusCode) === "404" || missing({ message: `${said.error} ${said.message}` }))) return false; }
+  throw new Error(`The public address gave an unexpected answer (${res.status})`);
+}
 /** Puts a picture from the public folder into the private one as well, reads it back and compares every byte. False when there is nothing to copy. Doing it twice does no harm. */
 export async function copyToVault(key: string): Promise<boolean> {
   if (!NAME.test(key)) return false;

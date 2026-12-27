@@ -36,6 +36,10 @@ const config: NextConfig = {
     return [
       { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: FILE_CSP }, ...shared] },
       { source: "/:dir(brand|art)/:path*", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] }, // pictures that link previews elsewhere may show
+      // these files carry a code of their contents in their names: a browser that has one never asks again. The pictures and films keep their names, so they
+      // are looked at again after a day, while the copy at hand is shown
+      { source: "/vx/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/:dir(brand|art)/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
       ...["", "/:portal"].map((at) => ({ source: `${at}/staff/:path*`, headers: [{ key: "Permissions-Policy", value: SENSORS.replace("camera=()", "camera=(self)") }] })), // the ticket scanner uses the camera
     ];
   },

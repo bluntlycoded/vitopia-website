@@ -6,7 +6,7 @@ import './vasudaikam.css';
 import Lenis from 'lenis';
 import { mountShowcase } from './showcase.js';
 import { mountZones } from './zones.js';
-import { ROUTES, SIGNS } from './routes.js';
+import { ROUTES, SIGNS, WHO } from './routes.js';
 import { PAGES, slots, footer } from './pages.js';
 import { createRadio, STATIONS } from './radio.js';
 import { createWebRadio } from './webradio.js';
@@ -101,7 +101,6 @@ let opening = root.classList.contains('intro-on'), scene = null, signs = [], hoo
 const measureGap = () => { gap = null; const m = $('.hero.home .map'), l = $('.hero.home .launch'); if (!m || !l || getComputedStyle(m).position !== 'absolute') return; gap = [m.getBoundingClientRect().right, l.getBoundingClientRect().left]; who.forEach(w => { w._w = null; }); };
 let foot = null; addEventListener('resize', () => { foot = null; if (upright.matches || low.matches) who.forEach(w => { w._w = null; }); requestAnimationFrame(measureGap); });
 const upright = matchMedia('(max-width: 760px) and (orientation: portrait)'), low = matchMedia('(max-width: 1179px) and (max-height: 500px) and (orientation: landscape)');   // low: a phone on its side
-const WHO = { sports: [905, 1130], stage: [1290, 1130], vasudaikam: [1700, 1130] };   // at the characters' feet, clear of their faces
 // wide screens: the buttons share one line, nudged sideways just enough not to touch. False when there is no room, or one is out of the picture
 const level = at => {
   const row = [...at].sort((a, b) => a.x - b.x), half = a => a.hw / 1.05, lo = gap ? gap[0] + 9 : 8, hi = gap ? gap[1] - 9 : innerWidth - 8;
@@ -114,7 +113,7 @@ const level = at => {
 const put = (el, css, off) => { if (el._css !== css) { el._css = css; el.style.cssText = css; el.classList.toggle('off', off); } };   // touch the page only when something moved
 let settle; const calm = opening ? new Promise(r => { settle = r; }) : Promise.resolve();   // resolved when the opening's flight is over
 const frames = n => new Promise(r => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
-const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolve().then(() => import('./scene.js')).then(m => m.createScene($('#gl'), {
+const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolve().then(() => import('./thread.js')).then(m => m.openScene($('#gl'), {
   reduced, getAudio: radio.audio, calm,
   onFrame(project, ballAt, view) {
     if (view !== 'home') return;
@@ -137,9 +136,9 @@ const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolv
   s.onLayout(l => { const S = root.style; S.setProperty('--tx', l.x(1287.5) + 'px'); S.setProperty('--ty', l.y(301) + 'px'); S.setProperty('--tw', 704 * l.k + 'px'); root.classList.toggle('tall', !l.wide); });
   // a phone short of memory may take the 3D away: show the still painting with its buttons until it comes back
   const gl = $('#gl'); gl.addEventListener('webglcontextlost', () => { root.classList.add('flat'); root.classList.remove('live'); }); gl.addEventListener('webglcontextrestored', () => { root.classList.remove('flat'); root.classList.add('live'); });
-  s.flyTo(current().view, true); s.sleep(current().view !== 'home' || away); s.start();
+  s.flyTo(current().view, true); s.sleep(current().view !== 'home' || away); const drawn = s.start();
   // the first frames do the slow set-up work, so they run before the opening takes off; then the scene rests until it is needed
-  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); root.classList.add('live'); s.sleep(current().view !== 'home' || opening || away);
+  await drawn; root.classList.add('live'); s.sleep(current().view !== 'home' || opening || away);
 }).catch(e => { console.warn('3D scene unavailable, showing the still artwork', e); root.classList.add('flat'); });
 
 // ---------- pages
@@ -316,7 +315,11 @@ if (opening) {
   let entered = false, calmer = 0; boot.then(() => setTimeout(() => { if (!entered) scene?.sleep(true); }, 500)).catch(() => {});
   // the move itself comes first; the work of opening the page up again waits until it is over
   const done = () => { entered = true; clearTimeout(calmer); setTimeout(settle, 2600); (song.enter ?? song.play)(); root.classList.add('intro-out'); setTimeout(wake, 450); setTimeout(() => { clear(); behind(false); }, 1200); };
-  const welcome = () => { calmer = setTimeout(settle, 1000); setTimeout(() => song.prepare(), 250);   // one heavy thing at a time once the welcome has faded in: the song's player, the sky (Home.tsx), then the film (intro.js)
+  let here = false, ask = null, asked = 0;
+  const seen = () => { here = true; signs.forEach(k => removeEventListener(k, seen, true)); ask?.(); }, signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown']; signs.forEach(k => addEventListener(k, seen, { capture: true, passive: true }));
+  const welcome = () => { calmer = setTimeout(settle, 1000); // the song's player (YouTube, about 1 MB) is loaded when somebody is there: at the first movement of the mouse, key or touch, so it is ready when
+    // "Click here to enter" is pressed. A finger gives no such warning, so on touch screens it comes once the welcome has stood for a moment
+    ask = () => { ask = null; clearTimeout(asked); song.prepare(); }; asked = here ? setTimeout(() => ask?.(), 250) : matchMedia('(pointer: coarse)').matches ? setTimeout(() => ask?.(), 2500) : 0;
     const a = el.querySelector('.waudio'), box = $('#song'); let sync = () => a.setAttribute('aria-pressed', String(!box.classList.contains('on'))); a.onclick = () => { song.toggle ? song.toggle() : box.querySelector('.mute')?.click(); setTimeout(sync, 60); }; if (song.isOn) { sync = () => a.setAttribute('aria-pressed', String(!song.isOn())); const iv = setInterval(() => { if (!a.isConnected) clearInterval(iv); else sync(); }, 300); } else new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['class'] }); sync(); };
   // Skip was pressed before this script was here; a slow start goes straight to the welcome screen; otherwise the drone flies first
   // (the very first visit is busy with the 3D for some five seconds even on a good connection, and should still get the flight)

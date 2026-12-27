@@ -691,7 +691,7 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
    own word, on a patch of the same night sky. The dates stand on the stage's screen, the button under them. The picture
    always covers the screen and the live pieces are placed in its own coordinates (--pw is its width). */
 .welcome { padding: 0; background: #05070d; }
-.wplate { position: absolute; left: 50%; top: 50%; translate: -50% -50%; --pw: max(100vw, calc(100svh * 16 / 9)); width: var(--pw); aspect-ratio: 16 / 9; background: url(/art/welcome.webp) center / 100% 100% no-repeat #05070d; --bh: clamp(44px, 5.8vh, 60px); --box: 59.4%; }
+.wplate { position: absolute; left: 50%; top: 50%; translate: -50% -50%; --pw: max(100vw, calc(100svh * 16 / 9)); width: var(--pw); aspect-ratio: 16 / 9; background: url(/art/welcome.webp) center / 100% 100% no-repeat #05070d; background-image: image-set(url(/art/welcome.avif) type('image/avif'), url(/art/welcome.webp) type('image/webp')); --bh: clamp(44px, 5.8vh, 60px); --box: 59.4%; }
 .wvid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
 /* the lettering again as its own sharp picture, exactly over the film's */
 .wtitle { position: absolute; left: 24.479%; top: 24.815%; width: 51.042%; height: auto; pointer-events: none; }
@@ -716,7 +716,7 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
 .welcome .enter::after { content: ""; position: absolute; inset: -5px; border-radius: inherit; border: 3px solid #ffc240; pointer-events: none; animation: wring 2.6s 1.2s cubic-bezier(.2, .6, .3, 1) infinite both; } @keyframes wring { from { transform: none; opacity: .8; } 70%, to { transform: scale(1.14, 1.42); opacity: 0; } }
 /* tall screens get the tall picture: fireworks above, the title, the stage and more crowd below */
 @media (max-aspect-ratio: 1 / 1) {
-  .wplate { --pw: max(100vw, calc(100svh * 728 / 1500)); aspect-ratio: 728 / 1500; background-image: url(/art/welcome_m.webp); --bh: clamp(44px, 6.2vh, 58px); --box: 59.2%; }
+  .wplate { --pw: max(100vw, calc(100svh * 728 / 1500)); aspect-ratio: 728 / 1500; background-image: url(/art/welcome_m.webp); background-image: image-set(url(/art/welcome_m.avif) type('image/avif'), url(/art/welcome_m.webp) type('image/webp')); --bh: clamp(44px, 6.2vh, 58px); --box: 59.2%; }
   .wtitle { left: 4.63%; top: 42.221%; width: 90.741%; }
   .welcome .enter { font-size: clamp(.92rem, 3.9vw, 1.2rem); }
   .wdate { min-width: clamp(248px, calc(var(--pw) * .4), 400px); } .wdate b { font-size: clamp(2.4rem, calc(var(--pw) * .115), 4.4rem); } .wdate strong { font-size: clamp(1.1rem, calc(var(--pw) * .05), 1.9rem); } .wdate b i { font-size: clamp(.9rem, calc(var(--pw) * .037), 1.3rem); }

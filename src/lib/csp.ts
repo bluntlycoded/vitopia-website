@@ -1,10 +1,11 @@
 /**
  * What a page may load. Each answer gets a fresh code (nonce), and only scripts that carry it run, so a script that someone manages to slip into
- * a page does nothing. Styles still allow inline ones: React and the animations set them on elements all the time.
+ * a page does nothing. On the public site and the dashboard, what those scripts load themselves may run too ('strict-dynamic'), and browsers that know this no longer
+ * go by addresses at all; the addresses stay for older ones. Styles still allow inline ones: React and the animations set them on elements all the time.
  */
 export type Zone = "public" | "desk" | "vote";
 export function csp(zone: Zone, o: { nonce: string; dev: boolean; supabase: string | null }): string {
-  const { nonce, dev, supabase: db } = o, scripts = `'self' 'nonce-${nonce}'${dev ? " 'unsafe-eval'" : ""}`, ws = dev ? " ws:" : "";
+  const { nonce, dev, supabase: db } = o, scripts = `'self' 'nonce-${nonce}'${zone === "vote" ? "" : " 'strict-dynamic'"}${dev ? " 'unsafe-eval'" : ""}`, ws = dev ? " ws:" : "";
   const rules: Record<string, string> = zone === "vote" ? {
     // Stricter than the main site: no other site may frame it, and the only outside script is Cloudflare's bot check.
     "default-src": "'none'", "script-src": `${scripts} https://challenges.cloudflare.com`, "img-src": `'self' data: blob:${db ? ` https://${db}` : ""}`, "font-src": "'self'",

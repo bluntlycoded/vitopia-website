@@ -4,8 +4,10 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 export const TOW = 2.05, LEN = 7, TALL = 2.95, NU = 72, NV = 18;
 
+const sheet = () => (typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas'));
+
 export function flagTexture(img) { // the fly end, cut to a swallowtail, is on the left
-  const c = document.createElement('canvas'), w = c.width = 2048, h = c.height = Math.round(w * TALL / LEN), x = c.getContext('2d'), tail = 190;
+  const c = sheet(), w = c.width = 2048, h = c.height = Math.round(w * TALL / LEN), x = c.getContext('2d'), tail = 190;
   x.beginPath(); x.moveTo(w, 0); x.lineTo(0, 0); x.lineTo(tail, h / 2); x.lineTo(0, h); x.lineTo(w, h); x.closePath(); x.clip();
   x.fillStyle = '#fff8ea'; x.fillRect(0, 0, w, h);
   [['#0f8f88', 0], ['#19b9a8', 22], ['#ffc240', 44]].forEach(([s, y]) => { x.fillStyle = s; x.fillRect(0, y, w, 22); x.fillRect(0, h - y - 22, w, 22); });
@@ -15,7 +17,7 @@ export function flagTexture(img) { // the fly end, cut to a swallowtail, is on t
 }
 
 function glow(color) {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  const c = sheet(); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, '#fff'); g.addColorStop(.25, color); g.addColorStop(1, 'transparent'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   return new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false }));
 }

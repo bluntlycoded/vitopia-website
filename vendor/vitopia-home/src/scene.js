@@ -1,5 +1,14 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { bitmap } from './picture.js';
+import { zoneOf } from './routes.js';
+
+// on the page the browser's own <img> does it, which every version of Safari turns the right way up; on the thread there are none
+const SMALL = new Set(['pA_2k', 'pB_2k', 'hero_dancer', 'm1', 'm2']);
+const picture = async name => {
+  if (typeof document !== 'undefined') return new THREE.TextureLoader().loadAsync(`/art/${name}.webp`);
+  const t = new THREE.Texture(await bitmap(name, { small: SMALL.has(name), imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true; return t;
+};
 
 /* The campus, in artwork pixels: 2576 × 1061, origin top-left.
    One painted plate with depth and motion maps, then cut-out characters,
@@ -186,21 +195,22 @@ function makeNet(seed, rx, ry) {
   return g;
 }
 
-export async function createScene(canvas, { onFrame, reduced, getAudio, calm = Promise.resolve() }) {
-  const phone = matchMedia('(pointer: coarse)').matches, renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });   // the art has soft cut-out edges already
+// env: what the scene asks of the page around it. It may run on a thread of its own, where there is no page (stage-env.js, stage-worker.js).
+export async function createScene(canvas, { onFrame, reduced, getAudio, calm = Promise.resolve(), env }) {
+  const phone = env.phone, renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });   // the art has soft cut-out edges already
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the artwork passes through untouched
-  const small = Math.min(screen.width, screen.height) < 700 || matchMedia('(pointer: coarse)').matches || renderer.capabilities.maxTextureSize < 4096 || screen.width * devicePixelRatio < 2400;   // the 4K painting only where it shows
-  let dpr = Math.min(devicePixelRatio || 1, small ? 1.6 : 2);
+  const small = env.small || renderer.capabilities.maxTextureSize < 4096;   // the 4K painting only where it shows
+  let dpr = Math.min(env.dpr || 1, small ? 1.6 : 2);
   renderer.setPixelRatio(dpr);
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 5, 8000), loader = new THREE.TextureLoader();
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 5, 8000);
   const tex = async (f, mip = true) => {
-    const t = await loader.loadAsync('/art/' + f);
+    const t = await picture(f);
     t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = mip; t.anisotropy = 4;
     t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; return t;
   };
-  const hand = async t => { try { await t.image.decode(); } catch {} renderer.initTexture(t); await new Promise(r => setTimeout(r, 16)); };
+  const hand = async t => { try { await t.image.decode?.(); } catch {} renderer.initTexture(t); await new Promise(r => setTimeout(r, 16)); };
   const q = small ? '_2k' : '';
-  const [tB, m1, m2, ...castTex] = await Promise.all([tex(`pB${q}.webp`), tex('m1.webp', false), tex('m2.webp', false), ...CAST.map(c => tex(`hero_${c.key}.webp`))]);
+  const [tB, m1, m2, ...castTex] = await Promise.all([tex(`pB${q}`), tex('m1', false), tex('m2', false), ...CAST.map(c => tex(`hero_${c.key}`))]);
 
   const U = {
     tA: { value: tB }, tB: { value: tB }, tM1: { value: m1 }, tM2: { value: m2 }, uMix: { value: 0 }, uT: { value: 0 }, uBeat: { value: 0 },
@@ -209,7 +219,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
   const flat = { transparent: true, depthWrite: false, depthTest: false };
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({ ...flat, transparent: false, uniforms: U, vertexShader: uvVert, fragmentShader: plateFrag }));
   plate.renderOrder = 0; scene.add(plate);
-  const aReady = calm.then(() => tex(`pA${q}.webp`)).then(   // the zones' plate, not needed on the first screen: handing it to the graphics chip held a phone up for half a second in mid-flight
+  const aReady = calm.then(() => tex(`pA${q}`)).then(   // the zones' plate, not needed on the first screen: handing it to the graphics chip held a phone up for half a second in mid-flight
    async t => { await hand(t); U.tA.value = t; });
 
   /* Things in front of the plate sit on the line from the home camera to their painted position,
@@ -270,7 +280,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
     return { cx, cy, h, mix: v.mix, cast: v.cast };
   }
   function resize() {
-    const b = canvas.parentElement; vw = Math.max(1, b.clientWidth); vh = Math.max(1, b.clientHeight); /* layout size: the opening may be zooming the box at this moment */ aspect = vw / vh;
+    const b = env.size(); vw = Math.max(1, b.w); vh = Math.max(1, b.h); /* layout size: the opening may be zooming the box at this moment */ aspect = vw / vh;
     renderer.setSize(vw, vh, false); cam.aspect = aspect; cam.updateProjectionMatrix();
     const f = frame('home'); home.x = wx(f.cx); home.y = wy(f.cy); home.d = f.h / 2 / TAN; layoutPlaced();
     if (!gsap.isTweening(st)) Object.assign(st, frame(view));
@@ -291,7 +301,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
 
   // ---- input
   const ptr = { x: 0, y: 0, sx: 0, sy: 0 }; let hov = null;
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
+  env.onPointer((x, y) => { ptr.x = x; ptr.y = y; });
   function hover(z) {
     if (z === hov) return; hov = z; const to = i => (ORDER[i] === z ? 1 : 0);
     gsap.to(U.uLift.value, { x: to(0), y: to(1), z: to(2), duration: reduced ? 0 : .6, ease: 'power3.out', overwrite: true });
@@ -301,10 +311,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
     const i = x < 860 ? 0 : x < 1720 ? 1 : 2, s = still ? 1 : 1 + .08 * U.uLift.value.getComponent(i);
     x = PIVOT[i] + (x - PIVOT[i]) * s; y = H + (y - H) * s; v3.set(wx(x), wy(y), 0).project(cam); return [(v3.x + 1) / 2 * vw, (1 - v3.y) / 2 * vh]; };
   const ballAt = () => { ball.getWorldPosition(v3).project(cam); return [(v3.x + 1) / 2 * vw, (1 - v3.y) / 2 * vh, 88 * ball.parent.scale.x * vh / (2 * TAN * (cam.position.z - ball.parent.position.z))]; };
-  const zoneAt = clientX => {
-    const r = canvas.getBoundingClientRect(), x = st.cx + st.pan + ((clientX - r.left) / r.width - .5) * st.h * aspect;
-    return x < 1075 ? 'sports' : x < 1475 ? 'stage' : 'vasudaikam';
-  };
+  const zoneAt = at => zoneOf(st.cx + st.pan, st.h * aspect, at);
   const panBy = dx => {
     if (view !== 'home') return; const lim = Math.max(0, (W - 2 * M - st.h * aspect) / 2);
     st.pan = Math.max(-lim, Math.min(lim, st.pan - dx * st.h / vh));
@@ -314,8 +321,8 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
   let last = performance.now(), t = 0, beat = 0, visible = true, asleep = false, slow = 0, seen = 0, prev = 0; const dm = new THREE.Object3D();
   function tick(now) {
     requestAnimationFrame(tick);
-    if (!visible || asleep || document.hidden) { last = now; prev = 0; return; }
-    if (small && now - last < 28) return;                         // 30 frames a second is plenty here and leaves the phone free to scroll
+    if (!visible || asleep || env.hidden()) { last = now; prev = 0; return; }
+    if (small && now - last < (env.plain ? 62 : 28)) return;                         // 30 frames a second is plenty here and leaves the phone free to scroll
     if (small && prev && ++seen > 20) { slow = now - prev > 45 ? slow + 1 : Math.max(0, slow - .34); if (slow > 14 && dpr > 1) { dpr = Math.max(1, dpr * .78); renderer.setPixelRatio(dpr); resize(); slow = 0; seen = 0; } } prev = now;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     const a = getAudio(), still = reduced ? 0 : 1;
@@ -358,16 +365,16 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
       }
       cm.forEach(m => { m.instanceMatrix.needsUpdate = true; });
     }
-    renderer.render(scene, cam); onFrame(project, ballAt, view);
+    renderer.render(scene, cam); onFrame(project, ballAt, view, { centre: st.cx + st.pan, wide: st.h * aspect });
   }
-  new IntersectionObserver(([en]) => { visible = en.intersectionRatio > .12; }, { threshold: [0, .12, .2] }).observe(canvas);
+  env.onVisible(v => { visible = v; });
   // let the driver build the shaders in the background, and draw each two-sided surface once
   scene.traverse(o => { for (const m of [o.material].flat()) if (m) m.forceSinglePass = true; });
   resize(); await renderer.compileAsync(scene, cam);
   // the pictures go to the graphics chip one at a time, each already unpacked: all together in the first frame they held the page up for half a second on a slow machine
   for (const t of [tB, m1, m2, ...castTex]) await hand(t);
   return {
-    start() { new ResizeObserver(resize).observe(canvas.parentElement); requestAnimationFrame(tick); },
+    start() { env.onResize(resize); requestAnimationFrame(tick); },
     sleep(v) { asleep = v; }, flyTo, hover, zoneAt, panBy, aReady, onLayout(f) { layoutCb = f; },
   };
 }

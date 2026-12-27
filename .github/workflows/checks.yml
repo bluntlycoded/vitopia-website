@@ -59,3 +59,21 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: browser-tests, path: "test-results/**/error-context.md", retention-days: 7 }
+  # the opening and the moving home page in the engines behind Safari and Firefox
+  engines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node scripts/setup-local.mjs # made-up accounts and random passwords, for this run only
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npm run build
+      - run: xvfb-run npx playwright test --project=engines
+        env: { PW_CHANNEL: chromium, ENGINES: "webkit,firefox" }
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: engines, path: "test-results/engines/*.png", retention-days: 7 }

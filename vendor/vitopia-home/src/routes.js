@@ -1,6 +1,9 @@
 // the painted banners that act as buttons on the home page: left, top, right, bottom in artwork pixels
 // screen: the stage screen under the banner, behind the flagpole, where VIDEOS.stage plays
 export const SIGNS = { stage: [1084, 584, 1492, 622], vasudaikam: [1874, 524, 2240, 602], screen: [1112, 626, 1462, 772] };
+// which zone of the painting is under a spot, given as its share of the picture's width
+export const zoneOf = (centre, wide, at) => { const x = centre + (at - .5) * wide; return x < 1075 ? 'sports' : x < 1475 ? 'stage' : 'vasudaikam'; };
+export const WHO = { sports: [905, 1130], stage: [1290, 1130], vasudaikam: [1700, 1130] };   // at the characters' feet, clear of their faces
 export const ROUTES = {
   '/': { view: 'home', title: 'VITopia 2027, VIT-AP Amaravati', desc: 'VITopia, the annual festival of VIT-AP, Amaravati. 19 to 21 February 2027.' },
   '/sports': { view: 'sports', title: 'Sports Arena | VITopia 2027', desc: 'Team, racquet, track and strength events at VITopia.' },

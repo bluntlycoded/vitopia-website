@@ -6,6 +6,7 @@ export default defineConfig({
   use: { actionTimeout: slow ? 30_000 : 15_000, baseURL: `http://localhost:${port}`, channel: process.env.PW_CHANNEL ?? "msedge", trace: "retain-on-failure", ...(process.env.PW_NO_GPU && { launchOptions: { args: ["--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } }) },
   projects: [
     { name: "setup", testMatch: "setup.ts" },
+    ...(process.env.ENGINES ? [{ name: "engines", testMatch: "engines.spec.ts", dependencies: ["setup"], fullyParallel: false }] : []),
     { name: "public", testMatch: "public.spec.ts", dependencies: ["setup"] },
     { name: "live", testMatch: "live.spec.ts", dependencies: ["setup"], fullyParallel: false },
     // Runs last: it adds 2027 sports, which changes what the other tests expect to see.

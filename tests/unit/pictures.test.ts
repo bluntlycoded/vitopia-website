@@ -3,12 +3,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { claims, passAll } from "./claims";
-const S = vi.hoisted(() => ({ boxes: { media: new Map<string, Buffer>(), vault: new Map<string, Buffer>() } as Record<string, Map<string, Buffer>>, steps: [] as string[], fault: "" as "" | "refuse" | "pretend" | "network" | "half" | "full" | "cached" | "blind" | "result", pg: null as unknown as PGlite, events: [] as string[] }));
+const S = vi.hoisted(() => ({ boxes: { media: new Map<string, Buffer>(), vault: new Map<string, Buffer>() } as Record<string, Map<string, Buffer>>, steps: [] as string[], fault: "" as "" | "refuse" | "pretend" | "network" | "half" | "full" | "cached" | "blind" | "result" | "unsure" | "busy" | "broken" | "vague", pg: null as unknown as PGlite, events: [] as string[] }));
 vi.mock("@/lib/env", () => ({ backend: () => "supabase", env: { supabaseUrl: () => "https://store.example" } }));
 vi.mock("@/lib/security-log", () => ({ securityEvent: (e: string) => S.events.push(e) }));
 const none = { name: "StorageApiError", message: "Object not found", status: 400 };
 vi.mock("@/lib/auth/supabase", () => ({ supabaseAdmin: () => ({ storage: { from: (b: string) => ({
-  exists: async (k: string) => { if (S.fault === "blind") throw new Error("the store is away"); return S.boxes[b]!.has(k) ? { data: true, error: null } : { data: false, error: none }; },
+  exists: async (k: string) => { if (S.fault === "blind") throw new Error("the store is away"); if (S.fault === "unsure") return { data: false, error: { name: "StorageApiError", message: "Too many connections", status: 503 } }; return S.boxes[b]!.has(k) ? { data: true, error: null } : { data: false, error: none }; },
   download: async (k: string) => { const f = S.boxes[b]!.get(k); return f ? { data: new Blob([new Uint8Array(f)]), error: null } : { data: null, error: none }; },
   upload: async (k: string, f: Buffer) => { S.steps.push(`copy ${k}`); if (S.fault === "full") return { error: { message: "full" } }; S.boxes[b]!.set(k, S.fault === "half" ? Buffer.from("half") : Buffer.from(f)); return { error: null }; },
   remove: async (ks: string[]) => {
@@ -30,7 +30,8 @@ const later = () => root("update app.media_removals set held_until = null");
 beforeAll(async () => {
   S.pg = await PGlite.create(); await S.pg.exec("create schema if not exists app"); await S.pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8")); for (const f of readdirSync("supabase/migrations").sort()) await S.pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8")); await S.pg.exec(readFileSync("supabase/seed.sql", "utf8"));
   boss = (await root<{ id: string }>("insert into auth.users(email) values ('boss@x.test') returning id"))[0]!.id; await root("update public.profiles set role_id = (select id from public.roles where slug = 'super_admin') where id = $1", [boss]); await passAll(S.pg);
-  vi.stubGlobal("fetch", async (u: string) => new Response(null, { status: S.fault === "cached" || S.boxes.media!.has(/media\/([^?]+)/.exec(u)![1]!) ? 200 : 400 })); vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("fetch", async (u: string) => S.fault === "busy" ? new Response(null, { status: 429 }) : S.fault === "broken" ? new Response("oops", { status: 500 }) : S.fault === "vague" ? new Response(JSON.stringify({ statusCode: "400", error: "InvalidRequest", message: "headers must have required property" }), { status: 400 })
+    : S.fault === "cached" || S.boxes.media!.has(/media\/([^?]+)/.exec(u)![1]!) ? new Response("x", { status: 200 }) : new Response(JSON.stringify({ statusCode: "404", error: "not_found", message: "Object not found" }), { status: 400 })); vi.spyOn(console, "error").mockImplementation(() => {});
 });
 beforeEach(async () => { S.fault = ""; await root("delete from public.media where url not like '/art/%'"); await root("delete from app.media_removals"); S.boxes.media!.clear(); S.boxes.vault!.clear(); S.steps.length = 0; S.events.length = 0; });
 
@@ -42,13 +43,13 @@ it("moves pictures that are on show too, but leaves one that a setting names by 
   const id = await old("shown.webp"); await old("named.webp"); await root("insert into public.gallery(media_id, title, status, edition_id) select $1, 'x', 'published', id from public.festival_editions limit 1", [id]).catch(() => {}); await root("update public.site_settings set value = value || '{\"x\":\"https://store.example/named.webp\"}' where key = (select key from public.site_settings limit 1)");
   expect((await moveOldPictures(boss)).moved).toBe(1); expect((await row("shown.webp"))!.bucket).toBe("vault"); expect((await row("named.webp"))!.bucket).toBe("media"); await root("update public.site_settings set value = value - 'x'");
 });
-it.each([["refuse", "not allowed"], ["pretend", "still has the file"], ["network", "fetch failed"], ["cached", "still answers"], ["blind", ""]] as const)("never calls it done while the public copy is there or nobody knows: %s", async (fault, why) => {
+it.each([["refuse", "not allowed"], ["pretend", "still has the file"], ["network", "fetch failed"], ["cached", "still answers"], ["blind", ""], ["busy", "unexpected answer (429)"], ["broken", "unexpected answer (500)"], ["vague", "unexpected answer (400)"]] as const)("never calls it done while the public copy is there or nobody knows: %s", async (fault, why) => {
   await old("a.webp"); if (fault === "blind") { S.boxes.vault!.set("a.webp", Buffer.from("x")); await root("update public.media set bucket = 'vault' where path = 'a.webp'"); } S.fault = fault;
   const m = await moveOldPictures(boss); expect(m.removed.done).toEqual([]); expect(m.removed.failed).toHaveLength(1); expect(m.removed.failed[0]!.why).toContain(why); expect(S.events).toEqual(["picture_still_public"]);
   const [w] = await waiting(); expect(w).toMatchObject({ path: "a.webp" }); expect(w!.last_error).toContain(why); expect((await row("a.webp"))!.bucket).toBe("vault"); expect(S.boxes.vault!.has("a.webp")).toBe(true); // the website goes on showing it
   S.fault = ""; const r = await finishRemovals(); expect(r.done).toHaveLength(1); expect(S.boxes.media!.size).toBe(0); expect(await waiting()).toEqual([]); // and the next try finishes it
 });
-it.each(["full", "half", "blind"] as const)("touches nothing public when the private copy is not certain: %s", async (fault) => {
+it.each(["full", "half", "blind", "unsure"] as const)("touches nothing public when the private copy is not certain: %s", async (fault) => {
   await old("a.webp"); S.fault = fault; const m = await moveOldPictures(boss); expect(m).toMatchObject({ moved: 0, failed: 1 }); expect(m.why).not.toBe(""); expect((await row("a.webp"))!.bucket).toBe("media"); expect(S.boxes.media!.get("a.webp")!.toString()).toBe("picture a.webp"); expect(S.steps).not.toContain("remove a.webp"); expect(await waiting()).toEqual([]);
   S.fault = ""; expect((await moveOldPictures(boss)).moved).toBe(1); expect(S.boxes.vault!.get("a.webp")!.toString()).toBe("picture a.webp"); expect(S.boxes.media!.size).toBe(0);
 });
