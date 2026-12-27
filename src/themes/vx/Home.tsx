@@ -155,8 +155,8 @@ main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
 .vx-ours .btn:not(.btn-quiet){color:var(--on-primary);box-shadow:none}
 .vx-zoom .hero.home>*,.vx-zoom .nav,.vx-zoom .socials,.vx-zoom .pline{opacity:0!important;transition:opacity .45s!important;pointer-events:none}
 .vx-belt{overflow:hidden}
-.vx-belt .rule{margin-inline:auto;max-width:1320px;padding-inline:var(--gap)}
-.vx-belt-run{display:flex;width:max-content;margin-top:26px;padding-block:18px;background:rgb(23 40 61 / .38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-block:1px solid #adc3e140}
+.vx-belt .rule{margin:0 auto;max-width:1320px;padding-inline:var(--gap)}
+.vx-belt-run{display:flex;width:max-content;margin-top:clamp(22px,2.5vw,34px);padding-block:18px;background:rgb(23 40 61 / .38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-block:1px solid #adc3e140}
 .vx-belt-run ul{display:flex;gap:22px;padding-right:22px;animation:vx-belt 38s linear infinite}
 .vx-belt-run:hover ul{animation-play-state:paused}
 .vx-belt-run li a{display:grid;place-items:center;height:84px;min-width:190px;padding:0 26px;border-radius:14px;background:#ffffff0f;border:1px solid #adc3e140;text-decoration:none;opacity:.9}
@@ -216,7 +216,7 @@ main#page .legacy .emblem{margin-inline:auto;width:100%}main#page .legacy :is(he
 main#page .legacy .discs button{padding:36px 0 14px;justify-items:center}main#page .legacy .discs button::before{left:calc(50% - 12.5px)}main#page .legacy .discs::before{left:12.5%;right:12.5%;background:#ffc24d}
 main#page .legacy .nights{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:16px 12px;overflow:visible;margin-inline:0;padding:0}main#page .legacy .nights>*{width:auto;min-width:0}main#page .legacy .nights .top b{font-size:clamp(1rem,4.6vw,1.25rem);overflow-wrap:anywhere}
 .vx-ours .my-merch{padding-block:30px}
-.vx-belt-run{margin-top:14px;padding-block:12px}.vx-belt-run li a{height:64px;min-width:150px}
+.vx-belt-run{margin-top:16px;padding-block:12px}.vx-belt-run li a{height:64px;min-width:150px}
 /* under the painting: the countdown is a strip with its button beside it, and the map takes the full width below */
 .hero.home{grid-template:112px minmax(0,1fr)/minmax(0,1fr)!important}.hero.home .hud{max-height:none!important}
 /* the launch card: its days on one line, then Register and Enter festival side by side */
