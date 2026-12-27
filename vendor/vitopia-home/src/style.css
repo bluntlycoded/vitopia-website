@@ -270,7 +270,6 @@ h1, h2, h3, .digits b, .zcard b, .years b, .launch b, .flag, .marquee span { fon
 .vision { margin-top: 14px; color: var(--dim); } .vision b { color: var(--cream); margin-right: 4px; }
 .hgrid .btns { margin-top: 26px; }
 .nums.uni { grid-template-columns: repeat(3, 1fr); gap: 26px 28px; } .nums.uni li { border-top-color: var(--amber); }
-.schools { margin-top: clamp(30px, 4vw, 54px); } .schools h3 { font-size: 1.5rem; margin-bottom: 12px; } .schools ul { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px 28px; } .schools li { color: var(--dim); line-height: 1.4; }
 .faq > div { display: grid; gap: 10px; max-width: 980px; margin-inline: auto; }
 .faq details { background: #151e2a; border: 1.5px solid #273343; border-radius: 13px; transition: border-color .2s; } .faq details[open] { border-color: var(--edge); }
 .faq summary { display: flex; gap: 18px; align-items: center; min-height: 58px; padding: 12px 20px; font-size: 1.2rem; font-weight: 650; cursor: pointer; list-style: none; } .faq summary::-webkit-details-marker { display: none; }

@@ -158,11 +158,10 @@ export const UNI = {
     [11, '', 'storeys', 'in the Central Block, 4,61,303 sq ft', 'M3 21V6q9 4 18 0v15ZM3 11q9 4 18 0M3 16q9 4 18 0M12 21v-3'],
     [6, '', 'badminton courts', 'among the indoor sports, with squash and rock climbing', 'M9 17a3 3 0 0 0 6 0l3-11-4 2-2-4-2 4-4-2ZM9 17h6M12 4v13'],
   ],
-  schools: ['Computer Science and Engineering', 'Electronics Engineering', 'Mechanical Engineering', 'Advanced Sciences', 'Social Sciences and Humanities', 'Law', 'Business', 'Bio Sciences and Technology'],
 };
 // a line about each place in the 3D campus; keys match the fly-to buttons
 export const PLACES = {
-  overview: '200 acres beside the AP Secretariat, in Amaravati.',
+  overview: 'Beside the AP Secretariat, in Amaravati.',
   stage: "The VITopia main stage and its runway, on the sports ground by the ladies' hostels. Where it stands here is illustrative.",
   crowd: 'Among the audience, facing the main stage.',
   parade: 'Vasudaikam comes down the avenue: one contingent for every state.',
