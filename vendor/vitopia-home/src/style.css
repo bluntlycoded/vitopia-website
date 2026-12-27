@@ -335,7 +335,7 @@ html.light .mode { background: #ffffff; } html.light .mode a:hover { background:
 .agrid p { font-size: 1.16rem; margin-bottom: 16px; } .agrid p:first-child { font-size: clamp(1.4rem, 1.9vw, 1.9rem); line-height: 1.35; font-weight: 600; } .agrid .btn { margin-top: 10px; }
 /* the festival's numbers: one line each, and each line opens its page */
 .tally li { border-bottom: 1px solid rgb(173 195 225 / .25); } .tally li:last-child { border-bottom: 0; }
-.tally a { display: grid; grid-template-columns: 2.1ch minmax(0, 1fr); align-items: center; column-gap: clamp(16px, 2vw, 28px); padding: 14px 0; color: var(--cream); text-decoration: none; font-size: clamp(2.4rem, 3.4vw, 3.4rem); }
+.tally a { display: grid; grid-template-columns: 2.5ch minmax(0, 1fr); align-items: center; column-gap: clamp(16px, 2vw, 28px); padding: 14px 0; color: var(--cream); text-decoration: none; font-size: clamp(2.4rem, 3.4vw, 3.4rem); }
 .tally b { grid-row: 1 / span 2; font: 400 1em / 1 'Lilita One', 'Roboto Condensed Variable', sans-serif; color: var(--amber); text-align: right; font-variant-numeric: tabular-nums; }
 .tally span { align-self: end; font: 400 1.45rem / 1.15 'Lilita One', 'Roboto Condensed Variable', sans-serif; transition: color .2s; } .tally span::first-letter { text-transform: uppercase; } .tally i { align-self: start; font-style: normal; font-size: 1rem; line-height: 1.35; color: var(--dim); } .tally a:hover span { color: var(--amber); }
 .agrid h3 { font-size: 1.5rem; margin-bottom: 14px; } .agrid .nums { grid-template-columns: repeat(3, 1fr); gap: 22px 24px; }
