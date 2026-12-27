@@ -24,6 +24,12 @@ test("a script slipped into a page does not run", async ({ page }) => {
   await page.evaluate(() => { const s = document.createElement("script"); s.textContent = "window.pwned = 1"; document.body.append(s); const i = document.createElement("img"); i.setAttribute("onerror", "window.pwned = 2"); i.src = "/none.png"; document.body.append(i); const x = document.createElement("script"); x.src = "https://evil.example/x.js"; document.body.append(x); });
   await page.waitForTimeout(800); expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined(); expect(said.join()).toContain("Content Security Policy");
 });
+test("the dashboard can be kept as an app on a phone, and the public site does not name its address", async ({ page, request }) => {
+  await page.goto("/vitapadmins/login"); const at = await page.locator("link[rel=manifest]").getAttribute("href"); expect(at).toBe("/vitapadmins/app.webmanifest");
+  const r = await request.get(at!), app = await r.json(); expect(r.headers()["content-type"]).toContain("application/manifest+json"); expect(app).toMatchObject({ start_url: "/vitapadmins", scope: "/vitapadmins", display: "standalone" });
+  for (const i of app.icons as { src: string; sizes: string }[]) { const pic = await request.get(i.src); expect(pic.status(), i.src).toBe(200); expect(`${(await pic.body()).readUInt32BE(16)}x${(await pic.body()).readUInt32BE(20)}`).toBe(i.sizes); }
+  expect((await request.get("/admin/app.webmanifest")).status()).toBe(404); expect(await (await request.get("/")).text()).not.toContain("vitapadmins");
+});
 test("requests that are too big are refused before anything reads them", async ({ request }) => {
   const big = "x".repeat(70_000); for (const p of ["/", `${V}/cast`, `${V}/google/back`, "/sportsportal/me", "/api/view"]) expect((await request.post(p, { data: big, headers: { Origin: O } })).status(), p).toBe(413);
   expect((await request.post("/api/view", { data: { path: "/", theme: "maya", more: "y".repeat(1100) } })).status()).toBe(413); expect((await request.post("/api/view", { data: { path: "/", theme: "maya" } })).status()).toBe(204);
