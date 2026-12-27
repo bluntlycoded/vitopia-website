@@ -1178,10 +1178,12 @@ var WALLS = { 2026: {
 		still(VIDEOS.dance, 1, "Folk dancers in feathered headdresses, from the VITopia 2026 aftermovie"),
 		still(VIDEOS.vasudaikam, 1, "Guests watching the state rally, from the Vasudaikam film"),
 		still(VIDEOS.dance, 2, "A performer on stage in warm light, from the VITopia 2026 aftermovie"),
-		still(VIDEOS.song, 3, "Glowing wristbands, from the VITopia 2026 film"),
 		still(VIDEOS.dance, 3, "A singer on the main stage, from the VITopia 2026 aftermovie"),
 		still(VIDEOS.vasudaikam, 2, "Students at the VIT-AP podium, from the Vasudaikam film"),
-		still(VIDEOS.song, 2, "A dancer among coloured smoke, from the VITopia 2026 film")
+		still("Y-zabeMoijs", 3, "The crowd at the VITopia 2026 pro show, arms in the air"),
+		still("A36oqr3M5ic", 1, "The badminton final, VITopia 2026"),
+		still("Y-zabeMoijs", 1, "A singer and the band at the VITopia 2026 pro show"),
+		still("JjM9HwydA9o", 2, "A football match, VITopia 2026")
 	]
 } };
 var shotsOf = (year) => {
@@ -1211,9 +1213,16 @@ var guest = () => `<section class="guest" id="guest" aria-labelledby="guesth" st
     <div class="gend"><p class="kick">${SHOWS.length} pro-show nights · ${DATES}</p><h2 id="guesth">Who is the guest?</h2><p>The names will be revealed here.</p>
       <div class="btns"><a class="btn" href="#legacy">See who played before</a><a class="btn ghost" href="/stage#nights">The pro-show nights</a></div></div>
   </div></section>`;
-var board = (title, list, root, buttons) => `<div class="gboard" data-rise><h2>${title}</h2><ul>${list.map((g) => `<li${g.cat ? ` data-cat="${g.cat}"` : ""}><a href="${g.href ?? root}"><span class="gpic">${g.pose ?? fig(g.fig ?? "natak")}</span><span class="gwho"><b>${g.title}</b><small>${g.names ?? g.rows.slice(0, 3).map((r) => r[0]).join(", ")}</small></span><i>${g.n ?? g.rows.length}<small>${(g.n ?? g.rows.length) === 1 ? "event" : "events"}</small></i></a></li>`).join("")}</ul><p>${buttons}</p></div>`;
+var TRACK = `<svg class="ground" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true"><path class="gfill" d="M0 40Q500 -40 1000 40V130Q500 50 0 130Z"/>${[
+	18,
+	36,
+	54,
+	72
+].map((y) => `<path d="M0 ${y + 40}Q500 ${y - 40} 1000 ${y + 40}"/>`).join("")}</svg>`;
+var BOARDS = `<svg class="ground" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true"><path class="gfill" d="M0 0Q500 80 1000 0V90Q500 170 0 90Z"/><path class="grim" d="M0 90Q500 170 1000 90V104Q500 184 0 104Z"/></svg>`;
+var scene = (kind, title, list, root, buttons) => `<div class="scn ${kind}" data-rise><h2>${title}</h2><ul style="--n:${list.length}">${kind === "on-track" ? TRACK : BOARDS}${list.map((g, i) => `<li${g.cat ? ` data-cat="${g.cat}"` : ""} style="--k:${((i + .5) / list.length * 2 - 1).toFixed(3)};--i:${i}"><a href="${g.href ?? root}"><span class="gfig">${g.pose ?? fig(g.fig ?? "natak")}</span><b>${g.title}</b><i>${g.n ?? g.rows.length} ${(g.n ?? g.rows.length) === 1 ? "event" : "events"}</i><small>${g.names ?? g.rows.slice(0, 3).map((r) => r[0]).join(", ")}</small></a></li>`).join("")}</ul><p>${buttons}</p></div>`;
 var glance = () => `<section class="glance" id="glance">${ring("gl1")}
-  <div class="wrap gboards">${board("Sports", SPORTS, "/sports", "<a class=\"btn\" href=\"/sports\">All sports</a>")}${board("Culturals", STAGE, "/stage", "<a class=\"btn\" href=\"/stage\">Prime</a><a class=\"btn ghost\" href=\"/non-prime\">Non-prime</a>")}</div></section>`;
+  <div class="wrap scenes">${scene("on-track", "Sports", SPORTS, "/sports", "<a class=\"btn\" href=\"/sports\">All sports</a>")}${scene("on-stage", "Culturals", STAGE, "/stage", "<a class=\"btn\" href=\"/stage\">Prime</a><a class=\"btn ghost\" href=\"/non-prime\">Non-prime</a>")}</div></section>`;
 // vendor/vitopia-home/src/zones.js
 var Z$1 = ZONES;
 var ART = [2576, 1061];

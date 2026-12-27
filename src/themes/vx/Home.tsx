@@ -8,12 +8,12 @@ import { LIGHT_MODE, MODE_BOOT } from "@/lib/theme/mode";
 import { CampusWalk } from "../maya/CampusWalk";
 import { Foot } from "../maya/Foot";
 import { Boot, Ours } from "./Boot";
-import { CardDeck } from "./CardDeck";
 import { homeData } from "./data";
 import M from "./markup.json";
 import { PAGES, applyData } from "./server/pages.mjs";
 import { hasClass, keepWhole, split } from "./split";
 import { Haptics } from "@/themes/maya/Haptics";
+import { Press } from "@/themes/maya/Press";
 import { LettersRoll } from "@/themes/maya/LettersRoll";
 
 
@@ -76,7 +76,7 @@ export async function VxHome({ site }: { site: Site }) {
         return [el];
       })}
     </main>
-    <Ours id="foot" {...theme}><Haptics /><LettersRoll /><CardDeck /><Foot site={site} /></Ours>
+    <Ours id="foot" {...theme}><Haptics /><Press /><LettersRoll /><Foot site={site} /></Ours>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after.replace('<footer id="foot"></footer>', "")) }} suppressHydrationWarning />
     <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
     <Boot src={M.js} />
@@ -84,18 +84,22 @@ export async function VxHome({ site }: { site: Site }) {
 }
 
 /**
- * Sponsors from the dashboard, moving right to left like the event loop; before any are confirmed, the open seat.
- * Plain links: inside the frame, the home page's script sends them to the site around it.
+ * Sponsors from the dashboard: paper lanterns on a string of lights that travels from right to left without an end. It waits while someone points at it or tabs through it, and has its own Pause;
+ * for people who ask for less motion the lanterns hang side by side. Before any are confirmed, the open seat. Plain links: inside the frame, the home page's script sends them to the site around it.
  */
 /* eslint-disable @next/next/no-html-link-for-pages, @next/next/no-img-element */
 function SponsorBelt({ site }: { site: Site }) {
   const list = site.sponsors, many = list.length > 0;
-  const items = many
-    ? list.map((s) => { const m = mediaOf(site, s.logo_id); return <li key={s.id}><a href={s.url || "/sponsors"} {...(s.url ? { target: "_blank", rel: "noopener sponsored" } : {})}>{m ? <img src={m.url} alt={s.name} loading="lazy" /> : <b>{s.name}</b>}</a></li>; })
-    : Array.from({ length: 6 }, (_, i) => <li key={i}><a href="/sponsors"><b>Your brand here</b></a></li>);
+  const own = many
+    ? list.map((s) => { const m = mediaOf(site, s.logo_id); return { key: s.id, href: s.url || "/sponsors", away: !!s.url, face: m ? <img src={m.url} alt={s.name} loading="lazy" /> : <b>{s.name}</b> }; })
+    : Array.from({ length: 6 }, (_, i) => ({ key: String(i), href: "/sponsors", away: false, face: <b>Your brand here</b> }));
+  // the string is drawn twice over, each half an even number of lanterns and wider than any screen; only the first of each sponsor is read out
+  const half = Math.ceil(Math.max(12, own.length) / own.length) * own.length, len = half % 2 ? half + own.length : half;
+  const items = Array.from({ length: len % 2 ? len * 2 : len }, (_, i) => i), lamp = (i: number, copy: boolean) => { const s = own[i % own.length]!; return <li key={`${copy}${i}`} aria-hidden={copy || undefined}><a href={s.href} tabIndex={copy ? -1 : undefined} {...(s.away ? { target: "_blank", rel: "noopener sponsored" } : {})}>{s.face}</a></li>; };
   return <section className="vx-belt" aria-labelledby="vxbelt">
     <div className="rule"><h2 id="vxbelt">Sponsors &amp; partners</h2></div>
-    <div className="vx-belt-run"><ul>{items}</ul></div>
+    <label className="vx-belt-stop"><input type="checkbox" /><span>Pause</span></label>
+    <div className="vx-belt-run"><ul style={{ "--t": `${items.length * 4.5}s` } as CSSProperties}>{items.map((i) => lamp(i, i >= own.length))}{items.map((i) => lamp(i + items.length, true))}</ul></div>
     <p className="vx-belt-note">{many ? <a href="/sponsors">All sponsors</a> : <>{site.current?.name ?? "VITopia"} partners will be announced here. <a href="/sponsors">Become a partner</a></>}</p>
   </section>;
 }
@@ -151,16 +155,22 @@ main#page .agrid p{text-align:start;hyphens:manual}main#page .about .agrid{align
 .vx-ours{position:relative;min-height:0;background:transparent;color:var(--ink);font-family:var(--font-body),system-ui,sans-serif}
 .vx-ours .my-merch{padding:4rem var(--pad)}
 main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
-.vx-ours .btn{text-transform:none;text-shadow:none;letter-spacing:normal;white-space:normal;border-radius:0;padding:.7rem 2.1rem;font-weight:600;transition:transform .18s,box-shadow .18s}
-.vx-ours .btn:not(.btn-quiet){color:var(--on-primary);box-shadow:none}
+.vx-ours .btn{text-transform:none;text-shadow:none;letter-spacing:normal;white-space:normal}
 .vx-zoom .hero.home>*,.vx-zoom .nav,.vx-zoom .socials,.vx-zoom .pline{opacity:0!important;transition:opacity .45s!important;pointer-events:none}
 .vx-belt{overflow:hidden}
 .vx-belt .rule{margin:0 auto;max-width:1320px;padding-inline:var(--gap)}
-.vx-belt-run{max-width:1000px;margin:clamp(22px,2.5vw,34px) auto 0;padding-inline:var(--gap)}
-.vx-belt-run ul{display:flex;flex-wrap:wrap;justify-content:center;gap:18px}.vx-belt-run li{flex:0 1 calc((100% - 36px) / 3);min-width:0}
-.vx-belt-run li a{display:grid;place-items:center;height:92px;padding:0 14px;text-align:center;border-radius:14px;background:#ffffff0f;border:1px solid #adc3e140;text-decoration:none;opacity:.9}
-.vx-belt-run li img{max-height:60px;max-width:100%;object-fit:contain}
-.vx-belt-run li b{font:400 1.25rem/1 "Lilita One",sans-serif;letter-spacing:.02em;color:var(--cream)}
+.vx-belt{position:relative}.vx-belt-run{overflow:hidden;margin-top:clamp(10px,1.4vw,20px);-webkit-mask-image:linear-gradient(90deg,#0000,#000 9% 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9% 91%,#0000)}
+.vx-belt-run ul{display:flex;width:max-content;margin:0;padding:0;list-style:none}.vx-belt-run li{position:relative;flex:none;width:236px;height:218px}
+/* the string: each lantern has its own sag of it, with a lamp where it is tied and two on the way */
+.vx-belt-run li::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 236 60'%3E%3Cpath d='M0 9Q118 71 236 9' fill='none' stroke='%23c99a4a' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='11' r='6' fill='%23ffc24d'/%3E%3Ccircle cx='236' cy='11' r='6' fill='%23ffc24d'/%3E%3Ccircle cx='46' cy='32' r='5' fill='%2346d3c6'/%3E%3Ccircle cx='190' cy='32' r='5' fill='%23f0689f'/%3E%3C/svg%3E") top/236px 60px no-repeat}
+.vx-belt-run li a{position:absolute;left:24px;top:56px;width:188px;height:112px;display:grid;place-items:center;padding:10px 24px;box-sizing:border-box;text-align:center;text-decoration:none;color:#3a2508;background:radial-gradient(ellipse at 50% 45%,#fff9e8,#ffe6ae 70%,#f3c46a);border-radius:50%/42%;transform-origin:50% -18px}
+.vx-belt-run li:nth-child(even) a{top:82px}.vx-belt-run li a::before{content:"";position:absolute;left:50%;top:-20px;width:46px;height:24px;margin-left:-23px;background:linear-gradient(#c99a4a,#c99a4a) 50% 0/2.5px 14px no-repeat,linear-gradient(#b8432a,#b8432a) 0 100%/100% 10px no-repeat;border-radius:0 0 5px 5px}.vx-belt-run li:nth-child(even) a::before{top:-46px;height:50px;background-size:2.5px 40px,100% 10px}
+.vx-belt-run li a::after{content:"";position:absolute;left:50%;bottom:-20px;width:34px;height:22px;margin-left:-17px;background:linear-gradient(#b8432a,#b8432a) 0 0/100% 7px no-repeat,repeating-linear-gradient(90deg,#dca341 0 3px,#0000 3px 6px) 50% 7px/22px 15px no-repeat;border-radius:4px}
+.vx-belt-run li img{max-height:64px;max-width:100%;object-fit:contain}.vx-belt-run li b{text-shadow:none;font:400 1.15rem/1.1 "Lilita One",sans-serif;letter-spacing:.02em}.vx-belt-run li a:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+.vx-belt-stop{position:relative;display:none;width:max-content;margin:10px auto 0;color:var(--dim);cursor:pointer}.vx-belt-stop input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.vx-belt-stop span{display:block;padding:6px 14px;text-decoration:underline;text-underline-offset:4px}.vx-belt-stop input:focus-visible+span{outline:3px solid var(--cream);border-radius:8px}.vx-belt-stop input:checked+span{color:var(--cream);font-weight:700}
+@media (prefers-reduced-motion:no-preference){.vx-belt-stop{display:block}.vx-belt-run ul{animation:vx-string var(--t,60s) linear infinite}html:not(.flat) .vx-belt-run li a{animation:vx-sway 3.4s ease-in-out infinite alternate}html:not(.flat) .vx-belt-run li:nth-child(even) a{animation-delay:-2s}@keyframes vx-string{to{transform:translateX(-50%)}}@keyframes vx-sway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+.vx-belt:has(.vx-belt-stop input:checked,.vx-belt-run a:focus-visible) :is(ul,li a){animation-play-state:paused!important}@media (hover:hover){.vx-belt-run:hover :is(ul,li a){animation-play-state:paused!important}}}
+@media (prefers-reduced-motion:reduce){.vx-belt-run{-webkit-mask-image:none;mask-image:none}.vx-belt-run ul{width:auto;flex-wrap:wrap;justify-content:center}.vx-belt-run li[aria-hidden]{display:none}}
 .vx-belt-note{max-width:1320px;margin:18px auto 0;padding-inline:var(--gap);text-align:center!important;color:var(--dim)}
 .vx-belt-note a{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
 /* without movement the strip is one row that can be swiped; its cards used to be squeezed on top of each other */
@@ -190,21 +200,11 @@ main#page .legacy :is(header p:not(.pick),.edsay p:not(.edgo)){text-align:justif
 @media (max-width:760px) and (orientation:portrait){
 main#page>section:not(.hero){padding-block:30px!important}
 main#page .rule{margin-bottom:18px}main#page .rule h2{font-size:1.75rem}
-main#page :is(.zgrid,.gboards,.nights){display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(var(--gap) * -1);padding:6px var(--gap);scroll-padding-inline:var(--gap)}
-main#page :is(.zgrid,.gboards,.nights)::-webkit-scrollbar{display:none}
-main#page :is(.zgrid,.gboards,.nights)>*{flex:none;scroll-snap-align:start;transform:none}
-main#page .zgrid>*{width:78%}main#page .gboards.wrap.wrap{margin-inline:0;padding-inline:24px;scroll-padding-inline:24px;gap:10px}main#page .gboards.wrap.wrap>*{width:100%;box-sizing:border-box;scroll-snap-align:center}main#page .nights>*{width:62%}
+main#page :is(.zgrid,.nights){display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(var(--gap) * -1);padding:6px var(--gap);scroll-padding-inline:var(--gap)}
+main#page :is(.zgrid,.nights)::-webkit-scrollbar{display:none}
+main#page :is(.zgrid,.nights)>*{flex:none;scroll-snap-align:start;transform:none}
+main#page .zgrid>*{width:78%}main#page .nights>*{width:62%}
 .zbig .zt{padding:12px 16px 0}.zbig .zd{padding:6px 16px 0;font-size:1rem;line-height:1.4}.zbig .zn{margin:12px 16px 0;padding:10px 0 12px}
-.gboard{padding:14px}.gboard li a{grid-template-columns:42px minmax(0,1fr) auto;gap:11px;min-height:60px;padding:7px 2px}.gpic{width:42px;height:42px;border-radius:12px}.gpic svg{height:34px}.gwho small{font-size:.88rem;line-height:1.25}.gboard i{font-size:1.3rem}.gboard ul{display:flex;flex-direction:column;justify-content:space-around}.gboard .btn{min-height:46px}
-/* Sports and Culturals: two cards on each other (CardDeck.tsx). Both fill the one place, so the page keeps its height as they change */
-main#page .gboards.wrap.wrap[data-on]{position:relative;display:grid;grid-template-columns:minmax(0,1fr);overflow:visible;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-main#page .gboards.wrap.wrap[data-on]>.gboard{grid-area:1/1;width:calc(100% - 44px);background:#12204a;transition:transform .42s cubic-bezier(.25,1.2,.4,1),opacity .7s;-webkit-touch-callout:none}main#page .gboards.wrap.wrap[data-on]>.gboard:nth-child(2){justify-self:end;background:#2c1a5e}
-main#page .gboards.wrap.wrap[data-on]>.gboard:not([inert]){z-index:2;box-shadow:0 10px 30px #0009;transform:translateX(var(--d,0px)) rotate(var(--turn,0deg))}
-main#page .gboards.wrap.wrap[data-on]>.gboard[inert]{z-index:1;transform:rotate(-2.2deg) scale(.95)}main#page .gboards.wrap.wrap[data-on="0"]>.gboard[inert]{transform:rotate(2.2deg) scale(.95)}
-.gboards[data-on]>.gboard>*{transition:opacity .2s}.gboards[data-on]:not(.drag)>.gboard[inert]>*{opacity:0}main#page .gboards.wrap.wrap.drag>.gboard{transition:none}
-main#page .gboards.wrap.wrap[data-on]>.gedge{position:absolute;z-index:3;inset:6px var(--side,24px) 6px auto;width:44px;display:grid;place-items:center;padding:0;border:0;border-radius:16px;background:none;color:#ffc24d;font:400 1.25rem/1 'Lilita One',sans-serif;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}main#page .gboards.wrap.wrap[data-on="1"]>.gedge{inset:6px auto 6px var(--side,24px)}@media (max-width:360px){main#page .gboards.wrap.wrap[data-on]{--side:12px;padding-inline:12px}}
-.gedge span{writing-mode:vertical-rl;rotate:2.2deg;transition:opacity .2s}.gboards[data-on="1"] .gedge span{rotate:177.8deg}.gboards.drag .gedge span{opacity:0}.gedge:focus-visible{outline:3px solid #ffc24d;outline-offset:-3px}
-@media (prefers-reduced-motion:reduce){main#page .gboards.wrap.wrap[data-on]>.gboard,.gboards[data-on]>.gboard>*,.gedge span{transition:none}main#page .gboards.wrap.wrap[data-on]>.gboard:not([inert]){transform:none}}
 main#page .about .agrid{gap:16px}main#page .tally a{padding:9px 0}
 main#page .legacy .story>header{gap:10px}main#page .legacy .emblem{max-width:230px}main#page .legacy h2{font-size:2.1rem}main#page .legacy header p{margin:8px 0 0}main#page .eds{margin-top:18px}
 /* the story stands in the middle; its texts keep both edges, with the last line in the middle too. The days of a year share the width, so none runs off the screen */
@@ -212,7 +212,7 @@ main#page .legacy .emblem{margin-inline:auto;width:100%}main#page .legacy :is(he
 main#page .legacy .discs button{padding:36px 0 14px;justify-items:center}main#page .legacy .discs button::before{left:calc(50% - 12.5px)}main#page .legacy .discs::before{left:12.5%;right:12.5%;background:#ffc24d}
 main#page .legacy .nights{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:16px 12px;overflow:visible;margin-inline:0;padding:0}main#page .legacy .nights>*{width:auto;min-width:0}main#page .legacy .nights .top b{font-size:clamp(1rem,4.6vw,1.25rem);overflow-wrap:anywhere}
 .vx-ours .my-merch{padding-block:30px}
-.vx-belt-run{margin-top:16px}.vx-belt-run ul{gap:10px}.vx-belt-run li{flex-basis:calc((100% - 10px) / 2)}.vx-belt-run li a{height:68px}.vx-belt-run li b{font-size:1.05rem}
+.vx-belt-run li{width:172px;height:176px}.vx-belt-run li::before{background-size:172px 44px}.vx-belt-run li a{left:14px;top:46px;width:144px;height:88px;padding:8px 16px}.vx-belt-run li:nth-child(even) a{top:62px}.vx-belt-run li:nth-child(even) a::before{top:-34px;height:38px;background-size:2.5px 28px,100% 10px}.vx-belt-run li b{font-size:1rem}.vx-belt-run li img{max-height:48px}
 /* under the painting: the countdown is a strip with its button beside it, and the map takes the full width below */
 .hero.home{grid-template:112px minmax(0,1fr)/minmax(0,1fr)!important}.hero.home .hud{max-height:none!important}
 /* the launch card: its days on one line, then Register and Enter festival side by side */

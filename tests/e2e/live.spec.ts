@@ -21,10 +21,10 @@ test("switching the theme reaches open tabs, new visitors and survives reloads",
   await expect(theme(a)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
   await expect(a.locator("canvas")).toHaveCount(await draws3d(a) ? 3 : 1); expect(problems).toEqual([]);
 });
-test("Maya's home page: its sponsor cards stand side by side, and its light and dark switch reaches the page around its frame", async ({ browser }) => {
+test("Maya's home page: its sponsors hang side by side for people who ask for less motion, and its light and dark switch reaches the page around its frame", async ({ browser }) => {
   test.setTimeout(240_000);
   const admin = await bossPage(browser), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p);
-  await activate(admin, "Maya"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), sw = p.locator(".my-top .mode-switch"), cards = home.locator(".vx-belt-run ul:first-child li");
+  await activate(admin, "Maya"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), sw = p.locator(".my-top .mode-switch"), cards = home.locator(".vx-belt-run li:not([aria-hidden])");
   await expect(cards.first()).toBeAttached({ timeout: 25_000 }); expect(await home.locator("main > *").evaluateAll((all) => all.findIndex((e) => e.matches(".vx-belt")) - all.findIndex((e) => e.id === "about"))).toBe(1); // right below About VITopia
   const boxes = () => cards.evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })), first = await boxes(); await p.waitForTimeout(400); expect(await boxes()).toEqual(first); // standing still, inside the screen, none over another
   first.forEach(([l, t, r, b], i) => { expect(l!).toBeGreaterThanOrEqual(0); expect(r!).toBeLessThanOrEqual(390); first.slice(i + 1).forEach(([L, T, R, B]) => expect(l! >= R! || r! <= L! || t! >= B! || b! <= T!).toBe(true)); });

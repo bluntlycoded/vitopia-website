@@ -41,7 +41,7 @@ html.light main#page :is(.cta, .touch, .hero, .zcard) :is(p, li, dd, span, small
 @media (min-width: 1180px) { html.light .hero.home::after { background: linear-gradient(90deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px), linear-gradient(270deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px); } html.light .hero.home .hud { z-index: 4; } }
 html.light .faq details { background: #ffffffd9 !important; border-color: #d9cfb8; }
 html.light .marquee.loop { background: #ffffffa6; border-color: #cdbf9d; } html.light .marquee.loop { color: #182535; }
-html.light .vx-belt-run li a { background: #fff; border-color: #d9cfb8; }
+html.light .scn li a { color: #1b1430; } html.light .scn small { color: #4a4360; } html.light .scn :is(h2, i) { color: #8a4b00; } html.light .pose .f1 { fill: #1c1450; stroke: #1c1450; } html.light .pose .f2 { fill: #d98a00; stroke: #d98a00; } html.light .on-stage .gfill { fill: #7a4aa3; }
 html.light .y27 b { background-image: linear-gradient(180deg, #ffd76a 14%, #f0a92c 52%, #b9720f 86%); }
 html.light[data-mode="light"] { --dim: #465166; --amber: #8A5A04; --pink: #0B6B63; } html.light[data-mode="light"] .nav .play { background: #ffb43c; color: #1b1430; }
 html.light main#page .nights h4 { color: #0A5F58; }
@@ -53,3 +53,7 @@ html[data-mode="light"] .mbox { --primary: #EBC36B; --secondary: #642BFF; } html
   html.light main#page > :is(.cta, .touch) { margin-inline: max(222px, 13.9rem); padding-inline: 0; border-radius: 28px; } html.light main#page > :is(.cta, .touch) .wrap { padding-inline: 32px; } html.light main#page > :is(.cta, .touch) :is(p, dd, a) { -webkit-hyphens: manual; hyphens: manual; }
 }
 /* the page of its own: the same night stage, set in the day page between the bar at the top and the side menus */
+/* the second button by day: cream with the gold line */
+html[data-mode="light"] [data-theme="maya"] .btn-quiet:not(:hover, :active) { --flat: #fbefd2; color: #5b3a06; } html[data-mode="light"] [data-theme="maya"] .btn-quiet { --flat: #fbefd2; }
+/* the zone cards stay dark by day, so their words stay light */
+html.light .zbig { color: #fff8ea; }

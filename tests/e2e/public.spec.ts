@@ -204,3 +204,12 @@ test("an event's page has its past photos, and the schedule's events link to the
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();
   await page.goto("/preview/maya/schedule"); const link = page.locator(".sb-place a[href*='/events/']").first(); await expect(link).toBeVisible(); await page.goto((await link.getAttribute("href"))!); await expect(page.locator(".pp h2")).toContainText("in past years");
 });
+test("Home: the sponsors travel and can be paused, and Sports and Culturals stand inside the screen on a phone", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await p.goto("/vx-home?theme=maya"); const run = p.locator(".vx-belt-run ul"), at = () => run.evaluate((e) => Math.round(new DOMMatrix(getComputedStyle(e).transform).m41));
+  await expect(run).toBeAttached(); const a = await at(); await p.waitForTimeout(1200); expect(await at()).toBeLessThan(a); await p.locator(".vx-belt-stop input").evaluate((e: HTMLInputElement) => e.click()); await p.waitForTimeout(200); const b = await at(); await p.waitForTimeout(600); expect(await at()).toBe(b);
+  for (const [kind, link] of [["on-track", "/sports"], ["on-stage", "/culturals"]] as const) {
+    const items = p.locator(`.scn.${kind} li`); expect(await items.count()).toBeGreaterThan(0); await expect(items.first().locator("a")).toHaveAttribute("href", new RegExp(link));
+    for (const [l, r] of await items.evaluateAll((all) => all.map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.right]; }))) { expect(l!).toBeGreaterThanOrEqual(0); expect(r!).toBeLessThanOrEqual(390); }
+  }
+});
