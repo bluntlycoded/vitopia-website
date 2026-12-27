@@ -1,6 +1,6 @@
 # Performance report, 27 December 2026
 
-Branch `performance`, built on the live version `c62d2cd`. **Nothing here is live.** The numbers come from this branch on a computer of ours, not from the public address.
+Branch `performance`. Version `812d96b` went live on 27 December. The fix described under "Open problem" is on the branch and **not live yet**. The table below was measured on a computer of ours before publishing. The live address, measured the same way afterwards: desktop **91**, mobile **92**, blocking time 115 and 104 ms.
 
 ## Scores
 
@@ -43,15 +43,21 @@ Google's own last report of the live site (26 December, with the opening hidden)
 | Another page in front | Carries on when the visitor comes back |
 | Hidden tab | Written to rest and carry on, as before. Not tested by itself |
 | "Reduce motion" on the device | Respected as before |
-| Safari's and Firefox's engines | A check for them runs on GitHub (`engines` in `checks.yml`). See its result there |
+| Safari's and Firefox's engines, computer and phone size (on GitHub) | Moves, on the drawing thread, no errors |
 | A real iPhone, a real Android phone, a real Safari | **Not tested** |
 
 The look was compared side by side with the live site at computer and phone size, and at eight widths from 360 to 1920. Nothing slides sideways. The buttons on the painting stand exactly where they do on the live site on phones.
 
+## Open problem
+
+On GitHub's test machine (Linux, no graphics chip) the drawing thread sometimes does not get going, and the drone does not fly. The browser check failed there three times in a row for this reason. It never happened on our Windows computer, also not with the processor slowed 20 times. **The cause is not known yet**, and neither is whether real phones are affected.
+
+Looking into it showed a gap: if the thread went silent just before take-off, the visitor stayed on the empty sky until they pressed Skip intro. With the fix the welcome comes by itself, after 15 seconds at most before take-off (5 on phones) and 15 after it. Two new tests cover this; both failed on the live version and pass with the fix.
+
 ## Tests
 
 - 241 of 241 unit tests, 4 of them new.
-- 188 of 188 browser tests with a graphics chip and 188 of 188 without, 5 of them new. One earlier run with a chip had one miss: an older theme test ran past its two minutes. The next full run passed.
+- Before publishing: 188 of 188 browser tests with a graphics chip and 188 of 188 without, 5 of them new. With the fix: 190 of 190 without a chip. On GitHub the browser check still fails (see above). One earlier run with a chip had one miss: an older theme test ran past its two minutes. The next full run passed.
 - Memory: 36 page changes, 16.0 to 16.4 MB, the same number of page parts and one drawing thread throughout.
 - The song starts 0.3 s after the click on a phone and 0.8 s on a computer when the mouse moved only just before. It was 0.3 s on both.
 
