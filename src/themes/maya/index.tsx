@@ -30,6 +30,7 @@ import { Timetable } from "./Timetable";
 import { MayaTitle } from "./Title";
 import { RadioButton } from "../vx/RadioButton";
 import { Haptics } from "./Haptics";
+import { HomeLink } from "./HomeLink";
 import { LettersRoll } from "./LettersRoll";
 import { Sky } from "../vx/Sky";
 import { isVxHome } from "../vx/when";
@@ -43,11 +44,11 @@ const follow = (g: { instagram: string; facebook: string; linkedin: string; yout
 const BAR = [["/guest", "Who is the guest?"], ["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/sponsors", "Sponsors"], ["/team", "Team"], ["/contact", "Contact"]] as const;
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
   <><Haptics /><LettersRoll /><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
-    <header className="my-top"><SiteLink href="/" aria-label="VITopia home" className="my-brand"><Image src="/art/mark-2027.webp" alt="VITopia" width={620} height={244} sizes="150px" preload /></SiteLink>
+    <header className="my-top"><HomeLink label="VITopia home" className="my-brand"><Image src="/art/mark-2027.webp" alt="VITopia" width={620} height={244} sizes="150px" preload /></HomeLink>
       <nav className="my-links" aria-label="Quick links, top">{BAR.map(([href, label]) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>
       <SiteLink href="/registration" className="btn my-reg">Register</SiteLink>{isVxHome(site) && <RadioButton />}
       <a className="my-uni" href={site.general.universityUrl} target="_blank" rel="noopener">{(["vitap", "vitap_red"] as const).map((f) => <Image key={f} src={`/art/${f}.webp`} alt="VIT-AP University" width={480} height={128} sizes="160px" />)}</a>{LIGHT_MODE && <ModeSwitch dark={c.bg} />}
-      <MenuDialog icon={<MenuIcon />} decoration={<BeatRing />}><ul className="menu-main"><li><SiteLink href="/">Home</SiteLink></li>{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <Fold key={g.title} as="section" title={g.title}><ul>{g.items.filter((n) => !NAV_MENU.some((m) => m.href === n.href)).map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{g.title === "VITopia" && isVxHome(site) && <li><RadioButton text /></li>}</ul></Fold>)}</MenuDialog></header>
+      <MenuDialog icon={<MenuIcon />} decoration={<BeatRing />}><HomeLink label="VITopia home" className="my-brand"><Image src="/art/mark-2027.webp" alt="VITopia" width={620} height={244} sizes="150px" /></HomeLink><ul className="menu-main"><li><HomeLink>Home</HomeLink></li>{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>{NAV_MORE.map((g) => <Fold key={g.title} as="section" title={g.title}><ul>{g.items.filter((n) => !NAV_MENU.some((m) => m.href === n.href)).map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{g.title === "VITopia" && isVxHome(site) && <li><RadioButton text /></li>}</ul></Fold>)}</MenuDialog></header>
     <nav className="my-orbit" aria-label="Main">{NAV_MAIN.map((n, i) => <NavLink key={n.href} href={n.href} className={`o${i}`}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>
     {isVxHome(site) && <nav className="my-orbit my-orbit-r" aria-label="Follow VITopia">{follow(site.general).map(([n, u], i) => <a key={n} href={u} target="_blank" rel="noopener" className={`o${i + 1}`}><i aria-hidden /><span>{n}</span></a>)}</nav>}
     <Dock />
