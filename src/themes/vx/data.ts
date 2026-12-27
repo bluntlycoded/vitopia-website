@@ -66,7 +66,6 @@ export function homeData(site: Site) {
   });
 
   // questions and the people to write to
-  out.FAQ = site.faqs.map((f) => [esc(f.question), esc(f.answer)]);
   const convenor = site.team.find((t) => t.edition_id === current?.id && /^convenor$/i.test(t.role.trim()));
   const mail = site.contacts.find((c) => /convenor/i.test(c.role) && c.email)?.email;
   if (mail) { out.CONVENOR_MAIL = mail; out.SPONSOR_MAIL = mail; }

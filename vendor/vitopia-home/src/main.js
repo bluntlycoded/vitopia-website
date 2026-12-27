@@ -3,7 +3,6 @@ import '@fontsource-variable/roboto-condensed';
 import '@fontsource/lilita-one/latin-400.css';
 import './style.css';
 import './vasudaikam.css';
-import Lenis from 'lenis';
 import { mountShowcase } from './showcase.js';
 import { mountZones } from './zones.js';
 import { ROUTES, SIGNS, WHO } from './routes.js';
@@ -33,9 +32,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); };
 
 // ---------- smooth scroll
-const lenis = reduced || matchMedia('(pointer: coarse)').matches ? null : new Lenis({ lerp: .11 });
-if (lenis) { const f = t => { lenis.raf(t); requestAnimationFrame(f); }; requestAnimationFrame(f); }
-const scrollTo = (y, now) => (lenis ? lenis.scrollTo(y, { immediate: now, force: true }) : typeof y === 'number' ? window.scrollTo({ top: y, behavior: now ? 'instant' : 'smooth' }) : window.scrollTo({ top: y.getBoundingClientRect().top + scrollY, behavior: 'smooth' }));
+const scrollTo = (y, now) => (typeof y === 'number' ? window.scrollTo({ top: y, behavior: now ? 'instant' : 'smooth' }) : window.scrollTo({ top: y.getBoundingClientRect().top + scrollY, behavior: 'smooth' }));
 const toHash = h => { const el = h.length > 1 && document.getElementById(h.slice(1)); if (el) scrollTo(Math.max(0, el.getBoundingClientRect().top + scrollY - Math.max(0, $('.nav').getBoundingClientRect().bottom + 22 - parseFloat(getComputedStyle(el).paddingTop)))); return !!el; };   // the heading lands under the bar, not behind it
 
 // ---------- how much of the page has been seen: the line under the bar and the ring round the arrow
@@ -307,13 +304,13 @@ function initMail() {
 }
 
 // ---------- the opening: the drone and its flag, then blur to clear
-function behind(v) { for (const b of [$('.nav'), page, $('#foot'), up, $('.siderail'), $('.socials'), $('#song')]) b.inert = v; v ? lenis?.stop() : lenis?.start(); }
+function behind(v) { for (const b of [$('.nav'), page, $('#foot'), up, $('.siderail'), $('.socials'), $('#song')]) b.inert = v; }
 const wake = () => { opening = false; scene?.sleep(current().view !== 'home' || away); };
 // the site keeps this page loaded while another page is open: it rests then, and comes back at the top, at once
 let away = false;
-try { if (window.frameElement?.hasAttribute('data-away')) { away = true; lenis?.stop(); } } catch {}
+try { if (window.frameElement?.hasAttribute('data-away')) away = true; } catch {}
 window.__vxRadio = () => openRadio(true);
-window.__vxAway = (on) => { away = on; $('.burger').setAttribute('aria-expanded', 'false'); scene?.sleep(on || opening || current().view !== 'home'); if (on) lenis?.stop(); else { lenis?.start(); if (!zooming) { scrollTo(0); scene?.flyTo('home', true); } } };
+window.__vxAway = (on) => { away = on; $('.burger').setAttribute('aria-expanded', 'false'); scene?.sleep(on || opening || current().view !== 'home'); if (!on && !zooming) { scrollTo(0); scene?.flyTo('home', true); } };
 // the song's disc covers the whole screen: the painting rests behind it
 window.__vxRest = (on) => { scene?.sleep(on || opening || away || current().view !== 'home'); };
 const clear = () => { root.classList.remove('intro-on', 'intro-out', 'towing'); $('#intro')?.remove(); };
@@ -350,7 +347,7 @@ function openFilm(kind = 'vasudaikam') {
     : `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="${f.name}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`)
     : '<div class="vsoon"><b>The Vasudaikam film</b><p>The film of the state rally is coming soon. Until then, walk the rally on this page.</p><button type="button" class="btn">Walk the rally</button></div>';
   if (f.scored && id) mutedFilm($('.ytf', box), f.id, VIDEOS.danceFrom, f.name).catch(() => {});
-  m.hidden = false; filmOpen = !f.scored; if (f.scored) { if (!radioWas) { song.hold(false); song.play(); } } else song.hold(true); behind(true); lenis?.stop();
+  m.hidden = false; filmOpen = !f.scored; if (f.scored) { if (!radioWas) { song.hold(false); song.play(); } } else song.hold(true); behind(true);
   const close = () => { m.hidden = true; box.innerHTML = ''; filmOpen = false; song.hold(radioWas); behind(false); removeEventListener('keydown', esc); };
   const esc = e => { if (e.key === 'Escape') close(); };
   m.onclick = e => { if (e.target === m || e.target.closest('.vx, .vsoon .btn')) close(); }; addEventListener('keydown', esc);
