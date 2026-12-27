@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { SceneSlot } from "@/components/effects/SceneSlot";
 import { useSitePath } from "@/components/shared/SiteContext";
 
-// data-vx-ready is set on <html> by the home page's frame (OPENING in Home.tsx): at the opening's welcome screen, or at once without an opening
+// data-vx-ready is set on <html> by the home page's frame (OPENING in Home.tsx): when the opening's film begins, or at once without an opening
 let ready = false;
 const watch = (f: () => void) => { const o = new MutationObserver(f); o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-vx-ready"] }); return () => o.disconnect(); };
 

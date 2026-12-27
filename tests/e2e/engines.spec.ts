@@ -9,8 +9,8 @@ for (const kind of wanted) for (const [where, o] of [["computer", { viewport: { 
     test.setTimeout(240_000); await maya(await bossPage(browser)); const other = await KINDS[kind].launch(kind === "chromium" && process.env.PW_CHANNEL !== "chromium" ? { channel: "msedge" } : { channel: undefined, args: [] }); // the settings' channel and switches are Chromium's
     try {
       const page = await (await other.newContext({ ...o, baseURL })).newPage(), errors = watch(page); let threads = 0; page.on("worker", () => { threads++; }); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame");
-      await expect(home.locator('#intro[data-beat="welcome"]')).toBeAttached({ timeout: 90_000 }); await page.screenshot({ path: `test-results/engines/${kind}-${where}-welcome.png` });
-      await home.locator(".enter").evaluate((b: HTMLElement) => b.click()); await expect(home.locator("#intro")).toHaveCount(0, { timeout: 30_000 }); await page.waitForTimeout(3000);
+      await expect(home.locator('#intro[data-beat="film"]')).toBeAttached({ timeout: 90_000 }); await page.screenshot({ path: `test-results/engines/${kind}-${where}-film.png` });
+      await home.locator(".skipb").evaluate((b: HTMLElement) => b.click()); await expect(home.locator("#intro")).toHaveCount(0, { timeout: 30_000 }); await page.waitForTimeout(3000);
       const how = await home.locator("html").evaluate((h) => (h.classList.contains("live") ? "moving 3D" : h.classList.contains("flat") ? "still picture" : "nothing")), seen = new Set<string>();
       for (let i = 0; i < 6; i++) { seen.add((await page.screenshot({ clip: { x: o.viewport.width * .2, y: 150, width: o.viewport.width * .6, height: 200 } })).toString("base64")); await page.waitForTimeout(400); }
       await page.screenshot({ path: `test-results/engines/${kind}-${where}-home.png` });

@@ -22,19 +22,17 @@ const OURS: Record<string, string> = { "/stage": "/culturals", "/vasudaikam": "/
 // The home page kept in vendor/vitopia-home (built by scripts/build-home.mjs). It runs at /vx-home in a frame over the site
 // (Stage.tsx), so the song and the menus stay put from page to page.
 
-/** Says at once that this is the home page, so its painting has the right height before the script arrives. Tells the site around the frame when the opening is on screen (data-vx-opening) and when its 3D sky may start (data-vx-ready: once the welcome has faded in, so that its loading is not seen). It runs as the page arrives. */
+/** Says at once that this is the home page, so its painting has the right height before the script arrives. Tells the site around the frame when the opening is on screen (data-vx-opening) and when its 3D sky may start (data-vx-ready: once the film has begun, so that its loading is not seen). It runs as the page arrives. */
 const OPENING = `{const r=document.documentElement;r.dataset.view||="home";if(parent!==window)r.classList.add("framed");let d;
 document.addEventListener("click",e=>{const b=e.target.closest?.(".skipb");if(b&&!b.onclick){window.__vxSkip=true;b.textContent="Opening\u2026"}});
 try{d=parent!==window&&parent.document.documentElement.dataset}catch{}
 if(d){const bare=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{delete d.vxCover}));if(r.classList.contains("intro-on"))bare();else delete d.vxCover;let was=false,stage=0,t;const sky=()=>{d.vxReady=""};const s=()=>{const on=r.classList.contains("intro-on");if(on&&!r.classList.contains("intro-out"))d.vxOpening="";else delete d.vxOpening;if(on&&r.classList.contains("intro-out"))d.vxEnter="";else delete d.vxEnter;
-if(!on&&!was)d.vxReady="";was||=on;if(on&&r.classList.contains("intro-out")){if(stage<2){stage=2;clearTimeout(t);t=setTimeout(sky,2800)}}else if(on&&!stage&&document.getElementById("intro")?.dataset.beat==="welcome"){stage=1;t=setTimeout(sky,1500)}if(!on)o.disconnect()},o=new MutationObserver(s);
+if(!on&&!was)d.vxReady="";was||=on;if(on&&r.classList.contains("intro-out")){if(stage<2){stage=2;clearTimeout(t);t=setTimeout(sky,2800)}}else if(on&&!stage&&document.getElementById("intro")?.dataset.beat==="film"){stage=1;t=setTimeout(sky,1500)}if(!on)o.disconnect()},o=new MutationObserver(s);
 o.observe(r,{attributes:true,subtree:true,attributeFilter:["class","data-beat"]});s()}}`;
 
 const scriptCode = async () => (await headers()).get("x-nonce") ?? undefined;
 /** Puts this answer's script code on the scripts inside a piece of ready-made markup (src/lib/csp.ts). */
 const coded = (html: string, nonce: string | undefined) => (nonce ? html.replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`) : html);
-/** The days on the welcome screen come from the dashboard's dates, like everywhere else. */
-const withDates = (html: string, d: Record<string, unknown>) => { const days = d.DAYLIST as [string, string][] | undefined; return days && d.MONTH ? html.replace(/<p class="wdate">[\s\S]*?<\/p>/, `<p class="wdate"><strong>${d.MONTH}</strong><span>${days.map(([n, w]) => `<b>${n}<i>${w}</i></b>`).join("")}</span></p>`) : html; };
 
 /** That page's own markup, built from the dashboard's data, each top-level element straight inside <main> as its styles expect. */
 export async function VxHome({ site }: { site: Site }) {
@@ -66,7 +64,7 @@ export async function VxHome({ site }: { site: Site }) {
     <link rel="preload" as="fetch" type="image/avif" crossOrigin="anonymous" href="/art/flaglogo-2027.avif" />
     <link rel="preload" as="image" type="image/avif" href="/art/poster.avif" imageSrcSet="/art/poster_1k.avif 1000w, /art/poster.avif 1720w" imageSizes="100vw" />
     <style>{CSS + CSS_NO_SVH}</style>
-    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(withDates(M.before, data), nonce) }} suppressHydrationWarning />
+    <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(M.before, nonce) }} suppressHydrationWarning />
     <script nonce={nonce} dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} data-ssr="" suppressHydrationWarning>
       {parts.flatMap((s, i) => {

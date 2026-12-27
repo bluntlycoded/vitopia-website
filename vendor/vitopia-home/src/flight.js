@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { TOW, LEN, TALL, NU, NV, flagTexture, buildDrone } from './intro-model.js';
 
-const TIME = 4.2;   // seconds in the air
-const EASE = .62;    // how much slower it goes past the middle, where the name is read (0 is one speed all the way)
+const TIME = 2;      // seconds from take-off to gone, the run-in from outside included
+const EASE = .74;    // how much slower it goes past the middle, where the name is read (0 is one speed all the way)
 const REACH = 2.6;   // how far outside the left edge it starts, nose and rotors included: nothing of it shows before it flies in
 
 export async function createFlight(canvas, { w, h, dpr, img }) {
@@ -28,7 +28,7 @@ export async function createFlight(canvas, { w, h, dpr, img }) {
   const frame = now => {
     if (!gl) return; if (now) raf = requestAnimationFrame(frame);
     const a = -half + 1.25 * fit, b = half + (TOW + LEN + 1.6) * fit, from = -half * 1.17 - REACH * fit, lead = (a - from) / ((b - a) * (1 + EASE));   // the run-in from outside, at the speed the crossing begins with
-    const dt = last ? Math.min(t < lead * TIME ? .05 : .3, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, t / TIME - lead);   // a slow first moment holds it back outside, it never jumps in
+    const air = TIME / (1 + lead), dt = last ? Math.min(t < lead * air ? .05 : .3, (now - last) / 1000) : 0; last = now; t += dt; const k = Math.min(1, t / air - lead);   // a slow first moment holds it back outside, it never jumps in
     const x = a + (b - a) * (k < 0 ? k * (1 + EASE) : k + EASE * Math.sin(k * Math.PI * 2) / (Math.PI * 2)), pace = 1 + EASE * Math.cos(Math.max(0, k) * Math.PI * 2);   // quick in, unhurried past the middle, quick out
     line(x, P); line(x + .2, Q); drone.position.copy(P); drone.position.y += Math.sin(t * 9) * .025; drone.scale.setScalar(fit * 1.3);
     drone.rotation.set(Math.sin(t * 3.1) * .07 + .2, -.34 + Math.sin(t * 1.7) * .06, -.1 - pace * .11 + Math.atan2(Q.y - P.y, .2)); for (const [p, dir] of props) p.rotation.y = t * 47 * dir;

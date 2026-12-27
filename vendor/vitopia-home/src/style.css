@@ -193,7 +193,7 @@ footer { background: #0b121b; } .marquee { overflow: hidden; background: #17283d
 .intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .flying .dusk { animation: drift 5s ease-out forwards; } @keyframes drift { to { scale: 1.12; } }
 .intro .skipb { position: absolute; z-index: 3; right: 24px; bottom: 24px; min-height: 44px; padding: 0 18px; border-radius: 9px; font-weight: 600; background: #141e2a; border: 1.5px solid var(--edge); }
 .intro-on.intro-out .intro { pointer-events: none; animation: none; background: none; }
-@keyframes push { from { scale: 1.12; opacity: 1; } to { scale: 1.7; opacity: 0; } } .intro-out :is(.dusk, .intro canvas, .intro .skipb, .waudio, .wuni) { opacity: 0 !important; transition: opacity .25s; }
+@keyframes push { from { scale: 1.12; opacity: 1; } to { scale: 1.7; opacity: 0; } } .intro-out :is(.dusk, .intro canvas, .intro .skipb, .osound) { opacity: 0 !important; transition: opacity .25s; }
 @keyframes near { from { transform: scale(.8); } to { transform: none; } }
 .intro-out .nav { animation: dropin .6s .35s var(--ease) both; } @keyframes dropin { from { transform: translateY(-130px); } to { transform: none; } }
 
@@ -449,20 +449,18 @@ html.light .rail { background: repeating-linear-gradient(90deg, #a6b4c6 0 30px, 
 
 
 /* ===== Official edition (Dec 2026): intro beats, side rails, people buttons, rooms, song, film ===== */
-/* the opening: drone, welcome */
+/* the opening: drone, film */
 .intro-on .intro { background: #081a2e; }
 .intro .dusk { transition: opacity .6s; }
  
-.intro[data-beat=welcome] .dusk { opacity: 0; transition-delay: .5s; }   /* the picture has covered it by then */
-.say { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; padding: 24px; text-align: center; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
-.intro[data-beat=welcome] .welcome { opacity: 1; visibility: visible; }
-@keyframes rise2 { to { opacity: 1; translate: none; } }
-.intro[data-beat=welcome] .welcome > * { animation: rise2 .9s var(--ease) both; } .intro[data-beat=welcome] .wplate { animation: wopen 1.1s cubic-bezier(.22, .7, .25, 1) both, wdrift 18s 1.1s ease-in-out infinite alternate; } .intro[data-beat=welcome] .wbox { animation: wfade .6s .25s ease-out both; }
-.welcome > * { opacity: 0; }
-.enter { margin-top: 26px; min-height: 58px; padding: 0 36px; border-radius: 99px; font-weight: 700; font-size: 1.2rem; letter-spacing: .04em; text-transform: uppercase; color: #0b1730; background: linear-gradient(95deg, #ffc240, #ffd77a); box-shadow: 0 0 0 4px rgba(255, 194, 64, .25), 0 12px 30px rgba(0, 0, 0, .4); }
-.enter:hover { filter: brightness(1.08); } @keyframes pulse { 50% { box-shadow: 0 0 0 12px rgba(255, 194, 64, 0), 0 12px 30px rgba(0, 0, 0, .4); } }
 .intro.held { animation: none; }
-.intro[data-beat=welcome] canvas { display: none; }   /* the drone's canvas is released after its flight */
+.intro[data-beat=film] canvas { visibility: hidden; }   /* the drone's canvas is released after its flight */
+/* the film: all of it always shows (its lettering reaches almost to its edges), on its own near-black */
+.ostage { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: #02090c; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+.intro[data-beat=film] .ostage { opacity: 1; visibility: visible; } .intro[data-beat=film] { cursor: pointer; }
+.ofilm { width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .3s; } .rolling .ofilm { opacity: 1; }
+.osound { position: absolute; left: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 9px; font-weight: 600; color: #fff8ea; background: #141e2a; border: 1.5px solid var(--edge); }
+.osound svg { width: 20px; height: 20px; fill: currentColor; } .osound .wx { display: none; } .osound[aria-pressed=false] .wx { display: block; } .osound[aria-pressed=false] .wv { display: none; }
 
 /* Techfest-style frame on computers: sections down the left, socials down the right, a notched tab at the top */
 .siderail, .socials { display: none; }
@@ -547,12 +545,8 @@ html:not(.live):not(.flat) .hero.home > :is(.who, .sign, .ball) { visibility: hi
 .song.min .yt iframe { pointer-events: none; }
 html[data-view=campus] .song { bottom: 96px; }
 @media (min-width: 1100px) { .ctext { margin-left: 92px; } }
-/* "Click here to enter": the camera flies into the stage of the welcome picture, its lights fill the screen for a moment, and the
-   site is there behind them, settling into place. Only things the graphics card moves by itself: no blur, nothing as tall as the page. */
-.intro-out .intro[data-beat=welcome] .welcome { opacity: 1; visibility: visible; transition: none; background: none; } .intro-out .welcome > * { opacity: 1; }
-.intro-out .intro[data-beat=welcome] .wplate { transform-origin: 50% var(--stage); animation: winto .8s cubic-bezier(.55, .05, .75, .5) forwards; } @keyframes winto { 62% { opacity: 1; } 74%, to { opacity: 0; } to { scale: 3; } }
-.intro-out .intro[data-beat=welcome]::after { content: ""; position: absolute; z-index: 4; left: 50%; top: 50%; width: 40vmax; height: 40vmax; margin: -20vmax; border-radius: 50%; will-change: scale, opacity; background: radial-gradient(closest-side, #fff6dc, #ffe3a3 34%, #ffc864 62%, rgb(255 178 70 / .5) 80%, transparent); animation: wlight 1.05s linear both; }
-@keyframes wlight { from { scale: .25; opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .8, .6); } 46% { scale: 5; opacity: 1; } 56% { scale: 5.4; opacity: 1; animation-timing-function: cubic-bezier(.2, .5, .4, 1); } to { scale: 6; opacity: 0; } }
+/* the film (or the flight, when skipped) fades and the site settles into place. Only things the graphics card moves by itself: no blur, nothing as tall as the page. */
+.intro-out .ostage { opacity: 0 !important; transition: opacity .7s; }
 .intro-out :is(.scene, .hero.home) { transform-origin: 50% 55svh; animation: zin 1.05s .1s cubic-bezier(.16, .75, .24, 1) both; } @keyframes zin { from { transform: scale(1.16); } to { transform: none; } }
 
 /* phones: the register button lives in a bar at the bottom, and the corner keeps one thing per row */
@@ -695,42 +689,6 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
   html[data-view=home] .title { --tw2: min(56vw, 260px); width: var(--tw2); top: calc(var(--sy) + 8px + var(--tw2) * .19); }
 }
 
-/* the welcome: the picture carries "Welcome to the world of" and the stage; the VITOPIA27 lettering lies over the film's
-   own word, on a patch of the same night sky. The dates stand on the stage's screen, the button under them. The picture
-   always covers the screen and the live pieces are placed in its own coordinates (--pw is its width). */
-.welcome { padding: 0; background: #05070d; }
-.wplate { position: absolute; left: 50%; top: 50%; translate: -50% -50%; --pw: max(100vw, calc(100svh * 16 / 9)); width: var(--pw); aspect-ratio: 16 / 9; background: url(/art/welcome.webp) center / 100% 100% no-repeat #05070d; background-image: image-set(url(/art/welcome.avif) type('image/avif'), url(/art/welcome.webp) type('image/webp')); --bh: clamp(44px, 5.8vh, 60px); --box: 59.4%; }
-.wvid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
-/* the lettering again as its own sharp picture, exactly over the film's */
-.wtitle { position: absolute; left: 24.479%; top: 24.815%; width: 51.042%; height: auto; pointer-events: none; }
-.wsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.wbox { position: absolute; left: 50%; top: var(--box); translate: -50% 0; display: grid; justify-items: center; }
-.wdate { margin: 0; min-width: max(248px, calc(var(--pw) * .212)); padding: clamp(7px, calc(var(--pw) * .006), 14px) clamp(12px, calc(var(--pw) * .01), 22px) clamp(9px, calc(var(--pw) * .008), 16px); border-radius: 12px; text-align: center; color: #fff8ea; background: linear-gradient(180deg, #131a45f2, #090d26f7); border: 2px solid #ffc240; box-shadow: 0 0 0 4px #05070dcc, 0 0 34px #6d4bffb0, inset 0 0 26px #5a3be066; }
-.wdate strong { display: block; font: 400 clamp(1.05rem, calc(var(--pw) * .0135), 1.7rem) / 1.2 'Lilita One', sans-serif; letter-spacing: .02em; }
-.wdate span { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 6px; }
-.wdate b { font: 400 clamp(2.1rem, calc(var(--pw) * .033), 4.2rem) / .95 'Lilita One', sans-serif; color: #ffc940; text-shadow: 0 2px 0 #8a4a0c, 0 0 18px #ff9f1c80; } .wdate b + b { border-left: 1px solid #ffffff38; }
-.wdate b i { display: block; margin-top: 5px; font: 600 clamp(.82rem, calc(var(--pw) * .0095), 1.15rem) / 1 'Roboto Condensed Variable', sans-serif; color: #cfe9ff; text-shadow: none; }
-.welcome .enter { position: relative; margin: clamp(14px, 2.2svh, 24px) 0 0; min-height: 0; height: var(--bh); padding: 0 clamp(22px, 2.2vw, 34px); font-size: clamp(.92rem, 1.1vw, 1.15rem); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; color: #2a1704; background: linear-gradient(180deg, #ffd25a, #ff9f1c); border: 2px solid #ffe3a0; box-shadow: 0 0 0 4px #7a4a0a, 0 0 28px #ff9f1c, 0 10px 24px #000000; }
-.welcome .enter span { font-size: 1.2em; line-height: 1; }
-.wline { margin: clamp(12px, 1.8svh, 18px) 0 0; white-space: nowrap; font-size: clamp(.9rem, 1vw, 1.1rem); font-weight: 600; color: #f2f3fa; text-shadow: 0 1px 3px #000000; padding: .25em 1em; border-radius: 99px; background: rgb(8 11 24 / .72); }
-.wuni { position: absolute; z-index: 3; left: clamp(14px, 1.6vw, 26px); top: clamp(12px, 1.6vw, 22px); width: clamp(104px, 9vw, 150px); height: auto; filter: drop-shadow(0 1px 2px #000000) drop-shadow(0 0 8px #000000); }
-.waudio { position: absolute; z-index: 3; right: clamp(14px, 1.6vw, 26px); top: clamp(14px, 1.8vw, 24px); display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px; border-radius: 99px; font-weight: 600; font-size: .95rem; color: #ffffff; background: #1a2030; border: 1.5px solid #5a6478; }
-.waudio svg { width: 19px; height: 19px; fill: currentColor; } .waudio .wx { display: none; } .waudio[aria-pressed=true] .wx { display: block; } .waudio[aria-pressed=true] .wv { display: none; }
-.intro[data-beat=welcome] .skipb { display: none; }
-@keyframes wopen { from { opacity: 0; scale: 1.07; } to { opacity: 1; scale: 1; } }
-/* a slow push towards the stage, as a held camera would do, and a soft light breathing round the button */
-@keyframes wdrift { to { scale: 1.045; } } @keyframes wfade { from { opacity: 0; } to { opacity: 1; } }
-.wplate { --stage: 74%; will-change: scale; }
-.welcome .enter::after { content: ""; position: absolute; inset: -5px; border-radius: inherit; border: 3px solid #ffc240; pointer-events: none; animation: wring 2.6s 1.2s cubic-bezier(.2, .6, .3, 1) infinite both; } @keyframes wring { from { transform: none; opacity: .8; } 70%, to { transform: scale(1.14, 1.42); opacity: 0; } }
-/* tall screens get the tall picture: fireworks above, the title, the stage and more crowd below */
-@media (max-aspect-ratio: 1 / 1) {
-  .wplate { --pw: max(100vw, calc(100svh * 728 / 1500)); aspect-ratio: 728 / 1500; background-image: url(/art/welcome_m.webp); background-image: image-set(url(/art/welcome_m.avif) type('image/avif'), url(/art/welcome_m.webp) type('image/webp')); --bh: clamp(44px, 6.2vh, 58px); --box: 59.2%; }
-  .wtitle { left: 4.63%; top: 42.221%; width: 90.741%; }
-  .welcome .enter { font-size: clamp(.92rem, 3.9vw, 1.2rem); }
-  .wdate { min-width: clamp(248px, calc(var(--pw) * .4), 400px); } .wdate b { font-size: clamp(2.4rem, calc(var(--pw) * .115), 4.4rem); } .wdate strong { font-size: clamp(1.1rem, calc(var(--pw) * .05), 1.9rem); } .wdate b i { font-size: clamp(.9rem, calc(var(--pw) * .037), 1.3rem); }
-}
-/* a phone held sideways: the dates on one line, so the button stays on the screen */
-@media (min-aspect-ratio: 1 / 1) and (max-height: 520px) { .wdate { padding: 5px 12px 6px; } .wdate strong { font-size: 1rem; } .wdate span { margin-top: 2px; } .wdate b { font-size: 1.7rem; } .wdate b i { display: inline; margin: 0 0 0 5px; } .welcome .enter { margin-top: 12px; } .wline { display: none; } }
 /* computers: page content always clears the side rail (left) and the socials (right) */
 @media (min-width: 1100px) { .wrap { padding-left: max(var(--gap), calc(120px - max(0px, (100vw - 1320px) / 2))); padding-right: max(var(--gap), calc(82px - max(0px, (100vw - 1320px) / 2))); } }
 @media (min-width: 1100px) and (max-height: 760px) { .siderail a { padding: 6px 2px; gap: 2px; font-size: .62rem; } .siderail svg { width: 20px; height: 20px; } }

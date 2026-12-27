@@ -15,7 +15,7 @@ html[data-vx-cover] .vx-cover { display: block; position: fixed; inset: 0; z-ind
 @keyframes vx-uncover { to { opacity: 0; visibility: hidden; } }
 /* while the opening plays, the site's menus and song card step back; the song card stays in place, unseen, since YouTube stops a hidden player */
 html[data-vx-opening]:has(.vx-mark) :is(.my-top, .my-top *, .my-orbit, .my-dock, .vx-song button) { visibility: hidden; transition: none; }
-/* entering: they fade in once the welcome picture has gone by */
+/* entering: they fade in once the opening has gone by */
 html[data-vx-enter]:has(.vx-mark) :is(.my-top, .my-orbit, .my-dock, .vx-song) { animation: vx-in .45s .7s ease-out both; }
 @keyframes vx-in { from { opacity: 0; } }
 html[data-vx-menu]:has(.vx-mark) .my-orbit { opacity: 0; pointer-events: none; }
@@ -101,7 +101,7 @@ html.vx-walking { overflow: hidden; } html.vx-walking body > :not(:has(.vx-campu
 /* low windows: both dials a size smaller, so the first item clears the top bar and the last one the song card */
 @media (max-height: 650px) { .my-orbit { scale: .8; transform-origin: 0 50%; } .my-orbit-r { transform-origin: 100% 50%; } }
 
-/* the song's own screen (SongDisc.tsx): it opens out of the song card. Dark in both modes, like the welcome screen */
+/* the song's own screen (SongDisc.tsx): it opens out of the song card. Dark in both modes, like the opening */
 .vx-song .vx-open { display: flex; align-items: center; gap: 10px; min-width: 44px; min-height: 46px; margin: -6px -6px -6px -14px; padding: 0 6px 0 14px; background: none; color: inherit; font: inherit; }
 .vx-song .vx-open:hover b { text-decoration: underline; text-underline-offset: 4px; }
 .vd { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 20px; border: 0; overflow: hidden; background: radial-gradient(circle at 50% 42%, #33206b, #150f38 46%, #080a1c 82%); color: #fff8ea; font-family: var(--font-body), system-ui, sans-serif; }

@@ -1,27 +1,35 @@
-/* The welcome screen without the drone's flight before it. A phone on a slow connection opens on this at once: waiting for
-   the flight's 3D and pictures kept "Click here to enter" away for some twenty seconds. It needs nothing but this file. */
+/* The festival's film, the second half of the opening: it plays once, by itself, and the site opens when it ends.
+   Browsers only allow sound after a visitor's first tap, so it starts with sound where that is allowed and silent where it
+   is not; a tap anywhere on it, or its Sound button, turns the sound on. Nobody can be kept here: Skip is always there, a slow
+   or metered connection goes straight in, and so does everybody when the film stands still for some seconds. */
 
-/** The silent film behind the words. Its first picture stands there until it can play, and stays on a very slow or metered connection. */
-export function welcomeFilm(el) {
-  const film = el.querySelector('.wvid'), upright = matchMedia('(max-aspect-ratio: 1 / 1)'), net = navigator.connection; let on = false, wait = 0;
-  const file = () => (upright.matches ? '/art/welcome_m.mp4' : '/art/welcome.mp4'), slow = () => net?.saveData || /2g|3g/.test(net?.effectiveType ?? '');
-  const open = () => { film.muted = true; film.preload = 'auto'; film.src = file(); film.play().catch(() => {}); }, turned = () => { if (on) open(); };
-  upright.addEventListener('change', turned);
+const PATIENCE = 7;   // seconds the picture may stand still, at the start or later, before the site opens without it
+
+export function openingFilm(el, done) {
+  const film = el.querySelector('.ofilm'), sound = el.querySelector('.osound'), net = navigator.connection;
+  const slow = net?.saveData || /2g|3g/.test(net?.effectiveType ?? ''), file = Math.min(screen.width, screen.height) < 700 ? '/art/opening_m.mp4' : '/art/opening.mp4';
+  let clock = 0, first = null, still = 0, at = -1, over = false;
+  const show = () => { sound.setAttribute('aria-pressed', String(!film.muted)); sound.querySelector('span').textContent = film.muted ? 'Tap for sound' : 'Sound on'; };
+  const heard = on => { film.muted = !on; if (film.paused && !over) film.play().catch(() => {}); show(); };
+  const tapped = e => { if (e.target.closest('.skipb')) return; const on = e.target.closest('.osound') ? film.muted : true; heard(on); el.toggleAttribute('data-hush', !on); };   // turned off by hand: the song stays quiet too (main.js)
   return {
-    // only the download. Opening a film makes the graphics chip stop for a moment (0.4 to 1.4 s on a laptop), which froze the drone in mid-flight
-    load() { if (!slow()) fetch(file(), { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}); },
-    // opened once the welcome stands still on its picture, which is the film's own first frame. Never opened when the visitor has already gone in
-    play(after = 0) { if (!slow()) wait = setTimeout(() => { on = true; open(); }, after); },
-    stop() { clearTimeout(wait); on = false; upright.removeEventListener('change', turned); if (film.src) setTimeout(() => { film.pause(); film.removeAttribute('src'); film.load(); }, 1200); },
+    // its first seconds, fetched during the flight. Opening a film makes the graphics chip stop for a moment (0.4 to 1.4 s on a laptop), which would freeze the drone
+    load() { if (slow || first) return; first = new AbortController(); fetch(file, { headers: { Range: 'bytes=0-1199999' }, priority: 'low', signal: first.signal }).then(r => r.arrayBuffer()).catch(() => {}); },
+    play() {
+      if (over) return; if (slow) return done();
+      first?.abort(); el.classList.add('held'); el.dataset.beat = 'film'; film.onended = done; film.onerror = done; film.onplaying = () => el.classList.add('rolling'); el.addEventListener('click', tapped);
+      film.preload = 'auto'; film.src = file; film.muted = false; film.play().catch(() => { if (over) return; film.muted = true; show(); film.play().catch(() => {}); }); show();
+      clock = setInterval(() => { if (document.hidden) return; if (film.currentTime !== at) { at = film.currentTime; still = 0; } else if (++still >= PATIENCE) done(); }, 1000);
+    },
+    stop() { over = true; clearInterval(clock); first?.abort(); el.removeEventListener('click', tapped); film.onended = film.onerror = null; if (film.src) { film.muted = true; setTimeout(() => { film.pause(); film.removeAttribute('src'); film.load(); }, 700); } },
   };
 }
 
-// after: what the film waits for (the site's own pictures come first). The rest as in intro.js.
-export function showWelcome({ el, after, wake, welcome, done }) {
-  const film = welcomeFilm(el), enter = el.querySelector('.enter'); let over = false;
-  const key = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); finish(); } };
-  const finish = () => { if (over) return; over = true; removeEventListener('keydown', key); film.stop(); done(); };
-  el.querySelector('.skipb').onclick = finish; enter.onclick = finish; addEventListener('keydown', key);
-  el.dataset.beat = 'welcome'; el.classList.add('held'); welcome?.(); enter.focus({ preventScroll: true });
-  after.then(() => { if (!over) { wake(); film.play(); } });
+/** Escape, Enter or Space goes in, except on the opening's own buttons, which do their own work. */
+export const keyIn = finish => e => { if (['Escape', 'Enter', ' '].includes(e.key) && (e.key === 'Escape' || !e.target.closest?.('.intro button'))) { e.preventDefault(); finish(); } };
+
+// The film without the flight before it, for a page that arrives slowly: waiting for the flight's 3D and pictures as well kept visitors away for some twenty seconds.
+export function showFilm({ el, begun, done }) {
+  let over = false; const finish = () => { if (over) return; over = true; removeEventListener('keydown', key); film.stop(); done(); }, key = keyIn(finish), film = openingFilm(el, finish);
+  el.querySelector('.skipb').onclick = finish; addEventListener('keydown', key); begun?.(); film.play();
 }

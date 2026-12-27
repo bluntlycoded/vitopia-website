@@ -41,10 +41,10 @@ function player(): HTMLAudioElement {
 }
 /** Browsers refuse sound until the visitor has touched the page: autoStart below asks again then. */
 const begin = () => { const a = player(); a.muted = state.muted; void a.play().catch(() => undefined); };
-/** The welcome screen is up: the song waits for its "Click here to enter" (or Skip). */
+/** The opening is on: the song waits for its film to end (or Skip). */
 let waiting = false, stopped = false, at = 0;
 /**
- * The song plays by default. With the welcome screen, "Click here to enter" starts it, already loaded. Without it (another
+ * The song plays by default. With the opening, it starts as the film ends, already loaded. Without it (another
  * page opened first, or a return visit) it is asked to start as the site opens, and since browsers only let sound start
  * after the visitor's first tap, click or key, that first touch anywhere on the site starts it too.
  * Pressing Pause stops it for the rest of the visit.
@@ -153,9 +153,9 @@ function autoStart(target: Window) {
 export const song = {
   /** Gets the song ready with its first few KB, so that it starts at once (all of it would be 5 MB that a phone may never play); not for a visitor who paused it, until they press Play. */
   prepare() { if (!stopped) player(); return Promise.resolve(); },
-  /** "Click here to enter" (or Skip) was pressed. */
+  /** The film has ended, or Skip was pressed. */
   enter() { waiting = false; song.play(); },
-  /** There is no welcome screen this time. */
+  /** There is no opening this time. */
   open() { if (waiting) { waiting = false; song.play(); } },
   play() { if (stopped || waiting) return; want = true; if (!held) begin(); },
   hold(v: boolean) { held = v; emit({ held: v }); if (v) audio?.pause(); else if (want) begin(); },
@@ -195,9 +195,9 @@ export function VxStage({ start: first }: { start: boolean }) {
   const out = fading && !home, away = gone && !home;
   useEffect(() => {
     stopped = quiet();
-    let seen = matchMedia("(prefers-reduced-motion: reduce)").matches; try { seen ||= !!sessionStorage.getItem("vx:intro"); } catch { /* storage blocked: the welcome screen shows */ }
+    let seen = matchMedia("(prefers-reduced-motion: reduce)").matches; try { seen ||= !!sessionStorage.getItem("vx:intro"); } catch { /* storage blocked: the opening shows */ }
     waiting = first && (!seen || document.documentElement.dataset.vxOpening !== undefined);
-    autoStart(window); if (!waiting) song.play();   // behind the opening the song waits for the welcome (main.js in the frame asks for it)
+    autoStart(window); if (!waiting) song.play();   // behind the opening the song waits for its end (main.js in the frame asks for it)
     window.__vx = { song, go(href, zone) {
       if (zone) { setZoom(true); document.documentElement.dataset.vxZoom = zone; setTimeout(() => delete document.documentElement.dataset.vxZoom, 1600); }
       if (new URL(href, location.href).pathname !== location.pathname) going(true);
@@ -219,7 +219,7 @@ export function VxStage({ start: first }: { start: boolean }) {
     const t = setTimeout(() => { setAway(true); setOut(false); setZoom(false); }, FADE + (zoom ? 500 : 0)); return () => clearTimeout(t);
   }, [out, zoom]);
   // opened on another page first: the home page (1.7 MB of pictures and its 3D) loads only when the visitor heads for it, with a
-  // head start when they point at a link to it, or put a finger on it. Coming from another page, it opens without its welcome screen.
+  // head start when they point at a link to it, or put a finger on it. Coming from another page, it opens without its opening.
   useEffect(() => {
     if (shown) return;
     try { sessionStorage.setItem("vx:intro", "1"); } catch { /* storage blocked */ }

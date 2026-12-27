@@ -108,28 +108,41 @@ async function firstVisit(browser: Browser, size: { width: number; height: numbe
   const page = await (await browser.newContext({ viewport: size })).newPage(), errors = watch(page), asked: string[] = []; if (before) await page.addInitScript(before);
   await page.addInitScript(() => { const w = window as unknown as { __beats?: Record<string, number> }; new MutationObserver(() => { const e = document.querySelector<HTMLElement>("#intro"), b = (w.__beats ??= {}); if (!e) return; if (e.dataset.beat) b[e.dataset.beat] ??= Math.round(performance.now()); if (e.classList.contains("flying")) b.flying ??= Math.round(performance.now()); }).observe(document, { subtree: true, childList: true, attributes: true }); });
   let threads = 0; page.on("worker", () => { threads++; }); page.on("request", (q) => { asked.push(q.url()); }); await page.goto("/");
-  const home = page.frameLocator("iframe.vx-frame"), welcome = home.locator('#intro[data-beat="welcome"]');
+  const home = page.frameLocator("iframe.vx-frame"), film = home.locator('#intro[data-beat="film"]');
   /** How many different pictures a part of the screen shows, looked at six times: more than one means that it moves. */
   const moves = async (clip: { x: number; y: number; width: number; height: number }) => { const seen = new Set<string>(); for (let i = 0; i < 6; i++) { seen.add((await page.screenshot({ clip })).toString("base64")); await page.waitForTimeout(350); } return seen.size; };
-  return { page, home, welcome, errors, asked, moves, threads: () => threads };
+  return { page, home, film, errors, asked, moves, threads: () => threads };
 }
 for (const [how, size, before] of [["on a computer", { width: 1366, height: 768 }, undefined], ["on a phone", { width: 390, height: 844 }, undefined], ["on a tablet", { width: 820, height: 1180 }, undefined], ["in a browser that draws on the page itself", { width: 1366, height: 768 }, () => { delete (HTMLCanvasElement.prototype as { transferControlToOffscreen?: unknown }).transferControlToOffscreen; }]] as const)
   test(`the opening plays and the painting behind the home page keeps moving ${how}`, async ({ browser }) => {
     await mayaOn(browser); const v = await firstVisit(browser, size, before);
-    await expect(v.welcome).toBeAttached({ timeout: 60_000 }); const beats = await v.home.locator("html").evaluate(() => (window as unknown as { __beats: Record<string, number> }).__beats); if (process.env.CI) console.log(`opening ${how}: ${JSON.stringify(beats)}`);
+    await expect(v.film).toBeAttached({ timeout: 60_000 }); const beats = await v.home.locator("html").evaluate(() => (window as unknown as { __beats: Record<string, number> }).__beats); if (process.env.CI) console.log(`opening ${how}: ${JSON.stringify(beats)}`);
     expect(beats.flying, `the drone flew: ${JSON.stringify(beats)}`).toBeGreaterThan(0); expect(v.threads()).toBe(before ? 0 : 1);
-    await v.home.locator(".enter").evaluate((b: HTMLElement) => b.click()); await expect(v.home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await expect(v.home.locator("html")).toHaveClass(/\blive\b/);
+    await v.home.locator(".skipb").evaluate((b: HTMLElement) => b.click()); await expect(v.home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await expect(v.home.locator("html")).toHaveClass(/\blive\b/);
     const box = (await v.home.locator("#gl").boundingBox())!, part = { x: Math.round(size.width * .2), y: Math.round(box.y + box.height * .25), width: Math.round(size.width * .6), height: Math.round(box.height * .4) };
     expect(await v.moves(part)).toBeGreaterThan(1);
     // to another page and back: the same painting, moving again
     await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await v.page.goBack(); await expect(v.page).toHaveURL(/3100\/$/); await v.page.waitForTimeout(2500);
     expect(await v.moves(part)).toBeGreaterThan(1); expect(v.errors.filter((e) => !/youtube|ERR_|Failed to load resource/i.test(e))).toEqual([]); await v.page.context().close();
   });
+test("the opening is two seconds of the drone and then the film, once, and the site opens by itself when it ends", async ({ browser }) => {
+  await mayaOn(browser); const v = await firstVisit(browser, { width: 390, height: 844 }), clip = v.home.locator(".ofilm"), at = () => clip.evaluate((f: HTMLVideoElement) => f.currentTime);
+  await expect(v.film).toBeAttached({ timeout: 60_000 }); await expect.poll(at, { timeout: 20_000 }).toBeGreaterThan(0.5); await expect(v.home.locator(".enter")).toHaveCount(0); expect(await clip.evaluate((f: HTMLVideoElement) => f.loop)).toBe(false);
+  const b = await v.home.locator("html").evaluate(() => (window as unknown as { __beats: Record<string, number> }).__beats); expect(b.film! - b.flying!).toBeGreaterThan(1500); if (!process.env.CI) expect(b.film! - b.flying!).toBeLessThan(3500);
+  // the Sound button turns it on and off
+  const sound = v.home.locator(".osound"), was = await sound.getAttribute("aria-pressed"); await sound.click(); await expect(sound).toHaveAttribute("aria-pressed", was === "true" ? "false" : "true"); if (was === "true") await sound.click(); expect(await clip.evaluate((f: HTMLVideoElement) => f.muted)).toBe(false);
+  await clip.evaluate((f: HTMLVideoElement) => { f.currentTime = f.duration - 1; }); await expect(v.home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await expect(v.home.locator("#hero")).toBeVisible();
+  await expect(v.page.locator(".vx-song").getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 10_000 }); await v.page.context().close();
+});
+for (const how of ["missing", "silent"]) test(`a ${how} film does not keep anybody in the opening`, async ({ browser }) => {
+  await mayaOn(browser); const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await page.route(/opening(_m)?\.mp4/, (r) => (how === "missing" ? r.fulfill({ status: 404 }) : undefined)); await page.goto("/");
+  const home = page.frameLocator("iframe.vx-frame"); await expect(home.locator("#intro")).toBeAttached({ timeout: 40_000 }); await expect(home.locator("#intro")).toHaveCount(0, { timeout: 60_000 }); await page.unrouteAll({ behavior: "ignoreErrors" }); await page.context().close();
+});
 for (const silent of ["still", "fly"]) test(`a drawing thread that goes silent at "${silent}" does not keep anybody in the opening`, async ({ browser }) => {
   await mayaOn(browser); if (!process.env.KEEP_PAGES) await Promise.all(browser.contexts().map((c) => c.close())); const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await page.addInitScript((w) => { const post = Worker.prototype.postMessage as (...a: unknown[]) => void; Worker.prototype.postMessage = function (this: Worker, ...a: unknown[]) { if ((a[0] as { does?: string }).does !== w) post.apply(this, a); }; }, silent); await page.goto("/");
-  const home = page.frameLocator("iframe.vx-frame"); await expect(home.locator('#intro[data-beat="welcome"]')).toBeAttached({ timeout: 45_000 });
-  await home.locator(".enter").evaluate((b: HTMLElement) => b.click()); await expect(home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await page.context().close();
+  const home = page.frameLocator("iframe.vx-frame"); await expect(home.locator('#intro[data-beat="film"]')).toBeAttached({ timeout: 45_000 });
+  await home.locator(".skipb").evaluate((b: HTMLElement) => b.click()); await expect(home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await page.context().close();
 });
 test("coming back to the home page while it is still fading out never leaves it empty", async ({ browser }) => {
   await mayaOn(browser); const v = await firstVisit(browser, { width: 390, height: 844 }, () => sessionStorage.setItem("vx:intro", "1")), frame = v.page.locator("iframe.vx-frame"); await expect(v.home.locator("#hero")).toBeAttached({ timeout: 40_000 });
@@ -139,10 +152,10 @@ test("coming back to the home page while it is still fading out never leaves it 
 });
 test("the song is this site's own file, asked for once somebody is there, and it plays, pauses and carries on; pictures come once, in the small form", async ({ browser }) => {
   await mayaOn(browser); const v = await firstVisit(browser, { width: 1366, height: 768 });
-  await expect(v.welcome).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube|\/song\//.test(u))).toEqual([]);
-  for (const n of ["flaglogo-2027", "hero_dancer", "m1", "pB_2k", "poster", "welcome"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
+  await expect(v.film).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube|\/song\//.test(u))).toEqual([]);
+  for (const n of ["flaglogo-2027", "hero_dancer", "m1", "pB_2k", "poster"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
   await v.page.mouse.move(500, 400); await expect.poll(() => v.asked.some((u) => /\/song\/vitopia-\w+\.mp3$/.test(u))).toBe(true);
-  const song = v.page.locator(".vx-song"); await v.home.locator(".enter").click({ force: true }); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 10_000 });
+  const song = v.page.locator(".vx-song"); await v.home.locator(".skipb").click({ force: true }); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 10_000 });
   await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible();   // another page: it carries on
   await song.getByRole("button", { name: "Pause", exact: true }).click(); await expect(song.getByRole("button", { name: "Play", exact: true })).toBeVisible(); await song.getByRole("button", { name: "Play", exact: true }).click(); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   expect(v.asked.filter((u) => /youtube\.com\/iframe_api/.test(u))).toEqual([]); await v.page.context().close(); await activate(await bossPage(browser), "Rangverse"); // as the tests below expect

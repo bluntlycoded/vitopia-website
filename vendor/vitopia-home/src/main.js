@@ -320,24 +320,23 @@ window.__vxRest = (on) => { scene?.sleep(on || opening || away || current().view
 const clear = () => { root.classList.remove('intro-on', 'intro-out', 'towing'); $('#intro')?.remove(); };
 if (opening) {
   const el = $('#intro'); behind(true);
-  // "Click here to enter" (or Skip) is a click, so the song may start with sound right here
+  // the song starts as the site opens; where nobody has tapped yet the browser keeps it silent until the first tap
   try { sessionStorage.setItem('vx:intro', '1'); } catch {}
-  // the site's 3D draws its first pictures behind the opening, then rests until the visitor enters, so nothing unseen slows the welcome down
+  // the site's 3D draws its first pictures behind the opening, then rests until the visitor enters, so nothing unseen slows the film down
   let entered = false, calmer = 0; boot.then(() => setTimeout(() => { if (!entered) scene?.sleep(true); }, 500)).catch(() => {});
   // the move itself comes first; the work of opening the page up again waits until it is over
-  const done = () => { entered = true; clearTimeout(calmer); setTimeout(settle, 2600); (song.enter ?? song.play)(); root.classList.add('intro-out'); setTimeout(wake, 450); setTimeout(() => { clear(); behind(false); }, 1200); };
+  const done = () => { entered = true; clearTimeout(calmer); setTimeout(settle, 2600); (song.enter ?? song.play)(); if (el.hasAttribute('data-hush')) song.pause?.(); root.classList.add('intro-out'); setTimeout(wake, 450); setTimeout(() => { clear(); behind(false); }, 1200); };
   let here = false, ask = null, asked = 0;
   const seen = () => { here = true; signs.forEach(k => removeEventListener(k, seen, true)); ask?.(); }, signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown']; signs.forEach(k => addEventListener(k, seen, { capture: true, passive: true }));
-  const welcome = () => { calmer = setTimeout(settle, 1000); // the beginning of the song is fetched when somebody is there: at the first movement of the mouse, key or touch, so it is ready when
-    // "Click here to enter" is pressed. A finger gives no such warning, so on touch screens it comes once the welcome has stood for a moment
-    ask = () => { ask = null; clearTimeout(asked); song.prepare(); }; asked = here ? setTimeout(() => ask?.(), 250) : matchMedia('(pointer: coarse)').matches ? setTimeout(() => ask?.(), 2500) : 0;
-    const a = el.querySelector('.waudio'), box = $('#song'); let sync = () => a.setAttribute('aria-pressed', String(!box.classList.contains('on'))); a.onclick = () => { song.toggle ? song.toggle() : box.querySelector('.mute')?.click(); setTimeout(sync, 60); }; if (song.isOn) { sync = () => a.setAttribute('aria-pressed', String(!song.isOn())); const iv = setInterval(() => { if (!a.isConnected) clearInterval(iv); else sync(); }, 300); } else new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['class'] }); sync(); };
-  // Skip was pressed before this script was here; a slow start goes straight to the welcome screen; otherwise the drone flies first
+  const begun = () => { calmer = setTimeout(settle, 1000); // the beginning of the song is fetched when somebody is there: at the first movement of the mouse, key or touch, so it is ready when
+    // the film ends. A finger gives no such warning, so on touch screens it comes once the film has run for a moment
+    ask = () => { ask = null; clearTimeout(asked); song.prepare(); }; asked = here ? setTimeout(() => ask?.(), 250) : matchMedia('(pointer: coarse)').matches ? setTimeout(() => ask?.(), 2500) : 0; };
+  // Skip was pressed before this script was here; a slow start goes straight to the film; otherwise the drone flies first
   // (the very first visit is busy with the 3D for some five seconds even on a good connection, and should still get the flight)
   const [late, patience] = lite ? [6500, 5000] : [15000, 15000];   // milliseconds: for this script to arrive, then for the flight to get ready
   if (window.__vxSkip) done();
-  else if (performance.now() > late) import('./welcome.js').then(m => m.showWelcome({ el, after: boot, wake: () => {}, welcome, done })).catch(done);
-  else import('./intro.js').then(m => m.playIntro({ el, patience, ready: Promise.race([boot, wait(500)]), wake: () => {}, welcome, done })).catch(done);
+  else if (performance.now() > late) import('./welcome.js').then(m => m.showFilm({ el, begun, done })).catch(done);
+  else import('./intro.js').then(m => m.playIntro({ el, patience, ready: Promise.race([boot, wait(500)]), begun, done })).catch(done);
 } else { const el = $('#intro'); if (SKIN) setTimeout(() => el.remove(), 1900); else el.remove(); song.open?.(); song.prepare(); }
 
 // ---------- the Vasudaikam film: opens whenever someone goes to the Vasudaikam page
