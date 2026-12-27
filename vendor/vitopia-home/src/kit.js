@@ -12,7 +12,7 @@ export function squares(scene, geo, mat, list, side, each) {
 // the same, with simpler shapes for squares further away: geos = [[shape, up to how many metres], ...]. nearer(position) picks them
 export function stages(scene, geos, mat, list, side, each) {
   const sets = squares(scene, geos[0][0], mat, list, side, each).map(o => { const all = [o, ...geos.slice(1).map(([g]) => { const n = new THREE.InstancedMesh(g, mat, 0); n.count = o.count; n.instanceMatrix = o.instanceMatrix; n.instanceColor = o.instanceColor; n.computeBoundingSphere(); n.matrixAutoUpdate = false; each?.(n); n.visible = false; scene.add(n); return n; })]; return { all, at: 0, c: o.boundingSphere.center, r: Math.min(o.boundingSphere.radius, side * .7) }; });
-  return p => { for (const s of sets) { const d = Math.hypot(s.c.x - p.x, s.c.z - p.z, p.y * .7) - s.r; let k = geos.findIndex(([, far]) => d < far); if (k < 0) k = geos.length - 1; if (k !== s.at && !(k > s.at && d < geos[s.at][1] + 8)) { s.all[s.at].visible = false; s.all[k].visible = true; s.at = k; } } };
+  return (p, scale = 1) => { for (const s of sets) { const d = (Math.hypot(s.c.x - p.x, s.c.z - p.z, p.y * .7) - s.r) / scale; let k = geos.findIndex(([, far]) => d < far); if (k < 0) k = geos.length - 1; if (k !== s.at && !(k > s.at && d < geos[s.at][1] + 8)) { s.all[s.at].visible = false; s.all[k].visible = true; s.at = k; } } };
 }
 export function makeKit() {
   const bins = new Map(), insts = new Map(), noShadow = new Set(), base = new THREE.Matrix4(), mm = new THREE.Matrix4(), eu = new THREE.Euler(), qq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);

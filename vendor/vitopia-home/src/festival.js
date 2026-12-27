@@ -7,6 +7,7 @@ import { buildStage, fenced, DECK, TIP, DESK } from './stage.js';
 import { makeField } from './audience.js';
 import { VIDEOS } from './data.js';
 import { grab } from './grab.js';
+import { clearOfWalkways, SHED } from './real.js';
 
 /* VITopia on the real campus: the main stage and its crowd on the sports ground by the ladies' hostels,
    the Vasudaikam rally coming down the avenue under festival banners, marquees and the national flag on the plaza
@@ -28,7 +29,7 @@ export const EYE = [10, 3.1, 69];
 export const STALLS = Array.from({ length: 6 }, (_, i) => [-90.6 - i * 5.7, 48.6 + i * 6.12]), STALL_TURN = Math.atan2(-.732, -.681);
 export const FEST_MARKS = { stage: [STAGE[0], 25, STAGE[1] - 19], vasudaikam: [AX, 13, -182] };
 // keep trees off the festival ground
-export const clearOfTrees = (x, y) => !((x > -62 && x < 58 && y > 38 && y < 118) || (x > -24 && x < 16 && y > 112 && y < 305) || (x > -48 && x < 42 && y > 238 && y < 312) || (x > -40 && x < 34 && y > -6 && y < 40) || (x > -456 && x < -258 && y > -292 && y < -28));
+export const clearOfTrees = (x, y) => !((x > -62 && x < 58 && y > 38 && y < 118) || (x > -24 && x < 16 && y > 112 && y < 305) || (x > -48 && x < 42 && y > 238 && y < 312) || (x > -40 && x < 34 && y > -6 && y < 40) || (x > -456 && x < -258 && y > -292 && y < -28)) && clearOfWalkways(x, y);
 
 // is a place in the stage's own metres on the ground, and 4 m or more from its edges?
 const onGround = (x, z) => { const X = STAGE[0] - x, Y = z - STAGE[1]; let c = false; for (let i = 0, j = GROUND.length - 1; i < GROUND.length; j = i++) { const [a, b] = GROUND[i], [p, q] = GROUND[j], dx = p - a, dy = q - b, t = Math.max(0, Math.min(1, ((X - a) * dx + (Y - b) * dy) / (dx * dx + dy * dy))); if (Math.hypot(X - a - t * dx, Y - b - t * dy) < 4) return false; if ((b > Y) !== (q > Y) && X < dx * (Y - b) / dy + a) c = !c; } return c; };
@@ -42,7 +43,7 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
 
   const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...o });
   const M = {
-    white: std(0xf7f5ef), cream: std(0xeed9ba), conc: std(0x9d9b96), kerb: std(0xd9d5cc), stone: std(0xe4dfd2, { roughness: .8 }), lawn: std(0x6f8f3e, { roughness: 1 }),
+    white: std(0xf7f5ef), cream: std(0xeed9ba), conc: std(0x9d9b96), kerb: std(0xd9d5cc), stone: std(0xd9ceb6, { roughness: .85 }), lawn: std(0x6f8f3e, { roughness: 1 }),
     glass: std(0x4d6e88, { roughness: .07, metalness: .72, envMapIntensity: 1.7, emissive: 0x16293a, emissiveIntensity: .55 }), cbGlass: std(0x34424f, { roughness: .08, metalness: .68, envMapIntensity: 1.55 }),
     steel: std(0x9a9ea3, { roughness: .4, metalness: .8 }), dark: std(0x17181b, { roughness: .6 }), gold: std(0xd9a53a, { roughness: .25, metalness: .9 }),
     rubber: std(0x141414, { roughness: .95 }), tail: std(0x8e1010, { roughness: .3 }), head: std(0xffffff, { roughness: .1, metalness: .3 }),
@@ -90,12 +91,13 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
     ground(oval(0, 230, 8, 4.6), M.lawn, .2); ground(ringS(0, 230, 8.4, 5, .5), M.kerb, .22);
     // the pillar: plinth, ledge, then the tall slab carrying the seal and the name in raised metal letters
     const taper = (w0, w1, d0, d1, h) => { const g = boxGeo(1, h, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = p.getY(i) / h + .5; p.setX(i, p.getX(i) * (w0 + (w1 - w0) * k)); p.setZ(i, p.getZ(i) * (d0 + (d1 - d0) * k)); } g.computeVertexNormals(); return g; };
-    put(taper(4.5, 4.3, 2.3, 2.15, 6), M.stone, 0, 3, 230); cube(4.75, .35, 2.5, M.stone, 0, 6, 230); put(taper(4, 3.75, 1.75, 1.55, 11.6), M.stone, 0, 12.1, 230); cube(3.9, .2, 1.7, M.stone, 0, 17.9, 230); cube(5.4, .5, 3.2, M.stone, 0, .1, 230);
+    put(taper(4.5, 4.3, 2.3, 2.15, 6), M.stone, 0, 3, 230); cube(4.75, .35, 2.5, M.stone, 0, 6, 230);
+    { const slab = new THREE.Shape([[-2, 0], [2, 0], [1.875, 11.6], [-1.875, 11.6]].map(q => new THREE.Vector2(...q))); slab.holes.push(new THREE.Path([[-1.05, 9.1], [-1.05, 10.9], [1.05, 10.9], [1.05, 9.1]].map(q => new THREE.Vector2(...q)))); const g = new THREE.ExtrudeGeometry(slab, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (1.75 - .2 * p.getY(i) / 11.6)); g.computeVertexNormals(); put(g, M.stone, 0, 6.3, 230); } cube(3.9, .2, 1.7, M.stone, 0, 17.9, 230); cube(5.4, .5, 3.2, M.stone, 0, .1, 230);   // with the open window at its top
   });
   { // the seal and the name on both faces of the pillar (placed directly: they are single planes)
     const metal = (map, rough) => new THREE.MeshStandardMaterial({ map, alphaTest: .4, roughness: rough, metalness: .45, envMapIntensity: 1.3 }), sm = metal(sealT, .35), nm = metal(nameT, .4);
     const sH = 2.9 * sealT.image.height / sealT.image.width, nH = 3.35 * nameT.image.height / nameT.image.width, px = AX - .5, pz = -60 - 230;
-    for (const q of [1, -1]) for (const [m, w, h, y] of [[sm, 2.9, sH, 14.95], [nm, 3.35, nH, 11.5]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), lean = .1 / 11.6, off = .875 - (y - 6.3) * lean + .02; o.position.set(px, y, pz - q * off); o.rotation.order = 'YXZ'; o.rotation.set(-lean, q > 0 ? Math.PI : 0, 0); o.receiveShadow = true; scene.add(o); }
+    for (const q of [1, -1]) for (const [m, w, h, y] of [[sm, 2.9, sH, 13.35], [nm, 3.35, nH, 10.1]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), lean = .1 / 11.6, off = .875 - (y - 6.3) * lean + .02; o.position.set(px, y, pz - q * off); o.rotation.order = 'YXZ'; o.rotation.set(-lean, q > 0 ? Math.PI : 0, 0); o.receiveShadow = true; scene.add(o); }
   }
 
   // ---- cars in the two car parks either side of the entrance (outlines from OpenStreetMap, via labels.json)
@@ -115,7 +117,7 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
   // coconut palms on the plaza lawns, up the avenue and along the road outside the gate
   const frondT = canvasTex(256, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.lineCap = 'round'; for (let i = 0; i < 64; i++) { const u = i / 64, l = Math.sin(Math.min(1, u * 1.15 + .12) * Math.PI) * 30 + 3; for (const s of [-1, 1]) { x.strokeStyle = ['#5f7d33', '#7a9640', '#4c6a2b'][i % 3]; x.lineWidth = 2.6; x.beginPath(); x.moveTo(u * w, h / 2); x.lineTo(u * w + 14, h / 2 + s * l); x.stroke(); } } x.strokeStyle = '#a3a85a'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke(); });
   const fr = [], tk = []; for (let i = 0; i < 22; i++) { const g = new THREE.PlaneGeometry(4.2, 1.15, 7, 2), p = g.attributes.position, lift = i % 2 ? .9 : .35; for (let j = 0; j < p.count; j++) { const u = (p.getX(j) + 2.1) / 4.2, y = p.getY(j); p.setXYZ(j, u * 3.9, lift * Math.sin(u * 2) * 1.6 - u * u * (i % 2 ? 1.6 : 2.6) - Math.abs(y) * .55, y * (1 - u * .25)); } g.rotateY(i * 2.4); g.translate(.35, 9, 0); g.computeVertexNormals(); fr.push(g); } for (let i = 0; i < 9; i++) { const c = new THREE.CylinderGeometry(.17 + (8 - i) * .012, .2 + (8 - i) * .014, 1.02, 10); c.translate(Math.sin(i / 9 * 1.4) * .4, .5 + i, 0); tk.push(c); }
-  const palms = [], G = at(AX - .5, -60); for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) palms.push(plazaAt(s * (33 + i * 6), 74 - i * 5)); for (let i = 0; i < 6; i++) palms.push(G(s * (26 + i * 6), 246 - i)); for (const y of [262, 233, 205, 176, 148]) palms.push([AX + s * 17, -y]); }
+  const palms = [], G = at(AX - .5, -60); for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) palms.push(plazaAt(s * (33 + i * 6), 74 - i * 5)); for (let i = 0; i < 6; i++) palms.push(G(s * (26 + i * 6), 246 - i)); for (const y of [262, 233, 205, 176, 148]) palms.push([AX + s * 20.5, -y]); for (let i = 0; i < 6; i++) palms.push([-3 + s * (36 + i * 5.6), -45 - (i % 2) * .8]); }
   const palmLeaf = std(0xffffff, { map: frondT, alphaTest: .35, side: THREE.DoubleSide, roughness: .6 }), barkT = await tex('/campus3d/ez/bark.webp'); barkT.wrapS = barkT.wrapT = THREE.RepeatWrapping;
   for (const [g, m] of [[mergeGeometries(fr), palmLeaf], [mergeGeometries(tk), std(new THREE.Color(2.4, 2.1, 1.75), { map: barkT })]]) { const o = new THREE.InstancedMesh(g, m, palms.length), d = new THREE.Object3D(); palms.forEach(([x, z], i) => { d.position.set(x, .1, z); d.rotation.set(0, i * 1.7, 0); d.scale.setScalar(.8 + (i * 37 % 10) * .035); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); scene.add(o); }
 
@@ -124,7 +126,8 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
     const awn = ['#e8347f', '#f08a24', '#1c8a78'].map(c => std(0xffffff, { side: THREE.DoubleSide, map: canvasTex(256, 64, (x, w, h) => { for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? '#fff6e6' : c; x.fillRect(i * w / 10, 0, w / 10 + 1, h); } }) })), pots = [0xd9a53a, 0xc7431f, 0xf4efe4, 0x6f8f3e].map(c => std(c, { roughness: .5 }));
     STALLS.forEach(([x, z], i) => within(x, .02, z, STALL_TURN, () => { for (const a of [-2.3, 2.3]) for (const [b, h] of [[-1.1, 3.1], [1.3, 2.5]]) cube(.09, h, .09, M.steel, a, 0, b); put(new THREE.PlaneGeometry(5.1, 3.05), awn[i % 3], 0, 2.82, .12, 0, -Math.PI / 2 + .24); put(new THREE.PlaneGeometry(5.1, .42), awn[i % 3], 0, 2.24, 1.6);
       cube(4.5, .95, .8, M.white, 0, 0, .7); cube(4.7, .07, 1, M.cream, 0, .95, .7); for (let k = 0; k < 4; k++) put(new THREE.CylinderGeometry(.2, .16, .22, 14), pots[(k + i) % 4], -1.6 + k * 1.05, 1.13, .65); for (let k = 0; k < 7; k++) put(new THREE.SphereGeometry(.065, 8, 6), bulb, -2.3 + k * .77, 2 - Math.sin(k / 6 * Math.PI) * .16, 1.62); }));
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 1.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(1024, 130, (x, w, h) => { x.fillStyle = '#2a1436'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffb43c'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = '#ffd37a'; x.font = "400 88px 'Lilita One', Georgia, serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('FOOD STREET', w / 2, h / 2 + 6); }) })), inn = 2.05; sign.position.set((sx + ex) / 2 + .732 * inn, 4.35, (sz + ez) / 2 + .681 * inn); sign.rotation.y = STALL_TURN; scene.add(sign); }
+    // the sign on the shed's gable (real.js): pale script on a dark board
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(13, 3), new THREE.MeshStandardMaterial({ roughness: .6, emissive: 0xffffff, emissiveIntensity: .25, map: canvasTex(1024, 236, (x, w, h) => { x.fillStyle = '#4a4650'; x.fillRect(0, 0, w, h); x.strokeStyle = '#77727e'; x.lineWidth = 8; x.strokeRect(5, 5, w - 10, h - 10); x.fillStyle = '#efe9ff'; x.font = "italic 700 150px 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Dancing Script', cursive, Georgia, serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Food Street', w / 2, h / 2 + 6, w - 90); }) })), out = SHED.d / 2 + .55; sign.material.emissiveMap = sign.material.map; sign.position.set(SHED.at[0] + Math.sin(SHED.turn) * out, 6.3, SHED.at[1] + Math.cos(SHED.turn) * out); sign.rotation.y = SHED.turn; scene.add(sign); }
 
   kit.flush(scene);
   if (!alive()) throw new Error('left the page');
@@ -177,13 +180,14 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
     const buf = await unpack(grab(U + 'people.bin'));
     await fillCrowd(crowdData, buf, U, u => tex(u)); if (!alive()) return;
     for (const p of me) { p.body = makeBody(p.model); p.model = p.body.model; p.clip = p.body.clip; }
-    const c = makeCrowd(scene, crowdData, people, sun, field, lite ? 110 : 520); c.reach = lite ? 90 : 260; c.detail = lite ? 18 : 32; c.field = lite ? 40 : 70; c.floor = api.floor; crowd = c;
+    const c = makeCrowd(scene, crowdData, people, sun, field, lite ? 110 : 520); c.reach = lite ? 45 : 80; c.detail = lite ? 12 : 22; c.simple = lite ? 38 : 60; c.field = lite ? 40 : 70; c.floor = api.floor; crowd = c;
   })().catch(e => console.warn('crowd unavailable', e));
 
   const api = {
-    floor: null, ready, me, M, get crowd() { return crowd; },
+    floor: null, ready, me, M, scale: 1,   // scale: how far off things keep their full detail (campus.js lowers it on a slow device)
+    get crowd() { return crowd; },
     update(t, cam) {
-      uT.value = t; field.update(t); stage.update(t); crowd.update(t, cam);
+      uT.value = t; field.update(t, cam, api.scale); crowd.scale = api.scale; stage.update(t); crowd.update(t, cam);
       for (let i = 0; i < FL; i++) { const p = walkers[Math.floor(i * walkers.length / FL)]; const hide = crowd.you && Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < 9 ? 60 : 0; dm.position.set(p.x - .32, 1.95 + .1 - hide, p.z - .2); dm.updateMatrix(); poles.setMatrixAt(i, dm.matrix); dm.position.y = 2.95 - hide; dm.updateMatrix(); flags.setMatrixAt(i, dm.matrix); }
       flags.instanceMatrix.needsUpdate = poles.instanceMatrix.needsUpdate = true;
       if (cam.position.distanceTo(tri.position) < 400) { for (let i = 0; i < tp.count; i++) tp.setZ(i, Math.sin(t * 3.4 - tx[i * 3] * .9 + tx[i * 3 + 1] * .3) * .07 * tx[i * 3]); tp.needsUpdate = true; tri.geometry.computeVertexNormals(); }

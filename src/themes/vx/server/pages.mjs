@@ -814,7 +814,7 @@ var UNI = {
 			"recruiting through the Career Development Centre"
 		],
 		[
-			10,
+			11,
 			"",
 			"storeys",
 			"in the Central Block, 4,61,303 sq ft"
@@ -844,7 +844,7 @@ var PLACES = {
 	parade: "Vasudaikam comes down the avenue: one contingent for every state.",
 	gate: "The main gate and the VIT-AP name pillar, where the avenue meets the main road.",
 	entrance: "The front of the Central Block, with its fountain.",
-	central: "The Central Block, or Mahatma Gandhi Block: ten storeys with the library, an auditorium and the health centre.",
+	central: "The Central Block, or Mahatma Gandhi Block: eleven storeys with the library, an auditorium and the health centre.",
 	academic: "Academic Block 1 (Sarvepalli Radhakrishnan Block) and Academic Block 2 (APJ Abdul Kalam Block).",
 	hostels: "Men's hostels MH-1 to MH-7, east and south of the Central Block: AC and non-AC rooms, wardens round the clock, a night canteen.",
 	ladies: "Ladies' hostels LH-1 to LH-3, in the south-west of campus.",

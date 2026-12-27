@@ -51,8 +51,13 @@ test("Maya's home page: its sponsor cards stand side by side, and its light and 
   await expect(line).toContainText("200 acres"); await expect(map.locator(".ctext h1")).toBeVisible({ timeout: 15_000 }); await expect(map.locator(".cfact")).toBeHidden();
   await pick("hostels"); await expect(line).toContainText("MH-1 to MH-7"); await pick("toString"); await expect(line).toContainText("MH-1 to MH-7");
   // walking the campus fills the screen; the phone's back button ends it on the same page
-  await expect(map.locator(".cload")).toHaveCount(0, { timeout: 60_000 }); await map.locator(".cwalk").click(); await expect(map.locator(".onfoot.in")).toBeVisible({ timeout: 30_000 }); await expect(p.locator("html")).toHaveClass(/vx-walking/);
-  await expect.poll(async () => (await p.locator(".vx-campus iframe").boundingBox())!.height).toBe(844); await expect(map.locator(".wcount")).toContainText("of 11 places"); await p.goBack(); await expect(map.locator(".onfoot")).toHaveCount(0); await expect(p.locator("html")).not.toHaveClass(/vx-walking/); await expect(p).toHaveURL(/campus-map$/);
+  // (without a graphics chip the map waits to be asked for; and Walk may be pressed while it is still loading)
+  const ask = map.getByRole("button", { name: "Open the 3D campus" }); await expect.poll(async () => await ask.isVisible() || await map.locator(".cwalk").isVisible()).toBe(true); if (await ask.isVisible()) await ask.click();
+  await map.locator(".cwalk").click(); await expect(map.locator(".onfoot.in")).toBeVisible({ timeout: 120_000 }); await expect(p.locator("html")).toHaveClass(/vx-walking/);
+  await expect.poll(async () => (await p.locator(".vx-campus iframe").boundingBox())!.height).toBe(844); await expect(map.locator(".wcount")).toContainText("of 11 places");
+  // time goes by in there: without it the crowd stands still and the guided tour waits for ever
+  const clock = () => map.locator(".onfoot").evaluate((e) => (e as unknown as { walk: { state: { clock: number } } }).walk.state.clock), began = await clock(); await expect.poll(clock, { timeout: 30_000 }).toBeGreaterThan(began + .5);
+  await p.goBack(); await expect(map.locator(".onfoot")).toHaveCount(0); await expect(p.locator("html")).not.toHaveClass(/vx-walking/); await expect(p).toHaveURL(/campus-map$/);
   await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
   await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
 });

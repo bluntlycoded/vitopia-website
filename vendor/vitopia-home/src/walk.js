@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import './walk.css';
+import { walkways } from './real.js';
 import { AREA, makeGrid, measure } from './walkmap.js';
 import { STAGE, STALLS, STALL_TURN } from './festival.js';
 import { makeDrone, DECK } from './drone.js';
@@ -31,7 +32,7 @@ function survey(w) {
   w.root.traverse(o => {
     if (!o.isMesh) return; const n = o.material.name, k = n.startsWith('roof') ? 'roof' : n === 'asphalt' || n === 'dirt' ? 'road' : n === 'paving' ? 'pave' : n === 'water' ? 'water' : ''; if (!k) return;
     const p = o.geometry.attributes.position, ix = o.geometry.index, c = ix ? ix.count : p.count, at = i => { const v = ix ? ix.getX(i) : i; return [p.getX(v), p.getZ(v), p.getY(v)]; };
-    for (let i = 0; i < c; i += 3) { const t = [at(i), at(i + 1), at(i + 2)]; if (t.every(([x]) => x < AREA.x0 - 60) || t.every(([, z]) => z > AREA.z0 + AREA.h + 60)) continue; tris[k].push(t); if (k === 'roof') G.roof(...t, Math.max(t[0][2], t[1][2], t[2][2])); G.poly(t, { roof: 3, road: 1, pave: 1, water: 2 }[k]); }
+    for (let i = 0; i < c; i += 3) { const t = [at(i), at(i + 1), at(i + 2)]; if (t[0][2] < -1 || t.every(([x]) => x < AREA.x0 - 60) || t.every(([, z]) => z > AREA.z0 + AREA.h + 60)) continue; tris[k].push(t); if (k === 'roof') G.roof(...t, Math.max(t[0][2], t[1][2], t[2][2])); G.poly(t, { roof: 3, road: 1, pave: 1, water: 2 }[k]); }
   });
   const box = (x0, z0, x1, z1, v, f = q => q) => G.poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(q => f(q)), v), s = q => S(...q);
   // the stage, its screens and loudspeaker towers, and the ground its fences close off
@@ -43,6 +44,7 @@ function survey(w) {
   // the main gate: the name pillar's island, the curved pergolas and pylons on both sides, and the parked cars
   G.disc(AX - .5, -290, 6.5, 2); for (const a of [-1, 1]) { for (let q = -.6; q < 1.18; q += .03) { const r = q < .66 ? 32 : 30, x = a * Math.cos(q) * r, z = 226 - Math.sin(q) * r; G.disc(AX - .5 - x, -60 - z, q < .66 ? 2.6 : 1.7, 2); } box(AX - .5 - a * 13.6, -60 + 22, AX - .5 - a * 9, -60 + 23.5, 2); }
   for (const [x, z] of STALLS) G.disc(x, z, 2.7, 2);
+  for (const P of walkways) P.forEach(([x, z], i) => { const [p, q] = P[i + 1] || P[i - 1], l = Math.hypot(p - x, q - z), a = (q - z) / l * 1.75, b = (p - x) / l * 1.75; if (i + 1 < P.length) for (const s of [-1, 1]) G.disc(x + s * a, z - s * b, .3, 2); });   // the walkways' posts
   for (const lot of w.labels.parking || []) G.poly(lot.map(([x, y]) => [x, -y]), 2);
   const spots = {}; for (const k of ORDER) { const q = G.spot(...SPOTS[k].at); if (q) spots[k] = { ...SPOTS[k], at: q }; }
   return { G, tris, spots };
@@ -226,7 +228,7 @@ export function startWalk(w, ui) {
   };
 
   const api = {
-    get state() { return { x: me.x, z: me.z, yaw, speed, ride, auto, tour, alt, y: me.y, base: soil, board, feet: me.body?.feet(), ground: fest.floor?.(me.x, me.z), ry: me.ry, here, found: FOUND.size, flying: !!flight, wait, trip: trip && { key: trip.key, len: trip.len, s: trip.s }, cam: cam.position.toArray(), blocked: G.at(me.x, me.z) }; }, spots, grid: G, go, lead, world: w,   // for the checks
+    get state() { return { clock: t, x: me.x, z: me.z, yaw, speed, ride, auto, tour, alt, y: me.y, base: soil, board, feet: me.body?.feet(), ground: fest.floor?.(me.x, me.z), ry: me.ry, here, found: FOUND.size, flying: !!flight, wait, trip: trip && { key: trip.key, len: trip.len, s: trip.s }, cam: cam.position.toArray(), blocked: G.at(me.x, me.z) }; }, spots, grid: G, go, lead, world: w,   // for the checks
     leave(quick) {
       if (dead) return; dead = true; flight?.kill(); for (const f of on) f(); lay(null); scene.remove(craft); craft.traverse(o => { o.material?.dispose?.(); o.geometry?.dispose(); }); scene.remove(mine); mine.traverse(o => { o.material?.map?.dispose(); o.material?.dispose?.(); o.geometry?.dispose(); }); for (const p of fest.me) p.off = true; const c = fest.crowd; if (c && 'you' in c) c.you = null; if (evening) dusk.set(false, quick || reduced); URL.revokeObjectURL(link); H.remove(); box.classList.remove('walking'); canvas.style.touchAction = wasTouch; cam.fov = fov0; w.size(); ui.left(near);
     },

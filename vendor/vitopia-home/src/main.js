@@ -257,6 +257,8 @@ function initCampus() {
   // is there room for a label w wide and h high standing on (x, y), with `stem` under it? If so it is taken
   const room = (x, y, w, h, stem = 0) => { const r = [x - w / 2, y - h, x + w / 2, y + stem]; if (r[0] < 8 || r[1] < 8 || r[2] > W - 8 || r[3] > H - 8 || [over, used].some(l => l.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]))) return false; used.push([r[0] - 4, r[1] - 4, r[2] + 4, r[3] + 4]); return true; };
   const ro = new ResizeObserver(look); ro.observe(box); ro.observe($('.ctext'));
+  // a button pressed while the campus is still loading is kept, and does its work as soon as it can
+  let asked1 = null; const early = e => { const b = e.target.closest('.stops button:not([data-zoom])'); if (!b) return; asked1?.removeAttribute('aria-busy'); asked1 = b; b.setAttribute('aria-busy', 'true'); }; box.addEventListener('click', early);
   const open = () => import('./campus.js').then(async m => {
     if (dead) return;
     c = await m.mountCampus($('#campus'), { reduced, alive: () => !dead, onProgress(p) { bar?.style.setProperty('--p', p.toFixed(3)); }, onFrame(project) { if (n++ % 30 === 0) look(); used = []; for (const f of flags) { const [px, y, ok] = project(m.MARKS[f.dataset.flag]), half = f._s[0] / 2, x = Math.max(half + 9, Math.min(W - half - 9, px)), on = ok && Math.abs(px - x) < half - 14 && room(x, y, ...f._s, 22), css = on ? `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` : ''; if (on && f._stem !== (f._stem = (px - x).toFixed(0))) f.style.setProperty('--stem', f._stem + 'px'); if (on && f._css !== css) f.style.transform = f._css = css; if (f._on !== on) f.classList.toggle('on', f._on = on); } return room; } });
@@ -268,6 +270,7 @@ function initCampus() {
     const back = e => { if (e.origin === location.origin && e.source === window.parent && e.data?.vxWalk === false) on?.leave(); }; addEventListener('message', back); cleanup.push(() => removeEventListener('message', back));
     const pickStop = k => { const b = $(`[data-stop="${k}"]`); if (!b) return; $$('[data-stop]').forEach(s => s.setAttribute('aria-pressed', s === b)); b.parentElement.scrollTo({ left: b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' }); c.flyTo(k); $('.cfact').innerHTML = keep(PLACES[k] ?? ''); if (window.parent !== window) window.parent.postMessage({ vxPlace: k }, location.origin); /* inside the website the line about the place stands under the map (CampusPlace.tsx) */ };
     box.addEventListener('click', e => { const b = e.target.closest('.stops button'); if (!b) return; if ('walk' in b.dataset) return void walk(); if (b.dataset.zoom) return c.zoom(+b.dataset.zoom); pickStop(b.dataset.stop); });
+    box.removeEventListener('click', early); asked1?.removeAttribute('aria-busy'); asked1?.click();
   }).catch(e => { if (dead) return; console.warn('3D campus unavailable', e); $('.ctext p').textContent = 'The 3D view could not start on this device. Use the Google Maps link below instead.'; $('.stops').remove(); $('.cload')?.remove(); });
   cleanup.push(() => { dead = true; ro.disconnect(); c?.dispose(); });
   if (gpu() !== 'none') return void open();

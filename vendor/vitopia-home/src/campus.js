@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildFestival, clearOfTrees, FEST_MARKS, STAGE, EYE } from './festival.js';
 import { buildDetails } from './details.js';
+import { buildReal } from './real.js';
 import { makeKit, stages } from './kit.js';
 import { lampMat, litWalls } from './lamps.js';
 import { makeFloor } from './floor.js';
@@ -38,8 +39,8 @@ export const STOPS = {
 const CLOSE = ['crowd', 'parade', 'entrance'], STILL = ['crowd', 'gate', 'parade', 'entrance'];
 // festival zones (the sports one is low, so that seen from the gate its label leaves the stage behind it in view)
 export const MARKS = { ...FEST_MARKS, sports: [-130, 3, 27] };
-// morning sun from the east-south-east, 34 degrees up: the same sun as the Blender render
-const SUN = new THREE.Vector3(Math.sin(1.955) * .829, .559, -Math.cos(1.955) * .829).normalize();
+// morning sun from the north-east, 42 degrees up, so that the fronts, which all face north, stand in the light as in the photographs of the campus
+const SUN = new THREE.Vector3(Math.sin(.85) * .743, .669, -Math.cos(.85) * .743).normalize();
 
 import { grab } from './grab.js';
 import { gpu } from '../../../src/lib/gpu.ts';
@@ -80,7 +81,7 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
         vec3 q = floor(d * 330.); float s = step(.9988, fract(sin(dot(q, vec3(12.99, 78.23, 37.72))) * 43758.55)) * smoothstep(.12, .45, d.y); c = mix(c, n + c * mix(vec3(.07, .06, .11), vec3(.32, .12, .08), w * (1. - h)) + s * .8, dusk); }
       gl_FragColor = vec4(c, 1.); }` }));
   let pm = null, envT = null;
-  if (!small) { pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene(); es.add(sky); envT = pm.fromScene(es, 0, 1, 9000, { size: 256 }).texture; scene.environment = envT; scene.environmentIntensity = .62; } const hemi = small ? new THREE.HemisphereLight(0xc4d6ec, 0x7a7a5c, 1.25) : null; if (hemi) scene.add(hemi);
+  if (!small) { pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene(); es.add(sky); envT = pm.fromScene(es, 0, 1, 9000, { size: 256 }).texture; scene.environment = envT; scene.environmentIntensity = .5; } const hemi = small ? new THREE.HemisphereLight(0xdcdde0, 0x8f8566, 1.25) : new THREE.HemisphereLight(0xfff0dc, 0xb9a27e, .55); if (hemi) scene.add(hemi);
   sky.material.uniforms.env.value = 0; scene.add(sky);
   const sun = new THREE.DirectionalLight(0xffe7c4, 3.5); sun.position.copy(SUN).multiplyScalar(900); sun.target.position.set(-20, 0, 0); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 2048 : 4096); sun.shadow.bias = -.0005; sun.shadow.normalBias = .6; sun.shadow.radius = small ? 2 : 3;
@@ -89,29 +90,39 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
   // ---- the Blender campus; the big buildings' walls become plain glass and render, for the detail to sit on
   const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...o });
   const gltf = await new GLTFLoader().parseAsync(glbBuf, U); quit();
-  const walls = []; const WALL = { facade_cb: { color: 0x34424f, roughness: .08, metalness: .68, envMapIntensity: 1.55, emissive: 0x111c28, emissiveIntensity: .55 }, facade_academic: { color: 0x4d6e88, roughness: .07, metalness: .72, envMapIntensity: 1.7, emissive: 0x16293a, emissiveIntensity: .55 }, facade_hostel: { color: 0xeed9ba, roughness: .85, metalness: 0 } };
+  const walls = []; const WALL = { facade_cb: { color: 0x34424f, roughness: .08, metalness: .68, envMapIntensity: 1.55, emissive: 0x111c28, emissiveIntensity: .55 }, facade_academic: { color: 0x2c343c, roughness: .12, metalness: .6, envMapIntensity: 1.2, emissive: 0x0c1218, emissiveIntensity: .5 }, facade_hostel: { color: 0xf0e4cf, roughness: .85, metalness: 0 } };
   gltf.scene.traverse(o => {
     if (!o.isMesh) return; const m = o.material, w = WALL[m.name];
     if (m.map) m.map.anisotropy = aniso;
+    // the two long curved ones at the gate are the open pergolas of festival.js, not buildings: they go under the ground
+    if (m.name.endsWith('_other')) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = Math.abs(p.getX(i) + 4.5), z = p.getZ(i); if (x > 7 && x < 45 && z > -302 && z < -255) p.setY(i, -9); } }
+    // the sun only grazes the hostels' walls, which shaded themselves in stripes
+    if (m.name === 'facade_hostel') m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace(/directionalLightShadows\[ i \]\.shadowNormalBias/, '1.6')); };
+    if (m.name === 'paving') m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(1., .95, .86) * (.16 + 1.7 * dot(diffuseColor.rgb, vec3(.3, .59, .11)));'); };   // pale grey blocks
+    if (m.name === 'roof_cb') m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(.62, .61, .58) * (.6 + 2. * dot(diffuseColor.rgb, vec3(.3, .59, .11)));'); };   // pale, as in photographs from above
     if (w) { m.map = null; Object.assign(m, { roughness: w.roughness, metalness: w.metalness }); if (w.envMapIntensity) m.envMapIntensity = w.envMapIntensity; m.color.set(w.color); if (w.emissive) { m.emissive.set(w.emissive); m.emissiveIntensity = w.emissiveIntensity; } m.needsUpdate = true; }
     if (o.name.startsWith('buildings')) { walls.push(m); o.castShadow = o.receiveShadow = true; if (!w) m.envMapIntensity = .6; } else o.receiveShadow = true;
-    if (m.name === 'water') { m.roughness = .08; m.metalness = .2; } if (m.name === 'haze_ground') m.color.set(0x6d7a58);
+    if (m.name === 'water') { m.roughness = .08; m.metalness = .2; } if (m.name === 'haze_ground') m.color.set(0x62783f);
     if (m.name === 'ground') {
       // the painted land-cover map, with grass and earth from the photo texture repeating every few metres on top
       grassT.wrapS = grassT.wrapT = THREE.RepeatWrapping; m.roughness = 1;
       m.onBeforeCompile = s => { s.uniforms.tD = { value: grassT }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tD;').replace('#include <map_fragment>', `vec4 sampledDiffuseColor = texture2D(map, vMapUv); vec2 q = vMapUv * vec2(352., 276.);
-        vec3 dt = texture2D(tD, q).rgb * .6 + texture2D(tD, q * .23 + .37).rgb * .4; float l = dot(dt, vec3(.3, .59, .11)); sampledDiffuseColor.rgb *= mix(1., clamp(l / .13, .3, 2.2), .55); diffuseColor *= sampledDiffuseColor;`); };
+        vec3 dt = texture2D(tD, q).rgb * .6 + texture2D(tD, q * .23 + .37).rgb * .4; float l = dot(dt, vec3(.3, .59, .11)); sampledDiffuseColor.rgb *= mix(1., clamp(l / .13, .3, 2.2), .55); { vec3 s = sampledDiffuseColor.rgb; float d = (s.r - s.g) / max(.02, s.r), dry = smoothstep(.02, .14, d) * (1. - smoothstep(.42, .6, d)); sampledDiffuseColor.rgb = mix(s, s * vec3(.62, 1.02, .5), dry * .85); }   // the open land is green, not bare
+        diffuseColor *= sampledDiffuseColor;`); };
       if (!small) tex(U + 'ground.webp').then(t => { t.flipY = false; const old = m.map; m.map = t; m.needsUpdate = true; old?.dispose(); }).catch(() => {});
     }
   });
   scene.add(gltf.scene); await step(.66);
 
   // ---- close-up detail on the real buildings
-  const M = { white: std(0xf7f5ef), cream: std(0xeed9ba), rose: std(0xd9a788), conc: std(0x9d9b96), kerb: std(0xd9d5cc), cornice: std(0xead8c0), taupe: std(0xc9b4a0), terr: std(0xb8644a, { roughness: .9 }),
+  const brickT = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#e6d2c2'; x.fillRect(0, 0, 256, 256); let q = 5; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let j = 0; j < 16; j++) for (let i = -1; i < 6; i++) { const l = 52 + r() * 16; x.fillStyle = `rgb(${l * 1.4 + 116 | 0},${l * 1.35 + 74 | 0},${l * 1.3 + 54 | 0})`; x.fillRect(i * 51.2 + (j % 2) * 25.6 + 1, j * 16 + 1, 49, 14); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.5, .5); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; })();
+  const sheetT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 4; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 64, 0); for (const [o, v] of [[0, 235], [.35, 250], [.5, 196], [.62, 240], [1, 235]]) g.addColorStop(o, `rgb(${v},${v + 2},${v - 2})`); x.fillStyle = g; x.fillRect(0, 0, 64, 4); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.2, 1); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; })();
+  const M = { brick: std(0xffffff, { map: brickT, roughness: .92 }), sheet: std(0xffffff, { map: sheetT, roughness: .55, metalness: .15 }), tan: std(0xcbb092, { roughness: .7 }), pale: std(0xdfe6ec), clay: std(0xc9977a), earth: std(0x86492f, { roughness: 1 }), steelBlue: std(0x4b6672, { roughness: .5, metalness: .4 }), bush: std(0xffffff, { roughness: 1 }), agave: std(0xffffff, { roughness: .8, side: THREE.DoubleSide }),
+    white: std(0xf7f3ea), cream: std(0xeed9ba), rose: std(0xd9a788), conc: std(0x9d9b96), kerb: std(0xd9d5cc), cornice: std(0xe3c6a8), taupe: std(0xdcc2a6), terr: std(0xb8644a, { roughness: .9 }),
     frame: std(0x3a3d40, { roughness: .5, metalness: .4 }), steel: std(0x9a9ea3, { roughness: .4, metalness: .8 }), dark: std(0x17181b, { roughness: .6 }),
     cbGlass: std(0x34424f, { roughness: .08, metalness: .68, envMapIntensity: 1.55, emissive: 0x111c28, emissiveIntensity: .55 }), win: std(0xffffff, { roughness: .12, metalness: .35, envMapIntensity: 1.4 }), lamp: lampMat() };
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const kit = makeKit(); buildDetails(kit, labels.blocks || [], { lite: small, rand, M }); kit.flush(scene); await step(.72);
+  const kit = makeKit(); buildDetails(kit, labels.blocks || [], { lite: small, rand, M }); buildReal(kit, scene, { lite: small, rand, M }); const fine = kit.flush(scene).filter(o => o.isInstancedMesh && o.material === M.frame); await step(.72);   // window frames: thinner than a hair from far away
 
   // ---- the festival: stage, crowd, rally, gate, fountain, palms, cars
   const fest = await buildFestival(scene, { lite: small, sun: SUN, aniso, alive, lots: labels.parking || [] }); fest.floor = makeFloor(scene); await step(.8);
@@ -124,15 +135,16 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
   const thin = (g, keep, grow) => { const p = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv.array, P2 = [], N2 = [], U2 = [], q = p.length / 12; for (let i = 0; i < q; i += keep) { const c = [0, 1, 2].map(a => (p[i * 12 + a] + p[i * 12 + 3 + a] + p[i * 12 + 6 + a] + p[i * 12 + 9 + a]) / 4); for (let j = 0; j < 4; j++) { for (let a = 0; a < 3; a++) { P2.push(c[a] + (p[i * 12 + j * 3 + a] - c[a]) * grow); N2.push(n[i * 12 + j * 3 + a]); } U2.push(u[i * 8 + j * 2], u[i * 8 + j * 2 + 1]); } } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U2, 2)); const src = g.index.array.slice(0, 6), ix = []; for (let i = 0; i < P2.length / 12; i++) for (const s of src) ix.push(i * 4 + s); o.setIndex(ix); return o; };
   const stick = new THREE.CylinderGeometry(1, 1.9, 40, 5, 1, true).translate(0, 20, 0), barkM = std(new THREE.Color(1.5, 1.35, 1.2), { map: barkT }), greens = [0xb9c77a, 0xcfd98a, 0xa2b96a, 0xe0dc9a];
   const near = (x, y) => x > -400 && x < 330 && y > -330 && y < 320;
-  const sets = []; for (let k = 0; k < 3; k++) for (const nr of [true, false]) { const K = kinds[k]; sets.push({ k, nr, unit: K.unit, bark: nr && !small ? [[K.bark, 45], [stick, 1e9]] : [[stick, 1e9]], leaf: (nr ? (small ? [[3, 1.6, 45], [9, 2.75, 150], [20, 4.1, 1e9]] : [[2, 1.35, 70], [6, 2.3, 190], [16, 3.7, 1e9]]) : small ? [[14, 3.4, 260], [30, 5, 1e9]] : [[8, 2.65, 260], [22, 4.3, 1e9]]).map(([a, b, far]) => [thin(K.leaf, a, b), far]), map: K.map, list: [] }); }
+  const sets = []; for (let k = 0; k < 3; k++) for (const nr of [true, false]) { const K = kinds[k]; sets.push({ k, nr, unit: K.unit, bark: nr && !small ? [[K.bark, 45], [stick, 1e9]] : [[stick, 1e9]], leaf: (nr ? (small ? [[3, 1.6, 45], [9, 2.75, 150], [20, 4.1, 1e9]] : [[2, 1.35, 32], [5, 2.1, 85], [12, 3.25, 190], [24, 4.6, 1e9]]) : small ? [[14, 3.4, 260], [30, 5, 1e9]] : [[12, 3.25, 260], [30, 5, 1e9]]).map(([a, b, far]) => [thin(K.leaf, a, b), far]), map: K.map, list: [] }); }
   trees.forEach(([x, y, h, kind], i) => { if (!clearOfTrees(x, y)) return; const nr = near(x, y); if (!nr && i % (small ? 5 : 2)) return; if (nr && small && i % 2) return; const k = kind ? 2 : i % 2; sets.find(s => s.k === k && s.nr === nr).list.push([x, -y, h * (kind ? 1.2 : 1.1)]); });
   const nearer = [];   // a tree far away has fewer, larger leaves
-  for (const s of sets) { if (!s.list.length) continue; const lf = leafMat(s.map); for (const [g, m] of [[s.bark, barkM], [s.leaf, lf]]) { nearer.push(stages(scene, g, m, s.list.map(([x, z, h], i) => { dm.position.set(x, 0, z); dm.rotation.set(0, (x * 7 + z * 3) % 6.28, 0); dm.scale.setScalar(h * s.unit); dm.updateMatrix(); return [dm.matrix.clone(), m === lf && new THREE.Color(greens[(i * 7) % 4]).multiplyScalar(1.15)]; }), s.nr ? 80 : 420, o => { o.castShadow = s.nr; o.receiveShadow = true; })); } }
+  for (const s of sets) { if (!s.list.length) continue; const lf = leafMat(s.map); for (const [g, m] of [[s.bark, barkM], [s.leaf, lf]]) { nearer.push(stages(scene, g, m, s.list.map(([x, z, h], i) => { dm.position.set(x, 0, z); dm.rotation.set(0, (x * 7 + z * 3) % 6.28, 0); dm.scale.setScalar(h * s.unit); dm.updateMatrix(); return [dm.matrix.clone(), m === lf && new THREE.Color(greens[(i * 7) % 4]).multiplyScalar(1.15)]; }), s.nr ? 60 : 420, o => { o.castShadow = s.nr; o.receiveShadow = true; })); } }
   // the low hill beyond the fields to the south
   { const g = new THREE.PlaneGeometry(900, 900, 70, 70).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x * .9, z) / 300; p.setY(i, Math.max(-3, 150 * Math.exp(-r * r * 2.6) * (.85 + .15 * Math.sin(x * .05) * Math.cos(z * .043)) + Math.sin(x * .11 + z * .07) * 3 - 6)); } g.computeVertexNormals(); const o = new THREE.Mesh(g, std(0x6d7a58, { roughness: 1 })); o.position.set(-120, 0, 1700); scene.add(o); }
   await step(.86);
 
   // names of the mapped buildings, shown from above
+  labels.labels.push({ name: 'Rock Plaza', kind: 'food', c: [-135.5, 52.5], h: 6.8 });   // named in OpenStreetMap inside its building; the university lists it too
   const tags = labels.labels.filter(l => l.kind !== 'pitch').map(l => { const e = document.createElement('span'); e.className = 'btag'; e.textContent = l.name.replace('National Institute of Design, Andhra Pradesh', 'NID Andhra Pradesh'); box.appendChild(e); return { e, p: [l.c[0], l.h + 6, -l.c[1]], on: false }; });
 
   // ---- picture: multisampled scene, soft contact shadows, tone curve, then FXAA on computers
@@ -178,27 +190,29 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
   /* Sharpness. Smoothing edges inside the graphics chip (multisampling) took half of every picture's time on laptops and phones with
      shared memory, so the picture is drawn larger than the screen instead and smoothed once at the end (FXAA). Where that is too much, it is
      drawn smaller in small steps. */
-  const STEP = [1, .86, .74, .64, .54, .42], dpr = () => devicePixelRatio || 1, chip = gpu() !== 'none'; let lvl = chip ? 0 : 2, tries = 0, fell = 0, calm = 0;
-  let bw = 1, bh = 1; const size = () => { hot = Math.max(hot, performance.now() + 400); const w = bw = box.clientWidth || 1, h = bh = box.clientHeight || 1, r = Math.min(chip ? (small ? Math.min(dpr(), 2) : dpr() < 1.4 ? 1.5 : Math.min(dpr(), 2)) : 1, Math.sqrt((small ? 1.5e6 : 3.3e6) / (w * h))) * STEP[lvl]; renderer.setPixelRatio(r); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const W = Math.floor(w * r), H = Math.floor(h * r); rt.setSize(W, H); aoRT.setSize(W >> 1, H >> 1); P.px.value.set(1 / W, 1 / H); { fxM.uniforms.tDiffuse.value?.dispose(); const f = fxM.uniforms.tDiffuse.value = new THREE.FramebufferTexture(W, H); f.minFilter = f.magFilter = THREE.LinearFilter; fxM.uniforms.resolution.value.set(1 / W, 1 / H); } P.pr.value.set(cam.projectionMatrix.elements[0] / 2, cam.projectionMatrix.elements[5] / 2); P.iP.value.copy(cam.projectionMatrixInverse); };
+  // Shapes cost as much as sharpness, so with each step trees and people also turn simpler nearer by (KEEP). The step that suited is remembered for the next visit
+  const KEEP = [1, .8, .65, .52, .42, .34], KEPT = 'vx-campus-step', kept = () => { try { return Math.min(4, +sessionStorage.getItem(KEPT) || 0); } catch { return 0; } };
+  const STEP = [1, .86, .74, .64, .54, .42], dpr = () => devicePixelRatio || 1, chip = gpu() !== 'none'; let lvl = chip ? kept() : 2, half = false, tries = 0, fell = 0, calm = 0;
+  let bw = 1, bh = 1; const size = () => { fest.scale = KEEP[lvl]; hot = Math.max(hot, performance.now() + 400); const w = bw = box.clientWidth || 1, h = bh = box.clientHeight || 1, r = Math.min(chip ? (small ? Math.min(dpr(), 2) : dpr() < 1.4 ? 1.5 : Math.min(dpr(), 2)) : 1, Math.sqrt((small ? 1.5e6 : 3.3e6) / (w * h))) * STEP[lvl]; renderer.setPixelRatio(r); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const W = Math.floor(w * r), H = Math.floor(h * r); rt.setSize(W, H); aoRT.setSize(W >> 1, H >> 1); P.px.value.set(1 / W, 1 / H); { fxM.uniforms.tDiffuse.value?.dispose(); const f = fxM.uniforms.tDiffuse.value = new THREE.FramebufferTexture(W, H); f.minFilter = f.magFilter = THREE.LinearFilter; fxM.uniforms.resolution.value.set(1 / W, 1 / H); } P.pr.value.set(cam.projectionMatrix.elements[0] / 2, cam.projectionMatrix.elements[5] / 2); P.iP.value.copy(cam.projectionMatrixInverse); };
   const ro = new ResizeObserver(size); let visible = true; const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); ro.observe(box); io.observe(box); size();
   cam.position.set(...O(14, 5, 262)); ctl.target.set(...O(0, 8, 60)); cam.lookAt(ctl.target);
   const v = new THREE.Vector3(), project = ([x, y, z]) => { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * bw, (1 - v.y) / 2 * bh, v.z < 1]; };
   scene.updateMatrixWorld();
 
-  let raf = 0, tk = 0, tk2 = 0, last = performance.now(), prev = last, t = 0, warmN = 0, q = 0, ft = 0, fn = 0, rare = false, again = 0, pause = 1600; const born = last; let cap = small ? -1 : 12, lim = cap;
+  let raf = 0, tk = 0, tk2 = 0, last = performance.now(), prev = last, t = 0, warmN = 0, q = 0, ft = 0, fn = 0, rare = false, again = 0, pause = 1600; const born = last; let cap = small ? 10 : 12, lim = cap, even = 1 / 60;   // phones with fast screens are kept near 60 a second too: more only warms them
   const tick = now => {
     raf = requestAnimationFrame(tick); if (!visible || document.hidden) { last = prev = now; return; }
     // least time between frames: 60 a second while the view moves, 30 while it turns slowly or is still (fewer than that looks jerky: the crowd and the flags keep moving)
     if (walk) hot = now + 1000; if (cap > 0) { const c = Math.max(cap, flight?.isActive() || now < hot ? 0 : 28); if (c !== lim) { lim = c; ft = fn = 0; } if (now - last < lim) return; }
     if (rare) { if (flight?.isActive()) flight.progress(1); else if (now > hot) { if (!chip || now < again) return; rare = false; q = 4; ft = fn = 0; prev = now; } } // far too slow to keep moving: it goes straight to the place, and is drawn again when someone moves it. With a graphics chip it may only have been busy, so it tries again, later each time
-    const dt = Math.min(.1, (now - last) / 1000); last = now; if (!reduced) t += dt; uT.value = t;
+    even += (Math.min(.1, (now - last) / 1000) - even) * .25; const dt = even; last = now; if (!reduced) t += dt; uT.value = t;   // evened out: one late picture is not seen as a jump
     ctl.dampingFactor = 1 - Math.exp(-4 * dt); if (walk) walk.update(dt, t); else { if (!flight?.isActive()) ctl.update(dt); if (cam.position.y < 1.7) cam.position.y = 1.7; } cam.lookAt(ctl.target); cam.updateMatrixWorld();
-    fest.update(t, cam); if (warmN > 2 && tk2++ % 5 === 0) for (const f of nearer) f(cam.position);
+    fest.update(t, cam); if (warmN > 2 && tk2++ % 5 === 0) for (const f of nearer) f(cam.position, KEEP[lvl]); if (warmN > 2 && tk2 % 5 === 2) for (const o of fine) o.visible = o.boundingSphere.center.distanceTo(cam.position) - o.boundingSphere.radius < 420 * KEEP[lvl];
     // if pictures come too slowly: no contact shadows, then a little less sharp, step by step; phones that still cannot keep 60 a second get a steady 30. A long stop (a new part of the page, another window) does not count
-    if (q < 5 && (warmN > 90 || now - born > 3500) && now - prev < 220) { ft += now - prev; if (++fn && ft > 1300) { const fps = fn / ft * 1000, want = lim === 28 ? 25 : small ? 46 : lvl < 3 ? 48 : 30;
+    if (q < 5 && (warmN > 90 || now - born > 3500) && now - prev < 220) { ft += now - prev; if (++fn && ft > 1300) { const fps = fn / ft * 1000, want = lim === 28 ? 25 : small ? 46 : lvl < 4 ? 50 : 30;
       if (q === 4) { if (fps < 12) { q = 5; rare = true; again = now + (pause *= 2.5); } } else if (fps < 10 && lvl >= 3) { q = 4; lvl = 5; P.ao.value = 0; size(); }
-      else if (fps < want) { calm = 0; fell = now; if (P.ao.value && lvl) P.ao.value = 0; else if (small && cap < 0 && lvl >= 3) { cap = lim = 28; lvl = 2; size(); } else if (lvl < 5) { lvl += fps < want * .6 && lvl < 3 ? 2 : 1; size(); } }
-      else if (lvl && fps > 57 && tries < 2 && now - fell > 9000 && ++calm > 5) { tries++; calm = 0; fell = now; lvl--; size(); } ft = fn = 0; } } prev = now;
+      else if (fps < want) { calm = 0; fell = now; if (P.ao.value && lvl) P.ao.value = 0; else if (small && !half && lvl >= 3) { half = true; cap = lim = 28; lvl = 2; size(); } else if (lvl < 5) { lvl += fps < want * .6 && lvl < 3 ? 2 : 1; size(); } }
+      else if (lvl && fps > 57 && tries < 2 && now - fell > 9000 && ++calm > 5) { tries++; calm = 0; fell = now; lvl--; size(); } if (chip) try { sessionStorage.setItem(KEPT, lvl); } catch { /* not kept */ } ft = fn = 0; } } prev = now;
     renderer.setRenderTarget(rt); renderer.render(scene, cam); if (++warmN > 2) renderer.shadowMap.autoUpdate = false; // nothing that casts a real shadow moves
     if (P.ao.value) { full.material = aoM; renderer.setRenderTarget(aoRT); renderer.render(fs, ocam); } full.material = outM; renderer.setRenderTarget(null); renderer.render(fs, ocam);
     if (lvl < 5) { renderer.copyFramebufferToTexture(fxM.uniforms.tDiffuse.value); full.material = fxM; renderer.render(fs, ocam); }
@@ -208,7 +222,7 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
     let shown = 0; for (const g of tags) { const [x, y, ok] = high ? project(g.p) : [0, 0, false], on = ok && !!g.w && shown < 16 && (!room || room(x, y, g.w, g.h)); if (on) { shown++; g.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } if (on !== g.on) g.e.classList.toggle('on', g.on = on); }
   };
   // shaders compile in the background and pictures go to the graphics chip a few at a time, then the first frame is quick
-  const dusk = litWalls(new Set([...walls, M.white, M.cream, M.rose, M.conc, M.cornice, M.terr, M.taupe]));
+  const dusk = litWalls(new Set([...walls, M.white, M.cream, M.rose, M.conc, M.cornice, M.terr, M.taupe, M.brick, M.sheet, M.tan, M.pale, M.clay]));
   renderer.setRenderTarget(rt); await renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await step(.92);
   const maps = new Map(); scene.traverse(o => { for (const m of [o.material].flat()) if (m?.map?.image) maps.set(m.map.source, m.map); });
   let n = 0; for (const tx of maps.values()) { renderer.initTexture(tx); if (++n % 4 === 0) await step(.92 + Math.min(.06, n * .003)); }
