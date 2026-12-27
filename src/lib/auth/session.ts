@@ -9,7 +9,7 @@ import { can, type Area, type Role } from "./permissions";
 
 /** What still stands between someone and their role: a password of their own, setting up the second step, or passing it. */
 export type Todo = "password" | "enrol" | "verify";
-export interface AppUser { id: string; email: string; name: string; /** Null for no role, and also while something is still to do: a role counts only after that. */ role: Role | null; todo: Todo | null }
+export interface AppUser { id: string; email: string; name: string; /** Null for no role, and also while something is still to do: a role counts only after that. */ role: Role | null; todo: Todo | null; /** With a password still to choose: an authenticator app comes right after it. */ appNext: boolean }
 
 /** Staff sign in again after this long, however busy the browser has been. */
 const STAFF_HOURS = 12;
@@ -29,7 +29,7 @@ export const getUser = cache(async (): Promise<AppUser | null> => {
   const first = me.google ? null : p.first_password_until; // Google vouched for them: the first password was never used
   if (first && new Date(first) < new Date()) return null;
   const todo: Todo | null = p.step === "verify" ? "verify" : first ? "password" : p.step;
-  return { id: me.id, email: p.email, name: p.name || p.email, role: todo ? null : p.role, todo };
+  return { id: me.id, email: p.email, name: p.name || p.email, role: todo ? null : p.role, todo, appNext: todo === "password" && p.step === "enrol" };
 });
 export const todoPath = (t: Todo) => (t === "password" ? "/password" : "/verify");
 

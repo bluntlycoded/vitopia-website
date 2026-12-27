@@ -83,3 +83,5 @@ export async function localInvite(email: string, name: string): Promise<string> 
   await asLocalSystem((sql) => sql("insert into auth.users(email, encrypted_password, raw_user_meta_data) values ($1,$2,$3::text::jsonb)", [email.toLowerCase(), hash, JSON.stringify({ display_name: name })]));
   return password;
 }
+/** Deletes an account for good, as the live site does. */
+export async function localDelete(userId: string): Promise<void> { await asLocalSystem((sql) => sql("delete from auth.users where id = $1", [userId])); }

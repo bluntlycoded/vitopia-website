@@ -63,6 +63,12 @@ export async function supabaseFirstPassword(userId: string, email: string): Prom
   if (error) throw refuse(error.message);
   return password;
 }
+/** Deletes an account for good. Uses the secret key, so it must only ever be called after authorise("users"). */
+export async function supabaseDelete(userId: string, email: string): Promise<void> {
+  const { auth } = supabaseAdmin(), { data } = await auth.admin.getUserById(userId);
+  if (data.user?.email?.toLowerCase() !== email.toLowerCase()) throw refuse("That account could not be checked. Try again.");
+  const { error } = await auth.admin.deleteUser(userId); if (error) throw refuse(error.message);
+}
 /** Creates the account with a first password for the Super Admin to pass on. Uses the secret key, so it must only ever be called after authorise("users"). */
 export async function supabaseInvite(email: string, name: string): Promise<string> {
   const admin = supabaseAdmin();

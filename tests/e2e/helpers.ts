@@ -2,10 +2,10 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { codeFor, stepAt } from "../../src/lib/auth/totp";
 import { expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 export const PASSWORD = () => /LOCAL_ADMIN_PASSWORD=(.*)/.exec(readFileSync(".env.local", "utf8"))![1]!.trim();
-/** Finishes signing in: sets up the authenticator app the way a person would, from the setup code and the key on the page, and keeps that key for later codes. setup: the code a Super Admin was shown. The sample accounts see theirs on the page. */
-export async function secondStep(page: Page, who: string, setup?: string) {
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Set up your authenticator app", { timeout: 30_000 }); await expect(page.getByTestId("sample-setup-code")).toHaveCount(setup ? 0 : 1);
-  await page.getByLabel("Setup code").fill(setup ?? await page.getByTestId("sample-setup-code").innerText()); await page.getByRole("button", { name: "Continue" }).click();
+/** Finishes signing in: sets up the authenticator app the way a person would, from the setup code and the key on the page, and keeps that key for later codes. setup: the code a Super Admin was shown. The sample accounts see theirs on the page. linked: they came with a setup link. */
+export async function secondStep(page: Page, who: string, setup?: string, linked = false) {
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Set up your authenticator app", { timeout: 30_000 }); if (!linked) await expect(page.getByTestId("sample-setup-code")).toHaveCount(setup ? 0 : 1);
+  if (!linked) { await page.getByLabel("Setup code").fill(setup ?? await page.getByTestId("sample-setup-code").innerText()); await page.getByRole("button", { name: "Continue" }).click(); }
   await page.getByText("I cannot scan it").click(); const key = (await page.getByTestId("step-key").innerText()).replace(/\s/g, "");
   mkdirSync("test-results/auth", { recursive: true }); writeFileSync(`test-results/auth/${who}.key`, key);
   const step = stepAt(Date.now()); writeFileSync(`test-results/auth/${who}.step`, String(step)); await page.getByLabel("Code from the app").fill(codeFor(key, step)); await page.getByRole("button", { name: "Continue" }).click();

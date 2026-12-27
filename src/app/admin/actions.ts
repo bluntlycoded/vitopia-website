@@ -429,6 +429,30 @@ export async function setUserAccess(userId: string, role: string, active: boolea
     return good("Access updated. It applies immediately.");
   });
 }
+/**
+ * Deletes someone's account for good. First their access is taken away by the database's own rules (a Super Admin only, who proved it is them lately, and never
+ * the last one), which also signs them out and writes it in the activity log; then the account goes. What they made stays. Someone who also registered for sports
+ * is refused, because their entries, and their team's, would go with the account.
+ */
+export async function deleteUser(userId: string): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("users"), who = id.parse(userId);
+    if (who === user.id) return bad("You cannot delete your own account. Ask another Super Admin.");
+    const live = backend() === "local" ? null : await import("@/lib/auth/supabase"); live?.supabaseAdmin(); // without the key nothing is changed at all
+    const gone = await asUser(user.id, async (sql) => {
+      await sql("select app.require_fresh()");
+      const [p] = await sql<{ email: string; plays: boolean }>("select email, exists (select 1 from public.sport_members m where m.user_id = p.id) as plays from public.profiles p where id = $1", [who]);
+      if (p && !p.plays) await sql("select app.set_user_access($1, null, false)", [who]);
+      return p;
+    });
+    if (!gone) return { ...bad("That account is already gone."), stale: true };
+    if (gone.plays) return bad("This person is also registered for sports, and deleting the account would delete their entries. Choose No role instead: they lose the dashboard and keep their entries.");
+    try { await (live ? live.supabaseDelete(who, gone.email) : (await import("@/lib/auth/local")).localDelete(who)); }
+    catch (e) { console.error("Account not deleted:", e); return { ...bad("Their access is off and they are signed out, but the account could not be deleted. Try again."), stale: true }; }
+    securityEvent("account_deleted", { actor: user.email, who: gone.email });
+    return good("Account deleted.");
+  });
+}
 const PASS_ON = "Give them this setup code yourself, face to face or by phone, and not in the same message as a password. It is shown only now, works for three days, and lets them set up an authenticator app when they sign in.";
 /** For someone who has no authenticator app yet: without this code, a stolen password could register a stranger's phone. */
 export async function giveSetupCode(userId: string): Promise<Result> {

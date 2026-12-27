@@ -115,6 +115,16 @@ test("fifty tries at once make one vote", async ({ browser }) => {
   await p.getByRole("button", { name: "Close voting", exact: true }).first().click(); if (await box.count()) await box.getByRole("button", { name: /Close/ }).click(); await expect(p.locator(".toasts")).toContainText("Voting is closed");
   expect((await cast(other, ids)).status()).toBe(409);
 });
+test("an account can be deleted, not one's own, and the address can be used again", async ({ browser }) => {
+  const p = await bossPage(browser), row = p.getByRole("row", { name: /gone\.soon@vitap\.ac\.in/ }), ask = p.locator("dialog[open]"); await p.goto("/vitapadmins/users");
+  await expect(p.getByRole("row", { name: /\(you\)/ }).getByRole("button", { name: "Delete" })).toHaveCount(0);
+  for (let i = 0; i < 2; i++) { // the second time shows that nothing of the first is in the way
+    const form = p.locator("form.inline"); await form.getByLabel("Name").fill("Gone Soon"); await form.getByLabel("Email").fill("gone.soon@vitap.ac.in"); await form.getByRole("button", { name: "Create account" }).click(); await expect(form.getByRole("status")).toContainText("Account created"); await expect(row).toBeVisible();
+    await row.getByRole("button", { name: "Delete" }).click(); await ask.getByRole("button", { name: "Cancel" }).click(); await expect(row).toBeVisible();
+    await row.getByRole("button", { name: "Delete" }).click(); await expect(ask).toContainText("cannot be undone"); await ask.getByRole("button", { name: "Delete account" }).click(); await expect(p.locator(".toasts")).toContainText("Account deleted"); await expect(row).toHaveCount(0); await p.reload(); await expect(row).toHaveCount(0);
+  }
+  await p.goto("/vitapadmins/activity"); await expect(p.getByText(/gone\.soon@vitap\.ac\.in is now without a role/).first()).toBeVisible();
+});
 test("the permanent record is shown as whole", async ({ browser }) => {
   const p = await bossPage(browser); await p.goto("/vitapadmins/activity"); await expect(p.getByTestId("permanent-record")).toContainText(/\d+ entries.*complete/);
 });
