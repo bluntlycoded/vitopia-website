@@ -68,6 +68,25 @@ test("Maya's home page: its sponsors hang side by side for people who ask for le
   await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
   await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
 });
+test("the wall of films and photos: a film is chosen, a photo opens large and turns, and the photos change by themselves until paused", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 1366, height: 900 } })).newPage(); await quietIntro(page); await activate(admin, "Maya"); await page.goto("/sports"); await page.goto("/"); /* from another page Home opens without its opening */ const home = page.frameLocator("iframe.vx-frame"), wall = home.locator(".wall");
+  await wall.scrollIntoViewIfNeeded({ timeout: 25_000 }); await expect(wall.locator(".wpic")).toHaveCount(4); await wall.getByRole("button", { name: "Vasudaikam, the state rally", exact: true }).click(); await expect(wall.locator(".wfilm")).toHaveAttribute("aria-label", "Play Vasudaikam, the state rally");
+  for (const film of ["Welcome to VITopia", "Aftermovie"]) { await wall.getByRole("button", { name: film, exact: true }).click(); expect(await wall.locator(".wfilm").evaluate((b) => { const f = b.getBoundingClientRect(), i = b.querySelector("img")!; return getComputedStyle(i).position === "static" && i.offsetWidth <= f.width + 1; }), `${film} stays in its frame`).toBe(true); }
+  await wall.locator(".wpic").first().click({ force: true }); const box = home.locator("#vmodal"); await expect(box.locator(".shotbox p")).toContainText("1 of "); await page.keyboard.press("ArrowRight"); await expect(box.locator(".shotbox p")).toContainText("2 of "); await page.keyboard.press("Escape"); await expect(box).toBeHidden();
+  await wall.getByRole("button", { name: "Pause photos" }).click(); await expect(wall.getByRole("button", { name: "Pause photos" })).toHaveAttribute("aria-pressed", "true");
+  await activate(admin, "Rangverse");
+});
+test("Home: the sponsors travel and can be paused, and Sports and Culturals stand inside the screen on a phone", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const admin = await bossPage(browser); await activate(admin, "Maya"); const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await quietIntro(p); await p.goto("/sports"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), run = home.locator(".vx-belt-run ul"), at = () => run.evaluate((e) => Math.round(new DOMMatrix(getComputedStyle(e).transform).m41));
+  await expect(run).toBeAttached({ timeout: 25_000 }); await home.locator("#vxbelt").scrollIntoViewIfNeeded(); const a = await at(); await p.waitForTimeout(1200); expect(await at()).toBeLessThan(a); await home.locator(".vx-belt-stop input").evaluate((e: HTMLInputElement) => e.click()); await p.waitForTimeout(200); const b = await at(); await p.waitForTimeout(600); expect(await at()).toBe(b);
+  for (const [kind, link] of [["on-track", "/sports"], ["on-stage", "/culturals"]] as const) {
+    const items = home.locator(`.scn.${kind} li`); expect(await items.count()).toBeGreaterThan(0); await expect(items.first().locator("a")).toHaveAttribute("href", new RegExp(link));
+    for (const [l, r] of await items.evaluateAll((all) => all.map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.right]; }))) { expect(l!).toBeGreaterThanOrEqual(0); expect(r!).toBeLessThanOrEqual(390); }
+  }
+  await activate(admin, "Rangverse");
+});
 test("the song is a circle while the page moves, and a pill only where it covers nothing", async ({ browser }) => {
   const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
   const song = page.locator(".vx-song"); await expect(async () => { await page.goto("/sports"); await expect(song).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 25_000 });

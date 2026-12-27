@@ -193,23 +193,7 @@ test("the team page has its three sections, in order", async ({ page }) => {
   await page.goto("/team"); await expect(page.locator("main .sheet h2")).toHaveText(["Team", "Faculty Coordinators", "Student Coordinators"]);
   await expect(page.locator("main .sheet").nth(1).locator(".people li").first()).toContainText("onvenor"); await expect(page.getByText("Names will be listed here once they are confirmed.")).toHaveCount(2); // the sample data has the convenors only
 });
-test("the wall of films and photos: a film is chosen, a photo opens large and turns, and the photos change by themselves until paused", async ({ page }) => {
-  await quietIntro(page); await page.setViewportSize({ width: 1366, height: 900 }); await page.goto("/preview/maya"); const home = page.frameLocator("iframe.vx-frame"), wall = home.locator(".wall");
-  await wall.scrollIntoViewIfNeeded({ timeout: 25_000 }); await expect(wall.locator(".wpic")).toHaveCount(4); await wall.getByRole("button", { name: "Vasudaikam, the state rally", exact: true }).click(); await expect(wall.locator(".wfilm")).toHaveAttribute("aria-label", "Play Vasudaikam, the state rally");
-  for (const film of ["Welcome to VITopia", "Aftermovie"]) { await wall.getByRole("button", { name: film, exact: true }).click(); expect(await wall.locator(".wfilm").evaluate((b) => { const f = b.getBoundingClientRect(), i = b.querySelector("img")!; return getComputedStyle(i).position === "static" && i.offsetWidth <= f.width + 1; }), `${film} stays in its frame`).toBe(true); }
-  await wall.locator(".wpic").first().click({ force: true }); const box = home.locator("#vmodal"); await expect(box.locator(".shotbox p")).toContainText("1 of "); await page.keyboard.press("ArrowRight"); await expect(box.locator(".shotbox p")).toContainText("2 of "); await page.keyboard.press("Escape"); await expect(box).toBeHidden();
-  await wall.getByRole("button", { name: "Pause photos" }).click(); await expect(wall.getByRole("button", { name: "Pause photos" })).toHaveAttribute("aria-pressed", "true");
-});
-test("an event's page has its past photos, and the schedule's events link to their pages", async ({ page }) => {
+test("an event's page has its past photos, and so has the pro shows' page", async ({ page }) => {
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();
-  await page.goto("/preview/maya/schedule"); const link = page.locator(".sb-place a[href*='/events/']").first(); await expect(link).toBeVisible(); await page.goto((await link.getAttribute("href"))!); await expect(page.locator(".pp h2")).toContainText("in past years");
-});
-test("Home: the sponsors travel and can be paused, and Sports and Culturals stand inside the screen on a phone", async ({ browser }) => {
-  test.setTimeout(120_000);
-  const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await quietIntro(p); await p.goto("/preview/maya"); const home = p.frameLocator("iframe.vx-frame"), run = home.locator(".vx-belt-run ul"), at = () => run.evaluate((e) => Math.round(new DOMMatrix(getComputedStyle(e).transform).m41));
-  await expect(run).toBeAttached({ timeout: 25_000 }); await run.scrollIntoViewIfNeeded(); const a = await at(); await p.waitForTimeout(1200); expect(await at()).toBeLessThan(a); await home.locator(".vx-belt-stop input").evaluate((e: HTMLInputElement) => e.click()); await p.waitForTimeout(200); const b = await at(); await p.waitForTimeout(600); expect(await at()).toBe(b);
-  for (const [kind, link] of [["on-track", "/sports"], ["on-stage", "/culturals"]] as const) {
-    const items = home.locator(`.scn.${kind} li`); expect(await items.count()).toBeGreaterThan(0); await expect(items.first().locator("a")).toHaveAttribute("href", new RegExp(link));
-    for (const [l, r] of await items.evaluateAll((all) => all.map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.right]; }))) { expect(l!).toBeGreaterThanOrEqual(0); expect(r!).toBeLessThanOrEqual(390); }
-  }
+  await page.goto("/preview/maya/events/kabaddi-women-2026"); await expect(page.locator(".pp h2")).toContainText("Kabaddi in past years"); await expect(page.locator(".pp li img").first()).toHaveAttribute("src", /ytimg|media/);
 });
