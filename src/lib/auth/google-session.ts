@@ -19,6 +19,13 @@ export async function googleUserId(): Promise<string | null> {
   if (!token || token.length > 100) return null;
   return (await asGoogleDesk((sql) => sql<{ id: string | null }>("select app.google_session($1) as id", [digest(token)])))[0]?.id ?? null;
 }
+/** For the authenticator app: whoever Google has vouched for needs no setup code from a Super Admin. Null when this browser did not sign in with Google, or the database does not have this step yet. */
+export async function googleSetupCode(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE())?.value;
+  if (!token || token.length > 100) return null;
+  try { return (await asGoogleDesk((sql) => sql<{ c: string | null }>("select app.google_setup_code($1) as c", [digest(token)])))[0]?.c ?? null; }
+  catch (e) { if ((e as { code?: string }).code === "42883") return null; throw e; } // no such function
+}
 export async function closeGoogleSession(): Promise<void> {
   const jar = await cookies(), token = jar.get(COOKIE())?.value;
   if (!token) return;

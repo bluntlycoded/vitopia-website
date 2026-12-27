@@ -159,10 +159,18 @@ describe("the database", () => {
     await expect(as("super_admin", "select app.reset_second_step($1)", [id.super_admin])).rejects.toThrow(/Another Super Admin/); await expect(as("admin", "select app.reset_second_step($1)", [id.super_admin])).rejects.toThrow(/Super Admin/);
     await as("super_admin", "select app.reset_second_step($1)", [u]); expect(await root("select 1 from app.mfa_passes where user_id = $1", [u])).toEqual([]); expect((await half("admin", "select step from app.my_access()"))[0]!.step).toBe("enrol"); expect(await rec("h4", T(18))).toBeNull(); expect(await pass(99, T(18))).toBe(false); expect(await begin("admin", c)).toBe(false);
   });
+  it("gives a setup code to whoever a running Google session belongs to, and to nobody else", async () => {
+    const hash = (n: number) => String(n).padStart(64, "e"), ask = async (h: string) => (await desk("select app.google_setup_code($1) as c", [h]))[0]!.c as string | null, sit = (h: string, who: string, until = "1 hour") => root("insert into public.google_sessions(token_hash, user_id, expires_at) values ($1, $2, now() + $3::interval)", [h, id[who], until]);
+    await root("delete from app.mfa_factors where user_id = $1", [id.viewer]);
+    expect(await ask(hash(1))).toBeNull(); await sit(hash(1), "viewer", "-1 minute"); expect(await ask(hash(1))).toBeNull(); // none, or run out
+    await sit(hash(2), "viewer"); const c = (await ask(hash(2)))!; expect(c).toMatch(/^([0-9A-F]{4}-){3}[0-9A-F]{4}$/); expect(await begin("admin", c)).toBe(false); expect(await begin("viewer", c)).toBe(true); expect(await enrol("viewer", c, 5, T(77))).toBe(true);
+    expect(await ask(hash(2))).toBeNull(); // an app that is set up is never replaced this way
+    await root("delete from public.google_sessions where token_hash like 'eee%'");
+  });
   it("shows secrets and sign-in tools to nobody but the server's own role", async () => {
     for (const q of [(s: string) => anon(s), (s: string) => as("super_admin", s), (s: string) => around("super_admin", s)]) {
       for (const t of ["mfa_factors", "mfa_codes", "mfa_passes", "mfa_invites", "media_removals", "audit_trail", "rate_hits"]) await expect(q(`select * from app.${t}`), t).rejects.toThrow(/permission denied/);
-      for (const f of [`mfa_secret('${id.admin}')`, `mfa_begin('${id.admin}','x')`, `mfa_pass('${id.admin}',1,'x','{}')`, `mfa_recover('${id.admin}','x','x')`, "take('x',1,1)", "sign_in_email('x')", `make_setup_code('${id.admin}')`, `setup_code_fits('${id.admin}','x')`, `mfa_open('${id.admin}','x','x')`, `mfa_enrol('${id.admin}','x',1,'x','{}')`, `must_choose_password('${id.admin}')`, `second_step_done('${id.admin}')`, `written_role('${id.admin}')`]) await expect(q(`select app.${f}`), f).rejects.toThrow(/permission denied/);
+      for (const f of [`mfa_secret('${id.admin}')`, `mfa_begin('${id.admin}','x')`, `mfa_pass('${id.admin}',1,'x','{}')`, `mfa_recover('${id.admin}','x','x')`, "take('x',1,1)", "sign_in_email('x')", `make_setup_code('${id.admin}')`, "google_setup_code('x')", `setup_code_fits('${id.admin}','x')`, `mfa_open('${id.admin}','x','x')`, `mfa_enrol('${id.admin}','x',1,'x','{}')`, `must_choose_password('${id.admin}')`, `second_step_done('${id.admin}')`, `written_role('${id.admin}')`]) await expect(q(`select app.${f}`), f).rejects.toThrow(/permission denied/);
     }
     for (const t of ["mfa_factors", "mfa_codes", "mfa_passes", "audit_trail", "rate_hits", "profiles", "shirt_ballots"].map((t) => (t.startsWith("mfa") || ["audit_trail", "rate_hits"].includes(t) ? `app.${t}` : `public.${t}`))) await expect(desk(`select * from ${t}`), t).rejects.toThrow(/permission denied/);
   });

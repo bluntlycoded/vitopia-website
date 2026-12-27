@@ -21,7 +21,7 @@ import { emptyValues, registrationSchema, schemaFor, slugify, type FormValues } 
 import { istToUtc } from "@/lib/time";
 import { storeImage } from "@/lib/admin/storage";
 import { checkFolders, dropUpload, finishRemovals, moveOldPictures } from "@/lib/admin/pictures";
-import { googleUserId } from "@/lib/auth/google-session";
+import { googleSetupCode, googleUserId } from "@/lib/auth/google-session";
 import { isKind, type Kind } from "@/lib/vote/kinds";
 import { resultsCsv, type Tally } from "@/lib/vote/csv";
 
@@ -75,12 +75,14 @@ export async function enterCode(_: Result | null, form: FormData): Promise<Resul
     return r.ok ? good(r.left !== undefined ? `That recovery code is used up. You have ${r.left} left.` : "Thank you. That code is right.", { codes: r.codes }) : bad(r.message);
   });
 }
-/** The setup code a Super Admin gave this person. The right one opens the page with the picture to scan. */
+/** The setup code a Super Admin gave this person. The right one opens the page with the picture to scan. Someone who came with Google needs none. */
 export async function beginSetup(_: Result | null, form: FormData): Promise<Result> {
   return run(async () => {
     const user = await getUser();
     if (user?.todo !== "enrol") return bad("Reload the page and sign in again.");
-    const code = String(form.get("setup") ?? "").trim(), r = await openSetup(user, code);
+    const typed = String(form.get("setup") ?? "").trim(), code = typed || await googleSetupCode();
+    if (!code) return bad("Type the setup code a Super Admin gave you.");
+    const r = await openSetup(user, code);
     if (!r.ok) return bad(r.message);
     const { renderSVG } = await import("uqr");
     return { ...good("Now scan the picture."), setupCode: code, setup: { ...r.setup, qr: renderSVG(r.setup.uri, { ecc: "M", border: 2 }) } };
