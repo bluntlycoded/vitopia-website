@@ -60,7 +60,7 @@ test("the song is a circle while the page moves, and a pill only where it covers
   }
   expect([...seen].sort()).toEqual(["circle", "pill"]); await activate(admin, "Rangverse");
 });
-const mayaOn = async (browser: Browser) => { const admin = await bossPage(browser); if (!/data-theme="maya"/.test(await (await admin.request.get("/")).text())) await activate(admin, "Maya"); };
+const mayaOn = async (browser: Browser) => { const admin = await bossPage(browser); if (!/data-theme="maya"/.test(await (await admin.request.get("/")).text())) await activate(admin, "Maya"); await admin.context().close(); };
 /** The home page opened for the first time, on its way through the drone's flight. */
 async function firstVisit(browser: Browser, size: { width: number; height: number }, before?: () => void) {
   const page = await (await browser.newContext({ viewport: size })).newPage(), errors = watch(page), asked: string[] = []; if (before) await page.addInitScript(before);
@@ -79,13 +79,13 @@ for (const [how, size, before] of [["on a computer", { width: 1366, height: 768 
     expect(await v.moves(part)).toBeGreaterThan(1);
     // to another page and back: the same painting, moving again
     await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await v.page.goBack(); await expect(v.page).toHaveURL(/3100\/$/); await v.page.waitForTimeout(2500);
-    expect(await v.moves(part)).toBeGreaterThan(1); expect(v.errors.filter((e) => !/youtube|ERR_|Failed to load resource/i.test(e))).toEqual([]);
+    expect(await v.moves(part)).toBeGreaterThan(1); expect(v.errors.filter((e) => !/youtube|ERR_|Failed to load resource/i.test(e))).toEqual([]); await v.page.context().close();
   });
 test("YouTube is asked for only once somebody is there, and pictures come once, in the small form", async ({ browser }) => {
   await mayaOn(browser); const v = await firstVisit(browser, { width: 1366, height: 768 });
   await expect(v.welcome).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube/.test(u))).toEqual([]);
   for (const n of ["flaglogo-2027", "hero_dancer", "m1", "pB_2k", "poster", "welcome"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
-  await v.page.mouse.move(500, 400); await expect.poll(() => v.asked.some((u) => u.includes("youtube.com/iframe_api"))).toBe(true); await activate(await bossPage(browser), "Rangverse"); // as the tests below expect
+  await v.page.mouse.move(500, 400); await expect.poll(() => v.asked.some((u) => u.includes("youtube.com/iframe_api"))).toBe(true); await v.page.context().close(); await activate(await bossPage(browser), "Rangverse"); // as the tests below expect
 });
 test("only the active theme's code is downloaded", async ({ browser }) => {
   const ctx = await browser.newContext(), p = await ctx.newPage(); await quietIntro(p); const sizes: string[] = []; p.on("response", async (r) => { if (r.url().endsWith(".js")) sizes.push(await r.text().catch(() => "")); });

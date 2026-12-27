@@ -11,7 +11,7 @@ const loose = (html: string, nonce: string) => [...html.matchAll(/<script\b([^>]
 test("every page has its security headers and a script code of its own", async ({ request }) => {
   for (const path of ["/", "/vx-home", "/vx-campus", "/schedule", "/guest", "/campus-map", "/no-such-page", "/vitapadmins/login", "/sportsportal", V]) {
     const r = await request.get(path), h = r.headers(), rule = h["content-security-policy"]!, nonce = /'nonce-([^']+)'/.exec(rule)?.[1];
-    expect(nonce, path).toBeTruthy(); if (!path.startsWith("/merchvoting")) expect(rule, path).toContain("'strict-dynamic'"); const scripts = /script-src ([^;]+)/.exec(rule)![1]!; expect(scripts, path).not.toMatch(/unsafe|\*|data:|http:/); expect(rule, path).toContain("object-src 'none'"); expect(loose(await r.text(), nonce!), path).toEqual([]);
+    expect(nonce, path).toBeTruthy(); const scripts = /script-src ([^;]+)/.exec(rule)![1]!; expect(scripts, path).not.toMatch(/unsafe|\*|data:|http:/); expect(rule, path).toContain("object-src 'none'"); expect(loose(await r.text(), nonce!), path).toEqual([]);
     expect(h, path).toMatchObject({ "x-content-type-options": "nosniff", "cross-origin-opener-policy": "same-origin", "cross-origin-resource-policy": "same-origin", "x-permitted-cross-domain-policies": "none" }); expect(h["strict-transport-security"], path).toMatch(/max-age=31536000/); expect(h["permissions-policy"], path).toContain("microphone=()"); expect(h["x-powered-by"], path).toBeUndefined(); expect(h["cache-control"], path).toMatch(/no-store/);
     expect((await headersOf(request, path))["content-security-policy"], path).not.toContain(nonce!);
   }

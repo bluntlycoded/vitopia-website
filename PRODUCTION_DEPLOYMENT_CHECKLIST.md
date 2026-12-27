@@ -43,7 +43,7 @@ Every six months, and when someone leaves: 3, 4 and 5.
 | **Google** return addresses | The live site and `http://localhost:3200` | Remove localhost once you no longer test Google sign-in on your computer |
 | **Cloudflare** Turnstile | One widget, one host name, managed | Open it and see that the name is `vitopia27webtest.protryx.com` |
 | **GitHub** branch rules | None. On a private repository they need a paid plan | With GitHub Team: a rule for `main` with a pull request, one approval, and the checks `secrets`, `code`, `scan`, `browser`; no force pushes. Until then Vercel's own checks stop a broken version |
-| GitHub, Advanced Security | Dependency graph and all alerts are **off** | Turn on Dependency graph, Dependabot alerts and security updates: free |
+| GitHub, Advanced Security | Dependency graph and Dependabot alerts are on | Nothing |
 | GitHub secret scanning | Not offered on this plan | `scan-secrets.mjs` does it on every push and every build |
 | Two-step sign-in | Not seen: the pages ask for your password | Turn it on for GitHub, Vercel, Supabase, Google and Cloudflare. Whoever opens one of these opens the website |
 
