@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { unpack, crowdModels, fillCrowd, makeCrowd } from './crowd.js';
 import { makeKit } from './kit.js';
+import { makeBody } from './body.js';
 import { buildStage, fenced, DECK, TIP, DESK } from './stage.js';
 import { makeField } from './audience.js';
 import { VIDEOS } from './data.js';
@@ -23,6 +24,8 @@ export const STAGE = [-374, 246];
 const GROUND = [[-450.9, -48], [-452.3, -115.9], [-443.6, -126.2], [-442.5, -137.5], [-452.2, -141.8], [-452.6, -283.7], [-411.7, -283], [-381.4, -253.1], [-345.4, -290.7], [-260.8, -202.9], [-320.6, -145], [-301.7, -125.4], [-401.1, -29.4]];
 // where the eye of "In the crowd" is, in the stage's metres: nobody stands on it
 export const EYE = [10, 3.1, 69];
+// the stalls along the front of Food Street: [x, z] of each, and the way they face
+export const STALLS = Array.from({ length: 6 }, (_, i) => [-90.6 - i * 5.7, 48.6 + i * 6.12]), STALL_TURN = Math.atan2(-.732, -.681);
 export const FEST_MARKS = { stage: [STAGE[0], 25, STAGE[1] - 19], vasudaikam: [AX, 13, -182] };
 // keep trees off the festival ground
 export const clearOfTrees = (x, y) => !((x > -62 && x < 58 && y > 38 && y < 118) || (x > -24 && x < 16 && y > 112 && y < 305) || (x > -48 && x < 42 && y > 238 && y < 312) || (x > -40 && x < 34 && y > -6 && y < 40) || (x > -456 && x < -258 && y > -292 && y < -28));
@@ -116,6 +119,13 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
   const palmLeaf = std(0xffffff, { map: frondT, alphaTest: .35, side: THREE.DoubleSide, roughness: .6 }), barkT = await tex('/campus3d/ez/bark.webp'); barkT.wrapS = barkT.wrapT = THREE.RepeatWrapping;
   for (const [g, m] of [[mergeGeometries(fr), palmLeaf], [mergeGeometries(tk), std(new THREE.Color(2.4, 2.1, 1.75), { map: barkT })]]) { const o = new THREE.InstancedMesh(g, m, palms.length), d = new THREE.Object3D(); palms.forEach(([x, z], i) => { d.position.set(x, .1, z); d.rotation.set(0, i * 1.7, 0); d.scale.setScalar(.8 + (i * 37 % 10) * .035); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); scene.add(o); }
 
+  // ---- Food Street: stalls with striped awnings, counters and strings of lamps along its front, and its name over them
+  { const [sx, sz] = STALLS[0], [ex, ez] = STALLS[5], bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd08a).multiplyScalar(1.5), toneMapped: false }); noShadow.add(bulb);
+    const awn = ['#e8347f', '#f08a24', '#1c8a78'].map(c => std(0xffffff, { side: THREE.DoubleSide, map: canvasTex(256, 64, (x, w, h) => { for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? '#fff6e6' : c; x.fillRect(i * w / 10, 0, w / 10 + 1, h); } }) })), pots = [0xd9a53a, 0xc7431f, 0xf4efe4, 0x6f8f3e].map(c => std(c, { roughness: .5 }));
+    STALLS.forEach(([x, z], i) => within(x, .02, z, STALL_TURN, () => { for (const a of [-2.3, 2.3]) for (const [b, h] of [[-1.1, 3.1], [1.3, 2.5]]) cube(.09, h, .09, M.steel, a, 0, b); put(new THREE.PlaneGeometry(5.1, 3.05), awn[i % 3], 0, 2.82, .12, 0, -Math.PI / 2 + .24); put(new THREE.PlaneGeometry(5.1, .42), awn[i % 3], 0, 2.24, 1.6);
+      cube(4.5, .95, .8, M.white, 0, 0, .7); cube(4.7, .07, 1, M.cream, 0, .95, .7); for (let k = 0; k < 4; k++) put(new THREE.CylinderGeometry(.2, .16, .22, 14), pots[(k + i) % 4], -1.6 + k * 1.05, 1.13, .65); for (let k = 0; k < 7; k++) put(new THREE.SphereGeometry(.065, 8, 6), bulb, -2.3 + k * .77, 2 - Math.sin(k / 6 * Math.PI) * .16, 1.62); }));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(15, 1.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(1024, 130, (x, w, h) => { x.fillStyle = '#2a1436'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffb43c'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = '#ffd37a'; x.font = "400 88px 'Lilita One', Georgia, serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('FOOD STREET', w / 2, h / 2 + 6); }) })), inn = 2.05; sign.position.set((sx + ex) / 2 + .732 * inn, 4.35, (sz + ez) / 2 + .681 * inn); sign.rotation.y = STALL_TURN; scene.add(sign); }
+
   kit.flush(scene);
   if (!alive()) throw new Error('left the page');
 
@@ -148,7 +158,12 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
   // at the courts west of the Central Block and outside the academic blocks
   for (let i = 0; i < 18 * dens; i++) person(-137 + Math.cos(i * 2.4) * (9 + i * .9), 29 + Math.sin(i * 2.4) * (8 + i * .6), rand() * 6, pick(['idle', 'clap', 'idle']), { tint: TOP[i % 2 ? 3 : 4] });
   for (let i = 0; i < 16 * dens; i++) person(-120 + rand() * 10, 16 + rand() * 10, rand() * 6, pick(['idle', 'dance2']), { tint: TOP[i % 4 > 1 ? 0 : 8] });
+  // at the stalls of Food Street: someone behind each counter, others in front
+  STALLS.forEach(([x, z], i) => { person(x + .2, z + .2, STALL_TURN, i % 2 ? 'idle' : 'clap', { tint: TOP[4] }); for (let k = 0; k < (lite ? 2 : 4); k++) { const a = (rand() - .5) * 4.6, b = 2.5 + rand() * 1.8; person(x - .732 * b + .681 * a, z - .681 * b - .732 * a, STALL_TURN + Math.PI + (rand() - .5), 'idle'); } });
   for (const s of [-1, 1]) for (let i = 0; i < 14 * dens; i++) person(AX + s * (40 + rand() * 30), -(122 + rand() * 18), rand() * 6, 'idle', { y: .1 });
+
+  // two visitors, of whom one is you when the campus is walked (walk.js); out of sight until then
+  const me = [true, false].map(f => { const m = models.find(q => q.female === f) ?? models[0], p = { model: m, clip: m.clips.idle, x: 0, z: 0, y: 0, ry: 0, phase: 0, rate: 0, size: 1, tint: new THREE.Color(f ? 0xff9f1c : 0x14b8a6).toArray(), off: true }; people.push(p); return p; });
 
   // flags carried in the rally
   const uT = { value: 0 }, tc = new THREE.Color(), dm = new THREE.Object3D(), FL = Math.min(24, walkers.length), flagG = new THREE.PlaneGeometry(1.35, .85, 8, 2).translate(.69, 0, 0), flagM = std(0xffffff, { side: THREE.DoubleSide }), flags = new THREE.InstancedMesh(flagG, flagM, FL), poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(.018, .018, 2.9, 6), M.kerb, FL);
@@ -158,18 +173,21 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
   // the bodies and their motion (the largest download) come after the campus is on screen
   let crowd = { update() {} };
   const ready = (async () => {
+    await null;
     const buf = await unpack(grab(U + 'people.bin'));
     await fillCrowd(crowdData, buf, U, u => tex(u)); if (!alive()) return;
-    const c = makeCrowd(scene, crowdData, people, sun, field, lite ? 110 : 520); c.reach = lite ? 90 : 260; c.detail = lite ? 18 : 32; c.field = lite ? 40 : 70; crowd = c;
+    for (const p of me) { p.body = makeBody(p.model); p.model = p.body.model; p.clip = p.body.clip; }
+    const c = makeCrowd(scene, crowdData, people, sun, field, lite ? 110 : 520); c.reach = lite ? 90 : 260; c.detail = lite ? 18 : 32; c.field = lite ? 40 : 70; c.floor = api.floor; crowd = c;
   })().catch(e => console.warn('crowd unavailable', e));
 
-  return {
-    ready,
+  const api = {
+    floor: null, ready, me, M, get crowd() { return crowd; },
     update(t, cam) {
       uT.value = t; field.update(t); stage.update(t); crowd.update(t, cam);
-      for (let i = 0; i < FL; i++) { const p = walkers[Math.floor(i * walkers.length / FL)]; dm.position.set(p.x - .32, 1.95, p.z - .2); dm.updateMatrix(); poles.setMatrixAt(i, dm.matrix); dm.position.y = 2.85; dm.updateMatrix(); flags.setMatrixAt(i, dm.matrix); }
+      for (let i = 0; i < FL; i++) { const p = walkers[Math.floor(i * walkers.length / FL)]; const hide = crowd.you && Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < 9 ? 60 : 0; dm.position.set(p.x - .32, 1.95 + .1 - hide, p.z - .2); dm.updateMatrix(); poles.setMatrixAt(i, dm.matrix); dm.position.y = 2.95 - hide; dm.updateMatrix(); flags.setMatrixAt(i, dm.matrix); }
       flags.instanceMatrix.needsUpdate = poles.instanceMatrix.needsUpdate = true;
       if (cam.position.distanceTo(tri.position) < 400) { for (let i = 0; i < tp.count; i++) tp.setZ(i, Math.sin(t * 3.4 - tx[i * 3] * .9 + tx[i * 3 + 1] * .3) * .07 * tx[i * 3]); tp.needsUpdate = true; tri.geometry.computeVertexNormals(); }
     },
   };
+  return api;
 }

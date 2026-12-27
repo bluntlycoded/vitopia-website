@@ -36,19 +36,19 @@ void pose(){
 // field: the audience of audience.js, of whom the nearest `most` are drawn here
 export function makeCrowd(scene, { models, fps }, people, sunDir, field, most = 0) {
   const spare = Math.ceil(most / models.length * 1.6);
-  const uF = { value: 0 }, groups = models.map(m => {
-    const list = people.filter(p => p.model === m), n = Math.max(1, list.length + spare);
+  const uF = { value: 0 }, uE = { value: .16 }, own = people.filter(p => p.body).map(p => p.model), groups = [...models, ...own].map((m, i) => {
+    const list = people.filter(p => p.model === m), n = Math.max(1, list.length + (i < models.length ? spare : 0));
     const mat = new THREE.MeshStandardMaterial({ map: m.map, alphaTest: .45, roughness: .82, side: THREE.DoubleSide, envMapIntensity: 1.7 }), tB = { value: m.bones };
     mat.onBeforeCompile = s => {
-      s.uniforms.tBones = tB; s.uniforms.uF = uF;
+      s.uniforms.tBones = tB; s.uniforms.uF = uF; s.uniforms.uE = uE;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + skin + '\nvarying vec3 vTint; varying float vH;')
         .replace('#include <beginnormal_vertex>', 'pose(); vTint = iTint; vH = position.y; vec3 objectNormal = vec3(dot(sk0.xyz, normal), dot(sk1.xyz, normal), dot(sk2.xyz, normal));')
         .replace('#include <begin_vertex>', 'vec4 q0 = vec4(position, 1.); vec3 transformed = vec3(dot(sk0, q0), dot(sk1, q0), dot(sk2, q0));');
       // give tops their own colour, keeping the folds and leaving skin alone
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vH;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vH; uniform float uE;')
         .replace('#include <map_fragment>', `vec4 tx = texture2D(map, vMapUv); float cloth = step(.5, vMapUv.x) * step(.5, vMapUv.y) * smoothstep(.76, .97, tx.a) * smoothstep(.93, .99, vH) * step(0., vTint.x);
           float lum = dot(tx.rgb, vec3(.3, .59, .11)); tx.rgb = mix(tx.rgb, vTint * (.28 + 1.5 * sqrt(lum)), cloth * .9); diffuseColor *= tx;`)
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * .16;');
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uE;');
     };
     // each person's true shadow, flattened on to the ground along the sun's direction
     const sh = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
@@ -59,11 +59,18 @@ export function makeCrowd(scene, { models, fps }, people, sunDir, field, most = 
     return { list, near, far, shade };
   });
   const dm = new THREE.Object3D(), put = (s, p) => { if (s.n >= s.max) return; const i = s.n++; s.o.setMatrixAt(i, dm.matrix); s.an.setXYZW(i, p.clip.start, p.clip.count, p.phase, p.rate); s.ti.setXYZ(i, ...p.tint); };
-  const api = { reach: 260, detail: 60, field: 70, update(t, cam) {
-    uF.value = t * fps;
-    const place = (g, p) => { dm.position.set(p.x, p.y || 0, p.z); dm.rotation.y = p.ry; dm.scale.setScalar(p.size); dm.updateMatrix(); const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z, cam.position.y); put(d < api.detail ? g.near : g.far, p); if (d < api.reach) put(g.shade, p); };
+  // you: someone walking about (walk.js). People step aside for them, and out of the view from the camera behind them
+  const api = { reach: 260, detail: 60, field: 70, you: null, room: 1.15, floor: null, glow: uE, update(t, cam) {
+    uF.value = t * fps; const you = api.you, vx = you ? cam.position.x - you.x : 0, vz = you ? cam.position.z - you.z : 0, vl = vx * vx + vz * vz || 1; const V = cam.matrixWorldInverse.elements, wide = Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
+    const place = (g, p) => {
+      if (p.off) return; let x = p.x, z = p.z, y = p.y || 0; if (p !== you && y < .3 && api.floor) y = (p.move ? api.floor(x, z) : p.fl ??= api.floor(x, z)) + .012;   // on the road or the path, not in it
+      if (you && p !== you && (p.y || 0) < 1) { const k = Math.max(0, Math.min(1, ((x - you.x) * vx + (z - you.z) * vz) / vl)), ax = x - you.x - vx * k, az = z - you.z - vz * k, l = Math.hypot(ax, az), R = api.room; if (l < R) { const f = l > .01 ? (R - l) / l : R; x += ax * f; z += az * f || f; } }
+      const deep = -(V[2] * x + V[6] * (p.y || 0) + V[10] * z + V[14]); if (p !== you && (deep < -8 || Math.abs(V[0] * x + V[4] * (p.y || 0) + V[8] * z + V[12]) > wide * Math.max(0, deep) + 8)) return;   // out of the picture, their shadow too
+      dm.position.set(x, y, z); dm.rotation.set(p.rx || 0, p.ry, p.rz || 0, 'YXZ'); dm.scale.setScalar(p.size); dm.updateMatrix(); const d = Math.hypot(x - cam.position.x, z - cam.position.z, cam.position.y); put(d < api.detail ? g.near : g.far, p);
+      if (d < api.reach) { if (p === you) { dm.position.y = p.floor || 0; dm.updateMatrix(); } put(g.shade, p); }
+    };
     for (const g of groups) { g.near.n = g.far.n = g.shade.n = 0; for (const p of g.list) { p.move?.(t, p); place(g, p); } }
-    if (field) for (const p of field.pick(cam, most, api.field)) place(groups[p.who % groups.length], p);
+    if (field) for (const p of field.pick(cam, most, api.field)) place(groups[p.who % models.length], p);
     // only the filled part of each list goes to the graphics chip
     for (const g of groups) for (const s of [g.near, g.far, g.shade]) { s.o.count = s.n; s.o.visible = s.n > 0; if (s.n) for (const a of [s.o.instanceMatrix, s.an, s.ti]) { a.clearUpdateRanges(); a.addUpdateRange(0, s.n * a.itemSize); a.needsUpdate = true; } }
   } };

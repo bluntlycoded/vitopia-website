@@ -7,7 +7,7 @@ import Lenis from 'lenis';
 import { mountShowcase } from './showcase.js';
 import { mountZones } from './zones.js';
 import { ROUTES, SIGNS, WHO } from './routes.js';
-import { PAGES, slots, footer } from './pages.js';
+import { PAGES, slots, footer, keep } from './pages.js';
 import { createRadio, STATIONS } from './radio.js';
 import { createWebRadio } from './webradio.js';
 import { drawPass, passId } from './pass.js';
@@ -262,7 +262,12 @@ function initCampus() {
     c = await m.mountCampus($('#campus'), { reduced, alive: () => !dead, onProgress(p) { bar?.style.setProperty('--p', p.toFixed(3)); }, onFrame(project) { if (n++ % 30 === 0) look(); used = []; for (const f of flags) { const [px, y, ok] = project(m.MARKS[f.dataset.flag]), half = f._s[0] / 2, x = Math.max(half + 9, Math.min(W - half - 9, px)), on = ok && Math.abs(px - x) < half - 14 && room(x, y, ...f._s, 22), css = on ? `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` : ''; if (on && f._stem !== (f._stem = (px - x).toFixed(0))) f.style.setProperty('--stem', f._stem + 'px'); if (on && f._css !== css) f.style.transform = f._css = css; if (f._on !== on) f.classList.toggle('on', f._on = on); } return room; } });
     if (dead) return c.dispose();
     bar.classList.add('gone'); setTimeout(() => bar.remove(), 700);
-    box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.zoom) return c.zoom(+b.dataset.zoom); $$('[data-stop]').forEach(s => s.setAttribute('aria-pressed', s === b)); b.parentElement.scrollTo({ left: b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' }); c.flyTo(b.dataset.stop); $('.cfact').textContent = PLACES[b.dataset.stop] ?? ''; });
+    // walking the campus fills the screen: inside the website the page around this frame makes the frame that large (CampusPlace.tsx)
+    const tell = on => { if (window.parent !== window) window.parent.postMessage({ vxWalk: on }, location.origin); }, goBtn = $('[data-walk]'); let on = null, asked = false;
+    const walk = async () => { if (asked) return; asked = true; goBtn.disabled = true; tell(true); try { on = await c.walk({ from: $('[data-stop][aria-pressed=true]')?.dataset.stop, names: Object.fromEntries($$('[data-stop]').map(s => [s.dataset.stop, s.textContent])), facts: Object.fromEntries(Object.entries(PLACES).map(([k, s]) => [k, keep(s)])), left(near) { on = null; asked = false; goBtn.disabled = false; tell(false); if (dead) return; pickStop(near || 'overview'); goBtn.focus({ preventScroll: true }); } }); } catch (e) { console.warn('the walk could not start', e); asked = false; goBtn.disabled = false; tell(false); } };
+    const back = e => { if (e.origin === location.origin && e.source === window.parent && e.data?.vxWalk === false) on?.leave(); }; addEventListener('message', back); cleanup.push(() => removeEventListener('message', back));
+    const pickStop = k => { const b = $(`[data-stop="${k}"]`); if (!b) return; $$('[data-stop]').forEach(s => s.setAttribute('aria-pressed', s === b)); b.parentElement.scrollTo({ left: b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' }); c.flyTo(k); $('.cfact').innerHTML = keep(PLACES[k] ?? ''); if (window.parent !== window) window.parent.postMessage({ vxPlace: k }, location.origin); /* inside the website the line about the place stands under the map (CampusPlace.tsx) */ };
+    box.addEventListener('click', e => { const b = e.target.closest('.stops button'); if (!b) return; if ('walk' in b.dataset) return void walk(); if (b.dataset.zoom) return c.zoom(+b.dataset.zoom); pickStop(b.dataset.stop); });
   }).catch(e => { if (dead) return; console.warn('3D campus unavailable', e); $('.ctext p').textContent = 'The 3D view could not start on this device. Use the Google Maps link below instead.'; $('.stops').remove(); $('.cload')?.remove(); });
   cleanup.push(() => { dead = true; ro.disconnect(); c?.dispose(); });
   if (gpu() !== 'none') return void open();

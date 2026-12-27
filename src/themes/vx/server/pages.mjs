@@ -1410,6 +1410,7 @@ var FEST = () => [
 ].filter((f) => f[0] > 0);
 var EVENTS = () => MARQUEE ?? [...new Set([...SPORTS, ...STAGE].flatMap((g) => g.rows.map((r) => r[0])).concat(["Vasudaikam", "Pro-shows"]))];
 var rupees = (n) => "₹" + n.toLocaleString("en-IN");
+var keep = (s) => String(s).replace(/(<[^>]*>)|([^\s<>\u2013-]+(?:[\u2013-][^\s<>\u2013-]+)+)/g, (m, tag, w) => tag || w.length > 23 || /@|\/\//.test(w) ? m : `<span class="nw">${w}</span>`);
 var head = (t) => `<div class="rule"><h2>${t}</h2></div>`;
 var zoneCards = (not) => Object.entries(Z).filter(([k, z]) => z.path && k !== not).map(([k, z]) => `
   <a class="zcard" href="${z.path}" data-zone="${k}" style="--ac:${z.accent}"><img src="/art/card${[
@@ -1619,13 +1620,14 @@ var contact = () => `<section class="hero zhero"><div class="htext"><h1>Contact<
 <section class="wrap people">${PEOPLE.map((g) => `<div><h2>${g.group}</h2><ul>${g.list.map(([n, r, m]) => `<li><b>${n}</b><span>${r}</span><a href="mailto:${m}">${m}</a></li>`).join("")}</ul></div>`).join("")}</section>
 <section class="wrap maker msg"><div><h2>Send a message</h2><p>This opens your email app with the message filled in.</p></div><form id="mail"><label for="ms">Subject</label><select id="ms" name="subject"><option>General question</option><option>Registration issue</option><option>Sponsorship</option><option>Technical support</option></select><label for="mb">Message</label><textarea id="mb" name="body" rows="5" required></textarea><button class="btn">Write the email</button></form></section>`;
 var campus = () => `<section class="campus"><canvas id="campus" role="img" aria-label="A 3D model of the whole VIT-AP campus in morning sun, built from map data. Drag to look around."></canvas>
-  <p class="cload" role="status">Loading the campus</p><div class="ctext"><h1>The campus in 3D</h1><p>Drag to look around. Pick a place to fly there.</p><p class="cfact" aria-live="polite">${PLACES.overview}</p></div>
+  <p class="cload" role="status">Loading the campus</p><div class="ctext"><h1>The campus in 3D</h1><p><span class="nw">Drag to look around.</span> <span class="nw">Pick a place to fly there.</span></p></div>
   ${[
 	"sports",
 	"stage",
 	"vasudaikam"
 ].map((k) => `<a class="flag" href="${Z[k].path}" data-flag="${k}" style="--ac:${Z[k].accent}">${Z[k].name}</a>`).join("")}
-  <div class="stops"><div role="group" aria-label="Fly to">${Object.entries(STOPS).map(([k, n]) => `<button type="button" data-stop="${k}" aria-pressed="${k === "overview"}">${n}</button>`).join("")}</div><div role="group" aria-label="Zoom"><button type="button" data-zoom=".75" aria-label="Zoom in">+</button><button type="button" data-zoom="1.33" aria-label="Zoom out">−</button></div></div></section>
+  <div class="stops"><div role="group" aria-label="Fly to">${Object.entries(STOPS).map(([k, n]) => `<button type="button" data-stop="${k}" aria-pressed="${k === "overview"}">${n}</button>`).join("")}</div><div class="cside"><div><button type="button" class="cwalk" data-walk><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4M8 22l2.5-6L9 12.5V8.5l4-1.5 2 3.5 3 1M12.5 14l2.5 3 1 5M9 8.5 6.500 10 6 13"/></svg>Walk the campus</button></div><div role="group" aria-label="Zoom"><button type="button" data-zoom=".75" aria-label="Zoom in">+</button><button type="button" data-zoom="1.33" aria-label="Zoom out">−</button></div></div></div></section>
+<p class="wrap note cfact" aria-live="polite">${keep(PLACES.overview)}</p>
 <p class="wrap note camp">Modelled in Blender from OpenStreetMap footprints, roads and courts (© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL) and checked against Google Earth imagery. Heights follow mapped floor counts; where none is mapped they are estimated. The stage, crowd, rally, gate and cars are illustrative. People: Microsoft Rocketbox. Trees: EZ-Tree. Sky and ground textures: Poly Haven. <a href="${LINKS.map}" target="_blank" rel="noopener">Directions on Google Maps</a></p>`;
 var PAGES = {
 	home,
@@ -1641,4 +1643,4 @@ var PAGES = {
 	accommodation,
 	...NEWPAGES
 };
-export { PAGES, applyData };
+export { PAGES, PLACES, applyData };

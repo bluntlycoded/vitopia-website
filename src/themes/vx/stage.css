@@ -66,11 +66,16 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 
 /* their 3D campus on the Campus map page */
 .vx-campus { margin-bottom: 2rem; }
-.vx-campus iframe { display: block; width: 100%; height: clamp(340px, 100svh - 260px, 760px); border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent); border-radius: 18px; background: #0b1622; }
+.vx-campus iframe { display: block; width: 100%; height: clamp(300px, 100svh - 370px, 760px); border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent); border-radius: 18px; background: #0b1622; }
+/* while someone walks the campus the frame fills the screen, clear of a notch (CampusPlace.tsx sets the class) */
+html.vx-walking { overflow: hidden; } html.vx-walking body > :not(:has(.vx-campus)) { visibility: hidden; }
+.vx-walking .vx-campus iframe { position: fixed; z-index: 2147483000; inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-width: none; border: 0; border-radius: 0; box-shadow: 0 0 0 100vmax #0b1622; }
 .vx-campus p { margin-top: .6rem; font-size: .85rem; opacity: .75; }
+/* the line about the place picked in the map; its room is kept, so the words below do not jump from place to place */
+.vx-campus .vx-place { position: relative; max-width: none; min-height: 1.45em; margin-top: .8rem; padding-left: 1.35rem; font-size: 1rem; line-height: 1.45; font-weight: 600; opacity: 1; } .vx-place::before { content: ""; position: absolute; left: .2rem; top: calc(.725em - 4.5px); width: 9px; height: 9px; border-radius: 2px; rotate: 45deg; background: var(--primary); }
 @media (max-width: 700px) { .vx-campus iframe { border-radius: 12px; } }
-/* with the bar along the bottom: the map ends above the song button, so its row of places can be seen and pressed at once */
-@media (max-width: 1179px) { .vx-campus iframe { height: clamp(340px, 100svh - 350px, 760px); } }
+/* with the bar along the bottom: the map and the line under it end above the song button, so a place can be pressed and read about at once */
+@media (max-width: 1179px) { .vx-campus iframe { height: clamp(250px, 100svh - 415px, 760px); } }
 
 /* every page's right side: the left menu's own dial, dots and lettering, mirrored, with the social pages on it */
 .my-orbit-r { left: auto; right: 0; }

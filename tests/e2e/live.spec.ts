@@ -22,7 +22,7 @@ test("switching the theme reaches open tabs, new visitors and survives reloads",
   await expect(a.locator("canvas")).toHaveCount(await draws3d(a) ? 3 : 1); expect(problems).toEqual([]);
 });
 test("Maya's home page: its sponsor cards stand side by side, and its light and dark switch reaches the page around its frame", async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const admin = await bossPage(browser), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p);
   await activate(admin, "Maya"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), sw = p.locator(".my-top .mode-switch"), cards = home.locator(".vx-belt-run ul:first-child li");
   await expect(cards.first()).toBeAttached({ timeout: 25_000 }); const edges = await cards.evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; })); edges.slice(1).forEach(([left], i) => expect(left!).toBeGreaterThanOrEqual(edges[i]![1]!));
@@ -46,6 +46,13 @@ test("Maya's home page: its sponsor cards stand side by side, and its light and 
   await p.locator(".menu-btn").click(); await p.locator("dialog.menu").getByRole("button", { name: "VITopia Radio" }).click(); await expect(p).toHaveURL(/\/$/); await expect(p.locator("dialog.menu")).toBeHidden(); await expect(home.locator("#radio")).toBeVisible();
   for (const [width, height] of [[1366, 640], [667, 375], [360, 640], [390, 844]] as const) { await p.setViewportSize({ width, height }); await home.locator("#radio [data-close]").click({ trial: true, timeout: 15_000 }); }
   await radio(false); await p.setViewportSize(was);
+  // the line about a place stands under the 3D map, not on it, and follows the button pressed in the map
+  await p.goto("/campus-map"); const line = p.locator(".vx-place"), map = p.frameLocator(".vx-campus iframe"), pick = (k: string) => p.evaluate((vxPlace) => postMessage({ vxPlace }, location.origin), k);
+  await expect(line).toContainText("200 acres"); await expect(map.locator(".ctext h1")).toBeVisible({ timeout: 15_000 }); await expect(map.locator(".cfact")).toBeHidden();
+  await pick("hostels"); await expect(line).toContainText("MH-1 to MH-7"); await pick("toString"); await expect(line).toContainText("MH-1 to MH-7");
+  // walking the campus fills the screen; the phone's back button ends it on the same page
+  await expect(map.locator(".cload")).toHaveCount(0, { timeout: 60_000 }); await map.locator(".cwalk").click(); await expect(map.locator(".onfoot.in")).toBeVisible({ timeout: 30_000 }); await expect(p.locator("html")).toHaveClass(/vx-walking/);
+  await expect.poll(async () => (await p.locator(".vx-campus iframe").boundingBox())!.height).toBe(844); await expect(map.locator(".wcount")).toContainText("of 11 places"); await p.goBack(); await expect(map.locator(".onfoot")).toHaveCount(0); await expect(p.locator("html")).not.toHaveClass(/vx-walking/); await expect(p).toHaveURL(/campus-map$/);
   await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
   await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
 });
