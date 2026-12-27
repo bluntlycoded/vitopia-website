@@ -163,7 +163,9 @@ declare global { interface Window { __vx?: { go(href: string, zone?: string): vo
 const FADE = 700;
 export function VxStage({ start: first }: { start: boolean }) {
   const path = useSitePath(), router = useRouter(), home = path === "/";
-  const [shown, setShown] = useState(first), [out, setOut] = useState(false), [away, setAway] = useState(!first), [zoom, setZoom] = useState(false), [radio, setRadio] = useState(false), frame = useRef<HTMLIFrameElement>(null);
+  const [shown, setShown] = useState(first), [fading, setOut] = useState(false), [gone, setAway] = useState(!first), [zoom, setZoom] = useState(false), [radio, setRadio] = useState(false), frame = useRef<HTMLIFrameElement>(null);
+  // on the home page the frame is always there: the timer below can end just as the visitor comes back, and its "put away" would then arrive last and leave an empty page
+  const out = fading && !home, away = gone && !home;
   useEffect(() => {
     stopped = quiet();
     let seen = matchMedia("(prefers-reduced-motion: reduce)").matches; try { seen ||= !!sessionStorage.getItem("vx:intro"); } catch { /* storage blocked: the welcome screen shows */ }
@@ -183,7 +185,7 @@ export function VxStage({ start: first }: { start: boolean }) {
   }, [path]);
   // arriving shows the frame; leaving fades it out over the next page, then keeps it loaded and resting, so coming back is instant
   const [was, setWas] = useState(home);
-  if (home !== was) { setWas(home); if (home) { setShown(true); setOut(false); setAway(false); setZoom(false); } else setOut(true); }
+  if (home !== was) { setWas(home); if (home) { setShown(true); setOut(false); setAway(false); setZoom(false); } else { setAway(false); setOut(true); } }
   useEffect(() => {
     if (!out) return;
     const t = setTimeout(() => { setAway(true); setOut(false); setZoom(false); }, FADE + (zoom ? 500 : 0)); return () => clearTimeout(t);

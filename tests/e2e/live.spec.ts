@@ -63,6 +63,8 @@ test("the song is a circle while the page moves, and a pill only where it covers
 const mayaOn = async (browser: Browser) => { const admin = await bossPage(browser); if (!/data-theme="maya"/.test(await (await admin.request.get("/")).text())) await activate(admin, "Maya"); await admin.context().close(); };
 /** The home page opened for the first time, on its way through the drone's flight. */
 async function firstVisit(browser: Browser, size: { width: number; height: number }, before?: () => void) {
+  if (process.env.CI) console.log(`left open by earlier tests: ${browser.contexts().flatMap((c) => c.pages()).length} pages`);
+  if (!process.env.KEEP_PAGES) await Promise.all(browser.contexts().map((c) => c.close())); // pages that earlier tests left open go on drawing their 3D, and leave a machine of two processors nothing for this one
   const page = await (await browser.newContext({ viewport: size })).newPage(), errors = watch(page), asked: string[] = []; if (before) await page.addInitScript(before);
   await page.addInitScript(() => { const w = window as unknown as { __beats?: Record<string, number> }; new MutationObserver(() => { const e = document.querySelector<HTMLElement>("#intro"), b = (w.__beats ??= {}); if (!e) return; if (e.dataset.beat) b[e.dataset.beat] ??= Math.round(performance.now()); if (e.classList.contains("flying")) b.flying ??= Math.round(performance.now()); }).observe(document, { subtree: true, childList: true, attributes: true }); });
   let threads = 0; page.on("worker", () => { threads++; }); page.on("request", (q) => { asked.push(q.url()); }); await page.goto("/");
@@ -84,10 +86,16 @@ for (const [how, size, before] of [["on a computer", { width: 1366, height: 768 
     expect(await v.moves(part)).toBeGreaterThan(1); expect(v.errors.filter((e) => !/youtube|ERR_|Failed to load resource/i.test(e))).toEqual([]); await v.page.context().close();
   });
 for (const silent of ["still", "fly"]) test(`a drawing thread that goes silent at "${silent}" does not keep anybody in the opening`, async ({ browser }) => {
-  await mayaOn(browser); const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await mayaOn(browser); if (!process.env.KEEP_PAGES) await Promise.all(browser.contexts().map((c) => c.close())); const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await page.addInitScript((w) => { const post = Worker.prototype.postMessage as (...a: unknown[]) => void; Worker.prototype.postMessage = function (this: Worker, ...a: unknown[]) { if ((a[0] as { does?: string }).does !== w) post.apply(this, a); }; }, silent); await page.goto("/");
   const home = page.frameLocator("iframe.vx-frame"); await expect(home.locator('#intro[data-beat="welcome"]')).toBeAttached({ timeout: 45_000 });
   await home.locator(".enter").evaluate((b: HTMLElement) => b.click()); await expect(home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await page.context().close();
+});
+test("coming back to the home page while it is still fading out never leaves it empty", async ({ browser }) => {
+  await mayaOn(browser); const v = await firstVisit(browser, { width: 390, height: 844 }, () => sessionStorage.setItem("vx:intro", "1")), frame = v.page.locator("iframe.vx-frame"); await expect(v.home.locator("#hero")).toBeAttached({ timeout: 40_000 });
+  const go = (to: string) => v.page.evaluate((u) => (window as unknown as { __vx: { go(u: string): void } }).__vx.go(u), to);
+  for (let i = 0; i < 14; i++) { await go("/sports"); await expect(v.page).toHaveURL(/sports$/); await v.page.waitForTimeout(520 + i * 20); await go("/"); await expect(v.page).toHaveURL(/3100\/$/); await v.page.waitForTimeout(900); await expect(frame).not.toHaveAttribute("data-away"); await expect(frame).toBeVisible(); }
+  await v.page.context().close();
 });
 test("YouTube is asked for only once somebody is there, and pictures come once, in the small form", async ({ browser }) => {
   await mayaOn(browser); const v = await firstVisit(browser, { width: 1366, height: 768 });
