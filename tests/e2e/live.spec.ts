@@ -64,6 +64,7 @@ const mayaOn = async (browser: Browser) => { const admin = await bossPage(browse
 /** The home page opened for the first time, on its way through the drone's flight. */
 async function firstVisit(browser: Browser, size: { width: number; height: number }, before?: () => void) {
   const page = await (await browser.newContext({ viewport: size })).newPage(), errors = watch(page), asked: string[] = []; if (before) await page.addInitScript(before);
+  await page.addInitScript(() => { const w = window as unknown as { __beats?: Record<string, number> }; new MutationObserver(() => { const e = document.querySelector<HTMLElement>("#intro"), b = (w.__beats ??= {}); if (!e) return; if (e.dataset.beat) b[e.dataset.beat] ??= Math.round(performance.now()); if (e.classList.contains("flying")) b.flying ??= Math.round(performance.now()); }).observe(document, { subtree: true, childList: true, attributes: true }); });
   let threads = 0; page.on("worker", () => { threads++; }); page.on("request", (q) => { asked.push(q.url()); }); await page.goto("/");
   const home = page.frameLocator("iframe.vx-frame"), welcome = home.locator('#intro[data-beat="welcome"]');
   /** How many different pictures a part of the screen shows, looked at six times: more than one means that it moves. */
@@ -73,7 +74,8 @@ async function firstVisit(browser: Browser, size: { width: number; height: numbe
 for (const [how, size, before] of [["on a computer", { width: 1366, height: 768 }, undefined], ["on a phone", { width: 390, height: 844 }, undefined], ["on a tablet", { width: 820, height: 1180 }, undefined], ["in a browser that draws on the page itself", { width: 1366, height: 768 }, () => { delete (HTMLCanvasElement.prototype as { transferControlToOffscreen?: unknown }).transferControlToOffscreen; }]] as const)
   test(`the opening plays and the painting behind the home page keeps moving ${how}`, async ({ browser }) => {
     await mayaOn(browser); const v = await firstVisit(browser, size, before);
-    await expect(v.home.locator("#intro.flying")).toBeAttached({ timeout: 40_000 }); await expect(v.welcome).toBeAttached({ timeout: 60_000 }); expect(v.threads()).toBe(before ? 0 : 1);
+    await expect(v.welcome).toBeAttached({ timeout: 60_000 }); const beats = await v.home.locator("html").evaluate(() => (window as unknown as { __beats: Record<string, number> }).__beats); if (process.env.CI) console.log(`opening ${how}: ${JSON.stringify(beats)}`);
+    expect(beats.flying, `the drone flew: ${JSON.stringify(beats)}`).toBeGreaterThan(0); expect(v.threads()).toBe(before ? 0 : 1);
     await v.home.locator(".enter").evaluate((b: HTMLElement) => b.click()); await expect(v.home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await expect(v.home.locator("html")).toHaveClass(/\blive\b/);
     const box = (await v.home.locator("#gl").boundingBox())!, part = { x: Math.round(size.width * .2), y: Math.round(box.y + box.height * .25), width: Math.round(size.width * .6), height: Math.round(box.height * .4) };
     expect(await v.moves(part)).toBeGreaterThan(1);
@@ -81,6 +83,12 @@ for (const [how, size, before] of [["on a computer", { width: 1366, height: 768 
     await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await v.page.goBack(); await expect(v.page).toHaveURL(/3100\/$/); await v.page.waitForTimeout(2500);
     expect(await v.moves(part)).toBeGreaterThan(1); expect(v.errors.filter((e) => !/youtube|ERR_|Failed to load resource/i.test(e))).toEqual([]); await v.page.context().close();
   });
+for (const silent of ["still", "fly"]) test(`a drawing thread that goes silent at "${silent}" does not keep anybody in the opening`, async ({ browser }) => {
+  await mayaOn(browser); const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await page.addInitScript((w) => { const post = Worker.prototype.postMessage as (...a: unknown[]) => void; Worker.prototype.postMessage = function (this: Worker, ...a: unknown[]) { if ((a[0] as { does?: string }).does !== w) post.apply(this, a); }; }, silent); await page.goto("/");
+  const home = page.frameLocator("iframe.vx-frame"); await expect(home.locator('#intro[data-beat="welcome"]')).toBeAttached({ timeout: 45_000 });
+  await home.locator(".enter").evaluate((b: HTMLElement) => b.click()); await expect(home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await page.context().close();
+});
 test("YouTube is asked for only once somebody is there, and pictures come once, in the small form", async ({ browser }) => {
   await mayaOn(browser); const v = await firstVisit(browser, { width: 1366, height: 768 });
   await expect(v.welcome).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube/.test(u))).toEqual([]);

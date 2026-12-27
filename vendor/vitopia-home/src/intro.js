@@ -24,9 +24,9 @@ export async function playIntro({ el, ready, wake, welcome, done, patience }) {
   try {
     const img = await bitmap('flaglogo-2027', { small: true }); if (stop()) return;   // unpacked beside the page's own work, not in the middle of it
     flight = await openFlight(el.querySelector('canvas'), { w: innerWidth, h: innerHeight, dpr: Math.min(devicePixelRatio, gpu() === 'fine' ? 2 : 1), img }); addEventListener('resize', size); size();
-    if (stop()) return; beat('dawn'); await Promise.all([ready, sleep(200)]); if (stop()) return; flying = true; film.load();
-    await flight.still(); await sleep(30); if (over) return; el.classList.add('flying');
-    await flight.fly(); if (over) return;
+    if (stop()) return; beat('dawn'); await Promise.all([ready, sleep(200)]); if (stop()) return; film.load();
+    await flight.still(); await sleep(30); if (stop()) return; flying = true; el.classList.add('flying');   // only now: until the drone has been drawn once, the clock above still leads to the welcome
+    await Promise.race([flight.fly(), sleep(15000)]); if (over) return;   // about five seconds; a drawing thread that has gone silent must not keep anybody here
     hello(); setTimeout(tidy, 1000);   // letting go of the 3D costs a few frames: after the welcome has faded in, not during
   } catch (e) { if (gone) return; console.warn('Opening skipped', e); finish(); }
 }
