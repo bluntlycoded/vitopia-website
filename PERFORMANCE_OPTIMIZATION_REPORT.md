@@ -40,7 +40,8 @@ Google's own last report of the live site (26 December, with the opening hidden)
 | Edge: computer, tablet and phone sizes | Moves, also after going to another page and back |
 | Edge without a graphics chip | Moves |
 | Edge with the drawing thread taken away (what older Safari gets) | Moves |
-| Hidden tab, or another page in front | Rests, then carries on |
+| Another page in front | Carries on when the visitor comes back |
+| Hidden tab | Written to rest and carry on, as before. Not tested by itself |
 | "Reduce motion" on the device | Respected as before |
 | Safari's and Firefox's engines | A check for them runs on GitHub (`engines` in `checks.yml`). See its result there |
 | A real iPhone, a real Android phone, a real Safari | **Not tested** |
