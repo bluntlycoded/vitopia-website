@@ -57,8 +57,9 @@ const home = () => `
 ${guest()}
 ${glance()}
 
-<section class="count wrap"><div><h2>${D.COUNT_TITLE}</h2><p class="cwhere">VIT-AP campus, Amaravati</p><div class="digits">${D.DAYLIST.map(([d, w]) => `<div><b>${d}</b><span>${w}</span></div>`).join('')}</div></div>
-  <div><p>Register once, as a VIT-AP student or as a guest from another college. The sports begin in the weeks before; the schedule has every day and venue.</p><div class="btns"><a class="btn" href="/passes">Get passes</a><a class="btn ghost" href="/schedule">Open the schedule</a></div></div></section>
+<section class="wrap days" aria-labelledby="daysh"><h2 id="daysh">${D.COUNT_TITLE}</h2>
+  <div class="wrist"><p>VIT-AP campus, Amaravati</p><ul class="coins">${D.DAYLIST.map(([d, w]) => `<li><b>${d}</b><span>${w}</span></li>`).join('')}</ul><a class="clasp" href="/passes">Get passes</a></div>
+  <p class="dline">One registration, for VIT-AP students and guests from other colleges. Sports begin in the weeks before. <a href="/schedule">Open the schedule</a></p></section>
 
 ${!D.SCHEDULE.length ? '' : `<section class="wrap" id="schedule">${head('Three days on campus')}
   <div class="tabs" role="tablist" aria-label="Festival day">${D.SCHEDULE.map((d, i) => `<button role="tab" id="t${i}" aria-controls="slots" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-day="${i}">${d.day}<i>${d.date}</i></button>`).join('')}</div>
@@ -69,15 +70,10 @@ ${!D.SCHEDULE.length ? '' : `<section class="wrap" id="schedule">${head('Three d
   ${D.HISTORY.length ? editions('hed') : ''}</div></section>
 
 <section class="host"><div class="wrap">${head('Hosted at <span class="nw">VIT-AP</span>, Amaravati')}
-  <div class="hgrid"><div><p class="motto">${D.UNI.motto}</p><p>${D.UNI.about}</p><p class="vision"><b>Vision</b>${D.UNI.vision}</p>
-    <div class="btns">${out(D.UNI.site, 'Visit vitap.ac.in')}<a class="btn ghost" href="/campus">Walk the campus in 3D</a></div></div>
-  <ul class="nums uni">${D.UNI.stats.map(([n, p, a, b]) => `<li><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span><i>${b}</i></li>`).join('')}</ul></div>
-  <p class="schools"><b>Eight schools</b>${D.UNI.schools.join(' · ')}</p></div></section>
-
-${cta('Partner with VITopia', 'Three days, a whole campus and every college that comes to play. Put your brand at the centre of it.</p><p class="pmail">Partnership enquiries<a href="mailto:' + D.SPONSOR_MAIL + '">' + D.SPONSOR_MAIL + '</a>', '<a class="btn" href="/sponsors">Sponsors &amp; partners</a><a class="btn ghost" href="/team">Meet the team</a>')}
-${!D.FAQ.length ? '' : `<section class="wrap faq" aria-labelledby="faqh">${head('<span id="faqh">Questions, answered</span>')}
-  <div>${D.FAQ.map(([q, a], i) => `<details${i ? '' : ' open'}><summary><i>${String(i + 1).padStart(2, '0')}</i>${q}</summary><p>${a}</p></details>`).join('')}</div>
-  <p class="note">Still stuck? <a href="/contact">Write to the right desk</a> or mail <a href="mailto:${D.CONVENOR_MAIL}">${D.CONVENOR_MAIL}</a>.</p></section>`}` + touch();
+  <div class="post"><a class="pcard" href="/campus"><img src="/art/campus-card.webp" alt="The Central Block of VIT-AP, drawn in 3D" width="1200" height="675" loading="lazy" decoding="async"><b>${D.UNI.motto}</b><span>Walk the campus in 3D</span></a>
+  <ul class="stamps">${D.UNI.stats.map(([n, p, a, , d]) => `<li><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span></div></li>`).join('')}</ul></div>
+  <div class="pmore"><details><summary>More about VIT-AP</summary><div><p>${D.UNI.about}</p><p><b>Vision</b> ${D.UNI.vision}</p><p><b>Eight schools</b> ${D.UNI.schools.join(', ')}</p><p><b>In numbers</b> ${D.UNI.stats.map(([n, p, a, b]) => `${n}${p} ${a} ${b}`).join('; ')}</p></div></details>${out(D.UNI.site, 'Visit vitap.ac.in')}</div></div></section>
+` + touch();
 
 const board = (groups, cols, row) => groups.map(g => `
   <section class="board wrap"><div class="art" style="${crop(g.art)}" role="presentation"></div>
@@ -121,8 +117,8 @@ const ini = n => n.replace(/^(Dr|Mr|Ms|Mrs|Miss)\.?\s+/i, '').split(/\s+/).filte
 const hero = (h, p, btns = '') => `<section class="hero zhero"><div class="htext"><h1>${h}</h1><p>${p}</p>${btns ? `<div class="btns">${btns}</div>` : ''}</div></section>`;
 const card = ([n, r, m]) => `<li class="person"><i aria-hidden="true">${ini(n)}</i><b>${n}</b><span>${r}</span>${m ? `<a href="mailto:${m}">${m}</a>` : ''}</li>`;
 
-const touch = () => `<section class="touch" id="contact"><div class="wrap tgrid"><div><h2>Get in touch</h2><p>${D.CONVENOR.tagline}</p><a class="btn" href="mailto:${D.CONVENOR.mail}">Write to us</a></div>
-  <dl>${D.CONVENOR.name ? `<div><dt>${D.CONVENOR.role}</dt><dd>${D.CONVENOR.name}</dd></div>` : ''}<div><dt>Enquiries</dt><dd><a href="mailto:${D.CONVENOR.mail}">${D.CONVENOR.mail}</a></dd></div></dl></div></section>`;
+const touch = () => `<section class="touch" id="contact"><div class="wrap">${head('Get in touch')}<p class="tline">${D.CONVENOR.tagline}</p>
+  <dl>${D.CONVENOR.name ? `<div><dt>${D.CONVENOR.role}</dt><dd>${D.CONVENOR.name}</dd></div>` : ''}<div><dt>Enquiries</dt><dd><a href="mailto:${D.CONVENOR.mail}">${D.CONVENOR.mail}</a></dd></div></dl><p><a class="btn" href="mailto:${D.CONVENOR.mail}">Write to us</a></p></div></section>`;
 const team = () => hero('The team', 'The people behind VITopia.', '<a class="btn" href="#join">Join a student team</a><a class="btn ghost" href="#contact">Get in touch</a>')
   + `<section class="wrap crew"><p class="lede2">VITopia 2027 is organised by faculty coordinators, working with student teams on every desk to bring three days of sport, music and culture to the VIT-AP campus.</p>
     <div><h2>Convenor</h2><div class="conv"><i aria-hidden="true">${ini(D.CONVENOR.name)}</i><div><span>${D.CONVENOR.role}</span><b>${D.CONVENOR.name}</b><a href="mailto:${D.CONVENOR.mail}">Enquiries · ${D.CONVENOR.mail}</a></div></div></div></section>`

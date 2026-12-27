@@ -13,9 +13,13 @@ import { SongDisc } from "./SongDisc";
 
 // ---------- the song: the sound of VIT-AP's VITopia film, a file of this site, looping. Its name carries a code of its contents: a new file needs a new name
 const SONG = "/song/vitopia-9c09adf2.mp3";
-type State = { playing: boolean; muted: boolean; held: boolean };
+type State = { playing: boolean; muted: boolean; held: boolean; volume: number };
+/** How loud the visitor likes it, kept for the next visit. */
+const LOUD = "vx:volume", loud = (v?: number) => { try { if (v !== undefined) localStorage.setItem(LOUD, String(v)); const n = parseFloat(localStorage.getItem(LOUD) ?? ""); return n >= 0 && n <= 1 ? n : .8; } catch { return v ?? .8; } };
+/** iPhones and iPads leave loudness to their own buttons: a page's setting is ignored there. */
+const canSet = () => { const a = new Audio(); a.volume = .5; return a.volume === .5; };
 
-let state: State = { playing: false, muted: false, held: false }, audio: HTMLAudioElement | null = null, want = false, held = false;
+let state: State = { playing: false, muted: false, held: false, volume: .8 }, audio: HTMLAudioElement | null = null, want = false, held = false;
 const subs = new Set<() => void>(), emit = (p: Partial<State>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
 /** On phones the song rests while the site is out of sight (another app, a locked screen), and carries on when it is back. */
 let resting = false;
@@ -25,7 +29,7 @@ const rests = () => {
 };
 function player(): HTMLAudioElement {
   if (audio) return audio;
-  const a = (audio = new Audio()); a.loop = true; a.preload = "metadata"; a.volume = .8; a.src = SONG;
+  const a = (audio = new Audio()); a.loop = true; a.preload = "metadata"; state = { ...state, volume: loud() }; a.volume = state.volume; a.src = SONG;
   a.onplaying = () => { if (!want || held) a.pause(); else emit({ playing: true }); };
   // a pause that the site did not ask for is the visitor's own: headphones pulled out, or the phone's own controls
   a.onpause = () => { if (!held && !resting) want = false; emit({ playing: false }); };
@@ -158,6 +162,7 @@ export const song = {
   get ready() { return true; },
   toggle() { waiting = false; if (!state.playing) { stopped = quiet(false); emit({ muted: false }); song.play(); } else { song.pause(); } },
   pause() { want = false; stopped = quiet(true); audio?.pause(); },
+  volume(v: number) { loud(v); if (audio) audio.volume = v; emit({ volume: v }); },
   isOn: () => state.playing && !state.muted,
 };
 const useSong = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state, () => state);
@@ -177,7 +182,7 @@ export function SongDock() {
       <span className="vx-eq" aria-hidden><i /><i /><i /><i /></span><b>VITopia song</b></button>
     <button type="button" aria-pressed={s.playing} disabled={s.held} onClick={() => song.toggle()}>{s.held ? "Radio on" : s.playing ? "Pause" : "Play"}</button>
   </section>
-    {disc && <SongDisc from={disc.from} playing={s.playing} held={s.held} onToggle={song.toggle} onClose={() => setDisc(null)} progress={progress} position={position} />}</>;
+    {disc && <SongDisc from={disc.from} playing={s.playing} held={s.held} onToggle={song.toggle} volume={canSet() ? s.volume : null} onVolume={song.volume} onClose={() => setDisc(null)} progress={progress} position={position} />}</>;
 }
 
 // ---------- the home page's frame

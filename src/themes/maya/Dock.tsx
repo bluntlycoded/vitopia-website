@@ -1,10 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { CalendarDays, Drama, House, Mic2, Ticket, Trophy } from "lucide-react";
+import { CulturalsIcon, HomeIcon, RegisterIcon, ScheduleIcon, ShowsIcon, SportsIcon } from "./DockIcons";
 import { NavLink, SiteLink, useSitePath } from "@/components/shared/SiteContext";
 
-const TABS = [["/sports", "Sports", Trophy], ["/culturals", "Culturals", Drama], ["/pro-shows", "Pro shows", Mic2], ["/schedule", "Schedule", CalendarDays], ["/registration", "Register", Ticket]] as const;
+const TABS = [["/sports", "Sports", SportsIcon], ["/culturals", "Culturals", CulturalsIcon], ["/pro-shows", "Pro shows", ShowsIcon], ["/schedule", "Schedule", ScheduleIcon], ["/registration", "Register", RegisterIcon]] as const;
 const MIDDLE = 2;
 /** Which tab leaves the bar to make room for Home: that of the open page, the middle one on a page without a tab, none (-1) on the home page. */
 const placeOf = (path: string) => { if (path === "/") return -1; const i = TABS.findIndex(([h]) => path === h || path.startsWith(h + "/") || (h === "/culturals" && path === "/non-prime")); return i < 0 ? MIDDLE : i; };
@@ -25,5 +25,5 @@ export function Dock() {
     const look = (t: number) => { if (target >= 0 && performance.now() - left.current < 4000) { id = requestAnimationFrame(look); return; } calm = last && t - last < 40 ? calm + 1 : 0; last = t; if (calm >= (target < 0 ? 14 : 3) || performance.now() - from > 1500) setPlace(target); else id = requestAnimationFrame(look); };
     id = requestAnimationFrame(look); return () => cancelAnimationFrame(id);
   }, [place, target]);
-  return <nav className="my-dock" aria-label="Quick links" onClickCapture={() => { clearTimeout(go.current); left.current = -1e9; }}>{TABS.map(([h, l, I], i) => <div key={h} className="dock-slot" data-out={i === place || undefined} data-home={(i === MIDDLE && place >= 0) || undefined} data-move={place < 0 || i === place ? undefined : i > place && i <= MIDDLE ? "left" : i < place && i >= MIDDLE ? "right" : undefined}><NavLink href={h}><I size={20} aria-hidden /><span>{l}</span></NavLink>{i === MIDDLE && <SiteLink href="/" className="dock-home" onClick={home}><i aria-hidden><House size={20} /></i><span>Home</span></SiteLink>}</div>)}</nav>;
+  return <nav className="my-dock" aria-label="Quick links" onClickCapture={() => { clearTimeout(go.current); left.current = -1e9; }}>{TABS.map(([h, l, I], i) => <div key={h} className="dock-slot" data-out={i === place || undefined} data-home={(i === MIDDLE && place >= 0) || undefined} data-move={place < 0 || i === place ? undefined : i > place && i <= MIDDLE ? "left" : i < place && i >= MIDDLE ? "right" : undefined}><NavLink href={h}><b className="dk"><I /></b><span>{l}</span></NavLink>{i === MIDDLE && <SiteLink href="/" className="dock-home" onClick={home}><i aria-hidden><HomeIcon /></i><span>Home</span></SiteLink>}</div>)}</nav>;
 }

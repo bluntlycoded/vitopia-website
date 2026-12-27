@@ -793,37 +793,43 @@ var UNI = {
 			200,
 			"",
 			"acres",
-			"of campus in Amaravati"
+			"of campus in Amaravati",
+			"M12 21v-7M12 14 8.5 11M12 12l3-2.5M7 15a4 4 0 0 1-1.6-7.6A6.5 6.5 0 0 1 18 6.6 4.4 4.4 0 0 1 17 15ZM4 21h16"
 		],
 		[
 			8,
 			"",
 			"schools",
-			"from engineering to law and business"
+			"from engineering to law and business",
+			"m2 9 10-5 10 5-10 5ZM6 11.5V16c3 3 9 3 12 0v-4.500M22 9v6"
 		],
 		[
 			70,
 			"+",
 			"clubs",
-			"technical, cultural, regional and social"
+			"technical, cultural, regional and social",
+			"M4 5h16v6a8 8 0 0 1-16 0ZM8 10h2M14 10h2M8.500 14c2 2 5 2 7 0"
 		],
 		[
 			700,
 			"+",
 			"companies",
-			"recruiting through the Career Development Centre"
+			"recruiting through the Career Development Centre",
+			"M3 8h18v12H3ZM9 8V5h6v3M3 13h18M12 12v2.500"
 		],
 		[
 			11,
 			"",
 			"storeys",
-			"in the Central Block, 4,61,303 sq ft"
+			"in the Central Block, 4,61,303 sq ft",
+			"M3 21V6q9 4 18 0v15ZM3 11q9 4 18 0M3 16q9 4 18 0M12 21v-3"
 		],
 		[
 			6,
 			"",
 			"badminton courts",
-			"among the indoor sports, with squash and rock climbing"
+			"among the indoor sports, with squash and rock climbing",
+			"M9 17a3 3 0 0 0 6 0l3-11-4 2-2-4-2 4-4-2ZM9 17h6M12 4v13"
 		]
 	],
 	schools: [
@@ -1493,8 +1499,9 @@ var home = () => `
 ${guest()}
 ${glance()}
 
-<section class="count wrap"><div><h2>${COUNT_TITLE}</h2><p class="cwhere">VIT-AP campus, Amaravati</p><div class="digits">${DAYLIST.map(([d, w]) => `<div><b>${d}</b><span>${w}</span></div>`).join("")}</div></div>
-  <div><p>Register once, as a VIT-AP student or as a guest from another college. The sports begin in the weeks before; the schedule has every day and venue.</p><div class="btns"><a class="btn" href="/passes">Get passes</a><a class="btn ghost" href="/schedule">Open the schedule</a></div></div></section>
+<section class="wrap days" aria-labelledby="daysh"><h2 id="daysh">${COUNT_TITLE}</h2>
+  <div class="wrist"><p>VIT-AP campus, Amaravati</p><ul class="coins">${DAYLIST.map(([d, w]) => `<li><b>${d}</b><span>${w}</span></li>`).join("")}</ul><a class="clasp" href="/passes">Get passes</a></div>
+  <p class="dline">One registration, for VIT-AP students and guests from other colleges. Sports begin in the weeks before. <a href="/schedule">Open the schedule</a></p></section>
 
 ${!SCHEDULE.length ? "" : `<section class="wrap" id="schedule">${head("Three days on campus")}
   <div class="tabs" role="tablist" aria-label="Festival day">${SCHEDULE.map((d, i) => `<button role="tab" id="t${i}" aria-controls="slots" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-day="${i}">${d.day}<i>${d.date}</i></button>`).join("")}</div>
@@ -1505,15 +1512,10 @@ ${!SCHEDULE.length ? "" : `<section class="wrap" id="schedule">${head("Three day
   ${HISTORY.length ? editions("hed") : ""}</div></section>
 
 <section class="host"><div class="wrap">${head("Hosted at <span class=\"nw\">VIT-AP</span>, Amaravati")}
-  <div class="hgrid"><div><p class="motto">${UNI.motto}</p><p>${UNI.about}</p><p class="vision"><b>Vision</b>${UNI.vision}</p>
-    <div class="btns">${out(UNI.site, "Visit vitap.ac.in")}<a class="btn ghost" href="/campus">Walk the campus in 3D</a></div></div>
-  <ul class="nums uni">${UNI.stats.map(([n, p, a, b]) => `<li><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span><i>${b}</i></li>`).join("")}</ul></div>
-  <p class="schools"><b>Eight schools</b>${UNI.schools.join(" · ")}</p></div></section>
-
-${cta("Partner with VITopia", "Three days, a whole campus and every college that comes to play. Put your brand at the centre of it.</p><p class=\"pmail\">Partnership enquiries<a href=\"mailto:" + SPONSOR_MAIL + "\">" + SPONSOR_MAIL + "</a>", "<a class=\"btn\" href=\"/sponsors\">Sponsors &amp; partners</a><a class=\"btn ghost\" href=\"/team\">Meet the team</a>")}
-${!FAQ.length ? "" : `<section class="wrap faq" aria-labelledby="faqh">${head("<span id=\"faqh\">Questions, answered</span>")}
-  <div>${FAQ.map(([q, a], i) => `<details${i ? "" : " open"}><summary><i>${String(i + 1).padStart(2, "0")}</i>${q}</summary><p>${a}</p></details>`).join("")}</div>
-  <p class="note">Still stuck? <a href="/contact">Write to the right desk</a> or mail <a href="mailto:${CONVENOR_MAIL}">${CONVENOR_MAIL}</a>.</p></section>`}` + touch();
+  <div class="post"><a class="pcard" href="/campus"><img src="/art/campus-card.webp" alt="The Central Block of VIT-AP, drawn in 3D" width="1200" height="675" loading="lazy" decoding="async"><b>${UNI.motto}</b><span>Walk the campus in 3D</span></a>
+  <ul class="stamps">${UNI.stats.map(([n, p, a, , d]) => `<li><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span></div></li>`).join("")}</ul></div>
+  <div class="pmore"><details><summary>More about VIT-AP</summary><div><p>${UNI.about}</p><p><b>Vision</b> ${UNI.vision}</p><p><b>Eight schools</b> ${UNI.schools.join(", ")}</p><p><b>In numbers</b> ${UNI.stats.map(([n, p, a, b]) => `${n}${p} ${a} ${b}`).join("; ")}</p></div></details>${out(UNI.site, "Visit vitap.ac.in")}</div></div></section>
+` + touch();
 var bill = () => `<ol class="bill soon">${SHOWS.map((s, i) => `<li style="--i:${i}"><span>${s.day}<i>${s.date}, ${s.time}</i></span><div class="q" aria-hidden="true">?</div><h3>${s.name}</h3><p>${s.genre}</p></li>`).join("")}</ol><p class="note">${SHOWS_NOTE}</p>`;
 var cta = (title, text, btns) => `<section class="cta"><div class="wrap"><h2>${title}</h2><p>${text}</p><div class="btns">${btns}</div></div></section>`;
 var onward = (k) => `<section class="wrap onward">${head("Next zone")}<div class="zgrid two">${zoneCards(k)}</div></section>`;
@@ -1537,8 +1539,8 @@ var merch = () => `<section class="hero zhero"><div class="htext"><h1>Merchandis
 var ini = (n) => n.replace(/^(Dr|Mr|Ms|Mrs|Miss)\.?\s+/i, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).slice(-2).join("");
 var hero = (h, p, btns = "") => `<section class="hero zhero"><div class="htext"><h1>${h}</h1><p>${p}</p>${btns ? `<div class="btns">${btns}</div>` : ""}</div></section>`;
 var card = ([n, r, m]) => `<li class="person"><i aria-hidden="true">${ini(n)}</i><b>${n}</b><span>${r}</span>${m ? `<a href="mailto:${m}">${m}</a>` : ""}</li>`;
-var touch = () => `<section class="touch" id="contact"><div class="wrap tgrid"><div><h2>Get in touch</h2><p>${CONVENOR.tagline}</p><a class="btn" href="mailto:${CONVENOR.mail}">Write to us</a></div>
-  <dl>${CONVENOR.name ? `<div><dt>${CONVENOR.role}</dt><dd>${CONVENOR.name}</dd></div>` : ""}<div><dt>Enquiries</dt><dd><a href="mailto:${CONVENOR.mail}">${CONVENOR.mail}</a></dd></div></dl></div></section>`;
+var touch = () => `<section class="touch" id="contact"><div class="wrap">${head("Get in touch")}<p class="tline">${CONVENOR.tagline}</p>
+  <dl>${CONVENOR.name ? `<div><dt>${CONVENOR.role}</dt><dd>${CONVENOR.name}</dd></div>` : ""}<div><dt>Enquiries</dt><dd><a href="mailto:${CONVENOR.mail}">${CONVENOR.mail}</a></dd></div></dl><p><a class="btn" href="mailto:${CONVENOR.mail}">Write to us</a></p></div></section>`;
 var team = () => hero("The team", "The people behind VITopia.", "<a class=\"btn\" href=\"#join\">Join a student team</a><a class=\"btn ghost\" href=\"#contact\">Get in touch</a>") + `<section class="wrap crew"><p class="lede2">VITopia 2027 is organised by faculty coordinators, working with student teams on every desk to bring three days of sport, music and culture to the VIT-AP campus.</p>
     <div><h2>Convenor</h2><div class="conv"><i aria-hidden="true">${ini(CONVENOR.name)}</i><div><span>${CONVENOR.role}</span><b>${CONVENOR.name}</b><a href="mailto:${CONVENOR.mail}">Enquiries · ${CONVENOR.mail}</a></div></div></div></section><section class="wrap crew"><div><h2>Core committee</h2><ul class="people2">${CORE.filter((p) => p[0] !== CONVENOR.name).map(card).join("")}</ul></div>
     <p class="note">Co-convenors as listed for 2027; to be confirmed by the festival office.</p></section><section class="wrap crew">${PEOPLE.map((g) => ({

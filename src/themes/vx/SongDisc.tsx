@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { Volume1, Volume2, VolumeX, X } from "lucide-react";
 import { BPM, songAt } from "./song-beat";
 
 /*
@@ -25,11 +25,11 @@ function rest(v: "" | "full" | null) {
   try { (document.querySelector<HTMLIFrameElement>(".vx-frame")?.contentWindow as (Window & { __vxRest?: (on: boolean) => void }) | null | undefined)?.__vxRest?.(v !== null); } catch { /* not loaded */ }
 }
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; size: number; color: string }
-interface Props { from: DOMRect | null; playing: boolean; held: boolean; onToggle(): void; onClose(): void; progress(): number; position(): number }
+interface Props { from: DOMRect | null; playing: boolean; held: boolean; /** 0 to 1, or null where only the device's own buttons change it */ volume: number | null; onVolume(v: number): void; onToggle(): void; onClose(): void; progress(): number; position(): number }
 
-export function SongDisc({ from, playing, held, onToggle, onClose, progress, position }: Props) {
+export function SongDisc({ from, playing, held, volume, onVolume, onToggle, onClose, progress, position }: Props) {
   const dialog = useRef<HTMLDialogElement>(null), spot = useRef<HTMLDivElement>(null), disc = useRef<HTMLDivElement>(null), arm = useRef<SVGSVGElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), beams = useRef<HTMLCanvasElement>(null);
-  const on = useRef(playing), leaving = useRef(false);
+  const on = useRef(playing), before = useRef(.8), leaving = useRef(false);
   useEffect(() => { on.current = playing; }, [playing]);
 
   // it grows out of the card, and closes back into it
@@ -111,7 +111,11 @@ export function SongDisc({ from, playing, held, onToggle, onClose, progress, pos
       <div ref={glow} className="vd-glow" /><div ref={plate} className="vd-plate"><div ref={disc} className="vd-disc" /><div className="vd-sheen" /><div className="vd-hub" /></div>
       <svg ref={arm} className="vd-arm" viewBox="0 0 100 220"><circle cx="70" cy="26" r="20" /><circle className="in" cx="70" cy="26" r="9" /><path d="M70 26 L70 138 L46 188" /><rect x="33" y="180" width="17" height="27" rx="4" transform="rotate(26 41 193)" /></svg>
     </div>
-    <div className="vd-say"><h2>VITopia song</h2><button type="button" className="vd-play" disabled={held} onClick={onToggle}>{held ? "Radio on" : playing ? "Pause" : "Play"}</button></div>
+    <div className="vd-say"><h2>VITopia song</h2><button type="button" className="vd-play" disabled={held} onClick={onToggle}>{held ? "Radio on" : playing ? "Pause" : "Play"}</button>
+      {volume === null ? <p className="vd-hint">Use your phone&apos;s volume buttons</p> : <div className="vd-vol">
+        <button type="button" aria-label={volume ? "Mute the song" : "Unmute the song"} onClick={() => { if (volume) before.current = volume; onVolume(volume ? 0 : before.current || .8); }}>{volume === 0 ? <VolumeX size={24} aria-hidden /> : volume < .5 ? <Volume1 size={24} aria-hidden /> : <Volume2 size={24} aria-hidden />}</button>
+        <input type="range" min={0} max={100} step={5} value={Math.round(volume * 100)} aria-label="Song volume" aria-valuetext={`${Math.round(volume * 100)} percent`} style={{ "--v": `${Math.round(volume * 100)}%` } as React.CSSProperties} onChange={(e) => onVolume(+e.target.value / 100)} />
+        <output aria-hidden>{Math.round(volume * 100)}</output></div>}</div>
     <button type="button" className="vd-x" aria-label="Close the song" onClick={shut}><X size={24} aria-hidden /></button>
   </dialog>;
 }

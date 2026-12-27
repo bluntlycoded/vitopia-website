@@ -48,7 +48,7 @@ html.light .y27 b { background-image: linear-gradient(180deg, #ffd76a 14%, #f0a9
 /* "Who is the guest?" keeps its night: a dark stage in the middle of the day page */
 html.light .vx-ours .mg { --bg: #090B25; --ink: #F1ECFF; --muted: #B4B4DC; --primary: #EBC36B; --secondary: #642BFF; --accent: #00E5D4; --highlight: #D946EF; color: var(--ink); background: radial-gradient(ellipse at 50% 60%, #1b1650, #090b25 70%); }
 html.light[data-mode="light"] { --dim: #465166; --amber: #8A5A04; --pink: #0B6B63; } html.light[data-mode="light"] .nav .play { background: #ffb43c; color: #1b1430; }
-html.light main#page .nights h4 { color: #0A5F58; } html.light .btn.ghost:not(:is(.hero, .cta, .campus, .touch) *) { color: #17574F; }
+html.light main#page .nights h4 { color: #0A5F58; }
 html.light #foot .marquee { --cream: #182535; color: #182535; background: #ffffffa6; } html.light #foot .marquee span { text-shadow: none; }
 /* the gift box keeps its own purple and gold, with a warm glow in place of the night one */
 html[data-mode="light"] .mbox { --primary: #EBC36B; --secondary: #642BFF; } html[data-mode="light"] .mbox-glow { background: radial-gradient(ellipse at 50% 100%, #ffd97a, #ffc24d8c 34%, transparent 68%); } html[data-mode="light"] .mbox-floor { background: radial-gradient(closest-side, #1b244073, transparent); }

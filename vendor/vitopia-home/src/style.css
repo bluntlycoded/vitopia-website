@@ -312,7 +312,6 @@ html.light .nav, html.light.lite .nav { background: var(--panel); box-shadow: 0 
 @media (max-width: 1380px) { html.light .nav nav { background: #fff9f1; } }
 .uni .r, html.light .uni .w { display: none; } html.light .uni .r { display: block; }
 html.light .pline { background: #ddddd8; }
-html.light .btn.ghost:not(:is(.hero, .cta, .campus, .tiers) *) { background: #dff1ef; border-color: #bfd9d6; color: #1f6a62; text-shadow: none; }
 html.light .shows { background: radial-gradient(90% 120% at 50% 0, #d9f6f3, #fbf5e9 60%, var(--night)); }
 html.light .legacy { background: linear-gradient(180deg, var(--night), #e2f6f4 55%, #d3f0ed); }
 html.light .host { background: linear-gradient(180deg, #d3f0ed, #e5f7f5 45%, var(--night)); }
@@ -339,13 +338,13 @@ html.light .mode { background: #ffffff; } html.light .mode a:hover { background:
 .conv { display: flex; gap: 20px; align-items: center; max-width: 640px; padding: 22px; border-radius: 16px; background: linear-gradient(120deg, #2aa397, #31537f); color: #fff8ea; }
 .conv i { flex: 0 0 auto; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; font: 400 1.9rem 'Lilita One', sans-serif; font-style: normal; color: #172333; background: linear-gradient(135deg, #ffb43c, #68e6da); }
 .conv span { display: block; text-transform: uppercase; font-weight: 600; font-size: .92rem; color: #ffe1a6; } .conv b { display: block; font: 400 clamp(1.6rem, 2.4vw, 2.1rem) / 1.1 'Lilita One', sans-serif; margin: 2px 0 6px; } .conv a { color: #fff8ea; overflow-wrap: anywhere; }
-.touch { background: linear-gradient(100deg, #1f7a71, #3fb8ac 60%, #cf992c); --cream: #fff8ea; --dim: #ffefcf; color: var(--cream); }
-.tgrid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 30px clamp(30px, 6vw, 90px); align-items: center; } .tgrid h2 { font-size: clamp(2.4rem, 4.4vw, 3.8rem); } .tgrid p { font-size: 1.15rem; margin: 10px 0 22px; }
-.tgrid dl { display: grid; gap: 16px; } .tgrid dt { text-transform: uppercase; font-size: .9rem; font-weight: 600; color: #ffefcf; } .tgrid dd { font: 400 1.45rem 'Lilita One', sans-serif; overflow-wrap: anywhere; } .tgrid dd a { color: inherit; }
-.tgrid .soc { display: flex; flex-wrap: wrap; gap: 8px 20px; font: 600 1.05rem 'Roboto Condensed Variable', sans-serif; } .tgrid .soc a { text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; }
+/* get in touch: straight on the sky, like the sections above it */
+.touch { text-align: center; } main .touch p, main#page .touch p { margin-inline: auto; text-align: center; } .touch .tline { font-size: 1.2rem; margin-bottom: 30px; }
+.touch dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px clamp(36px, 6vw, 90px); margin-bottom: 34px; } main .touch :is(dt, dd), main#page .touch :is(dt, dd) { text-align: center; } .touch dl > :last-child { flex: 1 0 100%; }
+.touch dt { font-weight: 600; color: var(--amber); } .touch dd { font: 400 clamp(1.25rem, 1.9vw, 1.6rem) / 1.3 'Lilita One', sans-serif; overflow-wrap: anywhere; } .touch dd a { color: inherit; text-decoration: none; } .touch dd a:hover { color: var(--pink); }
+.touch .soc { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 12px; font: 650 1.05rem 'Roboto Condensed Variable', sans-serif; } .touch .soc a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; background: #0c1a30; color: #fff8ea; box-shadow: inset 0 0 0 1.5px rgba(255, 180, 60, .55); transition: box-shadow .2s, transform .2s var(--ease); } .touch .soc a:hover { color: #ffb43c; box-shadow: inset 0 0 0 1.5px #ffb43c; transform: translateY(-2px); }
 .fconv { margin-top: 14px; } .fconv a { color: var(--dim); } .fconv a:hover { color: var(--amber); } .fconv b { color: var(--cream); }
-html.light .touch { --cream: #fff8ea; --dim: #ffefcf; color: var(--cream); }
-@media (max-width: 1100px) { .agrid, .tgrid { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .agrid { grid-template-columns: 1fr; } }
 /* the story: the golden 2027 beside its words */
 .story > header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px clamp(30px, 5vw, 80px); align-items: center; } .story > header p { margin: 14px 0 0; } .story .pick { color: var(--amber); font-weight: 600; } @media (max-width: 860px) { .story > header { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .agrid .nums { grid-template-columns: 1fr 1fr; } .conv { flex-direction: column; align-items: flex-start; } .conv i { width: 64px; height: 64px; font-size: 1.5rem; } }
@@ -531,7 +530,6 @@ html:not(.live):not(.flat) .hero.home > :is(.who, .sign, .ball) { visibility: hi
 .vsoon { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: linear-gradient(0deg, #081221, #08101c); }
 .vsoon b { font: 400 clamp(2rem, 4.4vw, 3.4rem) 'Lilita One', sans-serif; color: var(--amber); } .vsoon p { color: var(--cream); font-size: 1.15rem; }
 
-.btn:not(.ghost) { color: #0b1730; text-shadow: none; }
 
 /* Open in 3D as its own button under the map; the objective line sits lower */
 .map .go3d { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; min-height: 48px; border-radius: 10px; font-weight: 800; font-size: 1.08rem; letter-spacing: .05em; text-transform: uppercase; text-decoration: none; color: #0b1730; background: var(--amber); box-shadow: 0 6px 18px rgba(0, 0, 0, .3); transition: filter .2s, translate .2s var(--ease); }
@@ -740,3 +738,58 @@ html::before { content: ""; position: fixed; z-index: 39; inset: 0 0 auto; heigh
 .framed .nav { visibility: hidden; pointer-events: none; height: 66px; top: 12px; } .framed .nav .pline { visibility: visible; left: 12px; right: 12px; top: calc(100% + 7px); height: 4px; }
 @media (min-width: 1381px) { .framed .nav { width: min(1720px, calc(100% - 48px)); } } @media (max-height: 500px) { .framed .nav { height: 54px; top: 8px; } }
 .y27 i img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; } .y27 i canvas { opacity: 0; } .y27 i.on canvas { opacity: 1; } .y27 i.on img { visibility: hidden; }
+
+/* the three days: a festival wristband, a coin for each day, and the pass is its clasp */
+.days { text-align: center; } .days h2 { margin-bottom: clamp(26px, 3vw, 40px); }
+.wrist { position: relative; display: flex; align-items: center; gap: clamp(16px, 2.4vw, 36px); max-width: 1120px; margin-inline: auto; padding: 14px 14px 14px clamp(66px, 7vw, 96px); border-radius: 26px 60px 60px 26px; transform: rotate(-1.2deg); color: #fff8ea;
+  background: radial-gradient(circle at 26px 50%, #0a0c20 6px, transparent 7px), radial-gradient(circle at 50px 50%, #0a0c20 6px, transparent 7px), linear-gradient(#ffb43c 0 5px, transparent 5px 11px, #68e6da 11px 13px, transparent 13px calc(100% - 13px), #68e6da calc(100% - 13px) calc(100% - 11px), transparent calc(100% - 11px) calc(100% - 5px), #ffb43c calc(100% - 5px)), repeating-linear-gradient(45deg, rgba(255, 255, 255, .055) 0 3px, transparent 3px 7px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, .16) 0 3px, transparent 3px 7px), linear-gradient(95deg, #8a2a35, #4b2374 48%, #17635c);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, .5); }
+.wrist p { flex: 1 1 0; font: 400 clamp(1.15rem, 1.7vw, 1.6rem) / 1.15 'Lilita One', sans-serif; text-align: start; }
+.coins { display: flex; gap: clamp(10px, 1.6vw, 24px); }
+.coins li { display: grid; place-content: center; justify-items: center; width: clamp(88px, 9.6vw, 136px); aspect-ratio: 1; border-radius: 50%; color: #2b1a08; background: radial-gradient(circle, transparent 60%, rgba(110, 62, 8, .5) 61% 63%, transparent 64%), linear-gradient(140deg, #ffe9a8, #f2b23a 45%, #b9741b); box-shadow: inset 0 2px 1px rgba(255, 255, 255, .6), 0 6px 12px rgba(0, 0, 0, .45); transition: transform .3s var(--ease); }
+.coins li:hover { transform: rotate(-8deg) scale(1.06); }
+.coins b { font: 400 clamp(2.3rem, 4.1vw, 3.7rem) / .9 'Lilita One', sans-serif; } .coins span { font-weight: 700; font-size: .95rem; line-height: 1.2; }
+main .wrist .coins :is(b, span), main#page .wrist .coins :is(b, span) { color: #2b1a08; text-shadow: none; }
+.clasp { flex: none; display: grid; place-items: center; min-height: clamp(76px, 8vw, 108px); padding: 0 clamp(20px, 2.4vw, 34px); border-radius: 20px 50px 50px 20px; background: #fff8ea; color: #1b1440; font: 400 clamp(1.15rem, 1.6vw, 1.5rem) / 1 'Lilita One', sans-serif; text-decoration: none; box-shadow: inset 0 0 0 4px #ffb43c, 0 6px 14px rgba(0, 0, 0, .4); transition: transform .2s var(--ease), background .2s; }
+.clasp:hover { transform: translateX(-6px); background: #ffe9a8; }
+main .days .dline, main#page .days .dline { margin: clamp(24px, 3vw, 36px) auto 0; text-align: center; } .dline a { font-weight: 650; text-underline-offset: 4px; white-space: nowrap; }
+@media (max-width: 860px) { .wrist { flex-wrap: wrap; justify-content: center; gap: 12px 14px; padding: 26px 12px 0; border-radius: 26px; transform: none; margin-bottom: 40px; background: linear-gradient(#ffb43c 0 5px, transparent 5px 11px, #68e6da 11px 13px, transparent 13px calc(100% - 13px), #68e6da calc(100% - 13px) calc(100% - 11px), transparent calc(100% - 11px) calc(100% - 5px), #ffb43c calc(100% - 5px)), repeating-linear-gradient(45deg, rgba(255, 255, 255, .055) 0 3px, transparent 3px 7px), linear-gradient(95deg, #8a2a35, #4b2374 48%, #17635c); }
+  main .wrist p, main#page .wrist p { flex: 1 0 100%; max-width: none; text-align: center; } .coins li { width: clamp(78px, 25vw, 118px); } .coins b { font-size: clamp(2.1rem, 9.5vw, 3.2rem); } .clasp { min-height: 54px; border-radius: 27px; margin-bottom: -26px; padding: 0 30px; } .clasp:hover { transform: translateY(-3px); } }
+
+/* the host: a postcard of the campus, and its numbers on postage stamps */
+.post { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(26px, 3.6vw, 56px); align-items: center; }
+.pcard { position: relative; display: block; padding: 12px; background: #fdf6e6; border-radius: 6px; transform: rotate(-2deg); box-shadow: 0 20px 38px rgba(0, 0, 0, .5); text-decoration: none; transition: transform .35s var(--ease); } .pcard:hover { transform: none; }
+.pcard img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 3px; }
+.pcard b { position: absolute; left: 28px; top: 26px; max-width: 8.5em; font: 400 clamp(1.4rem, 2.5vw, 2.3rem) / 1.02 'Lilita One', sans-serif; color: #fff8ea; } main .pcard b, main#page .pcard b { text-shadow: 0 2px 0 #1b1440, 0 0 14px rgba(20, 16, 60, .75); }
+.pcard span { position: absolute; right: 24px; bottom: 26px; padding: 9px 16px; border-radius: 22px; background: #ffb43c; color: #1b1440; font-weight: 700; } main .pcard span, main#page .pcard span { text-shadow: none; }
+.stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.stamps li { --s: #17635c; padding: 9px; background: #fdf6e6; -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - 9px) calc(100% - 9px) no-repeat, radial-gradient(circle, transparent 3.6px, #000 4px) -6px -6px / 12px 12px; mask: linear-gradient(#000 0 0) center / calc(100% - 9px) calc(100% - 9px) no-repeat, radial-gradient(circle, transparent 3.6px, #000 4px) -6px -6px / 12px 12px; transform: rotate(1.6deg); transition: transform .3s var(--ease); }
+.stamps li:nth-child(even) { transform: rotate(-1.8deg); } .stamps li:hover { transform: scale(1.05); }
+.stamps li:nth-child(2) { --s: #8a2a35; } .stamps li:nth-child(3) { --s: #4b2374; } .stamps li:nth-child(4) { --s: #7d4a0c; } .stamps li:nth-child(5) { --s: #23407f; } .stamps li:nth-child(6) { --s: #9a3b17; }
+.stamps div { height: 100%; display: grid; align-content: center; justify-items: center; gap: 3px; padding: 14px 4px 12px; background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, .2), transparent 65%), var(--s); color: #fff8ea; text-align: center; }
+.stamps svg { width: 30px; height: 30px; fill: none; stroke: #ffd98a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.stamps b { font: 400 clamp(1.7rem, 2.2vw, 2.3rem) / 1 'Lilita One', sans-serif; font-variant-numeric: tabular-nums; } .stamps span { font-weight: 650; line-height: 1.15; }
+.pmore { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: clamp(28px, 3.4vw, 46px); }
+.pmore summary { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--edge); font-weight: 650; cursor: pointer; list-style: none; } .pmore summary::-webkit-details-marker { display: none; } .pmore summary::after { content: '+'; margin-left: 12px; font: 400 1.4rem / 1 'Lilita One', sans-serif; color: var(--amber); } .pmore [open] summary::after { content: '\2212'; }
+.pmore [open] { flex: 1 0 100%; } .pmore details > div { display: grid; gap: 12px; margin-top: 18px; } .pmore details p { max-width: 78ch; }
+@media (max-width: 1100px) { .post { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .stamps { gap: 10px; } .stamps li { padding: 7px; } .stamps span { font-size: .84rem; } .pcard { padding: 8px; } .pcard b { left: 20px; top: 18px; } .pcard span { right: 16px; bottom: 16px; padding: 7px 13px; font-size: .92rem; } }
+@media (prefers-reduced-motion: reduce) { .coins li, .clasp, .pcard, .stamps li { transition: none; } }
+.pmore details p { text-align: start; hyphens: manual; } main#page .pmore details p, main .pmore details p { text-align: start; }
+
+/* one kind of button: the gem of the other pages (src/themes/maya/styles.css), gold for the main one and deep teal for the other */
+.btn { --cut: 14px; min-height: 48px; padding: 0 2.1rem; border: 0; border-radius: 0; clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%); background: #ebc36b; color: #090b25; box-shadow: none; text-shadow: none; text-transform: none; letter-spacing: normal; font: 600 1rem / 1.2 var(--font-laila, 'Roboto Condensed Variable'), system-ui, sans-serif; transition: background-color .18s, transform .2s var(--ease); }
+.btn.ghost, html.light .btn.ghost.ghost { background: #0f3f4d; color: #f1ecff; box-shadow: none; } .btn:hover, .btn.ghost:hover, html.light .btn.ghost.ghost:hover { filter: none; background: #f1ecff; color: #090b25; } .btn:focus-visible { outline: 0; background: #fff; color: #090b25; text-decoration: underline; }
+html.light .btn:not(.ghost) { background: #f0b53c; color: #1b1430; } html.light .btn.ghost.ghost:not(:is(.hero, .campus) *) { background: #cfe9e5; color: #0c4a46; }
+.hero.home .launch .btn { --cut: 11px; padding: 0 1.2rem; }
+/* phones held upright have their own way into the campus walk further up (src/themes/maya/CampusWalk.tsx): here the postcard is only the campus and its motto */
+@media (max-width: 760px) and (orientation: portrait) { .pcard span { display: none; } }
+/* and the ones with a place of their own: the pass on the wristband, the postcard's, the map's, and the three signs on the painting */
+.clasp, .pcard span, .hero.home .map .go3d, .hero.home .who { --cut: 14px; border-radius: 0; box-shadow: none; clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%); background: #ebc36b; color: #090b25; font-family: var(--font-laila, 'Roboto Condensed Variable'), system-ui, sans-serif; font-weight: 600; letter-spacing: normal; text-transform: none; }
+.clasp { --cut: 18px; min-height: 60px; font-size: 1.15rem; background: #fff8ea; } .hero.home .who { --cut: 11px; } .hero.home .who b { background: #090b25; color: #ebc36b; }
+:is(.clasp, .hero.home .map .go3d, .hero.home .who):hover { filter: none; box-shadow: none; background: #f1ecff; } :is(.clasp, .hero.home .map .go3d, .hero.home .who):focus-visible { outline: 0; background: #fff; text-decoration: underline; }
+/* the campus's name stays in its line */
+.touch .tline { display: block; border: 0; padding: 0; } .touch .tline::before { content: none; } .touch .tline :is(span, b) { display: inline; color: inherit; font: inherit; }
+/* by day: the stamps' paper stands off the page, and the motto off the sky */
+html.light .stamps { filter: drop-shadow(0 1px 1px rgba(60, 40, 10, .35)) drop-shadow(0 4px 8px rgba(60, 40, 10, .18)); } .pcard.pcard b { text-shadow: 0 2px 0 #10203a, 0 0 12px rgba(11, 23, 48, .85) !important; } .hero.home .who { text-shadow: none; }
+html.light .touch :is(p, b, a, strong, span, h3) { text-shadow: none; }

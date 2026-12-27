@@ -3,7 +3,7 @@
 .mcs [data-cat] { --cat: #4a30d6; }
 .mcs :is([data-cat="racquet-and-board"], [data-cat="v-rhythm"]) { --cat: #0d8f9c; } .mcs :is([data-cat="track-and-field"], [data-cat="v-stand-up"]) { --cat: #c2471f; } .mcs :is([data-cat="strength"], [data-cat="v-glam"]) { --cat: #a8219c; } .mcs :is([data-cat="martial-arts-and-yoga"], [data-cat="v-nukkad-natak"], [data-cat="non-prime"]) { --cat: #2f7a3c; } .mcs [data-cat="pro-shows"] { --cat: #b07a12; }
 .mc-jump { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
-.mc-jump a { display: inline-flex; align-items: center; min-height: 44px; padding: .3rem 1.5rem; color: #fff; background: color-mix(in srgb, var(--cat) 74%, #0a0a26); font-weight: 600; text-decoration: none; text-shadow: none; clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%); transition: background-color .2s; } .mc-jump a:hover { background: color-mix(in srgb, var(--cat) 90%, #fff); color: #0a0a26; }
+.mc-jump a { display: inline-flex; align-items: center; min-height: 44px; padding: .3rem 1.1rem; color: #fff; background: color-mix(in srgb, var(--cat) 74%, #0a0a26); font-weight: 600; text-decoration: none; text-shadow: none; border-radius: 12px; transition: background-color .2s; } .mc-jump a:hover { background: color-mix(in srgb, var(--cat) 90%, #fff); color: #0a0a26; }
 .mcs > section { scroll-margin-top: 6rem; display: grid; gap: 1.6rem; }
 .mcs > section > header { display: grid; justify-items: center; text-align: center; gap: .3rem; } .mcs > section > header h3 { font-size: clamp(1.8rem, 3.6vw, 2.7rem); line-height: 1.1; color: var(--primary); } .mcs > section > header p { max-width: 60ch; text-wrap: balance; }
 

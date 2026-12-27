@@ -92,7 +92,7 @@
 .site .logo-vitopia { width: auto; height: 100%; object-fit: contain; } .logo-plate { display: inline-block; background: #fffaf0; padding: .5rem .8rem; } .logo-plate img { display: block; width: auto; height: 40px; }
 
 /* menu */
-.menu { margin: 0; padding: 0; border: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; color: var(--ink); background: var(--bg); overflow-y: auto; overscroll-behavior: contain; } .menu::backdrop { background: #0009; }
+.menu { margin: 0; padding: 0; border: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; color: var(--ink); background: var(--bg); overflow-y: auto; overscroll-behavior: contain; } .menu::backdrop { background: #0009; } .menu[data-closing] { pointer-events: none; } .menu[data-closing]::backdrop { background: transparent; transition: background-color .4s; }
 .menu-btn, .menu-close { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 1rem; } .menu-close { position: absolute; top: 1rem; right: var(--pad); z-index: 2; }
 .menu-body { position: relative; z-index: 1; padding: 5rem var(--pad) 3rem; display: grid; gap: 2rem; } .menu a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; } .menu-main a { font-family: var(--font-heading); font-size: calc(clamp(1.7rem, max(8vw, min(9.6vw, 2rem)), 4rem) * var(--heading-scale)); line-height: 1.15; } .menu section h2 { font-size: 1.05rem; opacity: .85; margin-bottom: .3rem; }
 /* the menu: one column on phones, the main names beside the lists on tablets, four columns from small laptops up; on a low screen everything

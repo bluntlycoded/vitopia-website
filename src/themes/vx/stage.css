@@ -38,7 +38,7 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 
 .vx-song { position: fixed; z-index: 36; left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 99px; background: #0d2224; border: 1.5px solid #2c5a55; box-shadow: 0 8px 22px #04100f; color: #e9f6f2; font: 700 .86rem/1 var(--font-body), system-ui, sans-serif; }
 .vx-song b { white-space: nowrap; } .vx-grab { display: none; }
-.vx-song button { min-width: 74px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: linear-gradient(90deg, #6fe0d4, #ffc24d); color: #10201f; font: inherit; cursor: pointer; }
+.vx-song button { min-width: 74px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: #ebc36b; color: #090b25; font: inherit; cursor: pointer; }
 .vx-song button:disabled { opacity: .6; cursor: default; }
 .vx-song button:focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }
 /* YouTube stops players that are tiny or hidden, so this one is full size, sitting behind the song card, nearly clear */
@@ -126,10 +126,17 @@ html.vx-walking { overflow: hidden; } html.vx-walking body > :not(:has(.vx-campu
 .vd-arm circle { fill: #1f2a4d; stroke: #ffc24d; stroke-width: 3; } .vd-arm .in { fill: #ffc24d; } .vd-arm path { fill: none; stroke: #f0e8d6; stroke-width: 6; stroke-linejoin: round; } .vd-arm rect { fill: #ffc24d; }
 .vd-say { position: relative; display: grid; justify-items: center; gap: 16px; }
 .vd-say h2 { margin: 0; font-family: var(--font-heading), var(--font-body), sans-serif; font-size: clamp(1.7rem, 4.4vw, 2.7rem); line-height: 1.1; color: #ffd27a; }
-.vd-play { min-width: 150px; min-height: 50px; border: 0; border-radius: 99px; background: linear-gradient(90deg, #6fe0d4, #ffc24d); color: #10201f; font: 700 1.05rem/1 var(--font-body), system-ui, sans-serif; cursor: pointer; }
+.vd-play { min-width: 150px; min-height: 50px; padding: 0 2.1rem; border: 0; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); background: #ebc36b; color: #090b25; font: 700 1.05rem/1 var(--font-body), system-ui, sans-serif; cursor: pointer; }
 .vd-play:disabled { opacity: .6; cursor: default; }
 .vd-x { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid #ffffff59; border-radius: 50%; background: #0d1030; color: #fff8ea; cursor: pointer; }
-.vd-play:focus-visible, .vd-x:focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }
+.vd-play:focus-visible { outline: 0; background: #fff8ea; } .vd-x:focus-visible, .vd-vol :focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }
 /* a phone on its side: the disc beside its name */
 @media (max-height: 500px) and (orientation: landscape) { .vd[open] { flex-direction: row; gap: 17vw; } .vd-spot { width: min(66svh, 40vw); } .vd-beams { left: 38%; top: 50%; } }
 @media (prefers-reduced-motion: reduce) { .vd-beams { animation: none; } .vd-arm { transform: rotate(5deg); } }
+
+/* how loud: a gold line with the gem as its handle */
+.vd-vol { display: flex; align-items: center; gap: 10px; width: min(300px, 78vw); } .vd-vol button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #ffd27a; cursor: pointer; } .vd-vol output { flex: none; width: 2.2em; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } .vd-hint { margin: 0; font-size: .95rem; opacity: .85; }
+.vd-vol input { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 44px; margin: 0; background: linear-gradient(90deg, #ebc36b var(--v), #ffffff38 var(--v)) center / 100% 6px no-repeat; cursor: pointer; }
+.vd-vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 24px; border: 0; background: #fff8ea; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); } .vd-vol input::-moz-range-thumb { width: 30px; height: 24px; border: 0; border-radius: 0; background: #fff8ea; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
+.vd[open] { gap: clamp(30px, 7svh, 76px); }
+@media (max-height: 520px) and (orientation: landscape) { .vd[open] { flex-direction: row; } }

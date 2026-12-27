@@ -46,3 +46,6 @@
 [data-theme="navarasa"] .intro-rays { background: repeating-conic-gradient(#1C6B4E 0 13.33deg, #F5EBD7 13.33deg 26.66deg, #A8121E 26.66deg 40deg, #E39A24 40deg 53.33deg, #23428C 53.33deg 66.66deg, #F0C12B 66.66deg 80deg); }
 .nr-act-body > * { min-width: 0; max-width: 100%; } .nr-act-body { grid-template-columns: minmax(0, 1fr); } .nr-couple { width: 100%; } .nr-couple .person { flex: 0 1 auto; min-width: 0; }
 @media (max-width: 480px) { .nr-couple { gap: .4rem; } .nr-head h1 { font-size: calc(10vw * var(--heading-scale)); } }
+
+/* the menu's curtain closes over it again, and rises with it */
+[data-theme="navarasa"] .menu[data-closing] { animation: nr-gone .5s cubic-bezier(.5,0,.3,1) both; } @keyframes nr-gone { to { opacity: 0; transform: translateY(-4%); } }
