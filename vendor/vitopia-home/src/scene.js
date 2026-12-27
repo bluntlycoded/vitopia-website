@@ -200,7 +200,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
   const phone = env.phone, renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });   // the art has soft cut-out edges already
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the artwork passes through untouched
   const small = env.small || renderer.capabilities.maxTextureSize < 4096;   // the 4K painting only where it shows
-  let dpr = Math.min(env.dpr || 1, small ? 1.6 : 2);
+  let dpr = Math.min(env.dpr || 1, env.weak ? 1 : small ? 1.6 : 2);
   renderer.setPixelRatio(dpr);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 5, 8000);
   const tex = async (f, mip = true) => {
@@ -322,8 +322,8 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, calm = P
   function tick(now) {
     requestAnimationFrame(tick);
     if (!visible || asleep || env.hidden()) { last = now; prev = 0; return; }
-    if (small && now - last < (env.plain ? 62 : 28)) return;                         // 30 frames a second is plenty here and leaves the phone free to scroll
-    if (small && prev && ++seen > 20) { slow = now - prev > 45 ? slow + 1 : Math.max(0, slow - .34); if (slow > 14 && dpr > 1) { dpr = Math.max(1, dpr * .78); renderer.setPixelRatio(dpr); resize(); slow = 0; seen = 0; } } prev = now;
+    if ((small || env.weak) && now - last < (env.plain ? 62 : 28)) return;                         // 30 frames a second is plenty here and leaves the phone free to scroll
+    if (prev && ++seen > 20) { slow = now - prev > 45 ? slow + 1 : Math.max(0, slow - .34); if (slow > 14 && dpr > 1) { dpr = Math.max(1, dpr * .78); renderer.setPixelRatio(dpr); resize(); slow = 0; seen = 0; } } prev = now;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     const a = getAudio(), still = reduced ? 0 : 1;
     if (!reduced) { t += dt; beat += dt * (a ? a.bpm : 96) / 120; }

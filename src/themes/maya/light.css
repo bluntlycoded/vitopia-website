@@ -37,7 +37,7 @@ html[data-mode="light"] .menu::backdrop { background: #1b244066; }
 html[data-mode="light"] .vx-frame { color-scheme: light; }
 html.light body::before { background: radial-gradient(120% 90% at 50% 50%, #fbf5e8b8, #fbf5e88f) !important; } html.light main#page > section:not(.hero, .arena, .cta, .touch, .trainsec), html.light footer { background: none; }
 html.light main#page :is(p, li, dd, span, small, address, h2, h3, b, strong) { text-shadow: none; }
-html.light main#page :is(.cta, .touch, .hero, .zcard) :is(p, li, dd, span, small, h2, h3, b, strong) { text-shadow: 0 1px 3px rgb(0 0 0 / .65); }
+html.light main#page :is(.cta, .touch, .hero, .zcard) :is(p, li, dd, span, small, h2, h3, b, strong) { text-shadow: 0 1px rgb(0 0 0 / .65); }
 @media (min-width: 1180px) { html.light .hero.home::after { background: linear-gradient(90deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px), linear-gradient(270deg, #fbf5e8eb, #fbf5e899 170px, transparent 300px); } html.light .hero.home .hud { z-index: 4; } }
 html.light .faq details { background: #ffffffd9 !important; border-color: #d9cfb8; }
 html.light .marquee.loop { background: #ffffffa6; border-color: #cdbf9d; } html.light .marquee.loop { color: #182535; }
@@ -54,7 +54,7 @@ html[data-mode="light"] .mbox { --primary: #EBC36B; --secondary: #642BFF; } html
 }
 /* the page of its own: the same night stage, set in the day page between the bar at the top and the side menus */
 /* the second button by day: cream with the gold line */
-html[data-mode="light"] [data-theme="maya"] .btn-quiet:not(:hover, :active) { --flat: #fbefd2; color: #5b3a06; } html[data-mode="light"] [data-theme="maya"] .btn-quiet { --flat: #fbefd2; }
+html[data-mode="light"] [data-theme="maya"] .btn-quiet:not(:hover, :active) { --flat: #fbefd2; color: #5b3a06; } html[data-mode="light"] [data-theme="maya"] .btn-quiet { --flat: #fbefd2; } html[data-mode="light"] [data-theme="maya"] .btn { --line: #8a5a10; }
 /* the zone cards stay dark by day, so their words stay light */
 html.light .zbig { color: #fff8ea; }
 html.light .vx-belt-back { background: #7a4aa3; }

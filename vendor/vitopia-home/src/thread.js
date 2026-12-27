@@ -27,9 +27,9 @@ function line(w, part, heard) {
 
 /** What the painting needs to know about the page around it. */
 function around(canvas) {
-  const box = canvas.parentElement, phone = matchMedia('(pointer: coarse)').matches, plain = gpu() === 'none';
+  const box = canvas.parentElement, phone = matchMedia('(pointer: coarse)').matches, plain = gpu() === 'none', weak = gpu() === 'weak';
   return {
-    phone, plain, dpr: devicePixelRatio || 1, small: plain || phone || Math.min(screen.width, screen.height) < 700 || screen.width * devicePixelRatio < 2400,   // the 4K painting only where it shows
+    phone, plain, weak, dpr: devicePixelRatio || 1, small: plain || phone || Math.min(screen.width, screen.height) < 700 || screen.width * devicePixelRatio < 2400,   // the 4K painting only where it shows
     size: () => ({ w: box.clientWidth, h: box.clientHeight }), hidden: () => document.hidden,
     onPointer: f => addEventListener('pointermove', e => { if (e.pointerType === 'mouse') f(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true }),
     onVisible: f => new IntersectionObserver(([en]) => f(en.intersectionRatio > .12), { threshold: [0, .12, .2] }).observe(canvas),
@@ -53,8 +53,8 @@ export async function openScene(canvas, { onFrame, reduced, getAudio, calm = Pro
     } else if (d.does === 'layout') { laid = { k: d.k, wide: d.wide, x: x => (x - d.cx) * d.k + d.w / 2, y: y => (y - d.cy) * d.k + d.h / 2 }; layout?.(laid); }
     else canvas.dispatchEvent(new Event(d.does));   // the graphics chip was taken away, or came back
   });
-  const { phone, plain, small, dpr } = env, off = canvas.transferControlToOffscreen();
-  const ready = c.ask('open', { canvas: off, reduced, env: { phone, plain, small, dpr }, size: env.size(), hidden: document.hidden }, [off]);
+  const { phone, plain, weak, small, dpr } = env, off = canvas.transferControlToOffscreen();
+  const ready = c.ask('open', { canvas: off, reduced, env: { phone, plain, weak, small, dpr }, size: env.size(), hidden: document.hidden }, [off]);
   env.onPointer((x, y) => c.tell('pointer', [x, y])); env.onVisible(v => c.tell('seen', v)); env.onResize(() => c.tell('size', env.size()));
   document.addEventListener('visibilitychange', () => c.tell('hidden', document.hidden)); calm.then(() => c.tell('calm'));
   await ready;

@@ -116,7 +116,7 @@ html,body{background:transparent!important}
 .glance,.legacy,.host,.shows,.zones,.about,.touch{background:transparent!important}
 /* the sky is dimmed across the whole page so the text reads, and still shows faintly; nothing in it is boxed */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,rgb(8 10 28 / .72),rgb(8 10 28 / .55))}
-main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px 3px rgb(0 0 0 / .65)}
+main#page :is(p,li,dd,span,small,address,h2,h3,b,strong){text-shadow:0 1px rgb(0 0 0 / .65)}
 /* gold lettering is a see-through letter over a gold picture: a shadow would be painted on top of it and dull it */
 main#page :is(.y27 b,.gend h2,.vx-ours .my-line>h2,.vx-ours .my-doors>h2,.vx-ours .my-about h2){text-shadow:none}
 ${LIGHT_MODE ? "" : ".nav .theme,"}.mode{display:none!important}

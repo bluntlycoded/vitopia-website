@@ -1,7 +1,7 @@
 /** How much 3D this device can take. "none": no graphics chip in use, so the processor would have to draw everything. "weak": the chips in cheap phones and older laptops. */
 export type Gpu = "none" | "weak" | "fine";
 const NONE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
-const WEAK = /adreno[^\d]*(?:[2-5]\d\d|6[01]\d)\b|mali-(?:4\d\d|t\d+|g(?:31|51|52|57)\b)|powervr|videocore|tegra|intel[^,]*\b(?:hd|uhd) graphics|\bgma\b|radeon(?:\(tm\))? (?:hd|r[2-5])\b|geforce (?:[2-9]\d\d|gt \d|mx1)/i;
+const WEAK = /adreno[^\d]*(?:[2-5]\d\d|6[01]\d)\b|mali-(?:4\d\d|t\d+|g(?:31|51|52|57)\b)|powervr|videocore|tegra|intel[^,]*\b(?:hd|uhd) graphics|\bgma\b|radeon(?:\(tm\))? (?:hd|r[2-5])\b|radeon(?:\(tm\))?(?: rx)?(?: vega)?(?: \d+)? graphics|geforce (?:[2-9]\d\d|gt \d|mx1)/i;
 export const gpuFrom = (name: string): Gpu => (NONE.test(name) ? "none" : WEAK.test(name) ? "weak" : "fine");
 let known: Gpu | undefined;
 /** The home page runs in a frame of this same site: the page around it has asked already, and asking costs a tenth of a second. */
