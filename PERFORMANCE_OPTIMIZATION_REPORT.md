@@ -1,6 +1,6 @@
 # Performance report, 27 December 2026
 
-Branch `performance`. Version `812d96b` went live on 27 December. The fix described under "Open problem" is on the branch and **not live yet**. The table below was measured on a computer of ours before publishing. The live address, measured the same way afterwards: desktop **91**, mobile **92**, blocking time 115 and 104 ms.
+Branch `performance`. Version `26e68cb` went live on 27 December. The song file and the blank home page fix below are on the branch and **not live yet**. The table below was measured on a computer of ours before publishing. The live address, measured the same way afterwards: desktop **91**, mobile **92**, blocking time 115 and 104 ms.
 
 ## Scores
 
@@ -48,16 +48,23 @@ Google's own last report of the live site (26 December, with the opening hidden)
 
 The look was compared side by side with the live site at computer and phone size, and at eight widths from 360 to 1920. Nothing slides sideways. The buttons on the painting stand exactly where they do on the live site on phones.
 
-## Open problem
+## Why the GitHub checks were red
 
-On GitHub's test machine (Linux, no graphics chip) the drawing thread sometimes does not get going, and the drone does not fly. The browser check failed there three times in a row for this reason. It never happened on our Windows computer, also not with the processor slowed 20 times. **The cause is not known yet**, and neither is whether real phones are affected.
+Earlier tests left seven pages open that went on drawing 3D, on a machine with two processors and no graphics chip. The opening then got too little time, and the drone did not fly. Measured on GitHub: with nothing else open it flew in 20 of 20 visits; with those pages left open the test failed; with them closed it passed. The tests now close them. The site itself was not the cause.
 
-Looking into it showed a gap: if the thread went silent just before take-off, the visitor stayed on the empty sky until they pressed Skip intro. With the fix the welcome comes by itself, after 15 seconds at most before take-off (5 on phones) and 15 after it. Two new tests cover this; both failed on the live version and pass with the fix.
+Two faults of the site were found on the way:
+
+- **A silent drawing thread kept visitors on the empty sky** until they pressed Skip intro. Now the welcome comes by itself. Live since `26e68cb`, two tests.
+- **The home page could stay invisible** for a visitor who left it and came back within about a second. On the live version this happened in 1 of 60 such visits, with the fix in 0 of 60. It is older than this work. One new test.
+
+## The song
+
+It plays from a file of this site instead of YouTube (178 seconds, the same length as the film). YouTube is now used for the two films only. Before the visitor enters, a phone fetches 0.7 to 2 MB of it. On a slow 4G line the song starts 6 to 11 seconds after the click, because the file is 5 MB; a smaller copy would help. On phones it rests while the site is out of sight.
 
 ## Tests
 
 - 241 of 241 unit tests, 4 of them new.
-- Before publishing: 188 of 188 browser tests with a graphics chip and 188 of 188 without, 5 of them new. With the fix: 190 of 190 without a chip. On GitHub the browser check still fails (see above). One earlier run with a chip had one miss: an older theme test ran past its two minutes. The next full run passed.
+- Before publishing: 188 of 188 browser tests with a graphics chip and 188 of 188 without, 5 of them new. With the fix: 190 of 190 without a chip. See above for GitHub. One earlier run with a chip had one miss: an older theme test ran past its two minutes. The next full run passed.
 - Memory: 36 page changes, 16.0 to 16.4 MB, the same number of page parts and one drawing thread throughout.
 - The song starts 0.3 s after the click on a phone and 0.8 s on a computer when the mouse moved only just before. It was 0.3 s on both.
 

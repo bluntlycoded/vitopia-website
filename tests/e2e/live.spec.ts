@@ -97,11 +97,15 @@ test("coming back to the home page while it is still fading out never leaves it 
   for (let i = 0; i < 14; i++) { await go("/sports"); await expect(v.page).toHaveURL(/sports$/); await v.page.waitForTimeout(520 + i * 20); await go("/"); await expect(v.page).toHaveURL(/3100\/$/); await v.page.waitForTimeout(900); await expect(frame).not.toHaveAttribute("data-away"); await expect(frame).toBeVisible(); }
   await v.page.context().close();
 });
-test("YouTube is asked for only once somebody is there, and pictures come once, in the small form", async ({ browser }) => {
+test("the song is this site's own file, asked for once somebody is there, and it plays, pauses and carries on; pictures come once, in the small form", async ({ browser }) => {
   await mayaOn(browser); const v = await firstVisit(browser, { width: 1366, height: 768 });
-  await expect(v.welcome).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube/.test(u))).toEqual([]);
+  await expect(v.welcome).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube|\/song\//.test(u))).toEqual([]);
   for (const n of ["flaglogo-2027", "hero_dancer", "m1", "pB_2k", "poster", "welcome"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
-  await v.page.mouse.move(500, 400); await expect.poll(() => v.asked.some((u) => u.includes("youtube.com/iframe_api"))).toBe(true); await v.page.context().close(); await activate(await bossPage(browser), "Rangverse"); // as the tests below expect
+  await v.page.mouse.move(500, 400); await expect.poll(() => v.asked.some((u) => /\/song\/vitopia-\w+\.mp3$/.test(u))).toBe(true);
+  const song = v.page.locator(".vx-song"); await v.home.locator(".enter").click({ force: true }); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 10_000 });
+  await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible();   // another page: it carries on
+  await song.getByRole("button", { name: "Pause", exact: true }).click(); await expect(song.getByRole("button", { name: "Play", exact: true })).toBeVisible(); await song.getByRole("button", { name: "Play", exact: true }).click(); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  expect(v.asked.filter((u) => /youtube\.com\/iframe_api/.test(u))).toEqual([]); await v.page.context().close(); await activate(await bossPage(browser), "Rangverse"); // as the tests below expect
 });
 test("only the active theme's code is downloaded", async ({ browser }) => {
   const ctx = await browser.newContext(), p = await ctx.newPage(); await quietIntro(p); const sizes: string[] = []; p.on("response", async (r) => { if (r.url().endsWith(".js")) sizes.push(await r.text().catch(() => "")); });

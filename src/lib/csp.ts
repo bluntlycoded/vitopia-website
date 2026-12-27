@@ -15,7 +15,7 @@ export function csp(zone: Zone, o: { nonce: string; dev: boolean; supabase: stri
     "frame-ancestors": "'self'", // the Theme Manager shows previews of this same site
     "base-uri": "'self'",
   };
-  if (zone === "public") { // the VITopia song plays through YouTube's player; the dashboard and the portal do not have it
+  if (zone === "public") { // the home page's two films play through YouTube's player; the dashboard and the portal do not have them
     rules["script-src"] += " https://www.youtube.com https://s.ytimg.com"; rules["frame-src"] += " https://www.youtube-nocookie.com https://www.youtube.com"; rules["img-src"] += " https://i.ytimg.com";
   }
   return Object.entries({ ...rules, "script-src-attr": "'none'", "style-src": "'self' 'unsafe-inline'", "worker-src": "'self' blob:", "form-action": "'self'", "object-src": "'none'" }).map(([k, v]) => `${k} ${v}`).join("; ");

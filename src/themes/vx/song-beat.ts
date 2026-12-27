@@ -1,6 +1,6 @@
 /**
- * The beat of the VITopia song (the film in Stage.tsx), measured once while it played: YouTube does not let a page hear its
- * player, so the disc's lights follow the song's position through these numbers. Another song needs its own numbers here.
+ * The beat of the VITopia song (the file in Stage.tsx), measured once while it played: the disc's lights follow the
+ * song's position through these numbers. Another song needs its own numbers here.
  */
 export const BPM = 128, BEAT = 60 / BPM;
 /** When the first beat falls, and which beat of each four is the strong one. */

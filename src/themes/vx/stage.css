@@ -42,7 +42,6 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 .vx-song button:disabled { opacity: .6; cursor: default; }
 .vx-song button:focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }
 /* YouTube stops players that are tiny or hidden, so this one is full size, sitting behind the song card, nearly clear */
-.vx-yt { position: absolute; left: 0; bottom: 0; width: 200px; height: 200px; overflow: hidden; opacity: .01; pointer-events: none; z-index: -1; }
 .vx-eq { display: flex; align-items: flex-end; gap: 2.5px; height: 16px; }
 .vx-eq i { width: 3px; height: 30%; border-radius: 2px; background: #ffc24d; }
 .vx-song[data-on] .vx-eq i { animation: vx-eq .9s ease-in-out infinite alternate; }
