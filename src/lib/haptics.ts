@@ -1,7 +1,9 @@
-/** Light taps in the hand, for a finger only. Android's motor is given pulses so short that it clicks and does not buzz (a page can set their length, not their strength). Lengths in milliseconds: a pulse, a rest, a pulse. What feels alike does alike. */
+/** Soft strokes in the hand, for a finger only. A page can set the length of a pulse on Android's motor, not its strength: so a touch here is a few feather-light pulses that swell and fade, close enough to run together, and never one hard buzz. Lengths in milliseconds: a pulse, a rest, a pulse. What feels alike does alike. */
 export const TAPS = {
-  register: [26, 110, 14, 340, 26, 110, 14],   // a heartbeat, twice: lub-dub, lub-dub
-  main: 18, card: 14, link: 8,                 // a firm press, a soft knock, a light tap
+  register: [4, 20, 7, 20, 4, 110, 4, 22, 5, 420, 4, 22, 6, 22, 4, 120, 4],   // a slow, calm heartbeat, twice, the second one fainter
+  main: [4, 22, 6, 20, 8, 22, 6, 26, 4],   // fingertips brushing past
+  card: [4, 24, 6, 26, 4],                 // a shorter brush
+  link: 5,                                 // barely there
 };
 
 export function tap(kind: keyof typeof TAPS) {
