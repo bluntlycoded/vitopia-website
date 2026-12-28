@@ -34,7 +34,8 @@ export function watch(page: Page) {
   page.on("response", (r) => { if (r.status() >= 400 && new URL(r.url()).pathname !== "/api/view") out.push(`${r.status()} ${r.url()}`); });
   return out;
 }
-export const quietIntro = (page: Page) => page.addInitScript(() => { try { sessionStorage.setItem("vitopia:intro", "1"); } catch { /* storage blocked */ } });
+/** No opening: the shared one, and Maya's home page's own, which another page only calls off once its scripts have started (too late for a test that goes straight on, on a slow machine). */
+export const quietIntro = (page: Page) => page.addInitScript(() => { try { sessionStorage.setItem("vitopia:intro", "1"); sessionStorage.setItem("vx:intro", "1"); } catch { /* storage blocked */ } });
 /**
  * The website wants a new code before the few things that matter most when the last one is over 15 minutes old. A slow machine takes longer than that for all
  * the tests, so the Super Admin types one whenever asked, like a person. A new code ends the pass before it, so the saved sign-in is renewed for the tests that follow.
