@@ -1040,13 +1040,6 @@ var VIDEOS = {
 	danceFrom: 20,
 	stage: ""
 };
-// vendor/vitopia-home/src/whoIcons.js
-var medal = (inside) => `<svg class="wico" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30.5" fill="#141a45" stroke="#e9b04a" stroke-width="2.5"/><circle cx="32" cy="32" r="23.6" fill="#232a68"/><g fill="#ffd98a"><circle cx="59.2" cy="32.0" r="1.15"/><circle cx="57.9" cy="40.4" r="1.15"/><circle cx="54.0" cy="48.0" r="1.15"/><circle cx="48.0" cy="54.0" r="1.15"/><circle cx="40.4" cy="57.9" r="1.15"/><circle cx="32.0" cy="59.2" r="1.15"/><circle cx="23.6" cy="57.9" r="1.15"/><circle cx="16.0" cy="54.0" r="1.15"/><circle cx="10.0" cy="48.0" r="1.15"/><circle cx="6.1" cy="40.4" r="1.15"/><circle cx="4.8" cy="32.0" r="1.15"/><circle cx="6.1" cy="23.6" r="1.15"/><circle cx="10.0" cy="16.0" r="1.15"/><circle cx="16.0" cy="10.0" r="1.15"/><circle cx="23.6" cy="6.1" r="1.15"/><circle cx="32.0" cy="4.8" r="1.15"/><circle cx="40.4" cy="6.1" r="1.15"/><circle cx="48.0" cy="10.0" r="1.15"/><circle cx="54.0" cy="16.0" r="1.15"/><circle cx="57.9" cy="23.6" r="1.15"/></g>${inside}</svg>`;
-var WHO_ICONS = {
-	sports: medal("<path d=\"M12.5 41c4 5.500 11 8.500 19.500 8.500S47.500 46.500 51.500 41l-3.200 7.500C44.300 52.800 38.500 55 32 55s-12.300-2.200-16.300-6.500z\" fill=\"#35b9ae\"/><path d=\"M18 46.300l1.600-2.600M25 49.200l.9-2.900M32 50v-3M39 49.200l-.9-2.900M46 46.300l-1.600-2.600\" stroke=\"#141a45\" stroke-width=\"1.600\" stroke-linecap=\"round\"/><g class=\"wmove\"><circle cx=\"32\" cy=\"27.500\" r=\"13.500\" fill=\"#f08a2c\"/><path d=\"M32 14v27M18.500 27.500h27M22.300 18.200c5 4.800 5 13.800 0 18.600M41.700 18.200c-5 4.800-5 13.800 0 18.600\" fill=\"none\" stroke=\"#3a1608\" stroke-width=\"2\"/><path d=\"M23.500 20.500a11 11 0 0 1 6-3.800\" fill=\"none\" stroke=\"#ffd2a0\" stroke-width=\"2\" stroke-linecap=\"round\"/></g>"),
-	stage: medal("<path d=\"M15 14.500l11 32h-17zM49 14.500l6 32h-17z\" fill=\"#ffd98a\" opacity=\".28\"/><path d=\"M20 53h24\" stroke=\"#35b9ae\" stroke-width=\"3.500\" stroke-linecap=\"round\"/><g class=\"wmove\"><path d=\"M32 41v11\" stroke=\"#fff3d6\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M21 29c0 7.500 4.600 12 11 12s11-4.500 11-12\" fill=\"none\" stroke=\"#fff3d6\" stroke-width=\"2.800\" stroke-linecap=\"round\"/><rect x=\"24.500\" y=\"13\" width=\"15\" height=\"24\" rx=\"7.500\" fill=\"#e2527f\"/><path d=\"M25 21h14M25 26h14M32 13.500V26\" stroke=\"#7a1f42\" stroke-width=\"1.700\"/><path d=\"M24.500 29h15v.500a7.500 7.500 0 0 1-15 0z\" fill=\"#f3b545\"/></g>"),
-	vasudaikam: medal("<path d=\"M32 30v21.500\" stroke=\"#fff3d6\" stroke-width=\"2.800\" stroke-linecap=\"round\"/><g class=\"wmove\"><path d=\"M12.500 31C13.500 20.500 21.500 14 32 14s18.500 6.500 19.500 17z\" fill=\"#d8413f\"/><path d=\"M32 14c-5 3.500-7.500 9.500-7.800 17h15.600C39.500 23.500 37 17.500 32 14z\" fill=\"#f3b545\"/><path d=\"M12.500 31h39\" stroke=\"#fff3d6\" stroke-width=\"2.600\" stroke-linecap=\"round\"/><circle cx=\"32\" cy=\"12.500\" r=\"2.300\" fill=\"#ffd98a\"/><g fill=\"#35b9ae\"><circle cx=\"15\" cy=\"35.500\" r=\"2\"/><circle cx=\"20.700\" cy=\"36\" r=\"2\"/><circle cx=\"26.300\" cy=\"35.500\" r=\"2\"/><circle cx=\"37.700\" cy=\"35.500\" r=\"2\"/><circle cx=\"43.300\" cy=\"36\" r=\"2\"/><circle cx=\"49\" cy=\"35.500\" r=\"2\"/></g></g><path d=\"M23 52h18\" stroke=\"#35b9ae\" stroke-width=\"3.500\" stroke-linecap=\"round\"/>")
-};
 // vendor/vitopia-home/src/pass.js
 var TRACKS = {
 	"All access": "#83ebe0",
@@ -1800,39 +1793,7 @@ var zoneBig = () => [
 var zoneHero = (key, extra = "") => `<section class="hero zhero"><div class="htext"><h1>${Z[key].name}</h1><p>${Z[key].lead}</p>${extra}</div></section>`;
 var home = () => `
 <section class="hero home" id="hero">
-  <h1 class="title"><img src="/art/logo-2027.webp" srcset="/art/logo-2027-480.webp 480w, /art/logo-2027-800.webp 800w, /art/logo-2027.webp 1600w" sizes="(max-width: 760px) 260px, max(28vw, 72vh)" width="1600" height="640" alt="VITOPIA27, the annual festival of VIT-AP Amaravati"></h1>
-  <a class="ball" href="/sports" data-zone="sports" aria-label="Sports Arena"></a>
-  <a class="sign" href="/stage" data-zone="stage" data-sign="stage" aria-label="Main Stage: Dance and Music"></a>
-  <a class="sign" href="/vasudaikam" data-zone="vasudaikam" data-sign="vasudaikam" aria-label="Vasudaikam"></a>
-  ${VIDEOS.stage ? `<video class="stagevid" data-sign="screen" src="${VIDEOS.stage}" muted loop autoplay playsinline aria-hidden="true"></video>` : ""}
-  ${[
-	["sports", "Sports Arena"],
-	["stage", "Dance &amp; Stage"],
-	["vasudaikam", "Vasudaikam"]
-].map(([k, n]) => `<a class="who" href="${Z[k].path}" data-zone="${k}" data-who="${k}" style="--ac:${Z[k].accent}">${WHO_ICONS[k]}<span>${n}</span><b aria-hidden="true">→</b></a>`).join("")}
-  <aside class="hud map" aria-label="Campus map">
-    <h2>VIT-AP campus map</h2>
-    <a class="mapbox" href="/campus" aria-label="Open the campus map in 3D"><img src="/art/map.webp" alt="" width="760" height="388">
-      ${[
-	[
-		"sports",
-		81,
-		56
-	],
-	[
-		"stage",
-		68,
-		27
-	],
-	[
-		"vasudaikam",
-		45,
-		76
-	]
-].map(([k, x, y]) => `<i data-mark="${k}" style="left:${x}%;top:${y}%"></i>`).join("")}<em></em></a>
-    <a class="go3d" href="/campus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.7 8 12 11.7 5.3 8 12 4.3ZM5 9.7l6 3.3v6.7l-6-3.3V9.7Zm8 10V13l6-3.3v6.7l-6 3.3Z"/></svg>Open in 3D</a>
-  </aside>
-  <aside class="hud launch"><a class="btn ghost" href="#zones">Enter festival</a></aside>
+  <h1 class="skytitle">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
 </section>
 <section class="wrap count skyclock" id="countdown" aria-labelledby="counth"><h2 id="counth">Festival launch in</h2>
   <p class="skysay" data-count="short" role="timer">--D : --H : --M</p>

@@ -1,5 +1,4 @@
 import * as D from './data.js';
-import { WHO_ICONS } from './whoIcons.js';
 import { TRACKS } from './pass.js';
 import { rallyPage } from './vasudaikam.js';
 import { bookingSection } from './booking.js';
@@ -36,19 +35,7 @@ const zoneHero = (key, extra = '') => `<section class="hero zhero"><div class="h
 
 const home = () => `
 <section class="hero home" id="hero">
-  <h1 class="title"><img src="/art/logo-2027.webp" srcset="/art/logo-2027-480.webp 480w, /art/logo-2027-800.webp 800w, /art/logo-2027.webp 1600w" sizes="(max-width: 760px) 260px, max(28vw, 72vh)" width="1600" height="640" alt="VITOPIA27, the annual festival of VIT-AP Amaravati"></h1>
-  <a class="ball" href="/sports" data-zone="sports" aria-label="Sports Arena"></a>
-  <a class="sign" href="/stage" data-zone="stage" data-sign="stage" aria-label="Main Stage: Dance and Music"></a>
-  <a class="sign" href="/vasudaikam" data-zone="vasudaikam" data-sign="vasudaikam" aria-label="Vasudaikam"></a>
-  ${D.VIDEOS.stage ? `<video class="stagevid" data-sign="screen" src="${D.VIDEOS.stage}" muted loop autoplay playsinline aria-hidden="true"></video>` : ''}
-  ${[['sports', 'Sports Arena'], ['stage', 'Dance &amp; Stage'], ['vasudaikam', 'Vasudaikam']].map(([k, n]) => `<a class="who" href="${Z[k].path}" data-zone="${k}" data-who="${k}" style="--ac:${Z[k].accent}">${WHO_ICONS[k]}<span>${n}</span><b aria-hidden="true">→</b></a>`).join('')}
-  <aside class="hud map" aria-label="Campus map">
-    <h2>VIT-AP campus map</h2>
-    <a class="mapbox" href="/campus" aria-label="Open the campus map in 3D"><img src="/art/map.webp" alt="" width="760" height="388">
-      ${[['sports', 81, 56], ['stage', 68, 27], ['vasudaikam', 45, 76]].map(([k, x, y]) => `<i data-mark="${k}" style="left:${x}%;top:${y}%"></i>`).join('')}<em></em></a>
-    <a class="go3d" href="/campus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.7 8 12 11.7 5.3 8 12 4.3ZM5 9.7l6 3.3v6.7l-6-3.3V9.7Zm8 10V13l6-3.3v6.7l-6 3.3Z"/></svg>Open in 3D</a>
-  </aside>
-  <aside class="hud launch"><a class="btn ghost" href="#zones">Enter festival</a></aside>
+  <h1 class="skytitle">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
 </section>
 <section class="wrap count skyclock" id="countdown" aria-labelledby="counth"><h2 id="counth">Festival launch in</h2>
   <p class="skysay" data-count="short" role="timer">--D : --H : --M</p>

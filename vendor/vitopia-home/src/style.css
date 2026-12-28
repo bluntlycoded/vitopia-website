@@ -32,7 +32,7 @@ main:focus { outline: none; }
 .btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 
 /* the campus scene sits behind the top of every page */
-.scene { position: absolute; inset: 0 0 auto; height: var(--hero); overflow: hidden; background: #445e81; }
+.scene { position: absolute; inset: 0 0 auto; height: var(--hero); overflow: hidden; background: #0b1030; }
 .scene::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: linear-gradient(90deg, #5ae4d6, #ffc95c 50%, #5ae4d6); }
 .scene img, .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scene img { object-fit: cover; object-position: 50% 100%; }
@@ -61,30 +61,13 @@ main { transition: opacity .25s; min-height: 100vh; } .leaving main { opacity: 0
 
 /* hero */
 .hero { position: relative; height: var(--hero); overflow: clip; }
-.title { position: absolute; left: var(--tx, 50%); top: max(var(--ty, 28%), calc(120px + var(--tw, 27vw) * .19)); width: var(--tw, 27vw); translate: -50% -50%; pointer-events: none; animation: float 7s ease-in-out infinite; }
-.title img { width: 100%; height: auto; filter: drop-shadow(0 10px 18px rgba(15, 37, 65, .35)); }
-.title::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .75) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat; -webkit-mask: url(/art/logo-2027-800.webp) center / 100% 100%; mask: url(/art/logo-2027-800.webp) center / 100% 100%; mix-blend-mode: soft-light; animation: shine 7s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-7px) rotate(.5deg); } }
 @keyframes shine { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -40% 0; } }
-.sign, .ball { position: absolute; left: 0; top: 0; }
 /* the painted signs are links; no frame is drawn round them (a keyboard user still gets the focus ring) */
-.sign { border: 2px solid transparent; border-radius: 5px; } .sign::before { content: ""; position: absolute; inset: -12px -6px; }
-.ball { border-radius: 50%; }
-.sign.off, .ball.off { visibility: hidden; }
-.hud { position: absolute; bottom: 26px; background: #131a23; border: 1.5px solid var(--edge); border-radius: 13px; box-shadow: 0 8px 26px rgba(5, 12, 21, .5); }
 .map { left: 26px; width: clamp(230px, 14.9vw, 300px); padding: 13px; }
 .map h2 { font-size: 1rem; font-weight: 600; text-transform: uppercase; margin-bottom: 9px; }
 .map p { margin-top: 10px; line-height: 1.3; font-weight: 600; text-transform: uppercase; font-size: .95rem; } .map p i { display: block; font-style: normal; color: var(--amber); font-weight: 500; }
-.mapbox { display: block; position: relative; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 1.5px rgba(130, 190, 190, .5); }
-.mapbox img { width: 100%; height: auto; }
-.mapbox i { position: absolute; width: 30px; height: 30px; margin: -15px; display: grid; place-items: center; }
-.mapbox b { position: absolute; right: 7px; bottom: 7px; padding: 3px 9px; border-radius: 6px; font-size: .88rem; font-weight: 650; line-height: 1.3; background: var(--amber); color: #172333; }
-.mapbox:hover img { scale: 1.06; } .mapbox img { transition: scale .5s var(--ease); }
-.mapbox i::before { content: ""; width: 12px; height: 12px; background: var(--amber); rotate: 45deg; border-radius: 3px; box-shadow: 0 0 10px 3px rgba(255, 180, 60, .6); transition: scale .25s var(--ease), background .2s; }
-.mapbox i.lit::before { scale: 1.6; background: #83ebe0; }
-.mapbox em { position: absolute; inset: 0 0 auto; height: 40%; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(123, 233, 200, .22), transparent); animation: scan 5s linear infinite; }
 @keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(250%); } }
-.launch { right: 26px; display: grid; }
 .zhero .htext { position: absolute; left: max(var(--gap), calc((100% - 1320px) / 2 + var(--gap))); bottom: clamp(34px, 5vw, 76px); width: min(520px, calc(100% - 2 * var(--gap))); }
 .zhero h1 { font-size: clamp(3rem, 6.4vw, 5.8rem); font-weight: 850; letter-spacing: -.02em; line-height: .92; background: linear-gradient(180deg, #75e9dd 8%, #ffc44d 52%, #ffd35c 60%, #68e6da 96%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 #101e30) drop-shadow(0 0 1px #101e30); }
 .zhero p { font-size: 1.22rem; margin-top: 16px; }
@@ -207,7 +190,7 @@ footer { background: #0b121b; } .marquee { overflow: hidden; background: #17283d
 .zhero h1 { padding-bottom: .16em; margin-bottom: -.16em; } /* room for the tail of a g */
 
 /* phones and tablets: same look, without effects that repaint every frame */
-.lite .nav { background: #243346; box-shadow: 0 6px 18px rgba(6, 16, 28, .35); } .lite .title::after { display: none; } .lite .title { will-change: transform; } .lite .btn:hover, .lite .doors a:hover { filter: none; } .lite .zcard:hover { transform: none; } .lite .zcard:active { transform: scale(.98); }
+.lite .nav { background: #243346; box-shadow: 0 6px 18px rgba(6, 16, 28, .35); } .lite .btn:hover, .lite .doors a:hover { filter: none; } .lite .zcard:hover { transform: none; } .lite .zcard:active { transform: scale(.98); }
 .lite .fgrid nav a { display: flex; align-items: center; min-height: 44px; padding: 0; } .lite .slots a, .lite .people a, .lite .note a { display: inline-flex; align-items: center; min-height: 44px; } .lite input[type=range] { min-height: 44px; }
 .lite .stops > div:first-child { padding-right: 44px; -webkit-mask: linear-gradient(90deg, #000000 calc(100% - 52px), rgba(0, 0, 0, .12)); mask: linear-gradient(90deg, #000000 calc(100% - 52px), rgba(0, 0, 0, .12)); }
 .lite .nav:has(.burger[aria-expanded=true]) .pline { opacity: 0; }
@@ -221,9 +204,8 @@ footer { background: #0b121b; } .marquee { overflow: hidden; background: #17283d
 }
 @media (max-width: 860px), (max-aspect-ratio: 1.15) {
   :root { --hero: min(78svh, 760px); }
-  .hero.home { height: auto; padding-top: var(--hero); } .hud { position: static; margin: 14px 16px 0; width: auto; } .launch { margin-top: 18px; }
+  .hero.home { height: auto; padding-top: var(--hero); }
   .map p { display: flex; flex-wrap: wrap; gap: 0 8px; }
-  .title { left: 50%; top: 172px; width: min(84vw, 430px); }
   .scrim { background: none; }
   .hero.home { touch-action: pan-y; }
 }
@@ -239,18 +221,16 @@ footer { background: #0b121b; } .marquee { overflow: hidden; background: #17283d
 @media (max-width: 640px) {
   .stops div { background: rgba(14, 21, 30, .58); } .stops > .cside { justify-content: space-between; background: none; } .stops > .cside > div:first-child { padding: 0; border: 0; background: none; overflow: visible; } .stops .cwalk { min-height: 48px; padding: 0 20px 0 15px; border-radius: 24px; background: rgba(255, 180, 60, .86); }  .stops { flex-direction: column-reverse; align-items: stretch; width: calc(100% - 24px); bottom: calc(14px + env(safe-area-inset-bottom)); } .stops > div:first-child { width: 100%; padding-right: 44px; -webkit-mask: linear-gradient(90deg, #000000 calc(100% - 52px), rgba(0, 0, 0, .12)); mask: linear-gradient(90deg, #000000 calc(100% - 52px), rgba(0, 0, 0, .12)); }
   .nav { gap: 8px; } .nav .play { display: none; } .uni img { width: clamp(78px, 50vw - 82px, 132px); } .zhero .btns { flex-wrap: nowrap; gap: 10px; } .zhero .btn { flex: 1 1 auto; padding: 0 12px; font-size: .95rem; } .zhero p { font-size: 1.12rem; }
-  main > section:not(.hero, .board) { padding-block: 50px; } .board { padding-block: 30px; } .sign::before { inset: -14px -6px; }
+  main > section:not(.hero, .board) { padding-block: 50px; } .board { padding-block: 30px; }
   .fgrid { gap: 26px 24px; padding-block: 44px 84px; } .fgrid nav a { display: flex; align-items: center; min-height: 44px; padding: 0; } .fgrid h2 { margin-bottom: 4px; }
   .slots a { display: inline-flex; align-items: center; min-height: 40px; } .people a { display: inline-flex; align-items: center; min-height: 40px; } .note a { display: inline-block; padding-block: 10px; }
   table { font-size: .95rem; } th, td { padding-right: 10px; } thead th:last-child { white-space: nowrap; } .people { gap: 30px; } .bill li { padding: 18px 0; }
   .radio { right: 12px; left: 12px; width: auto; bottom: calc(12px + env(safe-area-inset-bottom)); } .rctl input { min-height: 40px; } .toast { width: max-content; max-width: calc(100vw - 32px); }
-}
-@media (max-width: 1179px) and (max-height: 500px) and (orientation: landscape) { .hero.home .who b { display: none !important; } }
-@media (min-width: 861px) and (max-width: 1179px) and (max-height: 500px) { .hero.home .map h2 { display: none; } .hero.home .hud.map { bottom: 40px; } }   /* clear of the song button */
+}   /* clear of the song button */
 @media (max-height: 480px) and (orientation: landscape) { /* a phone on its side */
-  :root { --hero: max(300px, 100svh); } .nav { height: 54px; top: 8px; } .burger[aria-expanded=true] + nav { display: grid; grid-template-columns: 1fr 1fr; max-height: calc(100svh - 80px); overflow-y: auto; } .title { left: 56%; top: 120px; width: min(33vw, 280px); } .radio:not([hidden]) { bottom: 10px; max-height: calc(100svh - 20px); overflow-y: auto; overscroll-behavior: contain; } #eq { display: none; } .campus { min-height: 300px; } .ctext { top: 84px; } .stops { bottom: 12px; } .hud { bottom: 12px; } .map { width: 210px; } .map p { display: none; } .zhero h1 { font-size: 2.6rem; } .zhero p { margin-top: 8px; } .zhero .btns { margin-top: 14px; } .zhero .htext { bottom: 22px; }
+  :root { --hero: max(300px, 100svh); } .nav { height: 54px; top: 8px; } .burger[aria-expanded=true] + nav { display: grid; grid-template-columns: 1fr 1fr; max-height: calc(100svh - 80px); overflow-y: auto; } .radio:not([hidden]) { bottom: 10px; max-height: calc(100svh - 20px); overflow-y: auto; overscroll-behavior: contain; } #eq { display: none; } .campus { min-height: 300px; } .ctext { top: 84px; } .stops { bottom: 12px; } .map { width: 210px; } .map p { display: none; } .zhero h1 { font-size: 2.6rem; } .zhero p { margin-top: 8px; } .zhero .btns { margin-top: 14px; } .zhero .htext { bottom: 22px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .title::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* display face for the main texts: Lilita One (SIL Open Font License) */
 h1, h2, h3, .digits b, .zcard b, .years b, .flag, .marquee span { font-family: 'Lilita One', 'Roboto Condensed Variable', 'Arial Narrow', sans-serif; font-weight: 400; font-synthesis: none; letter-spacing: .01em; }
@@ -396,7 +376,6 @@ html.light .bsum { background: #fff9f1; } html.light .bgrid :is(input, select) {
 /* phones: room for the menu button, and comfortable tap areas */
 .nav .burger { flex: 0 0 auto; } .theme::after { content: ""; position: absolute; inset: -8px -4px; }
 main a[href^="mailto:"], main a[href^="tel:"], address a { padding-block: 10px; }
-.flat .hero .sign { display: none; }
 @media (max-width: 640px) {
   .brand { width: 98px; height: 50px; } .brand img { width: 96px; } .uni img { width: clamp(70px, 32vw - 30px, 120px); } .nav { gap: 8px; padding: 0 12px; }
 }
@@ -407,7 +386,6 @@ main a[href^="mailto:"], main a[href^="tel:"], address a { padding-block: 10px; 
 @media (min-width: 1381px) and (max-width: 1700px) { .nav { gap: 14px; padding: 0 16px; } .nav nav { gap: clamp(12px, 1.2vw, 20px); } .brand img { width: 132px; } }
 @media (min-width: 1381px) and (max-width: 1500px) { .nav .play { display: none; } }
 @media (min-width: 1381px) and (max-width: 1460px) { .nav nav > * { font-size: .94rem; } }
-.lite .hero .sign { min-height: 44px; translate: 0 -10px; }
 
 /* the partner train */
 .trainsec { margin-top: clamp(50px, 7vw, 90px); overflow: hidden; }
@@ -473,8 +451,7 @@ html.light .rail { background: repeating-linear-gradient(90deg, #a6b4c6 0 30px, 
   .siderail a:hover, .siderail a[aria-current] { color: var(--amber); background: #1a1f24; }
   .socials a { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 11px; color: var(--dim); transition: color .2s, background-color .2s; }
   .socials svg { width: 21px; height: 21px; fill: currentColor; } .socials .o { fill: none; stroke: currentColor; stroke-width: 2; }
-  .socials a:hover { color: var(--amber); background: #1a1f24; }
-  .hero.home .map { left: 104px; } .hero.home .launch { right: 88px; } .zhero .htext { left: max(104px, calc((100% - 1320px) / 2 + var(--gap))); }
+  .socials a:hover { color: var(--amber); background: #1a1f24; } .zhero .htext { left: max(104px, calc((100% - 1320px) / 2 + var(--gap))); }
 }
 @media (min-width: 1381px) {
   .nav { background: none; border: 0; box-shadow: none; height: 74px; top: 16px; }
@@ -486,21 +463,11 @@ html.light .rail { background: repeating-linear-gradient(90deg, #a6b4c6 0 30px, 
 .nav .more { display: block; }
 
 /* buttons on the three people in the painting */
-.who { position: absolute; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 8px; translate: -50% -50%; padding: 9px 16px; border-radius: 99px; font-weight: 700; font-size: .95rem; letter-spacing: .03em; text-transform: uppercase; text-decoration: none; white-space: nowrap; color: #0b1730; background: var(--ac, var(--amber)); box-shadow: 0 0 0 3px rgba(10, 22, 40, .55), 0 8px 20px rgba(0, 0, 0, .35); transition: filter .2s, box-shadow .2s; }
-.who b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0b1730; color: var(--ac, var(--amber)); font-size: .85rem; } .who:hover { filter: brightness(1.12); box-shadow: 0 0 0 3px rgba(10, 22, 40, .55), 0 0 0 6px var(--ac, var(--amber)), 0 10px 24px rgba(0, 0, 0, .4); } .who b { transition: translate .25s var(--ease); } .who:hover b { translate: 3px 0; }
 /* not before they have been placed: until then they lay on top of each other in the corner */
-html:not(.live):not(.flat) .hero.home > :is(.who, .sign, .ball) { visibility: hidden; }
-.who.off { display: none; }
 /* no 3D on this device: the painting stands still, so its three buttons stand in one even row along its foot */
-.flat .hero.home .who { --ac: var(--amber) !important; display: inline-flex; top: calc(var(--foot, 0px) + var(--hero) - 28px) !important; left: 50%; transform: none !important; } .flat .hero.home .who[data-who=sports] { left: 18%; } .flat .hero.home .who[data-who=vasudaikam] { left: 82%; } .flat .hero .ball { display: none; }
-@media (max-width: 1179px) and (max-height: 500px) and (orientation: landscape) { .flat .hero.home .who { top: calc(var(--foot, 0px) + var(--hero) - 101px) !important; left: calc(70px + 50%); } .flat .hero.home .who[data-who=sports] { left: calc(116px + 17%); } .flat .hero.home .who[data-who=vasudaikam] { left: calc(24px + 83%); } }
-@media (min-width: 861px) and (max-width: 1179px) and (max-height: 500px) and (orientation: landscape) { .flat .hero.home .who { top: calc(var(--foot, 0px) + var(--hero) - 40px) !important; left: 50%; } .flat .hero.home .who[data-who=sports] { left: 34%; } .flat .hero.home .who[data-who=vasudaikam] { left: 66%; } }
-.lite .who { padding: 7px 12px; font-size: .82rem; }
 .stagevid { position: absolute; left: 0; top: 0; object-fit: cover; border-radius: 4px; pointer-events: none; }
 
 /* a bigger Open in 3D */
-.mapbox b.go3d { right: 50%; bottom: 50%; translate: 50% 50%; display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 12px; font-size: 1.12rem; white-space: nowrap; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; box-shadow: 0 0 0 4px rgba(10, 22, 40, .6), 0 10px 26px rgba(0, 0, 0, .45); transition: scale .25s var(--ease); }
-.go3d svg { width: 26px; height: 26px; fill: currentColor; } .mapbox:hover b.go3d { scale: 1.08; }
 
 /* pro-shows: three nights, artists revealing soon */
 .bill.soon { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -536,8 +503,6 @@ html:not(.live):not(.flat) .hero.home > :is(.who, .sign, .ball) { visibility: hi
 
 
 /* Open in 3D as its own button under the map; the objective line sits lower */
-.map .go3d { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; min-height: 48px; border-radius: 10px; font-weight: 800; font-size: 1.08rem; letter-spacing: .05em; text-transform: uppercase; text-decoration: none; color: #0b1730; background: var(--amber); box-shadow: 0 6px 18px rgba(0, 0, 0, .3); transition: filter .2s, translate .2s var(--ease); }
-.map .go3d:hover { filter: brightness(1.08); translate: 0 -2px; } .map .go3d svg { width: 24px; height: 24px; fill: currentColor; }
 .map p { margin-top: 30px; }
 /* song card: minimised to a slim bar */
 .smin { flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #1d2127; }
@@ -548,7 +513,7 @@ html[data-view=campus] .song { bottom: 96px; }
 @media (min-width: 1100px) { .ctext { margin-left: 92px; } }
 /* the film (or the flight, when skipped) fades and the site settles into place. Only things the graphics card moves by itself: no blur, nothing as tall as the page. */
 .intro-out .ostage { opacity: 0 !important; transition: opacity .7s; }
-.intro-out :is(.scene, .hero.home) { transform-origin: 50% 55svh; animation: zin 1.05s .1s cubic-bezier(.16, .75, .24, 1) both; } @keyframes zin { from { transform: scale(1.16); } to { transform: none; } }
+
 
 /* phones: the register button lives in a bar at the bottom, and the corner keeps one thing per row */
 .mcta { display: none; }
@@ -666,27 +631,13 @@ html.light .nav .brand, html.light .nav .uni { background: transparent; }
 .zhero .htext h1, .ctext h1 { text-shadow: none; filter: drop-shadow(0 2px 2px #05090f) drop-shadow(0 0 10px #05090f); }
 html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-shadow(0 1px 1px #05090f) drop-shadow(0 0 8px #05090f); }
 
-/* phones held upright: the whole home screen fits in one view, nothing to scroll for, and the whole painting
-   shows (all three zones, Sports Arena to Vasudaikam). The painting sits under the top bar, as tall as its width
-   allows; the campus map and the countdown share the row under it, above the Register button. */
+/* phones held upright: the first screen fills the space between the bar at the top and the one at the bottom */
 @media (max-width: 760px) and (orientation: portrait) {
-  .flat .hero.home { --foot: var(--sy); }
   :root { --sy: 84px; --dock: calc(76px + env(safe-area-inset-bottom)); }
   html.nb { --dock: calc(126px + env(safe-area-inset-bottom)); }   /* *.netlify.app lifts Register over the Drop badge */
   html[data-view=home] { --hero: min(77.5vw, 46svh); }
   html[data-view=home] .scene { top: var(--sy); }
-  html[data-view=home] .hero.home > :is(.who, .sign, .ball) { top: var(--sy); }
-  .hero.home { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(124px, 420px); align-content: stretch; gap: 8px; height: 100svh; padding: calc(var(--sy) + var(--hero) + 10px) 10px var(--dock); box-sizing: border-box; }
-  .hero.home .hud { margin: 0; height: 100%; max-height: calc(100svh - var(--sy) - var(--hero) - 10px - var(--dock)); box-sizing: border-box; min-width: 0; }
-  .hero.home .map { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 7px; padding: 7px; }
-  .hero.home .map h2, .hero.home .map > p { display: none; }
-  .hero.home .mapbox { min-height: 0; } .hero.home .mapbox img { height: 100%; object-fit: cover; }
-  .hero.home .map .go3d { margin: 0; min-height: 40px; gap: 7px; font-size: .86rem; letter-spacing: .03em; } .hero.home .map .go3d svg { width: 18px; height: 18px; }
-  .hero.home .launch { margin: 0; padding: 9px 8px; align-content: center; gap: 4px; }
-  .hero.home .launch .btn { margin-top: 6px; min-height: 40px; padding: 0 8px; font-size: .85rem; }
-  .lite .hero.home .who { padding: 5px 8px 5px 10px; gap: 5px; font-size: .7rem; letter-spacing: .02em; } .hero.home .who b { width: 18px; height: 18px; font-size: .72rem; }
-  @media (max-width: 374px) { .lite .hero.home .who { padding: 6px 9px; font-size: .64rem; } .hero.home .who b { display: none; } }
-  html[data-view=home] .title { --tw2: min(56vw, 260px); width: var(--tw2); top: calc(var(--sy) + 8px + var(--tw2) * .19); }
+  .hero.home { height: calc(var(--sy) + var(--hero)); padding: 0; box-sizing: border-box; }
 }
 
 /* computers: page content always clears the side rail (left) and the socials (right) */
@@ -751,32 +702,21 @@ html.light .skyclock .du span::before { border-color: #a86a00; } html.light .sky
 .skyclock.open .dus { display: none; } .skyclock.open .skysay { position: static; width: auto; height: auto; clip-path: none; margin: 18px 0 0; text-align: center; font: 400 clamp(2.2rem, 7vw, 5rem)/1 'Lilita One', sans-serif; color: var(--amber); }
 @media (max-width: 600px) { .skyclock .dus { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 10px; max-width: 360px; } .skyclock .du span { height: 38px; margin-top: -10px; } .skyclock .du span::after { inset: -5px -11px; } }
 /* on the painting only its button is left, without a card around it */
-.hero.home .hud.launch { padding: 0; background: none; border: 0; box-shadow: none; } .hero.home .launch .btn.ghost { min-height: 50px; margin: 0; font-size: 1.1rem; padding-inline: 2rem; }
 
 /* the buttons: src/themes/maya/buttons.css, the same sheet as on the other pages */
 .btn { position: relative; font: 700 1rem / 1.2 'Roboto Condensed Variable', system-ui, sans-serif; letter-spacing: normal; text-transform: none; }
-.clasp, .pcard span, .hero.home .map .go3d, .hero.home .who { font-family: 'Roboto Condensed Variable', system-ui, sans-serif; font-weight: 700; letter-spacing: normal; text-transform: none; }
+.clasp, .pcard span { font-family: 'Roboto Condensed Variable', system-ui, sans-serif; font-weight: 700; letter-spacing: normal; text-transform: none; }
 /* phones held upright have their own way into the campus walk further up (src/themes/maya/CampusWalk.tsx): here the postcard is only the campus and its motto */
 @media (max-width: 760px) and (orientation: portrait) { .pcard span { display: none; } }
 /* and the ones with a place of their own: the pass on the wristband, the postcard's, the map's, and the three signs on the painting */
-.clasp, .hero.home .map .go3d { position: relative; }
-.clasp { min-height: 60px; font-size: 1.15rem; } .hero.home .who b { background: #1b1430; color: #f3c058; text-shadow: none; }
-:is(.clasp, .hero.home .map .go3d, .hero.home .who):hover { filter: none; }
+.clasp { position: relative; }
+.clasp { min-height: 60px; font-size: 1.15rem; }
+.clasp:hover { filter: none; }
 /* the campus's name stays in its line */
 .touch .tline { display: block; border: 0; padding: 0; } .touch .tline::before { content: none; } .touch .tline :is(span, b) { display: inline; color: inherit; font: inherit; }
 /* by day: the stamps' paper stands off the page, and the motto off the sky */
-html.light .stamps { filter: drop-shadow(0 1px 1px rgba(60, 40, 10, .35)) drop-shadow(0 4px 8px rgba(60, 40, 10, .18)); } .pcard.pcard b { text-shadow: 0 2px 0 #10203a, 0 0 12px rgba(11, 23, 48, .85) !important; } .hero.home .who { text-shadow: none; }
+html.light .stamps { filter: drop-shadow(0 1px 1px rgba(60, 40, 10, .35)) drop-shadow(0 4px 8px rgba(60, 40, 10, .18)); } .pcard.pcard b { text-shadow: 0 2px 0 #10203a, 0 0 12px rgba(11, 23, 48, .85) !important; }
 html.light .touch.touch * { text-shadow: none !important; }
-/* phones: the three places are medallions sitting on the lower edge of the painting, clear of the faces, with the name underneath */
-.wico { display: none; }
-@media (max-width: 760px) and (orientation: portrait) {
-  .hero.home { padding-top: calc(var(--sy) + var(--hero) + 56px) !important; }
-  .hero.home.hero .who.who { flex-direction: column; gap: 3px; width: 31vw; max-width: 130px; min-height: 0 !important; padding: 0; border: 0; border-radius: 12px; overflow: visible; background: none !important; box-shadow: none !important; color: #fff3d6; font: 700 .86rem / 1.15 'Roboto Condensed Variable', system-ui, sans-serif; letter-spacing: 0; transition: none; }
-  .hero.home.hero .who.who { padding: 0; } .hero.home.hero .who.who::before, .hero.home.hero .who.who::after { display: none; } .hero.home.hero .who.who:is(:hover, :active) { color: inherit !important; }
-  .hero.home .who .wico { display: block; width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 0 0 4px #0b0d2b, 0 6px 14px #0009; transition: scale .18s cubic-bezier(.3, 1.6, .5, 1); } .who .wmove { transform-origin: 32px 30px; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-  .who:active .wico { scale: .9; } .who:active .wmove { transform: rotate(-16deg) scale(1.08); }
-  html.light .hero.home.hero .who.who { color: #1b1430; } html.light .hero.home .who .wico { box-shadow: 0 0 0 4px #fbf5e8, 0 6px 14px #0004; }
-  .flat .hero.home .who.who { top: calc(var(--foot, 0px) + var(--hero) + 9px) !important; }
-}
-@media (max-width: 340px) and (orientation: portrait) { .hero.home.hero .who.who { font-size: .78rem; } }
-@media (prefers-reduced-motion: reduce) { .who .wico, .who .wmove { transition: none !important; } }
+
+/* the first screen: only the night over Central Block, the laser show and the three people. Its words are for screen readers and search; the lasers write them in the sky (lasers.js) */
+.skytitle { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

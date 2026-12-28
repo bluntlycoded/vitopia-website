@@ -38,11 +38,9 @@ test("Maya's home page: its sponsors hang side by side for people who ask for le
   await p.setViewportSize({ width: 1366, height: 640 }); await radio(true); await expect(home.locator("#radio")).toBeVisible(); await expect(p.locator(".my-orbit-r")).toBeHidden(); await expect(home.locator("#radio .rctl [data-play]")).toBeInViewport({ ratio: 1 });
   await p.setViewportSize({ width: 390, height: 844 }); await expect(p.locator(".my-dock")).toBeHidden(); await radio(false); await expect(p.locator(".my-dock")).toBeVisible();
   await p.setViewportSize({ width: 1366, height: 640 }); await expect(p.locator(".my-orbit-r")).toBeVisible();
-  // on a phone held sideways the three names on the painting are clear of the song button and the bottom bar
-  await p.setViewportSize({ width: 667, height: 375 }); await expect.poll(() => p.evaluate(() => { const f = document.querySelector<HTMLIFrameElement>(".vx-frame")!, names = [...f.contentDocument!.querySelectorAll(".hero.home .who")].map((e) => e.getBoundingClientRect()).filter((r) => r.width); return names.length === 3 && names.every((r) => [r.left + 4, (r.left + r.right) / 2, r.right - 4].every((x) => [r.top + 4, r.bottom - 4].every((y) => document.elementFromPoint(x, y) === f))); }), { timeout: 10_000 }).toBe(true);
   await p.setViewportSize(was);
   // one top bar on every page: the same one stands over the home page, its own is out of sight, and both open the same menu
-  const bar = () => p.locator(".my-top").boundingBox(); await expect(p.locator(".my-top")).toBeVisible(); await expect(home.locator(".burger")).toBeHidden(); await expect.poll(async () => (await bar())!.height).toBe(66); const at = await bar();
+  const bar = () => p.locator(".my-top").boundingBox(); await expect(p.locator(".my-top")).toBeVisible(); await expect(home.locator(".burger")).toBeHidden(); await expect.poll(bar).toEqual({ x: 0, y: 0, width: 390, height: 66 }); const at = await bar();
   await p.locator(".menu-btn").click(); await p.locator("dialog.menu").getByRole("button", { name: "Take part", exact: true }).click(); await p.locator("dialog.menu").getByRole("link", { name: "Registration" }).click(); await expect(p).toHaveURL(/registration/); await expect(p.locator("h1")).toBeVisible(); await expect.poll(bar).toEqual(at);
   // the menu goes the way it came, and is gone after that
   await p.locator(".menu-btn").click(); await p.locator(".menu-close").click(); await expect(p.locator("dialog.menu")).toBeHidden(); await p.locator(".menu-btn").click(); await expect(p.locator("dialog.menu")).toBeVisible(); await p.keyboard.press("Escape"); await expect(p.locator("dialog.menu")).toBeHidden(); await expect(p.locator("dialog.menu")).not.toHaveAttribute("data-closing", "");
@@ -161,7 +159,7 @@ test("coming back to the home page while it is still fading out never leaves it 
 test("the song is this site's own file, asked for once somebody is there, and it plays, pauses and carries on; pictures come once, in the small form", async ({ browser }) => {
   await mayaOn(browser); const v = await firstVisit(browser, { width: 1366, height: 768 });
   await expect(v.film).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube|\/song\//.test(u))).toEqual([]);
-  for (const n of ["flaglogo-2027", "hero_dancer", "m1", "pB_2k", "poster"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
+  for (const n of ["flaglogo-2027", "hero_dancer", "night_2k", "night-wide"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
   await v.page.mouse.move(500, 400); await expect.poll(() => v.asked.some((u) => /\/song\/vitopia-\w+\.mp3$/.test(u))).toBe(true);
   const song = v.page.locator(".vx-song"); await v.home.locator(".skipb").click({ force: true }); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 10_000 });
   await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible();   // another page: it carries on
@@ -371,15 +369,18 @@ test("a viewer sees every page a Super Admin sees, and can change nothing", asyn
   await p.goto("/vitapadmins/users"); const row = p.getByRole("row", { name: /look\.only@vitap\.ac\.in/ }); await row.getByRole("checkbox").uncheck(); await row.getByRole("button", { name: "Save" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Change access" }).click(); await toast(p, "Access updated"); for (const q of [v, google]) { await q.goto("/vitapadmins/activity"); await expect(q).toHaveURL(/admins\/login/); } // switched off: both sign-ins end at once
 });
 
-test("phones: the three places are medallions clear of the buttons below, and each opens its page", async ({ browser }) => {
-  const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); await quietIntro(page); await activate(admin, "Maya");
+test("the first screen: lasers over Central Block write the countdown and VITOPIA 27, with no buttons and no zoom", async ({ browser }) => {
+  test.setTimeout(240_000); const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
   try {
-    await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), who = home.locator(".hero.home .who");
-    for (const [width, height] of [[390, 844], [360, 640], [320, 568]] as const) {
-      await page.setViewportSize({ width, height });
-      await expect.poll(async () => { const r = await Promise.all([0, 1, 2].map((i) => who.nth(i).boundingBox())), below = await home.locator(".hero.home .launch").boundingBox(), s = r.filter((b) => b).sort((a, b) => a!.x - b!.x); return s.length === 3 && !!below && s.every((b, i) => b!.x >= 0 && b!.x + b!.width <= width && b!.y + b!.height <= below.y && (!i || s[i - 1]!.x + s[i - 1]!.width <= b!.x + 1)); }, { message: `at ${width}`, timeout: 20_000 }).toBe(true);
+    await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), hero = home.locator("#hero"), wrote = () => hero.getAttribute("data-lasers");
+    await expect(hero).toHaveAttribute("data-lasers", /^\d\d+:\d\d:\d\d:\d\d$/, { timeout: 40_000 }); const first = await wrote(); await expect.poll(wrote, { timeout: 5_000 }).not.toBe(first);
+    const said = (await home.locator("#countdown").getByRole("timer").textContent())!.match(/\d+/g)!; expect((await wrote())!.split(":").slice(0, 2)).toEqual(said.slice(0, 2)); // the same time as the clock below
+    await expect(hero).toHaveAttribute("data-lasers", "VITOPIA 27", { timeout: 20_000 }); await expect(hero).toHaveAttribute("data-lasers", /:/, { timeout: 20_000 });
+    await expect(hero.locator("a, button")).toHaveCount(0); await expect(home.getByRole("heading", { level: 1 })).toContainText("VITOPIA 27");
+    for (const [width, height] of [[1366, 768], [390, 844], [844, 390]] as const) { // it fills the screen, stays its own size under the pointer and a press, and leads nowhere
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(500); const size = () => home.locator(".scene").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.width, getComputedStyle(e).transform].join(); }), was = await size(); expect(was).toBe(`0,${width},none`);
+      await page.mouse.move(width / 2, height * .6); await page.mouse.click(width / 2, height * .6); await page.waitForTimeout(700); expect(await size()).toBe(was); expect(new URL(page.url()).pathname).toBe("/");
     }
-    await expect(who.locator("svg.wico")).toHaveCount(3); await who.filter({ hasText: "Sports Arena" }).click(); await expect(page).toHaveURL(/\/sports/);
   } finally { await activate(admin, "Rangverse"); }
 });
 
@@ -391,11 +392,11 @@ test("the 2026 photographs load on the gallery, the pro shows and the culturals"
   }
 });
 
-test("the countdown stands above About VITopia, not on the first screen, and its drones show the time left", async ({ browser }) => {
+test("the countdown stands above About VITopia, and its drones show the time left", async ({ browser }) => {
   const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 1366, height: 900 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
   try {
-    await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), clock = home.locator("#countdown"); await expect(home.locator(".hero.home .launch .btn.ghost")).toBeVisible({ timeout: 25_000 });
-    await expect(home.locator("#hero [data-count]")).toHaveCount(0); await clock.scrollIntoViewIfNeeded(); await expect(clock.locator("canvas")).toHaveCount(4);
+    await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), clock = home.locator("#countdown"); await expect(clock).toBeAttached({ timeout: 25_000 });
+    await clock.scrollIntoViewIfNeeded(); await expect(clock.locator("canvas")).toHaveCount(4);
     const said = async () => { const [d, h, m] = (await clock.getByRole("timer").textContent())!.match(/\d+/g)!; return [d, h, m].join(":"); }, shown = () => clock.locator("canvas").evaluateAll((c) => (c as HTMLCanvasElement[]).map((e) => e.dataset.shows ?? ""));
     await expect.poll(async () => (await shown()).slice(0, 3).join(":") === (await said())).toBe(true); const s = (await shown())[3]; await expect.poll(async () => (await shown())[3], { timeout: 5_000 }).not.toBe(s);
     expect((await clock.boundingBox())!.y).toBeLessThan((await home.locator("#about").boundingBox())!.y);
@@ -407,11 +408,10 @@ test("the buttons: four kinds in the festival's colours, each with a focus ring,
   try {
     await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), look = (l: import("@playwright/test").Locator) => l.evaluate((e) => { const a = getComputedStyle(e, "::after"), b = getComputedStyle(e, "::before"); return { face: a.backgroundColor, edge: b.backgroundColor, cut: a.clipPath.startsWith("polygon"), ink: getComputedStyle(e).color }; });
     const gold = "rgb(255, 191, 80)", teal = "rgb(56, 184, 181)", navy = "rgb(17, 24, 44)", ivory = "rgb(255, 244, 223)";
-    await page.mouse.move(2, 400); await expect(home.locator(".hero.home .who").first()).toBeVisible({ timeout: 25_000 });
+    await page.mouse.move(2, 400); await expect(home.locator("#about .btn").first()).toBeVisible({ timeout: 25_000 });
     expect(await look(page.locator(".my-top .btn"))).toEqual({ face: gold, edge: gold, cut: true, ink: navy });
-    expect(await look(home.locator(".hero.home .who").first())).toEqual({ face: teal, edge: gold, cut: true, ink: navy }); expect((await home.locator(".hero.home .who").first().boundingBox())!.height).toBeGreaterThanOrEqual(43);
-    expect(await look(home.locator(".hero.home .launch .btn.ghost"))).toEqual({ face: navy, edge: gold, cut: true, ink: ivory });
-    expect((await look(home.locator(".hero.home .go3d"))).edge).toBe(teal); expect((await look(page.locator(".vx-song > button").last())).edge).toBe(teal);
+    expect(await look(home.locator("#about .btn").first())).toMatchObject({ edge: gold, cut: true }); expect(await look(home.locator("#about .btn.ghost"))).toEqual({ face: navy, edge: gold, cut: true, ink: ivory });
+    expect((await look(page.locator(".vx-song > button").last())).edge).toBe(teal);
     await page.locator(".menu-btn").focus(); await page.keyboard.press("Shift+Tab"); await page.locator(".my-top .btn").focus(); expect(await page.locator(".my-top .btn").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
     await page.emulateMedia({ reducedMotion: "reduce" }); await page.locator(".my-top .btn").hover(); expect(await page.locator(".my-top .btn").evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration))).toBeLessThan(0.001);
   } finally { await activate(admin, "Rangverse"); }

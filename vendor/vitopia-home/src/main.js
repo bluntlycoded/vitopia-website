@@ -6,14 +6,14 @@ import './vasudaikam.css';
 import Lenis from 'lenis';
 import { mountShowcase, shotsOf } from './showcase.js';
 import { mountZones } from './zones.js';
-import { ROUTES, SIGNS, WHO } from './routes.js';
+import { ROUTES } from './routes.js';
 import { PAGES, slots, footer, keep } from './pages.js';
 import { createRadio, STATIONS } from './radio.js';
 import { createWebRadio } from './webradio.js';
 import { drawPass, passId } from './pass.js';
 import { mountVasudaikam } from './vasudaikam.js';
 import { initBooking } from './booking.js';
-import { START, CONVENOR_MAIL, ZONES, PLACES, VIDEOS } from './data.js';
+import { START, CONVENOR_MAIL, PLACES, VIDEOS } from './data.js';
 import { droneClock } from './droneclock.js';
 import { createSong, mutedFilm } from './song.js';
 
@@ -64,7 +64,7 @@ const song = createSong(VIDEOS.song);
 // the song card keeps clear of the page's own cards and buttons: if it would sit on one, it moves up (or else left) to the nearest free spot
 { const box = $('#song'); let q = 0;
   const dodge = () => { q = 0; if (!box || box.hidden) return; box.style.translate = ''; const r = box.getBoundingClientRect(), top = ($('.nav')?.getBoundingClientRect().bottom || 0) + 8;
-    const obs = $$('.hud.launch, .hud.map, [data-who]:not(.off), .ctext, .zhero .htext, .stops > div, .title').map(e => e.getBoundingClientRect()).filter(o => o.width > 2 && o.bottom > 0 && o.top < innerHeight);
+    const obs = $$('.ctext, .zhero .htext, .stops > div').map(e => e.getBoundingClientRect()).filter(o => o.width > 2 && o.bottom > 0 && o.top < innerHeight);
     const hit = (dx, dy) => obs.some(o => r.left + dx < o.right + 6 && r.right + dx > o.left - 6 && r.top + dy < o.bottom + 6 && r.bottom + dy > o.top - 6);
     if (!hit(0, 0)) return;
     for (let dy = -8; r.top + dy > top; dy -= 8) if (!hit(0, dy)) return void (box.style.translate = `0 ${dy}px`);
@@ -97,47 +97,16 @@ $('#vol').addEventListener('input', e => radio.setVolume(+e.target.value));
 
 // ---------- scene (the blocky edition shows its artwork as a still picture instead)
 const SKIN = import.meta.env.VITE_SKIN || '';
-let opening = root.classList.contains('intro-on'), scene = null, signs = [], hoop = null, who = [], gap = null;
-// the people's buttons stay in the open space between the map card and the button on the right (when those sit on the picture)
-const measureGap = () => { gap = null; const m = $('.hero.home .map'), l = $('.hero.home .launch'); if (!m || !l || getComputedStyle(m).position !== 'absolute') return; gap = [m.getBoundingClientRect().right, l.getBoundingClientRect().left]; who.forEach(w => { w._w = null; }); };
-let foot = null; addEventListener('resize', () => { foot = null; if (upright.matches || low.matches) who.forEach(w => { w._w = null; }); requestAnimationFrame(measureGap); });
-const upright = matchMedia('(max-width: 760px) and (orientation: portrait)'), low = matchMedia('(max-width: 1179px) and (max-height: 500px) and (orientation: landscape)');   // low: a phone on its side
-// wide screens: the buttons share one line, nudged sideways just enough not to touch. False when there is no room, or one is out of the picture
-const level = at => {
-  const row = [...at].sort((a, b) => a.x - b.x), half = a => a.hw / 1.05, lo = gap ? gap[0] + 9 : 8, hi = gap ? gap[1] - 9 : innerWidth - 8;
-  if (row.some(a => a.x - a.hw < 1 || a.x + a.hw > innerWidth - 1) || row.reduce((n, a) => n + half(a) * 2 + 8, -8) > hi - lo) return false;
-  const y = Math.min(...row.map(a => a.y)); let edge = lo;
-  for (const a of row) { a.y = y; a.x = Math.max(a.x, edge + half(a)); edge = a.x + half(a) + 8; }
-  edge = hi; for (const a of row.reverse()) { a.x = Math.min(a.x, edge - half(a)); edge = a.x - half(a) - 8; }
-  return true;
-};
-const put = (el, css, off) => { if (el._css !== css) { el._css = css; el.style.cssText = css; el.classList.toggle('off', off); } };   // touch the page only when something moved
-let settle; const calm = opening ? new Promise(r => { settle = r; }) : Promise.resolve();   // resolved when the opening's flight is over
+let opening = root.classList.contains('intro-on'), scene = null;
 const frames = n => new Promise(r => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
 const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolve().then(() => import('./thread.js')).then(m => m.openScene($('#gl'), {
-  reduced, getAudio: radio.audio, calm,
-  onFrame(project, ballAt, view) {
-    if (view !== 'home') return;
-    for (const s of signs) { const [l, t, r, b] = SIGNS[s.dataset.sign], [x, y] = project(l, t), [x1, y1] = project(r, b); put(s, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${(x1 - x).toFixed(1)}px;height:${(y1 - y).toFixed(1)}px`, x1 < 40 || x > innerWidth - 40); }
-    foot ??= $('.scene')?.clientHeight || innerHeight;   // where the painting ends
-    const at = who.map(w => { let [x, y] = project(...WHO[w.dataset.who], true); if (!w._w && w.offsetWidth) { w._w = w.offsetWidth * 1.05; w._h = w.offsetHeight; } const hw = (w._w || 60) / 2; if (!upright.matches) y = Math.min(y, innerHeight - (innerWidth < 1180 ? 128 : 52), foot - 40); if (gap) { const h = hw + 36; x = Math.max(gap[0] + h, Math.min(gap[1] - h, x)); } return { w, x, y, hw }; });
-    if (upright.matches || low.matches) {   // phones: the three stand as medallions in one even row on its lower edge; on a phone held sideways, beside the song button or between the two cards
-      const row = [...at].sort((a, b) => WHO[a.w.dataset.who][0] - WHO[b.w.dataset.who][0]), wide = a => a.hw * 2 / 1.05, from = !low.matches ? 0 : gap ? gap[0] : 140, to = low.matches && gap ? gap[1] : innerWidth, space = (to - from - row.reduce((n, a) => n + wide(a), 0)) / (row.length + 1); let x = from + space;
-      for (const a of row) { const w = wide(a); a.x = x + w / 2; a.hw = w / 2; a.y = low.matches ? Math.min(innerHeight - 101, foot - 40) : foot + (a.w._h || 78) / 2 - 30; x += w + space; }
-    }
-    else if (level(at)) { /* one even row */ }
-    else for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) { const a = at[i], c = at[j], need = ((a.w._h || 40) + (c.w._h || 40)) / 2 + 6; if (Math.abs(a.x - c.x) < a.hw + c.hw + 6 && Math.abs(a.y - c.y) < need) a.y = c.y + (a.y <= c.y ? -need : need); }   // small laptops: a button that would land on another one steps above it (they stand at the foot of the painting, so below would be out of sight)
-    if (!upright.matches && !low.matches && innerWidth < 1180) { const over = Math.max(0, ...at.map(a => a.y + (a.w._h || 40) / 2 - (innerHeight - 82))); for (const a of at) a.y -= over; }   // phones held sideways: all three move up together, clear of the bar at the bottom
-    for (const { w, x, y, hw } of at) put(w, `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`, x - hw < 1 || x + hw > innerWidth - 1);   // only buttons that fit whole on the screen (upright phones see the whole painting, so theirs are kept on it)
-    if (hoop) { const [x, y, d] = ballAt(); put(hoop, `transform:translate(${(x - d / 2).toFixed(1)}px,${(y - d / 2).toFixed(1)}px);width:${d.toFixed(0)}px;height:${d.toFixed(0)}px`, x < (lite ? 76 : 20) || x > innerWidth - 20); }
-  },
+  reduced, getAudio: radio.audio, start: $('#countdown') ? +START : 0,   // without the countdown (switched off in the dashboard) they write the name only
+  onFrame(shows) { const h = $('#hero'); if (h && h.dataset.lasers !== shows) h.dataset.lasers = shows; },   // what the lasers have written in the sky
 })).then(async s => {
   scene = s;
-  // keep the title where the artwork has it, whatever the window size
-  s.onLayout(l => { const S = root.style; S.setProperty('--tx', l.x(1287.5) + 'px'); S.setProperty('--ty', l.y(301) + 'px'); S.setProperty('--tw', 704 * l.k + 'px'); root.classList.toggle('tall', !l.wide); });
   // a phone short of memory may take the 3D away: show the still painting with its buttons until it comes back
   const gl = $('#gl'); gl.addEventListener('webglcontextlost', () => { root.classList.add('flat'); root.classList.remove('live'); }); gl.addEventListener('webglcontextrestored', () => { root.classList.remove('flat'); root.classList.add('live'); });
-  s.flyTo(current().view, true); s.sleep(current().view !== 'home' || away); const drawn = s.start();
+  s.sleep(current().view !== 'home' || away); const drawn = s.start();
   // the first frames do the slow set-up work, so they run before the opening takes off; then the scene rests until it is needed
   await drawn; root.classList.add('live'); s.sleep(current().view !== 'home' || opening || away);
 }).catch(e => { console.warn('3D scene unavailable, showing the still artwork', e); root.classList.add('flat'); });
@@ -155,7 +124,7 @@ function meta(r, path) {
 function render() {
   cleanup.forEach(f => f()); cleanup = [];
   const r = current(), path = clean(location.pathname);
-  root.dataset.view = r.view; document.title = r.title; meta(r, path); if (!('ssr' in page.dataset)) page.innerHTML = PAGES[r.view](); delete page.dataset.ssr; relink(page); signs = $$('[data-sign]'); hoop = $('.ball'); who = $$('[data-who]'); requestAnimationFrame(measureGap); window.__dodge?.(); setTimeout(() => window.__dodge?.(), 1600);
+  root.dataset.view = r.view; document.title = r.title; meta(r, path); if (!('ssr' in page.dataset)) page.innerHTML = PAGES[r.view](); delete page.dataset.ssr; relink(page); window.__dodge?.(); setTimeout(() => window.__dodge?.(), 1600);
   scene?.sleep(r.view !== 'home' || opening); root.classList.toggle('tpl', r.view !== 'home' && r.view !== 'campus');   // tpl: the inner-page template (template.css)
   $$('.nav a, .siderail a').forEach(a => { if (a.classList.contains('brand') || a.classList.contains('reg')) return; a.getAttribute('href') === path ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   ({ home: initHome, campus: initCampus, vasudaikam: () => cleanup.push(mountVasudaikam({ reduced, lite })), passes: initPass, contact: initMail, sports: () => initBooking(toast), team: () => mailForm('#joinf', f => [`Student team: ${f.desk.value}`, `${f.who.value}\n\n${f.body.value}`]), sponsors: () => { mailForm('#partnerf', f => [`Partnership: ${f.org.value} (${f.tier.value})`, f.body.value]); count(); } })[r.view]?.();
@@ -168,9 +137,7 @@ async function go(href, push = true) {
   if (clean(u.pathname) === clean(location.pathname) && push) { if (u.hash) { history.replaceState({}, '', u); toHash(u.hash); } else scrollTo(0); return; }
   if (push) history.pushState({}, '', u);
   root.classList.add('leaving'); if (!reduced) await wait(150); if (id !== nav) return;
-  scrollTo(0, true); render(); const fly = current().view === 'campus' ? null : scene?.flyTo(current().view);
-  // the camera leads, then the new page's text arrives
-  if (!reduced && fly) await Promise.race([fly, wait(550)]); if (id !== nav) return;
+  scrollTo(0, true); render();
   root.classList.remove('leaving'); page.focus({ preventScroll: true }); if (u.hash) toHash(u.hash);
 }
 addEventListener('popstate', () => go(location.href, false));
@@ -187,10 +154,9 @@ document.addEventListener('click', e => {
   if (t.matches('.burger')) { t.setAttribute('aria-expanded', t.getAttribute('aria-expanded') !== 'true'); return; }
   if (t.tagName !== 'A' || t.target || e.metaKey || e.ctrlKey || e.shiftKey || t.origin !== location.origin) return;
   if (t.matches('.skip')) return;
-  const to = new URL(t.href), dest = ours(clean(to.pathname)), hz = t.closest('#hero') && t.dataset.zone;
+  const to = new URL(t.href), dest = ours(clean(to.pathname));
   // without a connection the browser would swap the whole site for its own error page
   if (!navigator.onLine && !homePath(dest) && dest !== clean(location.pathname)) { e.preventDefault(); return toast('You are offline. Pages open again when the connection is back.'); }
-  if (hz && ZONES[hz]?.path) { e.preventDefault(); return zoneTo(hz); }   // the painting flies into that part of the scene first
   e.preventDefault();
   if (!homePath(dest) && dest !== clean(location.pathname)) return leave(dest + to.search + to.hash);
   if (to.hash) { history.replaceState({}, '', location.pathname + to.hash); toHash(to.hash); } else scrollTo(0);
@@ -198,14 +164,6 @@ document.addEventListener('click', e => {
 // a tap beside the open menu closes it
 addEventListener('pointerdown', e => { const b = $('.burger'); if (b.getAttribute('aria-expanded') === 'true' && !e.target.closest?.('.nav')) b.setAttribute('aria-expanded', 'false'); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!dock.hidden) openRadio(false); $('.burger').setAttribute('aria-expanded', 'false'); } });
-
-// ---------- a zone of the hero: the painting flies into it, then that zone's page carries on from there
-let zooming = false;
-async function zoneTo(z) {
-  if (zooming || !ZONES[z]?.path) return; zooming = true; root.classList.add('vx-zoom'); scrollTo(0, true);
-  const fly = scene?.flyTo(z); if (fly && !reduced) await Promise.race([fly, wait(1900)]);
-  leave(ours(ZONES[z].path), z); setTimeout(() => { zooming = false; root.classList.remove('vx-zoom'); scene?.flyTo('home', true); }, 3000);
-}
 
 // ---------- countdown
 const pad = n => String(n).padStart(2, '0');
@@ -229,20 +187,6 @@ function count() {
 }
 
 function initHome() {
-  const hero = $('#hero'); let down = null, moved = 0;
-  const free = e => !e.target.closest('a, .hud, .title');
-  const mark = z => { scene?.hover(z); hero.style.cursor = z ? 'pointer' : ''; hero.dataset.zone = z ?? ''; $$('[data-mark]').forEach(a => a.classList.toggle('lit', a.dataset.mark === z)); };
-  const inScene = e => e.clientY - hero.getBoundingClientRect().top > hero.offsetHeight * .42;
-  hero.addEventListener('pointermove', e => {
-    if (down) { const dx = e.clientX - down.x; moved += Math.abs(dx); down.x = e.clientX; scene?.panBy(dx); return; }
-    if (e.pointerType !== 'mouse') return; const a = e.target.closest('[data-zone]'); mark(a && a !== hero ? a.dataset.zone : free(e) && inScene(e) ? scene?.zoneAt(e.clientX) ?? null : null);
-  });
-  hero.addEventListener('pointerleave', () => { down = null; mark(null); });
-  hero.addEventListener('pointerdown', e => { if (free(e) && e.pointerType !== 'mouse') down = { x: e.clientX }; moved = 0; });
-  for (const n of ['pointerup', 'pointercancel']) hero.addEventListener(n, () => { down = null; });
-  hero.addEventListener('click', e => { if (scene && free(e) && inScene(e) && moved < 10) zoneTo(scene.zoneAt(e.clientX)); });
-  $$('.ball, .sign', hero).forEach(a => { a.addEventListener('focus', () => mark(a.dataset.zone)); a.addEventListener('blur', () => mark(null)); });
-
   const tabs = $$('[data-day]'), show = i => { tabs.forEach((t, j) => { t.setAttribute('aria-selected', i === j); t.tabIndex = i === j ? 0 : -1; }); $('#slots').innerHTML = slots(i); $('#slots').setAttribute('aria-labelledby', 't' + i); };
   tabs.forEach((t, i) => { t.onclick = () => show(i); t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = (i + d + tabs.length) % tabs.length; show(n); tabs[n].focus(); } }; }); if (tabs.length) show(0);
 
@@ -316,7 +260,7 @@ const wake = () => { opening = false; scene?.sleep(current().view !== 'home' || 
 let away = false;
 try { if (window.frameElement?.hasAttribute('data-away')) { away = true; lenis?.stop(); } } catch {}
 window.__vxRadio = () => openRadio(true);
-window.__vxAway = (on) => { away = on; $('.burger').setAttribute('aria-expanded', 'false'); scene?.sleep(on || opening || current().view !== 'home'); if (on) lenis?.stop(); else { lenis?.start(); if (!zooming) { scrollTo(0); scene?.flyTo('home', true); } } };
+window.__vxAway = (on) => { away = on; $('.burger').setAttribute('aria-expanded', 'false'); scene?.sleep(on || opening || current().view !== 'home'); if (on) lenis?.stop(); else { lenis?.start(); scrollTo(0); } };
 // the song's disc covers the whole screen: the painting rests behind it
 window.__vxRest = (on) => { scene?.sleep(on || opening || away || current().view !== 'home'); };
 const clear = () => { root.classList.remove('intro-on', 'intro-out', 'towing'); $('#intro')?.remove(); };
@@ -325,12 +269,12 @@ if (opening) {
   // the song starts as the site opens; where nobody has tapped yet the browser keeps it silent until the first tap
   try { sessionStorage.setItem('vx:intro', '1'); } catch {}
   // the site's 3D draws its first pictures behind the opening, then rests until the visitor enters, so nothing unseen slows the film down
-  let entered = false, calmer = 0; boot.then(() => setTimeout(() => { if (!entered) scene?.sleep(true); }, 500)).catch(() => {});
+  let entered = false; boot.then(() => setTimeout(() => { if (!entered) scene?.sleep(true); }, 500)).catch(() => {});
   // the move itself comes first; the work of opening the page up again waits until it is over
-  const done = () => { entered = true; clearTimeout(calmer); setTimeout(settle, 2600); (song.enter ?? song.play)(); if (el.hasAttribute('data-hush')) song.pause?.(); root.classList.add('intro-out'); setTimeout(wake, 450); setTimeout(() => { clear(); behind(false); }, 1200); };
+  const done = () => { entered = true; (song.enter ?? song.play)(); if (el.hasAttribute('data-hush')) song.pause?.(); root.classList.add('intro-out'); setTimeout(wake, 450); setTimeout(() => { clear(); behind(false); }, 1200); };
   let here = false, ask = null, asked = 0;
   const seen = () => { here = true; signs.forEach(k => removeEventListener(k, seen, true)); ask?.(); }, signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown']; signs.forEach(k => addEventListener(k, seen, { capture: true, passive: true }));
-  const begun = () => { calmer = setTimeout(settle, 1000); // the beginning of the song is fetched when somebody is there: at the first movement of the mouse, key or touch, so it is ready when
+  const begun = () => { // the beginning of the song is fetched when somebody is there: at the first movement of the mouse, key or touch, so it is ready when
     // the film ends. A finger gives no such warning, so on touch screens it comes once the film has run for a moment
     ask = () => { ask = null; clearTimeout(asked); song.prepare(); }; asked = here ? setTimeout(() => ask?.(), 250) : matchMedia('(pointer: coarse)').matches ? setTimeout(() => ask?.(), 2500) : 0; };
   // Skip was pressed before this script was here; a slow start goes straight to the film; otherwise the drone flies first
