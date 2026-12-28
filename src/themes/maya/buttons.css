@@ -63,6 +63,28 @@
   :is([data-theme="maya"], html[data-view]) .hero.home.hero .who::before, :is([data-theme="maya"], html[data-view]) .hero.home.hero .who::after { content: none; }
   :is([data-theme="maya"], html[data-view]) .hero.home .launch .btn { padding-inline: 1rem 2.2rem; font-size: 1rem; } :is([data-theme="maya"], html[data-view]) .hero.home .launch .btn.ghost { padding-inline: .8rem; }
 }
+/* phones, on the way to another page: a pressed button moves as its tap feels (data-go, set for a moment by Haptics.tsx). With scale and translate alone, so that what a button does with transform stays its own */
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  /* registration and passes: the heart's lub-dub, twice, at the very moments of the vibration (lib/haptics.ts) */
+  [data-go="register"]:not(.my-dock a), .my-dock [data-go="register"] .dk { animation: go-beat .64s linear; } .menu [data-go="register"] { transform-origin: left; }
+  [data-go="main"] { animation: go-spring .42s ease-out; }
+  /* the arrow draws back and shoots off to where the button leads */
+  :is([data-theme="maya"], html[data-view]) :is(.btn, .clasp)[data-go]:is([data-go="main"], [data-go="register"])::after { animation: go-arrow .5s cubic-bezier(.5, 0, .75, 0) both; }
+  /* the second choice lights up in turquoise; its words stay ivory, so they can be read all along */
+  :is([data-theme="maya"], html[data-view]) .btn[data-go="link"] { animation: go-spring .42s ease-out; } :is([data-theme="maya"], html[data-view]) .btn[data-go="link"]::after { animation: go-fill .5s; }
+  /* a card gives way under the finger and springs back, the whole of it */
+  :is(.zbig, .pcard, .cw-view, .flag, .vx-orbit a)[data-go], .mc:has([data-go]) > .mc-in { animation: go-card .46s ease-out; } .mc a[data-go] svg { animation: go-on .46s ease-out; }
+  /* the bar at the bottom: the icon jumps; the menu: the name moves on; the logo: a bounce */
+  .my-dock [data-go="link"]:not(.dock-home) .dk { animation: go-hop .5s ease-out; }
+  .menu [data-go="link"]:not(.my-brand) { animation: go-on .46s ease-out; color: var(--vb-gold); } :is(.my-brand, .foot-home)[data-go] { animation: go-spring .42s ease-out; }
+}
+@keyframes go-beat { 0%, 100% { scale: 1; } 5% { scale: 1.13; } 14% { scale: .98; } 23% { scale: 1.07; } 36%, 74% { scale: 1; } 80% { scale: 1.13; } 89% { scale: .98; } 97% { scale: 1.07; } }
+@keyframes go-spring { 0% { scale: .95; } 45% { scale: 1.05; } 75% { scale: .99; } 100% { scale: 1; } }
+@keyframes go-card { 0% { scale: 1; } 30% { scale: .95; } 65% { scale: 1.02; } 100% { scale: 1; } }
+@keyframes go-hop { 0%, 100% { translate: 0 0; scale: 1; } 15% { translate: 0 1px; scale: 1.1 .84; } 50% { translate: 0 -9px; scale: .95 1.08; } 82% { translate: 0 0; scale: 1.08 .92; } }
+@keyframes go-on { 0%, 100% { translate: 0 0; } 45% { translate: 10px 0; } }
+@keyframes go-arrow { 0% { background-position: right .95rem center, 0 0; } 30% { background-position: right 1.35rem center, 0 0; } 75%, 100% { background-position: right -1.6rem center, 0 0; } }
+@keyframes go-fill { 25%, 65% { background-color: #1d6a70; } }
 @media (prefers-reduced-motion: reduce) {
   :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp), :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d), .vx-song.vx-song > button:last-child, .vd .vd-play, :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp)::after, :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d)::after, .vx-song.vx-song > button:last-child::after, .vd .vd-play::after { transition: none; translate: none; }
   :is([data-theme="maya"], html[data-view]) .hero.home .who.who { translate: -50% -50%; }

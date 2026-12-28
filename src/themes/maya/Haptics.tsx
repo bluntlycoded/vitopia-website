@@ -13,12 +13,19 @@ const leaves = (a: HTMLAnchorElement) => {
 };
 const kindOf = (a: Element): keyof typeof TAPS => a.matches(REGISTER) ? "register" : a.matches(CARD) ? "card" : a.matches(MAIN) ? "main" : "link";
 
-/** A button that opens another page answers a finger with a tap of its kind (lib/haptics.ts); whatever leads to registration and passes beats like a heart. All else is still: menus, filters, switches, scrolling. Mounted once in each document: the site's shell, the two frames (vx/Home.tsx) and the sports portal. */
+/** A button that opens another page answers a finger with a tap of its kind (lib/haptics.ts); whatever leads to registration and passes beats like a heart. On phones it moves as it feels (data-go, buttons.css), and no page waits for it. All else is still: menus, filters, switches, scrolling. Mounted once in each document: the site's shell, the two frames (vx/Home.tsx) and the sports portal. */
 export function Haptics() {
   useEffect(() => {
     const off = new AbortController();
-    document.addEventListener("click", (e) => { if (!e.isTrusted || (e as PointerEvent).pointerType !== "touch" || !(e.target instanceof Element)) return; const a = e.target.closest<HTMLAnchorElement>(BUTTONS); if (a && leaves(a)) tap(kindOf(a)); }, { signal: off.signal, capture: true });
-    return () => off.abort();
+    let moving: HTMLElement | null = null, done = 0;
+    const rest = () => { clearTimeout(done); moving?.removeAttribute("data-go"); moving = null; };
+    document.addEventListener("click", (e) => {
+      if (!e.isTrusted || !(e.target instanceof Element)) return;
+      const a = e.target.closest<HTMLAnchorElement>(BUTTONS); if (!a || !leaves(a)) return;
+      const kind = kindOf(a); if ((e as PointerEvent).pointerType === "touch") tap(kind);
+      rest(); void a.offsetWidth; moving = a; a.dataset.go = kind; done = window.setTimeout(rest, 700); // measured in between, so that a second press starts the movement anew
+    }, { signal: off.signal, capture: true });
+    return () => { off.abort(); rest(); };
   }, []);
   return null;
 }
