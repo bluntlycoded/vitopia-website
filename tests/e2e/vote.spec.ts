@@ -27,6 +27,10 @@ test.describe("T-shirt vote and hoodie vote", () => {
     const h = (await request.get(V)).headers(); expect(h["x-frame-options"]).toBe("DENY"); expect(h["content-security-policy"]).toContain("frame-ancestors 'none'"); expect(h["content-security-policy"]).not.toContain("youtube"); expect(h["x-robots-tag"]).toContain("noindex");
     for (const p of ["/shirt-vote", "/shirt-vote/me", "/shirt-vote/cast", `${V}/admin`]) expect((await request.get(p)).status(), p).toBe(404);
   });
+  test("have a privacy policy of their own", async ({ page, request }) => {
+    const out = watch(page); expect((await (await request.get(`${V}/me`)).json()).privacy).toBe(`${O}${V}/privacy`); await page.setViewportSize({ width: 360, height: 740 }); await page.goto(`${V}/privacy`); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy for the merchandise vote"); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await clean(page);
+    await page.getByRole("link", { name: "Back to the vote" }).click(); await expect(page).toHaveURL(`${O}${V}`); expect(out).toEqual([]); await page.goto("/privacy"); await expect(page.locator("main")).not.toContainText("hoodie"); expect((await request.get("/shirt-vote/privacy")).status()).toBe(404);
+  });
   test("refuse votes without a campus sign-in, from other pages, or for no vote in particular", async ({ request }) => {
     const data = { vote: "tshirt", picks: [id(1), id(2), id(3)], pass: "" }, own = { Origin: O }, send = async (d: unknown, headers?: Record<string, string>) => (await request.post(`${V}/cast`, { data: d, headers })).status();
     expect(await send(data)).toBe(403); expect(await send(data, { Origin: "https://evil.test" })).toBe(403); expect(await send(data, own)).toBe(401);
