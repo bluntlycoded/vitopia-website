@@ -374,9 +374,10 @@ test("the first screen: lasers over Central Block write the countdown and VITOPI
   try {
     await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), hero = home.locator("#hero"), wrote = () => hero.getAttribute("data-lasers");
     await expect(hero).toHaveAttribute("data-lasers", /^\d\d+:\d\d:\d\d:\d\d$/, { timeout: 40_000 }); const first = await wrote(); await expect.poll(wrote, { timeout: 5_000 }).not.toBe(first);
-    const said = (await home.locator("#countdown").getByRole("timer").textContent())!.match(/\d+/g)!; expect((await wrote())!.split(":").slice(0, 2)).toEqual(said.slice(0, 2)); // the same time as the clock below
+    const said = (await home.locator("#countdown").getByRole("timer").textContent())!.match(/\d+/g)!; expect((await wrote())!.split(":").slice(0, 2)).toEqual(said.slice(0, 2)); // the same time in words, for screen readers
     await expect(hero).toHaveAttribute("data-lasers", "VITOPIA 27", { timeout: 20_000 }); await expect(hero).toHaveAttribute("data-lasers", /:/, { timeout: 20_000 });
-    await expect(hero.locator("a, button")).toHaveCount(0); await expect(home.getByRole("heading", { level: 1 })).toContainText("VITOPIA 27");
+    await expect(hero.locator("a, button")).toHaveCount(0); await expect(home.getByRole("timer")).toHaveCount(1); // one countdown on the page
+     await expect(home.getByRole("heading", { level: 1 })).toContainText("VITOPIA 27");
     for (const [width, height] of [[1366, 768], [390, 844], [844, 390]] as const) { // it fills the screen, stays its own size under the pointer and a press, and leads nowhere
       await page.setViewportSize({ width, height }); await page.waitForTimeout(500); const size = () => home.locator(".scene").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.width, getComputedStyle(e).transform].join(); }), was = await size(); expect(was).toBe(`0,${width},none`);
       await page.mouse.move(width / 2, height * .6); await page.mouse.click(width / 2, height * .6); await page.waitForTimeout(700); expect(await size()).toBe(was); expect(new URL(page.url()).pathname).toBe("/");
@@ -390,17 +391,6 @@ test("the 2026 photographs load on the gallery, the pro shows and the culturals"
     await page.goto(path); const pics = page.locator('img[src^="/art/past26/"]'); expect(await pics.count(), path).toBeGreaterThan(7);
     await pics.first().scrollIntoViewIfNeeded(); await expect.poll(() => pics.first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300); expect((await pics.first().getAttribute("alt"))!.length).toBeGreaterThan(10);
   }
-});
-
-test("the countdown stands above About VITopia, and its drones show the time left", async ({ browser }) => {
-  const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 1366, height: 900 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
-  try {
-    await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), clock = home.locator("#countdown"); await expect(clock).toBeAttached({ timeout: 25_000 });
-    await clock.scrollIntoViewIfNeeded(); await expect(clock.locator("canvas")).toHaveCount(4);
-    const said = async () => { const [d, h, m] = (await clock.getByRole("timer").textContent())!.match(/\d+/g)!; return [d, h, m].join(":"); }, shown = () => clock.locator("canvas").evaluateAll((c) => (c as HTMLCanvasElement[]).map((e) => e.dataset.shows ?? ""));
-    await expect.poll(async () => (await shown()).slice(0, 3).join(":") === (await said())).toBe(true); const s = (await shown())[3]; await expect.poll(async () => (await shown())[3], { timeout: 5_000 }).not.toBe(s);
-    expect((await clock.boundingBox())!.y).toBeLessThan((await home.locator("#about").boundingBox())!.y);
-  } finally { await activate(admin, "Rangverse"); }
 });
 
 test("the buttons: four kinds in the festival's colours, each with a focus ring, and still for people who ask for less motion", async ({ browser }) => {

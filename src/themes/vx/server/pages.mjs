@@ -1794,15 +1794,8 @@ var zoneHero = (key, extra = "") => `<section class="hero zhero"><div class="hte
 var home = () => `
 <section class="hero home" id="hero">
   <h1 class="skytitle">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
+  <p class="skysay" id="countdown" data-count="short" role="timer">--D : --H : --M</p>
 </section>
-<section class="wrap count skyclock" id="countdown" aria-labelledby="counth"><h2 id="counth">Festival launch in</h2>
-  <p class="skysay" data-count="short" role="timer">--D : --H : --M</p>
-  <div class="dus" data-count="drones" aria-hidden="true">${[
-	"Days",
-	"Hours",
-	"Minutes",
-	"Seconds"
-].map((u) => `<div class="du"><canvas></canvas><span>${u}</span></div>`).join("")}</div></section>
 <section class="wrap about" id="about" aria-labelledby="abouth">${head("<span id=\"abouth\">About VITopia</span>")}
   <div class="agrid"><div>${ABOUT.map((p) => `<p>${p}</p>`).join("")}<div class="btns"><a class="btn" href="/events">See the events</a><a class="btn ghost" href="#legacy">The VITopia story</a></div></div>
   <ul class="tally" aria-label="VITopia in numbers">${FEST().map(([n, a, b, go, p = ""]) => `<li><a href="${go}"><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span><i>${b}</i></a></li>`).join("")}</ul></div></section>

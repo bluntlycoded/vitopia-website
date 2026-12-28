@@ -14,7 +14,6 @@ import { drawPass, passId } from './pass.js';
 import { mountVasudaikam } from './vasudaikam.js';
 import { initBooking } from './booking.js';
 import { START, CONVENOR_MAIL, PLACES, VIDEOS } from './data.js';
-import { droneClock } from './droneclock.js';
 import { createSong, mutedFilm } from './song.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -165,13 +164,12 @@ document.addEventListener('click', e => {
 addEventListener('pointerdown', e => { const b = $('.burger'); if (b.getAttribute('aria-expanded') === 'true' && !e.target.closest?.('.nav')) b.setAttribute('aria-expanded', 'false'); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!dock.hidden) openRadio(false); $('.burger').setAttribute('aria-expanded', 'false'); } });
 
-// ---------- countdown
+// ---------- countdown: the lasers write it; this one is for screen readers, and for devices that show the still picture
 const pad = n => String(n).padStart(2, '0');
 function tickCount() {
   const d = Math.max(0, START - Date.now()), v = [Math.floor(d / 864e5), Math.floor(d / 36e5) % 24, Math.floor(d / 6e4) % 60, Math.floor(d / 1e3) % 60];
   $$('[data-count]').forEach(el => {
-    if (el.dataset.count === 'drones') { el.closest('.skyclock').classList.toggle('open', !d); if (d) (el._fly ||= droneClock(el, reduced))(v.map(pad)); }
-    else if (el.dataset.count === 'short') el.textContent = d ? `${pad(v[0])}D : ${pad(v[1])}H : ${pad(v[2])}M` : 'We are live';
+    if (el.dataset.count === 'short') el.textContent = d ? `${pad(v[0])}D : ${pad(v[1])}H : ${pad(v[2])}M` : 'We are live';
     else if (!d) el.textContent = 'The gates are open';
     else { if (!el.children.length) el.innerHTML = ['days', 'hours', 'minutes', 'seconds'].map(u => `<span><b></b>${u}</span>`).join(''); $$('b', el).forEach((b, i) => { const s = pad(v[i]); if (b.textContent !== s) b.textContent = s; }); }
   });

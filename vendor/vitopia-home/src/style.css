@@ -691,16 +691,6 @@ main .days .dline, main#page .days .dline { margin: clamp(24px, 3vw, 36px) auto 
 @media (prefers-reduced-motion: reduce) { .coins li, .clasp, .pcard, .stamps li { transition: none; } }
 .pmore details p { text-align: start; hyphens: manual; } main#page .pmore details p, main .pmore details p { text-align: start; }
 
-/* the countdown, flown by drones above four launch pads (droneclock.js); the plain words stay for screen readers, and show once the festival is open */
-.skyclock { display: block; position: relative; text-align: center; padding-bottom: 0; } @media (min-width: 761px) { .skyclock + .about { margin-top: -34px; } } .skyclock h2 { text-align: center; }
-.skyclock .dus { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 2vw, 34px); max-width: 1120px; margin: clamp(10px, 1.6vw, 22px) auto 0; }
-.skyclock .du { position: relative; } .skyclock canvas { display: block; width: 100%; aspect-ratio: 15 / 10.4; }
-.skyclock .du span { position: relative; display: grid; place-items: center; width: 76%; height: 46px; margin: -8px auto 0; font: 700 1.05rem/1 'Roboto Condensed Variable', system-ui, sans-serif; color: var(--cream); }
-.skyclock .du span::before, .skyclock .du span::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #ffbf50; opacity: .85; } .skyclock .du span::after { inset: -7px -16px; border: 1.5px dashed #38b8b5; opacity: .55; }
-html.light .skyclock .du span::before { border-color: #a86a00; } html.light .skyclock .du span::after { border-color: #0c7472; }
-.skyclock .skysay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skyclock.open .dus { display: none; } .skyclock.open .skysay { position: static; width: auto; height: auto; clip-path: none; margin: 18px 0 0; text-align: center; font: 400 clamp(2.2rem, 7vw, 5rem)/1 'Lilita One', sans-serif; color: var(--amber); }
-@media (max-width: 600px) { .skyclock .dus { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 10px; max-width: 360px; } .skyclock .du span { height: 38px; margin-top: -10px; } .skyclock .du span::after { inset: -5px -11px; } }
 /* on the painting only its button is left, without a card around it */
 
 /* the buttons: src/themes/maya/buttons.css, the same sheet as on the other pages */
@@ -719,4 +709,9 @@ html.light .stamps { filter: drop-shadow(0 1px 1px rgba(60, 40, 10, .35)) drop-s
 html.light .touch.touch * { text-shadow: none !important; }
 
 /* the first screen: only the night over Central Block, the laser show and the three people. Its words are for screen readers and search; the lasers write them in the sky (lasers.js) */
-.skytitle { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skytitle, .skysay { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* devices without the 3D scene see a still of the lasers writing the name: the time left stands under it in plain words */
+.flat #poster { object-position: 50% 0; }
+.flat .skysay { bottom: 20px; left: 50%; z-index: 4; width: auto; height: auto; transform: translateX(-50%); clip-path: none; padding: 9px 18px; border: 1.5px solid #ffbf50; border-radius: 999px; background: #0b1030d9; color: #fff4df; font: 700 1.05rem/1 'Roboto Condensed Variable', system-ui, sans-serif; }
+@media (max-width: 760px) and (orientation: portrait) { .flat #poster { object-position: 50% 36%; } .flat .skysay { bottom: auto; top: 61%; } }
+@media (max-height: 500px) { .flat .skysay { bottom: 96px; } }

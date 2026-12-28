@@ -43,7 +43,7 @@ export async function VxHome({ site }: { site: Site }) {
   applyData(data);
   // that site's page names which this website calls differently (the same list as OURS in its main.js)
   let parts = split(keepWhole(PAGES.home()).replace(/href="(\/[a-z-]*)([?#][^"]*)?"/g, (all, p: string, rest = "") => (OURS[p] ? `href="${OURS[p]}${rest}"` : all)));
-  if (!h.showCountdown) parts = parts.filter((p) => !hasClass(p, "count"));
+  if (!h.showCountdown) parts = parts.map((p) => p.props.id === "hero" ? { ...p, html: p.html.replace(/<p class="skysay"[^>]*>[^<]*<\/p>/, "") } : p);
   if (!h.showSports && !h.showCulturals) parts = parts.filter((p) => !hasClass(p, "zones"));
 
   const merch = site.merch.filter((m) => m.edition_id === current?.id);
