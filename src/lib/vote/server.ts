@@ -51,7 +51,7 @@ export async function myVotes(who: Voter): Promise<Record<Kind, string[] | null>
   return forEachKind((k) => rows.find((x) => x.kind === k)?.r?.split(",") ?? null);
 }
 
-/** The designer's name and registration number are never sent to voters. shape: the outline of the shirt in the designer's own picture. original: that picture, whole. */
+/** The designer's name and registration number are never sent to voters. n: the number of the design, 0 in a round of fights, where voters see no numbers. shape: the outline of the shirt in the designer's own picture. original: that picture, whole. */
 export interface Shirt { id: string; kind: Kind; n: number; front: string; back: string | null; frontFit: Fit; backFit: Fit; shape?: Shape | null; original?: string | null }
 /** What anyone may know about a vote before signing in. */
 export interface Round { title: string; open: boolean; soon: boolean; opens: string | null; closes: string | null; ranked: boolean; announced: boolean; /** One design against another, instead of a top three. */ duel: boolean }
@@ -72,15 +72,15 @@ export interface Rack { shirts: Shirt[]; results: { id: string; points: number; 
 let held: { until: number; racks: Promise<Record<Kind, Rack>> } | undefined;
 export function racks(): Promise<Record<Kind, Rack>> {
   if (held && held.until > Date.now()) return held.racks; // the same for every voter, so a rush asks the database once every few seconds
-  const now = asVoteDesk(async (sql) => {
+  const now = board().then(({ votes }) => asVoteDesk(async (sql) => {
     const all = {} as Record<Kind, Rack>;
     for (const k of KINDS) {
       const shirts = await sql<Shirt>(`select id, $1::text as kind, n, front, back, front_fit as "frontFit", back_fit as "backFit", shape, original from app.shirt_rack($1)`, [k]), results = await sql<{ id: string; points: number; firsts: number }>("select design_id as id, points, firsts from app.shirt_results($1)", [k]);
-      for (const s of shirts) { s.front = opened(s.front); s.back = s.back && opened(s.back); s.original = s.original && opened(s.original); }
+      for (const s of shirts) { s.front = opened(s.front); s.back = s.back && opened(s.back); s.original = votes[k].duel ? null : s.original && opened(s.original); if (votes[k].duel) s.n = 0; }
       all[k] = { shirts, results: results.length ? results : null };
     }
     return all;
-  });
+  }));
   held = { until: Date.now() + 5000, racks: now }; now.catch(() => { held = undefined; });
   return now;
 }

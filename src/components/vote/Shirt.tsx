@@ -2,7 +2,7 @@
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import type { Shirt as Design } from "@/lib/vote/server";
 import { ROUND, SEES, type Side } from "./fit";
-import { CLOSE, pictureUrl, RACK } from "./pictures";
+import { CLOSE, pictureUrl, RACK, SPOT } from "./pictures";
 import type { Pose } from "./studio";
 import { troupe, type Member } from "./troupe";
 
@@ -32,7 +32,7 @@ function Solid({ design: d, width, rack = false, pose, spun = 0, front = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, width, rack, pose]);
   useEffect(() => { if (member.current) member.current.spun = spun; }, [spun]);
-  const back = !front && !!d.back, pic = pictureUrl(back ? d.back! : d.front, RACK);
+  const back = !front && !!d.back, pic = pictureUrl(back ? d.back! : d.front, d.n ? RACK : SPOT); // in a round of fights (no numbers) every view uses the one size
   return <span className="sh" aria-hidden><canvas ref={own} /><span className="sh-flat" data-kind={d.kind} data-own={!!d.shape || undefined} style={d.shape ? undefined : ({ "--pic": `url("${pic}")` } as CSSProperties)}>
     {/* eslint-disable-next-line @next/next/no-img-element -- the same small file the 3D shirt uses, so it is downloaded once */}
     <img src={pic} alt="" loading="lazy" decoding="async" data-fit={d.shape ? undefined : back ? d.backFit : d.frontFit} style={d.shape ? cut(back ? d.shape.b : d.shape.f, ROUND[d.kind]) : undefined} /></span></span>;

@@ -24,7 +24,7 @@ const REFUSED: Record<string, string> = {
   refused: "The vote was not sent from this page. Reload it and try again.", unsaved: "Your vote was not saved. Try again.", offline: "No connection. Your vote was not sent. Try again.",
 };
 /** A design is known by its number alone. The designer's name and registration number are never sent to this page. */
-const named = (d: Design) => `${KIND[d.kind].one} ${d.n}`;
+const named = (d: Design) => (d.n ? `${KIND[d.kind].one} ${d.n}` : KIND[d.kind].one); // no number in a round of fights
 const Name = ({ d }: { d: Design }) => <b>No. {d.n}</b>;
 /** How many designs are on the rack at a time: fills rows of two, three and four. */
 const PAGE = 12;
@@ -126,35 +126,36 @@ export function Vote() {
   const head2 = <>
       <header>
         {/* eslint-disable @next/next/no-img-element -- tiny, already WebP */}
-        <span className="vt-plate"><img src="/brand/vitopia-logo-2027.webp" alt="VITopia" width={90} height={36} /><img src="/brand/vitap-university.webp" alt="VIT-AP University" width={90} height={28} /></span>
-        <img className="vt-ring" src="/vote/ring.svg" alt="" width={600} height={600} />
+        <span className="vt-plate"><img src="/vote/logo-vitopia.webp" alt="VITopia" width={90} height={36} /><img src="/vote/logo-vitap.webp" alt="VIT-AP University" width={90} height={28} /></span>
+        {board && !duel && <img className="vt-ring" src="/vote/ring.svg" alt="" width={600} height={600} />}
         {/* eslint-enable @next/next/no-img-element */}
         {me?.email && <span className="vt-who"><span>{me.email}</span><button type="button" onClick={() => void leave()}><LogOut size={16} aria-hidden />Sign out</button></span>}
       </header>
       <nav className="vt-kinds" aria-label="The two votes">{KINDS.map((k) => waits && k === "hoodie" ? <span key={k} className="vt-later"><Lock size={16} aria-hidden />Then hoodies</span> : <a key={k} href={KIND[k].hash} aria-current={k === kind || undefined}>{capital(KIND[k].many)}{me?.votes?.[k].vote && <><Check size={20} strokeWidth={2.6} aria-hidden /><span className="sr-only">(you have voted)</span></>}</a>)}</nav></>;
   const closer = (from: Design[]) => close && shirts.get(close) && <Close d={shirts.get(close)!} list={from.length ? from : list} place={mine.indexOf(close)} play={playing && !duel} full={!left} go={(id) => { setClose(id); const at = list.findIndex((d) => d.id === id); if (at >= 0) setPage(Math.floor(at / PAGE)); }} pick={(d) => { toggle(d); setClose(null); }} />;
+  if (!board && !down) return <main className="vt du"><div className="du-page">{head2}<div className="du-say"><h1 ref={head} tabIndex={-1}>One moment</h1></div></div></main>; // neither kind of round fetches the other's pictures
   if (duel && round) {
     const n = list.length, now2 = bout && score(bout), done = now2?.champion, of = (ids: string[]) => ids.map((id) => shirts.get(id)).filter((d): d is Design => !!d), mineOrder = of(voted ? my!.vote! : done ? ranking(bout!) : []);
     const say = results ? "The campus has chosen" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : voted ? (late ? "You have already voted" : `Your ${one} vote is in`) : !round.open ? (round.soon ? "Voting opens soon" : "Voting is closed") : done ? "Your last one standing" : bout ? "Swipe out the one you like less" : `${n} ${many}, one winner`;
     const more = results ? "Every vote is counted. This is the order." : !inside ? (round.open ? `Sign in, then let the ${many} fight it out, one against one.${until}` : start || `Nobody can vote for the ${many} right now.`) : voted ? (late ? "Your first vote stands and cannot be changed. This is the order you gave." : "Thank you. A vote cannot be changed.") : !round.open ? `${start} You can look at the ${many} until then.` : done ? "Happy with this? Send it. You can still undo your last swipe." : bout ? `Fight ${bout.outs.length + 1} of ${n - 1}` : until.trim();
-    const won2 = results ? new Map(results.map((x) => [x.id, x.points])) : now2?.points, again2 = <button type="button" className="vt-b" onClick={() => void load(base || location.pathname.replace(/\/$/, ""))}><RotateCw size={18} aria-hidden />Try again</button>;
+    const again2 = <button type="button" className="vt-b" onClick={() => void load(base || location.pathname.replace(/\/$/, ""))}><RotateCw size={18} aria-hidden />Try again</button>;
     return <main className="vt du" data-kind={kind} data-won={won || undefined}><div className="du-page" data-fight={(playing && bout && !done) || undefined}>
       {head2}
       <div className="du-say"><h1 ref={head} tabIndex={-1}>{say}</h1>{more && <p>{more}</p>}</div>
       {inside && bad && <p className="vt-bad" role="alert">{bad}</p>}{down && <p className="vt-bad" role="alert">The designs did not load. {again2}</p>}
       {!inside ? <div className="du-intro">{board && me && <Gate board={board} kind={kind} me={me} base={base} bad={bad} />}{round.open && <div><h2>How it works</h2><Rules kind={kind} /></div>}</div>
-        : results ? <Order list={list} won={won2} look={setClose} />
+        : results ? <Order list={list} look={setClose} />
         : voted ? <><Order list={mineOrder} look={setClose} />{other && <a className="vt-b vt-lock du-send" href={KIND[other].hash} onClick={() => head.current?.focus({ preventScroll: true })}>Now the {KIND[other].many}</a>}</>
         : !round.open ? <Line list={list} look={setClose} />
         : n < 2 ? <p>The {many} are not here yet.</p>
         : !bout ? <div className="du-intro"><div><h2>How it works</h2><Rules kind={kind} n={n} /></div><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setFights((f) => ({ ...f, [kind]: { order: list.map((d) => d.id), outs: [] } })); setNote(`Fight 1 of ${n - 1}.`); head.current?.focus({ preventScroll: true }); }}>Start the first fight</button></div>
-        : done ? <><Order list={mineOrder} won={won2} look={setClose} /><div className="vt-row du-send"><button type="button" className="vt-b vt-quiet" onClick={() => setFights((f) => ({ ...f, [kind]: { ...bout, outs: bout.outs.slice(0, -1) } }))}><Undo2 size={18} aria-hidden />Undo</button><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Send my {one} vote</button></div></>
+        : done ? <><Order list={mineOrder} look={setClose} /><div className="vt-row du-send"><button type="button" className="vt-b vt-quiet" onClick={() => setFights((f) => ({ ...f, [kind]: { ...bout, outs: bout.outs.slice(0, -1) } }))}><Undo2 size={18} aria-hidden />Undo</button><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Send my {one} vote</button></div></>
         : <Arena fights={bout} shirts={shirts} busy={!!close || help} look={setClose} rules={() => setHelp(true)} change={(f, said) => { setFights((x) => ({ ...x, [kind]: f })); setNote(said); }} />}
       <p className="sr-only" role="status">{note}</p>{won && <Confetti />}</div>
       {closer(playing && bout && !done ? of(now2!.sides.filter((x): x is string => !!x)) : [])}
       {help && <Sheet label="Rules" close={() => setHelp(false)}><h2>How it works</h2><Rules kind={kind} n={n} /><div className="vt-row"><button type="button" className="vt-b" onClick={() => setHelp(false)}>Back to the fight</button></div></Sheet>}
       {ask && done && bout && board && <Cast kind={kind} ballot={{ outs: bout.outs }} title="Send your vote?" siteKey={board.siteKey} base={base} email={me?.email ?? ""} settled={settled} close={() => setAsk(false)}>
-        <ol className="vt-final">{mineOrder.slice(0, 3).map((d) => <li key={d.id}><Still d={d} /><span>No. {d.n}<small>{won2!.get(d.id)} {won2!.get(d.id) === 1 ? "point" : "points"}</small></span></li>)}</ol></Cast>}
+        <ol className="vt-final">{mineOrder.slice(0, 3).map((d) => <li key={d.id}><Still d={d} width={SPOT} /></li>)}</ol></Cast>}
     </main>;
   }
 
@@ -255,7 +256,7 @@ function Close({ d, list, place, play, full, go, pick }: { d: Design; list: Desi
       <img key={picture} src={pictureUrl(picture, CLOSE)} alt="" /></a> : <div className="vt-turn" role="img" aria-label={`${capital(named(d))}, ${back ? "back" : "front"}`} onPointerDown={(e) => { const v = s.current; v.held = true; v.to = v.turn.at; v.x = e.clientX; v.y = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const v = s.current; if (!v.held) return; v.to += (e.clientX - v.x) * 0.011; v.lean = Math.max(-0.5, Math.min(0.5, v.lean + (e.clientY - v.y) * 0.004)); v.x = e.clientX; v.y = e.clientY; }} onPointerUp={letGo} onPointerCancel={letGo}>
       <span className="vt-pool" aria-hidden /><Shirt key={d.id} design={d} width={CLOSE} pose={pose} front={!back} /></div>}
-    <div className="vt-row"><button type="button" className="vt-i" aria-label={`Previous ${KIND[d.kind].one}`} onClick={() => step(-1)}><ChevronLeft aria-hidden /></button><h2>No. {d.n}</h2><button type="button" className="vt-i" aria-label={`Next ${KIND[d.kind].one}`} onClick={() => step(1)}><ChevronRight aria-hidden /></button></div>
+    <div className="vt-row"><button type="button" className="vt-i" aria-label={`Previous ${KIND[d.kind].one}`} onClick={() => step(-1)}><ChevronLeft aria-hidden /></button><h2>{d.n ? `No. ${d.n}` : back ? "Back" : "Front"}</h2><button type="button" className="vt-i" aria-label={`Next ${KIND[d.kind].one}`} onClick={() => step(1)}><ChevronRight aria-hidden /></button></div>
     <div className="vt-row">{!whole && !sent && d.back && <button type="button" className="vt-b vt-quiet" onClick={flip}><RotateCw size={18} aria-hidden />{back ? "See the front" : "See the back"}</button>}
       {(part || !whole && d.original) && <button type="button" className="vt-b vt-quiet" onClick={() => setSent(!sent)}>{sent ? <ShirtIcon size={18} aria-hidden /> : <ImageIcon size={18} aria-hidden />}{!sent ? "See the original" : part ? `See only the ${KIND[d.kind].one}` : "See it in 3D"}</button>}
       {play && <button type="button" className="vt-b" disabled={place < 0 && full} onClick={() => pick(d)}>{place >= 0 ? `Take back from ${PLACES[place]}` : full ? "Spotlights are full" : "Put it in the spotlight"}</button>}</div></Sheet>;
@@ -291,6 +292,7 @@ function Cast({ kind, ballot, title, siteKey, base, email, settled, close, child
     {siteKey && <div className="vt-check" ref={slot} />}{stuck && <p role="alert" className="vt-bad">The robot check did not load. Turn off any ad blocker for this page, then open this again.</p>}
     <div className="vt-row"><button type="button" className="vt-b vt-quiet" disabled={busy} onClick={close}>Go back</button><button type="button" className="vt-b" disabled={busy || (!!siteKey && !pass)} onClick={send}>{busy ? "Sending" : siteKey && !pass ? "Checking" : "Cast my vote"}</button></div></Sheet>;
 }
-function Still({ d }: { d: Design }) { const pose = useRef<Pose3D>((t, still) => ({ yaw: home(d) + (still ? 0.2 : Math.sin(t * 0.6 + d.n) * 0.3), time: t })); return <Shirt design={d} width={RACK} pose={pose} />; }
+/** width: the size that the page has already fetched. */
+function Still({ d, width = RACK }: { d: Design; width?: number }) { const pose = useRef<Pose3D>((t, still) => ({ yaw: home(d) + (still ? 0.2 : Math.sin(t * 0.6 + d.id.charCodeAt(0)) * 0.3), time: t })); return <Shirt design={d} width={width} pose={pose} />; }
 
 const Confetti = () => <span className="vt-confetti" aria-hidden>{Array.from({ length: 46 }, (_, i) => <i key={i} style={{ "--x": `${(i * 37) % 100}%`, "--w": `${((i * 53) % 40) - 20}vw`, "--t": `${1.9 + ((i * 29) % 16) / 10}s`, "--r": `${(i * 97) % 720}deg`, "--e": `${((i * 13) % 9) / 14}s` } as CSSProperties} />)}</span>;
