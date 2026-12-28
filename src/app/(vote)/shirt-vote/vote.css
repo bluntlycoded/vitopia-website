@@ -94,5 +94,5 @@ div.du-send { flex-wrap: nowrap; width: 100%; justify-content: center; } div.du-
 }
 @media (orientation: portrait) and (max-height: 680px) { .du-arena { --s: min(100vw - 122px, (100dvh - 306px) / 2); } }
 @media (orientation: landscape) and (max-height: 560px) { .du-page { gap: .3rem; padding-block: .5rem; } .du-page[data-fight] .du-say p, .du-page[data-fight] .vt-kinds { display: none; } .du-arena { --s: min(36vw, 100dvh - 178px); } .du-say h1 { font-size: 1.3rem; } }
-.du-policy a { color: var(--two); } .du-policy article { display: grid; gap: .7rem; width: min(100%, 42rem); padding-block: 1rem 2rem; text-align: left; line-height: 1.65; } .du-policy h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); } .du-policy h2 { margin-top: .9rem; font-size: 1.3rem; }
+.du-policy a { color: var(--two); text-decoration: underline; text-underline-offset: 3px; } .du-policy article { display: grid; gap: .7rem; width: min(100%, 42rem); padding-block: 1rem 2rem; text-align: left; line-height: 1.65; } .du-policy h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); } .du-policy h2 { margin-top: .9rem; font-size: 1.3rem; }
 .du-policy header a { min-height: 48px; display: grid; place-items: center; font-weight: 600; }
