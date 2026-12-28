@@ -13,13 +13,10 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** How the vote works, in the words a voter needs. n: how many designs there are. */
 export function Rules({ kind, n }: { kind: Kind; n?: number }) {
-  const { one, many } = KIND[kind];
   return <ol className="du-rules">
-    <li>Two {many} meet. Swipe out the one you like less, to the left or the right. The one you keep stays.</li>
-    <li>The next {one} comes in against it{n ? `, until one of the ${n} is left. That is ${n - 1} fights` : ", until one is left"}.</li>
-    <li>Each fight won is 1 point. Your last one standing has beaten them all, so it gets {n ? `the full ${n - 1} points` : "a point for each of the others"}.</li>
-    <li>Everybody gets the {many} in a different, random order, so none has a better place.</li>
-    <li>You can undo until you send your vote. After that it is final: one vote for T-shirts, one for hoodies.</li>
+    <li>Two {KIND[kind].many} appear. Swipe away the one you like less.</li>
+    <li>Keep going until one is left. That is your favourite!{n ? ` It takes ${n - 1} ${n === 2 ? "swipe" : "swipes"}.` : ""}</li>
+    <li>Send your vote. You cannot change it after that.</li>
   </ol>;
 }
 
