@@ -145,7 +145,7 @@ export function Vote() {
       {inside && bad && <p className="vt-bad" role="alert">{bad}</p>}{down && <p className="vt-bad" role="alert">The designs did not load. {again2}</p>}
       {!inside ? <div className="du-intro">{board && me && <Gate board={board} kind={kind} me={me} base={base} bad={bad} />}{round.open && <div><h2>How it works</h2><Rules kind={kind} /></div>}</div>
         : results ? <Order list={list} look={setClose} />
-        : voted ? <><Order list={mineOrder} look={setClose} />{other && <a className="vt-b vt-lock du-send" href={KIND[other].hash} onClick={() => head.current?.focus({ preventScroll: true })}>Now the {KIND[other].many}</a>}</>
+        : voted ? <><Order list={mineOrder} look={setClose} />{other && <a className="vt-b vt-lock du-send" href={KIND[other].hash} onClick={() => { if (location.hash === KIND[other].hash) dispatchEvent(new Event("hashchange")); /* the address may say so already */ head.current?.focus({ preventScroll: true }); }}>Now the {KIND[other].many}</a>}</>
         : !round.open ? <Line list={list} look={setClose} />
         : n < 2 ? <p>The {many} are not here yet.</p>
         : !bout ? <div className="du-intro"><div><h2>How it works</h2><Rules kind={kind} n={n} /></div><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setFights((f) => ({ ...f, [kind]: { order: list.map((d) => d.id), outs: [] } })); setNote(`Fight 1 of ${n - 1}.`); head.current?.focus({ preventScroll: true }); }}>Start the first fight</button></div>
@@ -169,7 +169,7 @@ export function Vote() {
         {down ? <p className="vt-bad" role="alert">The designs did not load. <button type="button" className="vt-b" onClick={() => void load(base || location.pathname.replace(/\/$/, ""))}><RotateCw size={18} aria-hidden />Try again</button></p>
           : playing ? (left ? <p className="vt-left">{left === 3 ? "Three spotlights are waiting." : `${left} more to pick.`}</p>
             : <button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Lock in my top 3</button>)
-          : voted && other && <a className="vt-b" href={KIND[other].hash} onClick={() => head.current?.focus({ preventScroll: true })}>Now choose your top 3 {KIND[other].many}</a>}
+          : voted && other && <a className="vt-b" href={KIND[other].hash} onClick={() => { if (location.hash === KIND[other].hash) dispatchEvent(new Event("hashchange")); /* the address may say so already */ head.current?.focus({ preventScroll: true }); }}>Now choose your top 3 {KIND[other].many}</a>}
       </div>
       <p className="sr-only" role="status">{note}</p>
       {won && <Confetti />}
