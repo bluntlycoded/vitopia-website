@@ -61,7 +61,7 @@
 @media (max-width: 760px) and (orientation: portrait) {
   :is([data-theme="maya"], html[data-view]) .hero.home.hero .who { min-height: 0; padding: 0; color: inherit; filter: none; translate: -50% -50%; } html[data-view] .hero.home.hero .who.who { color: var(--vb-ivory); } html.light[data-view] .hero.home.hero .who.who { color: #1b1430; }
   :is([data-theme="maya"], html[data-view]) .hero.home.hero .who::before, :is([data-theme="maya"], html[data-view]) .hero.home.hero .who::after { content: none; }
-  :is([data-theme="maya"], html[data-view]) .hero.home .launch .btn { padding-inline: 1rem 2.2rem; } :is([data-theme="maya"], html[data-view]) .hero.home .launch .btn.ghost { padding-inline: .8rem; }
+  :is([data-theme="maya"], html[data-view]) .hero.home .launch .btn { padding-inline: 1rem 2.2rem; font-size: 1rem; } :is([data-theme="maya"], html[data-view]) .hero.home .launch .btn.ghost { padding-inline: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp), :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d), .vx-song.vx-song > button:last-child, .vd .vd-play, :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp)::after, :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d)::after, .vx-song.vx-song > button:last-child::after, .vd .vd-play::after { transition: none; translate: none; }

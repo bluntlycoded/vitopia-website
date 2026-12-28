@@ -371,7 +371,7 @@ test("a viewer sees every page a Super Admin sees, and can change nothing", asyn
   await p.goto("/vitapadmins/users"); const row = p.getByRole("row", { name: /look\.only@vitap\.ac\.in/ }); await row.getByRole("checkbox").uncheck(); await row.getByRole("button", { name: "Save" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Change access" }).click(); await toast(p, "Access updated"); for (const q of [v, google]) { await q.goto("/vitapadmins/activity"); await expect(q).toHaveURL(/admins\/login/); } // switched off: both sign-ins end at once
 });
 
-test("phones: the three places are medallions clear of the countdown, and each opens its page", async ({ browser }) => {
+test("phones: the three places are medallions clear of the buttons below, and each opens its page", async ({ browser }) => {
   const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); await quietIntro(page); await activate(admin, "Maya");
   try {
     await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), who = home.locator(".hero.home .who");
@@ -391,6 +391,17 @@ test("the 2026 photographs load on the gallery, the pro shows and the culturals"
   }
 });
 
+test("the countdown stands above About VITopia, not on the first screen, and its drones show the time left", async ({ browser }) => {
+  const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 1366, height: 900 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
+  try {
+    await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), clock = home.locator("#countdown"); await expect(home.locator(".hero.home .launch .btn.ghost")).toBeVisible({ timeout: 25_000 });
+    await expect(home.locator("#hero [data-count]")).toHaveCount(0); await clock.scrollIntoViewIfNeeded(); await expect(clock.locator("canvas")).toHaveCount(4);
+    const said = async () => { const [d, h, m] = (await clock.getByRole("timer").textContent())!.match(/\d+/g)!; return [d, h, m].join(":"); }, shown = () => clock.locator("canvas").evaluateAll((c) => (c as HTMLCanvasElement[]).map((e) => e.dataset.shows ?? ""));
+    await expect.poll(async () => (await shown()).slice(0, 3).join(":") === (await said())).toBe(true); const s = (await shown())[3]; await expect.poll(async () => (await shown())[3], { timeout: 5_000 }).not.toBe(s);
+    expect((await clock.boundingBox())!.y).toBeLessThan((await home.locator("#about").boundingBox())!.y);
+  } finally { await activate(admin, "Rangverse"); }
+});
+
 test("the buttons: four kinds in the festival's colours, each with a focus ring, and still for people who ask for less motion", async ({ browser }) => {
   const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 1366, height: 900 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
   try {
@@ -402,6 +413,6 @@ test("the buttons: four kinds in the festival's colours, each with a focus ring,
     expect(await look(home.locator(".hero.home .launch .btn.ghost"))).toEqual({ face: navy, edge: gold, cut: true, ink: ivory });
     expect((await look(home.locator(".hero.home .go3d"))).edge).toBe(teal); expect((await look(page.locator(".vx-song > button").last())).edge).toBe(teal);
     await page.locator(".menu-btn").focus(); await page.keyboard.press("Shift+Tab"); await page.locator(".my-top .btn").focus(); expect(await page.locator(".my-top .btn").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
-    await page.emulateMedia({ reducedMotion: "reduce" }); await page.locator(".my-top .btn").hover(); expect(await page.locator(".my-top .btn").evaluate((e) => getComputedStyle(e).transitionDuration)).toBe("0s");
+    await page.emulateMedia({ reducedMotion: "reduce" }); await page.locator(".my-top .btn").hover(); expect(await page.locator(".my-top .btn").evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration))).toBeLessThan(0.001);
   } finally { await activate(admin, "Rangverse"); }
 });

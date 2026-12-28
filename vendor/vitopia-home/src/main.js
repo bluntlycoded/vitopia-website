@@ -14,6 +14,7 @@ import { drawPass, passId } from './pass.js';
 import { mountVasudaikam } from './vasudaikam.js';
 import { initBooking } from './booking.js';
 import { START, CONVENOR_MAIL, ZONES, PLACES, VIDEOS } from './data.js';
+import { droneClock } from './droneclock.js';
 import { createSong, mutedFilm } from './song.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -97,7 +98,7 @@ $('#vol').addEventListener('input', e => radio.setVolume(+e.target.value));
 // ---------- scene (the blocky edition shows its artwork as a still picture instead)
 const SKIN = import.meta.env.VITE_SKIN || '';
 let opening = root.classList.contains('intro-on'), scene = null, signs = [], hoop = null, who = [], gap = null;
-// the people's buttons stay in the open space between the map card and the countdown card (when those sit on the picture)
+// the people's buttons stay in the open space between the map card and the button on the right (when those sit on the picture)
 const measureGap = () => { gap = null; const m = $('.hero.home .map'), l = $('.hero.home .launch'); if (!m || !l || getComputedStyle(m).position !== 'absolute') return; gap = [m.getBoundingClientRect().right, l.getBoundingClientRect().left]; who.forEach(w => { w._w = null; }); };
 let foot = null; addEventListener('resize', () => { foot = null; if (upright.matches || low.matches) who.forEach(w => { w._w = null; }); requestAnimationFrame(measureGap); });
 const upright = matchMedia('(max-width: 760px) and (orientation: portrait)'), low = matchMedia('(max-width: 1179px) and (max-height: 500px) and (orientation: landscape)');   // low: a phone on its side
@@ -211,7 +212,8 @@ const pad = n => String(n).padStart(2, '0');
 function tickCount() {
   const d = Math.max(0, START - Date.now()), v = [Math.floor(d / 864e5), Math.floor(d / 36e5) % 24, Math.floor(d / 6e4) % 60, Math.floor(d / 1e3) % 60];
   $$('[data-count]').forEach(el => {
-    if (el.dataset.count === 'short') el.textContent = d ? `${pad(v[0])}D : ${pad(v[1])}H : ${pad(v[2])}M` : 'We are live';
+    if (el.dataset.count === 'drones') { el.closest('.skyclock').classList.toggle('open', !d); if (d) (el._fly ||= droneClock(el, reduced))(v.map(pad)); }
+    else if (el.dataset.count === 'short') el.textContent = d ? `${pad(v[0])}D : ${pad(v[1])}H : ${pad(v[2])}M` : 'We are live';
     else if (!d) el.textContent = 'The gates are open';
     else { if (!el.children.length) el.innerHTML = ['days', 'hours', 'minutes', 'seconds'].map(u => `<span><b></b>${u}</span>`).join(''); $$('b', el).forEach((b, i) => { const s = pad(v[i]); if (b.textContent !== s) b.textContent = s; }); }
   });

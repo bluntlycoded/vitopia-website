@@ -42,9 +42,9 @@ export async function VxHome({ site }: { site: Site }) {
   applyData(data);
   // that site's page names which this website calls differently (the same list as OURS in its main.js)
   let parts = split(keepWhole(PAGES.home()).replace(/href="(\/[a-z-]*)([?#][^"]*)?"/g, (all, p: string, rest = "") => (OURS[p] ? `href="${OURS[p]}${rest}"` : all)));
-  if (!h.showCountdown) parts = parts.filter((p) => !hasClass(p, "count")).map((p) => p.props.id === "hero" ? { ...p, html: p.html.replace(/<aside class="hud launch">[\s\S]*?<\/aside>/, '<aside class="hud launch bare"></aside>') } : p);
-  // phones: the way to register stands on the first screen, with or without the countdown
-  parts = parts.map((p) => p.props.id === "hero" ? { ...p, html: p.html.replace(/(<aside class="hud launch[^>]*>(?:<p>[\s\S]*?<\/b>)?)/, '$1<a class="btn hreg" href="/registration">Register</a>') } : p);
+  if (!h.showCountdown) parts = parts.filter((p) => !hasClass(p, "count"));
+  // phones: the way to register stands on the first screen
+  parts = parts.map((p) => p.props.id === "hero" ? { ...p, html: p.html.replace(/(<aside class="hud launch">)/, '$1<a class="btn hreg" href="/registration">Register</a>') } : p);
   if (!h.showSports && !h.showCulturals) parts = parts.filter((p) => !hasClass(p, "zones"));
 
   const merch = site.merch.filter((m) => m.edition_id === current?.id);
@@ -137,7 +137,7 @@ main#page .agrid p{text-align:start;hyphens:manual}main#page .about .agrid{align
 /* small tablets upright: the painting leaves room for the two cards above the song and the bottom bar */
 @media (min-width:761px) and (max-width:860px) and (max-aspect-ratio:1.15){:root{--hero:clamp(400px,calc(100svh - 440px),760px)}}
 /* tablets upright: the map and the countdown side by side under the painting, instead of one card the width of the screen */
-@media (min-width:761px) and (max-aspect-ratio:1.15){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;padding:var(--hero) 20px 28px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:180px;object-fit:cover}.hero.home .map>p{display:none}.hero.home .launch{margin:0;height:100%;align-content:center}}
+@media (min-width:761px) and (max-aspect-ratio:1.15){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;padding:var(--hero) 20px 28px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:180px;object-fit:cover}.hero.home .map>p{display:none}.hero.home :is(.map,.launch){grid-column:1/-1}.hero.home .launch{margin:0;justify-self:center;height:auto}}
 /* the hero painting melts into the sky below it instead of ending on a hard edge */
 .hero.home{-webkit-mask-image:linear-gradient(#000 96%,transparent);mask-image:linear-gradient(#000 96%,transparent)}
 #song,.siderail,.socials,.mcta{display:none!important}
@@ -151,8 +151,8 @@ main#page .agrid p{text-align:start;hyphens:manual}main#page .about .agrid{align
 @media (max-width:1179px){.nav nav{max-height:calc(100svh - 90px - 138px)!important;overflow-y:auto!important;padding-block:6px!important;justify-content:flex-start!important}.nav nav>*{flex:none!important}.nav nav>*{min-height:44px!important;padding-block:0!important;display:flex!important;align-items:center}}
 /* phones: plain left-set text (justified lines leave holes between the words), a fuller countdown card, buttons big enough for a thumb */
 @media (max-width:760px){main#page .legacy .btns{justify-content:flex-start}}
-@media (max-width:760px) and (orientation:portrait){.lite .hero.home .who{min-height:34px;box-sizing:border-box}.hero.home .launch{gap:12px}.hero.home .launch b{font-size:clamp(1rem,5.6vw,1.5rem)}}
-.hero.home :is(.hreg,.launch.bare){display:none}
+@media (max-width:760px) and (orientation:portrait){.lite .hero.home .who{min-height:34px;box-sizing:border-box}}
+.hero.home  .hreg{display:none}
 /* the site's three fonts: this page has two of them as files of its own, so its site parts use those and not a second copy; the big title of each section is in the third */
 .vx-ours{--font-lilita:'Lilita One';--font-roboto:'Roboto Condensed Variable'}main#page h2:not(.hero *,.glance *){font-family:var(--font-yatra),'Lilita One',sans-serif;font-weight:400}
 .vx-ours{position:relative;min-height:0;background:transparent;color:var(--ink);font-family:var(--font-body),system-ui,sans-serif}
@@ -190,9 +190,9 @@ main#page .legacy :is(header p:not(.pick),.edsay p:not(.edgo)){text-align:justif
 @media (max-width:340px) and (orientation:portrait){.lite .hero.home .who{padding:7px;font-size:.75rem;letter-spacing:0}}
 @media (max-width:300px) and (orientation:portrait){.lite .hero.home .who{padding:7px 5px;font-size:.73rem}}
 /* a phone on its side: the map and the countdown side by side, as on tablets */
-@media (max-width:860px) and (max-height:480px) and (orientation:landscape){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:14px;padding:calc(var(--hero) + 14px) 16px 20px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:110px;object-fit:cover}.hero.home .launch{align-content:center}}
+@media (max-width:860px) and (max-height:480px) and (orientation:landscape){.hero.home{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:14px;padding:calc(var(--hero) + 14px) 16px 20px}.hero.home .hud{margin:0;width:auto}.hero.home .mapbox img{height:110px;object-fit:cover}.hero.home :is(.map,.launch){grid-column:1/-1}.hero.home .launch{justify-self:center}}
 /* the countdown and the words above it share one middle */
-@media (max-width:1179px){.hero.home .launch p{text-align:center}}@media (max-width:300px){.hero.home .launch p{font-size:.72rem;white-space:nowrap}}
+
 /* with the light and dark switch in it, the bar needs a little room on the narrowest screens that show every name */
 @media (min-width:1381px) and (max-width:1460px){.nav nav{gap:17px;padding:0 40px}}
 /* by day the names stand on the bar itself, in line with the logos */
@@ -216,15 +216,14 @@ main#page .legacy .discs button{padding:36px 0 14px;justify-items:center}main#pa
 main#page .legacy .nights{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:16px 12px;overflow:visible;margin-inline:0;padding:0}main#page .legacy .nights>*{width:auto;min-width:0}main#page .legacy .nights .top b{font-size:clamp(1rem,4.6vw,1.25rem);overflow-wrap:anywhere}
 .vx-ours .my-merch{padding-block:30px}
 .vx-belt-x{height:178px}.vx-belt-run,.vx-belt-back{left:4px;right:4px}.vx-belt-run{height:66px;margin-top:-33px;transform:rotate(-7deg)}.vx-belt-back{height:36px;margin-top:-18px;transform:rotate(11deg)}.vx-belt-run li a{min-width:0;padding:0 26px}.vx-belt-run li b{font-size:1.2rem}.vx-belt-run li img{max-height:46px;max-width:140px}.vx-belt-back span{width:150px;font-size:.9rem}
-/* under the painting: the countdown is a strip with its button beside it, and the map takes the full width below */
-.hero.home{grid-template:112px minmax(0,1fr)/minmax(0,1fr)!important}.hero.home .hud{max-height:none!important}
-/* the launch card: its days on one line, then Register and Enter festival side by side */
-.hero.home .launch{order:-1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;align-items:center;gap:8px!important;padding:8px 12px!important}.hero.home .launch.bare{grid-template-columns:minmax(0,1fr)}.hero.home .launch p{white-space:nowrap;font-size:.86rem!important;text-align:left!important;margin:0}.hero.home .launch b{font-size:clamp(1.05rem,5.6vw,1.6rem)!important;text-align:right}.hero.home .launch .btn{display:inline-flex;min-width:0;margin:0!important;min-height:46px;padding-inline:14px}.hero.home .map .go3d{min-height:46px}
-.hero.home:has(.launch.bare){grid-template-rows:64px minmax(0,1fr)!important}
-@media (max-width:360px){.hero.home .launch .btn{padding-inline:8px;font-size:.8rem!important}}@media (max-height:700px){.hero.home .mapbox{display:none!important}.hero.home{grid-template-rows:112px 62px!important}.hero.home:has(.launch.bare){grid-template-rows:64px 62px!important}}
+/* under the painting: the two buttons side by side, and the map takes the full width below */
+.hero.home{grid-template:52px minmax(0,1fr)/minmax(0,1fr)!important}.hero.home .hud{max-height:none!important}
+/* Register and Enter festival side by side */
+.hero.home .launch{order:-1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;align-items:center;gap:8px!important;padding:0!important}.hero.home .launch .btn{display:inline-flex;min-width:0;margin:0!important;min-height:46px;padding-inline:14px}.hero.home .map .go3d{min-height:46px}
+@media (max-width:360px){.hero.home .launch .btn{padding-inline:8px;font-size:.8rem!important}}@media (max-height:700px){.hero.home .mapbox{display:none!important}.hero.home{grid-template-rows:52px 62px!important}}
 .hero.home .who{min-height:44px!important;box-sizing:border-box}
 /* the painting ends with room for the song and the bottom bar: the next heading begins right under that room, not a whole section further down */
-main#page>#about{margin-top:-74px}html{overscroll-behavior-x:none}
+main#page>.hero+.wrap{margin-top:-74px}html{overscroll-behavior-x:none}
 /* back to the top: a tab on the edge, like the song's on the other side, so it no longer lies over the numbers */
 .totop{right:0!important;width:30px!important;height:52px!important;border-radius:0!important;background:none!important;box-shadow:none!important}.totop b,.totop circle,.totop .ring{display:none}.totop::before{content:"";position:absolute;inset:4px 0 4px auto;width:15px;border-radius:9px 0 0 9px;background:#16212f;box-shadow:0 0 0 1px #adc3e157}html.light .totop::before{background:#fff}.totop svg{position:absolute;left:auto;right:-7.5px;top:50%;width:30px;height:30px;translate:0 -50%}
 /* the bar at the top is flush with the edges there (maya/phone.css), and the progress line is its lower edge */

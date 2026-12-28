@@ -84,8 +84,7 @@ main { transition: opacity .25s; min-height: 100vh; } .leaving main { opacity: 0
 .mapbox i.lit::before { scale: 1.6; background: #83ebe0; }
 .mapbox em { position: absolute; inset: 0 0 auto; height: 40%; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(123, 233, 200, .22), transparent); animation: scan 5s linear infinite; }
 @keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(250%); } }
-.launch { right: 26px; padding: 15px 18px 17px; text-align: center; display: grid; gap: 7px; }
-.launch p { color: var(--amber); text-transform: uppercase; font-weight: 500; } .launch b { font-size: 1.55rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; } .launch .btn { margin-top: 5px; min-height: 42px; }
+.launch { right: 26px; display: grid; }
 .zhero .htext { position: absolute; left: max(var(--gap), calc((100% - 1320px) / 2 + var(--gap))); bottom: clamp(34px, 5vw, 76px); width: min(520px, calc(100% - 2 * var(--gap))); }
 .zhero h1 { font-size: clamp(3rem, 6.4vw, 5.8rem); font-weight: 850; letter-spacing: -.02em; line-height: .92; background: linear-gradient(180deg, #75e9dd 8%, #ffc44d 52%, #ffd35c 60%, #68e6da 96%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 #101e30) drop-shadow(0 0 1px #101e30); }
 .zhero p { font-size: 1.22rem; margin-top: 16px; }
@@ -254,8 +253,8 @@ footer { background: #0b121b; } .marquee { overflow: hidden; background: #17283d
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .title::after { display: none; } }
 
 /* display face for the main texts: Lilita One (SIL Open Font License) */
-h1, h2, h3, .digits b, .zcard b, .years b, .launch b, .flag, .marquee span { font-family: 'Lilita One', 'Roboto Condensed Variable', 'Arial Narrow', sans-serif; font-weight: 400; font-synthesis: none; letter-spacing: .01em; }
-.zhero h1, .bill h3 { font-weight: 400; letter-spacing: 0; } .digits b, .launch b { font-weight: 400; }
+h1, h2, h3, .digits b, .zcard b, .years b, .flag, .marquee span { font-family: 'Lilita One', 'Roboto Condensed Variable', 'Arial Narrow', sans-serif; font-weight: 400; font-synthesis: none; letter-spacing: .01em; }
+.zhero h1, .bill h3 { font-weight: 400; letter-spacing: 0; } .digits b { font-weight: 400; }
 
 /* VITopia in numbers / Hosted at VIT-AP / FAQ, all in the existing palette */
 .marquee.loop { margin-top: clamp(10px, 2vw, 24px); } .marquee.loop div { animation-duration: 80s; }
@@ -684,7 +683,6 @@ html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-
   .hero.home .mapbox { min-height: 0; } .hero.home .mapbox img { height: 100%; object-fit: cover; }
   .hero.home .map .go3d { margin: 0; min-height: 40px; gap: 7px; font-size: .86rem; letter-spacing: .03em; } .hero.home .map .go3d svg { width: 18px; height: 18px; }
   .hero.home .launch { margin: 0; padding: 9px 8px; align-content: center; gap: 4px; }
-  .hero.home .launch p { font-size: .78rem; text-align: center; } .hero.home .launch b { font-size: clamp(.95rem, 5.4vw, 1.3rem); white-space: nowrap; }
   .hero.home .launch .btn { margin-top: 6px; min-height: 40px; padding: 0 8px; font-size: .85rem; }
   .lite .hero.home .who { padding: 5px 8px 5px 10px; gap: 5px; font-size: .7rem; letter-spacing: .02em; } .hero.home .who b { width: 18px; height: 18px; font-size: .72rem; }
   @media (max-width: 374px) { .lite .hero.home .who { padding: 6px 9px; font-size: .64rem; } .hero.home .who b { display: none; } }
@@ -741,6 +739,19 @@ main .days .dline, main#page .days .dline { margin: clamp(24px, 3vw, 36px) auto 
 @media (max-width: 640px) { .stamps { gap: 10px; } .stamps li { padding: 7px; } .stamps span { font-size: .84rem; } .pcard { padding: 8px; } .pcard b { left: 20px; top: 18px; } .pcard span { right: 16px; bottom: 16px; padding: 7px 13px; font-size: .92rem; } }
 @media (prefers-reduced-motion: reduce) { .coins li, .clasp, .pcard, .stamps li { transition: none; } }
 .pmore details p { text-align: start; hyphens: manual; } main#page .pmore details p, main .pmore details p { text-align: start; }
+
+/* the countdown, flown by drones above four launch pads (droneclock.js); the plain words stay for screen readers, and show once the festival is open */
+.skyclock { display: block; position: relative; text-align: center; padding-bottom: 0; } @media (min-width: 761px) { .skyclock + .about { margin-top: -34px; } } .skyclock h2 { text-align: center; }
+.skyclock .dus { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 2vw, 34px); max-width: 1120px; margin: clamp(10px, 1.6vw, 22px) auto 0; }
+.skyclock .du { position: relative; } .skyclock canvas { display: block; width: 100%; aspect-ratio: 15 / 10.4; }
+.skyclock .du span { position: relative; display: grid; place-items: center; width: 76%; height: 46px; margin: -8px auto 0; font: 700 1.05rem/1 'Roboto Condensed Variable', system-ui, sans-serif; color: var(--cream); }
+.skyclock .du span::before, .skyclock .du span::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #ffbf50; opacity: .85; } .skyclock .du span::after { inset: -7px -16px; border: 1.5px dashed #38b8b5; opacity: .55; }
+html.light .skyclock .du span::before { border-color: #a86a00; } html.light .skyclock .du span::after { border-color: #0c7472; }
+.skyclock .skysay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skyclock.open .dus { display: none; } .skyclock.open .skysay { position: static; width: auto; height: auto; clip-path: none; margin: 18px 0 0; text-align: center; font: 400 clamp(2.2rem, 7vw, 5rem)/1 'Lilita One', sans-serif; color: var(--amber); }
+@media (max-width: 600px) { .skyclock .dus { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 10px; max-width: 360px; } .skyclock .du span { height: 38px; margin-top: -10px; } .skyclock .du span::after { inset: -5px -11px; } }
+/* on the painting only its button is left, without a card around it */
+.hero.home .hud.launch { padding: 0; background: none; border: 0; box-shadow: none; } .hero.home .launch .btn.ghost { min-height: 50px; margin: 0; font-size: 1.1rem; padding-inline: 2rem; }
 
 /* the buttons: src/themes/maya/buttons.css, the same sheet as on the other pages */
 .btn { position: relative; font: 700 1rem / 1.2 'Roboto Condensed Variable', system-ui, sans-serif; letter-spacing: normal; text-transform: none; }

@@ -48,8 +48,11 @@ const home = () => `
       ${[['sports', 81, 56], ['stage', 68, 27], ['vasudaikam', 45, 76]].map(([k, x, y]) => `<i data-mark="${k}" style="left:${x}%;top:${y}%"></i>`).join('')}<em></em></a>
     <a class="go3d" href="/campus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.7 8 12 11.7 5.3 8 12 4.3ZM5 9.7l6 3.3v6.7l-6-3.3V9.7Zm8 10V13l6-3.3v6.7l-6 3.3Z"/></svg>Open in 3D</a>
   </aside>
-  <aside class="hud launch"><p>Festival launch in:</p><b data-count="short" role="timer">--D : --H : --M</b><a class="btn ghost" href="#zones">Enter festival</a></aside>
+  <aside class="hud launch"><a class="btn ghost" href="#zones">Enter festival</a></aside>
 </section>
+<section class="wrap count skyclock" id="countdown" aria-labelledby="counth"><h2 id="counth">Festival launch in</h2>
+  <p class="skysay" data-count="short" role="timer">--D : --H : --M</p>
+  <div class="dus" data-count="drones" aria-hidden="true">${['Days', 'Hours', 'Minutes', 'Seconds'].map(u => `<div class="du"><canvas></canvas><span>${u}</span></div>`).join('')}</div></section>
 <section class="wrap about" id="about" aria-labelledby="abouth">${head('<span id="abouth">About VITopia</span>')}
   <div class="agrid"><div>${D.ABOUT.map(p => `<p>${p}</p>`).join('')}<div class="btns"><a class="btn" href="/events">See the events</a><a class="btn ghost" href="#legacy">The VITopia story</a></div></div>
   <ul class="tally" aria-label="VITopia in numbers">${FEST().map(([n, a, b, go, p = '']) => `<li><a href="${go}"><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span><i>${b}</i></a></li>`).join('')}</ul></div></section>
