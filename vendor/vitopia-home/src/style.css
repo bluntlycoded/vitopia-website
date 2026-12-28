@@ -761,3 +761,16 @@ main .days .dline, main#page .days .dline { margin: clamp(24px, 3vw, 36px) auto 
 /* by day: the stamps' paper stands off the page, and the motto off the sky */
 html.light .stamps { filter: drop-shadow(0 1px 1px rgba(60, 40, 10, .35)) drop-shadow(0 4px 8px rgba(60, 40, 10, .18)); } .pcard.pcard b { text-shadow: 0 2px 0 #10203a, 0 0 12px rgba(11, 23, 48, .85) !important; } .hero.home .who { text-shadow: none; }
 html.light .touch.touch * { text-shadow: none !important; }
+/* phones: the three places are medallions sitting on the lower edge of the painting, clear of the faces, with the name underneath */
+.wico { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .hero.home { padding-top: calc(var(--sy) + var(--hero) + 56px) !important; }
+  .hero.home.hero .who.who { flex-direction: column; gap: 3px; width: 31vw; max-width: 130px; min-height: 0 !important; padding: 0; border: 0; border-radius: 12px; overflow: visible; background: none; color: #fff3d6; font: 700 .86rem / 1.15 'Roboto Condensed Variable', system-ui, sans-serif; letter-spacing: 0; transition: none; }
+  .hero.home.hero .who.who::before, .hero.home.hero .who.who b { display: none; }
+  .hero.home .who .wico { display: block; width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 0 0 4px #0b0d2b, 0 6px 14px #0009; transition: scale .18s cubic-bezier(.3, 1.6, .5, 1); } .who .wmove { transform-origin: 32px 30px; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+  .who:active .wico { scale: .9; } .who:active .wmove { transform: rotate(-16deg) scale(1.08); }
+  html.light .hero.home.hero .who.who { color: #1b1430; } html.light .hero.home .who .wico { box-shadow: 0 0 0 4px #fbf5e8, 0 6px 14px #0004; }
+  .flat .hero.home .who.who { top: calc(var(--foot, 0px) + var(--hero) + 9px) !important; }
+}
+@media (max-width: 340px) and (orientation: portrait) { .hero.home.hero .who.who { font-size: .78rem; } }
+@media (prefers-reduced-motion: reduce) { .who .wico, .who .wmove { transition: none !important; } }

@@ -15,3 +15,5 @@ void main(){
 export const HUSH_FRAG = /* glsl */ `precision highp float; varying vec2 vUv; uniform vec3 uA; uniform float uAlpha; void main(){ float r = length(vUv*2.0-1.0); gl_FragColor = vec4(uA, smoothstep(1.0, 0.72, r)*uAlpha); }`;
 export const BEAM_FRAG = /* glsl */ `precision highp float; varying vec2 vUv; uniform vec3 uA; void main(){ float e = smoothstep(0.0,0.5,vUv.x)*smoothstep(1.0,0.5,vUv.x); gl_FragColor = vec4(uA, e*e*pow(vUv.y,1.6)*0.22); }`;
 export const UV_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+/** Lays the small picture of the clouds over the screen, with a grain too fine to see that keeps its long soft gradients from showing steps. */
+export const SPREAD_FRAG = /* glsl */ `precision highp float; varying vec2 vUv; uniform sampler2D uMap; void main(){ float g = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453); gl_FragColor = vec4(texture2D(uMap, vUv).rgb + (g-0.5)/255.0, 1.0); }`;

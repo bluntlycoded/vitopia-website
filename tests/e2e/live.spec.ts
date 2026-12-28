@@ -370,3 +370,23 @@ test("a viewer sees every page a Super Admin sees, and can change nothing", asyn
   const g = await browser.newContext(), google = await g.newPage(); expect((await g.request.post("/merchvoting/test-voter", { data: { email: "look.only@vitap.ac.in", door: "desk" }, headers: { Origin: "http://localhost:3100" } })).status()).toBe(204); await google.goto("/vitapadmins"); await enterCode(google, "look"); await expect(google.getByRole("heading", { level: 1 })).toHaveText("Hello, Look"); await google.goto("/vitapadmins/settings"); expect(await usable(google)).toEqual([]);
   await p.goto("/vitapadmins/users"); const row = p.getByRole("row", { name: /look\.only@vitap\.ac\.in/ }); await row.getByRole("checkbox").uncheck(); await row.getByRole("button", { name: "Save" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Change access" }).click(); await toast(p, "Access updated"); for (const q of [v, google]) { await q.goto("/vitapadmins/activity"); await expect(q).toHaveURL(/admins\/login/); } // switched off: both sign-ins end at once
 });
+
+test("phones: the three places are medallions clear of the countdown, and each opens its page", async ({ browser }) => {
+  const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); await quietIntro(page); await activate(admin, "Maya");
+  try {
+    await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), who = home.locator(".hero.home .who");
+    for (const [width, height] of [[390, 844], [360, 640], [320, 568]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(async () => { const r = await Promise.all([0, 1, 2].map((i) => who.nth(i).boundingBox())), below = await home.locator(".hero.home .launch").boundingBox(), s = r.filter((b) => b).sort((a, b) => a!.x - b!.x); return s.length === 3 && !!below && s.every((b, i) => b!.x >= 0 && b!.x + b!.width <= width && b!.y + b!.height <= below.y && (!i || s[i - 1]!.x + s[i - 1]!.width <= b!.x + 1)); }, { message: `at ${width}`, timeout: 20_000 }).toBe(true);
+    }
+    await expect(who.locator("svg.wico")).toHaveCount(3); await who.filter({ hasText: "Sports Arena" }).click(); await expect(page).toHaveURL(/\/sports/);
+  } finally { await activate(admin, "Rangverse"); }
+});
+
+test("the 2026 photographs load on the gallery, the pro shows and the culturals", async ({ page }) => {
+  await quietIntro(page);
+  for (const path of ["/gallery", "/pro-shows", "/culturals"]) {
+    await page.goto(path); const pics = page.locator('img[src^="/art/past26/"]'); expect(await pics.count(), path).toBeGreaterThan(7);
+    await pics.first().scrollIntoViewIfNeeded(); await expect.poll(() => pics.first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300); expect((await pics.first().getAttribute("alt"))!.length).toBeGreaterThan(10);
+  }
+});

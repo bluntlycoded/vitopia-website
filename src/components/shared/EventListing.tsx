@@ -12,7 +12,7 @@ const HALVES: { grouping: Grouping; href: string; label: string; about: string }
   { grouping: "cultural_non_prime", href: "/non-prime", label: "Non-prime", about: "The informal events around them" },
 ];
 
-export async function EventListing({ params, grouping, title, lead, rasa, extra }: { params: Record<string, string | string[] | undefined>; grouping: Grouping | null; title: string; lead?: string; rasa: Rasa; extra?: ReactNode }) {
+export async function EventListing({ params, grouping, title, lead, rasa, extra, after }: { params: Record<string, string | string[] | undefined>; grouping: Grouping | null; title: string; lead?: string; rasa: Rasa; extra?: ReactNode; after?: ReactNode }) {
   const site = await getSite();
   const { PageHead, EventGrid, Notice } = themeKit(site.theme);
   const all = programmeEvents(site);
@@ -35,5 +35,6 @@ export async function EventListing({ params, grouping, title, lead, rasa, extra 
         : <EventFilters categories={cats} divisions={grouping === "sports" || grouping === null} count={events.length}>
           {events.length ? <EventGrid site={site} events={events} /> : <Notice title="No event matches those filters" body="Try a shorter search, or clear the filters." />}
         </EventFilters>}
+      {after}
     </div></>;
 }

@@ -1,13 +1,13 @@
 "use client";
 import { Float, Sparkles } from "@react-three/drei";
-import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { createPortal, Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { SceneProps } from "@/components/effects/SceneSlot";
 import { gpu } from "@/lib/gpu";
 import { median, nextPace, type Pace } from "@/lib/pace";
-import { BEAM_FRAG, HUSH_FRAG, NEBULA_FRAG, NEBULA_VERT, UV_VERT } from "@/shaders/nebula";
+import { BEAM_FRAG, HUSH_FRAG, NEBULA_FRAG, NEBULA_VERT, SPREAD_FRAG, UV_VERT } from "@/shaders/nebula";
 import { CHAKRA_SVG, RIM } from "./chakraArt";
 
 const END = -46; // the camera flies from z = 9 to here as the page scrolls
@@ -27,6 +27,7 @@ function useRest(built: boolean) {
   }, [built]);
   return rest;
 }
+const FOLLOW = 11; // how closely the flight keeps to the scroll. At 2.6 the wheels came trailing about a second behind the page
 function Rig({ motion }: { motion: number }) {
   const pointer = useRef({ x: 0, y: 0 });
   useEffect(() => { const m = (e: PointerEvent) => { pointer.current = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; }; window.addEventListener("pointermove", m, { passive: true }); return () => window.removeEventListener("pointermove", m); }, []);
@@ -34,19 +35,27 @@ function Rig({ motion }: { motion: number }) {
     // the home page scrolls inside its own frame (themes/vx/Stage.tsx), which reports how far down it is here
     const max = document.documentElement.scrollHeight - innerHeight, own = (window as Window & { __vxScroll?: number }).__vxScroll;
     const p = own ?? (max > 0 ? Math.min(scrollY / max, 1) : 0), d = Math.min(dt, 0.05);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, 9 + (END - 9) * p * motion, 2.6, d);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, 9 + (END - 9) * p * motion, FOLLOW, d);
     camera.position.x = THREE.MathUtils.damp(camera.position.x, Math.sin(p * 7) * 1.1 * motion + pointer.current.x * 1.4 * motion, 2, d);
     camera.position.y = THREE.MathUtils.damp(camera.position.y, Math.cos(p * 5) * 0.4 - pointer.current.y * 0.9 * motion, 2, d);
     camera.lookAt(camera.position.x * 0.4, camera.position.y * 0.3, camera.position.z - 12);
   });
   return null;
 }
+const SOFT = 288; // the clouds are soft, so they are worked out for a picture this many dots wide and stretched: for every dot of the screen they were by far the heaviest thing on the site
+/** The clouds behind everything: painted small, then laid over the whole screen. */
 function Nebula({ colors, detail }: { colors: string[]; detail: number }) {
-  const mat = useRef<THREE.ShaderMaterial>(null);
   const { size } = useThree();
+  const [small] = useState(() => new THREE.WebGLRenderTarget(SOFT, SOFT, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false }));
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uScroll: { value: 0 }, uAspect: { value: 1 }, uDetail: { value: detail }, uC: { value: [0, 2, 4, 3].map((i) => new THREE.Color(colors[i]).convertLinearToSRGB()) } }), [colors, detail]);
-  useFrame((s, dt) => { const u = mat.current?.uniforms; if (!u) return; u.uTime!.value += dt; u.uAspect!.value = size.width / size.height; u.uScroll!.value = (9 - s.camera.position.z) / 55; });
-  return <mesh frustumCulled={false} renderOrder={-10}><planeGeometry args={[2, 2]} /><shaderMaterial ref={mat} vertexShader={NEBULA_VERT} fragmentShader={NEBULA_FRAG} uniforms={uniforms} depthTest={false} depthWrite={false} /></mesh>;
+  const [sky] = useState(() => new THREE.Scene()), mat = useRef<THREE.ShaderMaterial>(null); useEffect(() => () => small.dispose(), [small]);
+  useFrame(({ gl, camera }, dt) => {
+    const u = mat.current?.uniforms; if (!u) return; const ratio = size.width / size.height, w = ratio > 1 ? SOFT : Math.round(SOFT * Math.max(ratio, 0.4)), h = ratio > 1 ? Math.round(SOFT / Math.min(ratio, 2.5)) : SOFT; if (small.width !== w || small.height !== h) small.setSize(w, h);
+    u.uTime!.value += Math.min(dt, 0.1); u.uAspect!.value = ratio; u.uScroll!.value = (9 - camera.position.z) / 55; const was = gl.getRenderTarget(); gl.setRenderTarget(small); gl.render(sky, camera); gl.setRenderTarget(was);
+  });
+  const shown = useMemo(() => ({ uMap: { value: small.texture } }), [small]);
+  return <>{createPortal(<mesh frustumCulled={false}><planeGeometry args={[2, 2]} /><shaderMaterial ref={mat} vertexShader={NEBULA_VERT} fragmentShader={NEBULA_FRAG} uniforms={uniforms} depthTest={false} depthWrite={false} /></mesh>, sky)}
+    <mesh frustumCulled={false} renderOrder={-10}><planeGeometry args={[2, 2]} /><shaderMaterial vertexShader={NEBULA_VERT} fragmentShader={SPREAD_FRAG} uniforms={shown} depthTest={false} depthWrite={false} /></mesh></>;
 }
 function Stars({ count }: { count: number }) {
   const geo = useMemo(() => {
@@ -133,7 +142,7 @@ function Hush({ color }: { color: string }) {
 }
 /**
  * Times real frames once loading has settled and asks for a lighter picture when this device cannot keep up.
- * On phones it also calls for the pictures, 30 a second: the sky drifts slowly, and the time saved goes to the finger that scrolls.
+ * On phones it also calls for the pictures: 30 a second at rest, all of them while the page moves.
  * While the sky rests (useRest) none are drawn, and none are timed.
  */
 function PaceKeeper({ pace, page, half, rest, onPace }: { pace: Pace; page: string; half: boolean; rest: boolean; onPace: (p: Pace) => void }) {
@@ -141,11 +150,13 @@ function PaceKeeper({ pace, page, half, rest, onPace }: { pace: Pace; page: stri
   const seen = useRef({ from: 0, last: 0, frames: [] as number[] });
   useEffect(() => { seen.current = { from: performance.now() + 1500, last: 0, frames: [] }; }, [pace, page]); // changing page is slow for a moment on any device, so that is never counted
   useEffect(() => {
-    let id = 0, drawn = 0;
+    let id = 0, drawn = 0, moved = 0, place = 0;
     const beat = (now: number) => {
       id = requestAnimationFrame(beat);
       const s = seen.current; if (rest) { s.from = Math.max(s.from, now + 1000); s.frames = []; return; }
-      if (half && now - drawn > 28) { drawn = now; draw(); }
+      // at rest 30 pictures a second are enough on a phone; while the page moves, and until the flight has caught up, every one is drawn
+      const own = (window as Window & { __vxScroll?: number }).__vxScroll ?? scrollY; if (own !== place) { place = own; moved = now; }
+      if (half && (now - drawn > 28 || (pace < 2 && now - moved < 500))) { drawn = now; draw(); }
       const gap = now - s.last; s.last = now;
       if (now < s.from || gap > 5000) return; // still loading, or back from another tab
       s.frames.push(gap); if (s.frames.length < 5 || (now - s.from < 2000 && (s.frames.length < 9 || median(s.frames) < 60))) return; // a page that is far too slow is not kept waiting

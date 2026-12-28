@@ -1,6 +1,7 @@
 /* Home-page showpieces: the "Who is the guest?" spotlight teaser (pinned while you scroll),
    events at a glance (sports and culturals, a line for each category), the turning spiked rings behind them,
    and the past editions as discs that open each year's line-up. Also used on the Dance & Stage page. */
+import PAST from '../../../src/content/past2026.json';
 import './showcase.css';
 import { SPORTS, STAGE, HISTORY, GUESSES, SHOWS, DATES, VIDEOS } from './data.js';
 
@@ -25,12 +26,9 @@ export const ring = (cls = '') => {
 const nightsOf = h => h.nights.map(([d, acts]) => `<div><h4>${d}</h4><ul>${acts.map(([n, r, top]) => `<li${top ? ' class="top"' : ''}><b>${n}</b>${r ? `<span>${r}</span>` : ''}</li>`).join('')}</ul></div>`).join('');
 const short = h => h.top.split(/\r?\n/).filter(Boolean).slice(0, 2).join(', ');
 // the wall of a year: its films on the screen in the middle, photographs hung on both sides that keep changing. The photographs come from the
-// dashboard's Gallery; until there are six of them, stills of VIT-AP's own films (YouTube's, never copied here) fill the places
-const still = (id, n, alt) => ({ id, src: `https://i.ytimg.com/vi/${id}/sd${n}.jpg`, big: `https://i.ytimg.com/vi/${id}/maxres${n}.jpg`, alt, still: true });
+// dashboard's Gallery; until there are six of them, the university photographer's own pictures of 2026 (src/content/past2026.json) fill the places
 const WALLS = { 2026: { films: [['dance', VIDEOS.dance, 'Aftermovie', 3], ['vasudaikam', VIDEOS.vasudaikam, 'Vasudaikam, the state rally', 2], ['song', VIDEOS.song, 'Welcome to VITopia', 1]],
-  stills: [still(VIDEOS.dance, 1, 'Folk dancers in feathered headdresses, from the VITopia 2026 aftermovie'), still(VIDEOS.vasudaikam, 1, 'Guests watching the state rally, from the Vasudaikam film'), still(VIDEOS.dance, 2, 'A performer on stage in warm light, from the VITopia 2026 aftermovie'),
-    still(VIDEOS.dance, 3, 'A singer on the main stage, from the VITopia 2026 aftermovie'), still(VIDEOS.vasudaikam, 2, 'Students at the VIT-AP podium, from the Vasudaikam film'),
-    still('Y-zabeMoijs', 3, 'The crowd at the VITopia 2026 pro show, arms in the air'), still('A36oqr3M5ic', 1, 'The badminton final, VITopia 2026'), still('Y-zabeMoijs', 1, 'A singer and the band at the VITopia 2026 pro show'), still('JjM9HwydA9o', 2, 'A football match, VITopia 2026')] } };
+  stills: PAST.map(p => ({ src: `/art/past26/${p.f}_s.webp`, big: `/art/past26/${p.f}.webp`, alt: `${p.alt}. ${p.cap} 2026` })) } };
 export const shotsOf = year => { const pics = HISTORY.find(h => h.year === String(year))?.photos ?? []; return pics.length > 5 ? pics : [...pics, ...(WALLS[year]?.stills ?? [])]; };
 const shot = (p, year, i) => `<img src="${p.src}" alt=""${p.still ? ' class="still"' : ''} loading="lazy" decoding="async"><span class="sr">Open photo ${i + 1}: ${p.alt || `VITopia ${year}`}</span>`;
 const picsOf = h => { const films = WALLS[h.year]?.films ?? [], pics = shotsOf(h.year), n = Math.min(films.length ? 4 : 8, pics.length); if (!films.length && !n) return '';

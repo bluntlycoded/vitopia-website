@@ -1,4 +1,5 @@
 import * as D from './data.js';
+import { WHO_ICONS } from './whoIcons.js';
 import { TRACKS } from './pass.js';
 import { rallyPage } from './vasudaikam.js';
 import { bookingSection } from './booking.js';
@@ -40,7 +41,7 @@ const home = () => `
   <a class="sign" href="/stage" data-zone="stage" data-sign="stage" aria-label="Main Stage: Dance and Music"></a>
   <a class="sign" href="/vasudaikam" data-zone="vasudaikam" data-sign="vasudaikam" aria-label="Vasudaikam"></a>
   ${D.VIDEOS.stage ? `<video class="stagevid" data-sign="screen" src="${D.VIDEOS.stage}" muted loop autoplay playsinline aria-hidden="true"></video>` : ''}
-  ${[['sports', 'Sports Arena'], ['stage', 'Dance &amp; Stage'], ['vasudaikam', 'Vasudaikam']].map(([k, n]) => `<a class="who" href="${Z[k].path}" data-zone="${k}" data-who="${k}" style="--ac:${Z[k].accent}"><span>${n}</span><b aria-hidden="true">→</b></a>`).join('')}
+  ${[['sports', 'Sports Arena'], ['stage', 'Dance &amp; Stage'], ['vasudaikam', 'Vasudaikam']].map(([k, n]) => `<a class="who" href="${Z[k].path}" data-zone="${k}" data-who="${k}" style="--ac:${Z[k].accent}">${WHO_ICONS[k]}<span>${n}</span><b aria-hidden="true">→</b></a>`).join('')}
   <aside class="hud map" aria-label="Campus map">
     <h2>VIT-AP campus map</h2>
     <a class="mapbox" href="/campus" aria-label="Open the campus map in 3D"><img src="/art/map.webp" alt="" width="760" height="388">
