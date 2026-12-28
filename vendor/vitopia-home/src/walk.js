@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import './walk.css';
-import { walkways } from './real.js';
+import { walkways, lights } from './real.js';
 import { AREA, makeGrid, measure } from './walkmap.js';
 import { STAGE, STALLS, STALL_TURN } from './festival.js';
 import { makeDrone, DECK } from './drone.js';
@@ -72,8 +72,10 @@ function duskOf(w) {
   // beams from the roof of the stage, sweeping
   const bg = new THREE.CylinderGeometry(3.4, .25, 46, 14, 1, true).translate(0, 23, 0), bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { u }, vertexShader: 'varying float h; varying vec3 c; void main(){ h = 1. - uv.y; c = instanceColor; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying float h; varying vec3 c; uniform float u; void main(){ gl_FragColor = vec4(c * h * h * .34 * u, 1.); }' });
   const beams = new THREE.InstancedMesh(bg, bm, 8), col = [0xffa23c, 0x2fd8c8, 0xff4f8f, 0x7a8cff]; for (let i = 0; i < 8; i++) beams.setColorAt(i, new THREE.Color(col[i % 4])); beams.frustumCulled = false; beams.visible = false; w.scene.add(beams);
-  const put = k => { u.value = k; sky.dusk.value = k; sun.color.copy(day.sun).lerp(night.sun, k); sun.intensity = day.i * (1 - k) + .85 * k; lamp.visible = k > .01; lamp.uniforms.u.value = shops.material.uniforms.u.value = Math.max(0, k * 1.6 - .6); shops.visible = k > .4; fog.copy(day.fog).lerp(night.fog, k); if (hemi) hemi.intensity = day.hemi * (1 - k) + .8 * k; w.scene.environmentIntensity = day.env * (1 - .62 * k); pools.visible = beams.visible = k > .02; if (w.fest.crowd?.glow) w.fest.crowd.glow.value = .16 + .2 * k; };
-  return { u, parts: [pools, shops, beams], set(on, quick) { gsap.killTweensOf(u); if (quick) return put(on ? 1 : 0); const o = { k: u.value }; gsap.to(o, { k: on ? 1 : 0, duration: 2.6, ease: 'sine.inOut', onUpdate: () => put(o.k) }); },
+  // strings of light in the garden: violet and blue among the flowers and on the lawn, warm along the road
+  const LC = [[.42, .13, 1], [.1, .2, 1], [1, .62, .26]], lp = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lights.flatMap(l => l.slice(0, 3)), 3)).setAttribute('c', new THREE.Float32BufferAttribute(lights.flatMap(l => LC[l[3]]), 3)), lm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { u }, vertexShader: 'attribute vec3 c; varying vec3 k; void main(){ k = c; vec4 p = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = clamp(620. / -p.z, 3.4, 11.); }', fragmentShader: 'varying vec3 k; uniform float u; void main(){ float d = 1. - smoothstep(0., .5, length(gl_PointCoord - .5)); gl_FragColor = vec4(k * (d * d * 1.5 + d * .2) * u, 1.); }' }), strings = new THREE.Points(lp, lm); strings.frustumCulled = false; strings.visible = false; w.scene.add(strings);
+  const put = k => { u.value = k; sky.dusk.value = k; sun.color.copy(day.sun).lerp(night.sun, k); sun.intensity = day.i * (1 - k) + .85 * k; lamp.visible = k > .01; lamp.uniforms.u.value = shops.material.uniforms.u.value = Math.max(0, k * 1.6 - .6); shops.visible = k > .4; fog.copy(day.fog).lerp(night.fog, k); if (hemi) hemi.intensity = day.hemi * (1 - k) + .8 * k; w.scene.environmentIntensity = day.env * (1 - .62 * k); pools.visible = beams.visible = strings.visible = k > .02; if (w.fest.crowd?.glow) w.fest.crowd.glow.value = .16 + .2 * k; };
+  return { u, parts: [pools, shops, beams, strings], set(on, quick) { gsap.killTweensOf(u); if (quick) return put(on ? 1 : 0); const o = { k: u.value }; gsap.to(o, { k: on ? 1 : 0, duration: 2.6, ease: 'sine.inOut', onUpdate: () => put(o.k) }); },
     update(t) { if (!beams.visible) return; for (let i = 0; i < 8; i++) { const [X, Z] = S(-21 + i * 6, 14); dm.position.set(X, 17, Z); dm.rotation.set(-.9 + Math.sin(t * .6 + i * 1.3) * .35, 0, Math.sin(t * .43 + i * .9) * .55); dm.updateMatrix(); beams.setMatrixAt(i, dm.matrix); } dm.rotation.set(0, 0, 0); beams.instanceMatrix.needsUpdate = true; } };
 }
 

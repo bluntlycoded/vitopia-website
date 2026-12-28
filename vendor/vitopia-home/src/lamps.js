@@ -17,8 +17,8 @@ export const lampMat = () => new THREE.ShaderMaterial({ visible: false, transpar
    press of Evening stopped the picture for a second and a half. Walls of one kind share the work. Returns the setting, 0 day to 1 night. */
 export function litWalls(mats) {
   const u = { value: 0 };
-  for (const m of mats) { const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.uDusk = u;
+  for (const m of mats) { const was = m.onBeforeCompile, key = m.customProgramCacheKey(), flood = m.userData.flood;   /* flood: the Central Block, washed in white light from the garden up to its roof */ m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.uDusk = u;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLit;').replace('#include <project_vertex>', `#include <project_vertex>\n vec4 lw = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n lw = instanceMatrix * lw;\n#endif\n vLit = (modelMatrix * lw).xyz;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLit; uniform float uDusk;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float h = max(vLit.y - .4, 0.); totalEmissiveRadiance += uDusk * diffuseColor.rgb * (vec3(1., .6, .3) * (.5 * exp(-h / 5.) + .1 * exp(-h / 26.)) + vec3(.2, .2, .42) * .2); }'); }; m.customProgramCacheKey = () => 'lit' + key; m.needsUpdate = true; }
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLit; uniform float uDusk;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n { float h = max(vLit.y - .4, 0.); totalEmissiveRadiance += uDusk * diffuseColor.rgb * ${flood ? 'vec3(.80, .92, 1.) * (.34 + .42 * exp(-h / 16.))' : '(vec3(1., .6, .3) * (.5 * exp(-h / 5.) + .1 * exp(-h / 26.)) + vec3(.2, .2, .42) * .2)'}; }`); }; m.customProgramCacheKey = () => 'lit' + (flood ? 'f' : '') + key; m.needsUpdate = true; }
   return u;
 }

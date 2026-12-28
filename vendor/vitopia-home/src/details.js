@@ -67,9 +67,9 @@ export function buildDetails(kit, blocks, { lite, rand, M }) {
     const plan = e => { const s = new THREE.Shape(); s.moveTo(cx - RO - e, yW); s.absarc(cx, cy, RO + e, from(RO + e), Math.PI * 2, false); s.lineTo(cx + RO + e, yE); s.lineTo(cx + RI - e, yE); s.absarc(cx, cy, RI - e, Math.PI * 2, from(RI - e), true); s.lineTo(cx - RI + e, yW); s.closePath(); return s; };
     const seg = (r0, r1, a0, a1) => { const p = new THREE.Shape(); p.absarc(cx, cy, r1, Math.PI + a0, Math.PI + a1, false); p.absarc(cx, cy, r0, Math.PI + a1, Math.PI + a0, true); return p; };
     const P = (rad, a) => [cx + Math.cos(Math.PI + a) * rad, -(cy + Math.sin(Math.PI + a) * rad)];    // a from 0 (west tip) to PI (east tip)
-    put(ext(plan(.7), .95), M.white, 0, 0, 0);
-    for (let f = 0; f < b.levels - 1; f++) { const y = .9 + f * FH + 1.95; put(ext(plan(.67), 1.5), M.white, 0, y + .2, 0); put(ext(plan(.85), .24), M.white, 0, y, 0); }
-    for (const [e, y, hh] of [[.75, 0, .5], [1.1, .5, .35], [1.5, .85, .3], [1.9, 1.15, .5]]) put(ext(plan(e), hh), M.cornice, 0, TOP - 1.71 + y, 0);
+    put(ext(plan(.7), .95), M.cbWhite, 0, 0, 0);
+    for (let f = 0; f < b.levels - 1; f++) { const y = .9 + f * FH + 1.95; put(ext(plan(.67), 1.5), M.cbWhite, 0, y + .2, 0); put(ext(plan(.85), .24), M.cbWhite, 0, y, 0); }
+    for (const [e, y, hh] of [[.75, 0, .5], [1.1, .5, .35], [1.5, .85, .3], [1.9, 1.15, .5]]) put(ext(plan(e), hh), M.cbEdge, 0, TOP - 1.71 + y, 0);
     // mullions on both curves and across the two wing ends, with a scatter of open panes and drawn blinds
     for (let f = 0; f < b.levels; f++) { const y = .9 + f * FH + .97, win = (x, z, ry) => { if (!lite && rand() < .17) bit(M.win, 1.25, 1.75, .1, x, y, z, ry, pick(pane)); };
       for (let a = .05; a < Math.PI - .04; a += 1.9 / RI) { const [x, z] = P(RI - .05, a), [wx, wz] = P(RI - .06, a + .95 / RI); bit(M.frame, .16, 1.95, .09, x, y, z, a); win(wx, wz, a - Math.PI / 2); }
@@ -80,17 +80,17 @@ export function buildDetails(kit, blocks, { lite, rand, M }) {
       for (let a = .05; a < Math.PI - .04; a += 1.9 / RI) { if (!room()) continue; const m = a + .95 / RI, [x, z] = P(RI - .125, m); lamp(1, 1.72, 1.9, x, y, z, m - Math.PI / 2, br); }
       for (let a = .03; a < Math.PI - .02; a += 2.1 / RO) { if (!room()) continue; const m = a + 1.05 / RO, [x, z] = P(RO + .12, m); lamp(1, 1.92, 1.9, x, y, z, m + Math.PI / 2, br); }
       for (const s of [-1, 1]) { const wy = s < 0 ? Math.max(...r.filter(p => p[0] < cx - RI).map(p => p[1])) : fy; for (let d = RI + 1; d < RO - 1.9; d += 1.9) if (room()) lamp(1, 1.78, 1.9, cx + s * (d + .95), y, -wy - .13, 0, br); } }
-    // framed panels on the wing ends: glass, strips and frame all stand in front of the floor bands (0.3 m proud of the wall)
-    for (const s of [-1, 1]) { const wy = s < 0 ? Math.max(...r.filter(p => p[0] < cx - RI).map(p => p[1])) : fy, X = cx + s * (RI + RO) / 2, y0 = 7.6, y1 = 34.2 * TOP / 41.2, Z = -wy;
-      for (let k = 0; k < 4; k++) { const w = 14.2 - k, t = .5, o = 1.25 - k * .2, a = y0 + k * .45, bb = y1 - k * .45; for (const q of [-1, 1]) bit(M.pale, t, bb - a, o, X + q * (w - t) / 2, (a + bb) / 2, Z - o / 2 - .1); bit(M.pale, w, .45, o, X, bb - .22, Z - o / 2 - .1); bit(M.pale, w, .45, o, X, a + .22, Z - o / 2 - .1); }
-      const a = y0 + 1.8, n = 13, u = (y1 - y0 - 3.6) / n; cube(10.2, y1 - y0 - 3.6, .4, M.cbGlass, X, a, Z - .3); for (let i = 0; i < n; i += 2) bit(M.taupe, 10.2, u, .5, X, a + (i + .5) * u, Z - .45); if (!lite) for (let i = 1; i < n; i += 2) for (let j = 0; j < 6; j++) bit(M.frame, .09, u, .2, X - 4.25 + j * 1.7, a + (i + .5) * u, Z - .5); }
+    // the wing ends: one tall white panel each, with a narrow column of dark windows let into its middle
+    for (const s of [-1, 1]) { const wy = s < 0 ? Math.max(...r.filter(p => p[0] < cx - RI).map(p => p[1])) : fy, X = cx + s * (RI + RO) / 2, y0 = 6.4, y1 = 34.2 * TOP / 41.2, Z = -wy, W = 14.6, w = 6.6, h = y1 - y0;
+      for (const q of [-1, 1]) cube((W - w) / 2, h, 1.1, M.cbWhite, X + q * (W + w) / 4, y0, Z - .65); cube(w, 2.6, 1.1, M.cbWhite, X, y1 - 2.6, Z - .65); cube(w, 1.6, 1.1, M.cbWhite, X, y0, Z - .65);
+      const a = y0 + 1.6, n = 8, u = (h - 4.2) / n; cube(w, h - 4.2, .4, M.cbGlass, X, a, Z - .3); for (let i = 0; i < n; i++) { bit(M.umber, w, .5, .5, X, a + (i + .95) * u, Z - .5); if (!lite) for (let j = 0; j < 4; j++) bit(M.frame, .09, u, .2, X - 2.4 + j * 1.6, a + (i + .5) * u, Z - .5); } }
     // rooftop: curved terrace under a terracotta canopy, and a stair block at either end
-    put(ext(seg(RI + 5, RI + 12, .82, Math.PI - .82), .35), M.cornice, 0, TOP + 3.2, 0); for (const rr of [RI + 5, RI + 12]) put(ext(seg(rr - .25, rr + .25, .8, Math.PI - .8), .75), M.white, 0, TOP + 2.9, 0);
-    for (let i = 0; i < 17; i++) { const a = .84 + i * .0914; for (const rr of [RI + 5, RI + 12]) { const [x, z] = P(rr, a); bit(M.white, .55, 3, .55, x, TOP + 1.5, z, a); } }
-    for (const [a, c] of [[.5, .8], [Math.PI - .8, Math.PI - .5]]) { put(ext(seg(RI + 6, RI + 13, a, c), 3), M.white, 0, TOP, 0); put(ext(seg(RI + 5.4, RI + 13.6, a - .015, c + .015), .35), M.conc, 0, TOP + 3, 0); }
+    put(ext(seg(RI + 5, RI + 12, .82, Math.PI - .82), .35), M.cbEdge, 0, TOP + 3.2, 0); for (const rr of [RI + 5, RI + 12]) put(ext(seg(rr - .25, rr + .25, .8, Math.PI - .8), .75), M.cbWhite, 0, TOP + 2.9, 0);
+    for (let i = 0; i < 17; i++) { const a = .84 + i * .0914; for (const rr of [RI + 5, RI + 12]) { const [x, z] = P(rr, a); bit(M.cbWhite, .55, 3, .55, x, TOP + 1.5, z, a); } }
+    for (const [a, c] of [[.5, .8], [Math.PI - .8, Math.PI - .5]]) { put(ext(seg(RI + 6, RI + 13, a, c), 3), M.cbWhite, 0, TOP, 0); put(ext(seg(RI + 5.4, RI + 13.6, a - .015, c + .015), .35), M.conc, 0, TOP + 3, 0); }
     // the lens-shaped canopy over the entrance: two glazed floors on tall piers, out into the court
     const ly = cy - RI + 6.5, at = f => .9 + f * FH + 1.95, lens = e => { const p = new THREE.Shape(); p.moveTo(cx - 20 - e, ly); p.absellipse(cx, ly, 20 + e, 12 + e, Math.PI, 0, true); p.lineTo(cx + 10, ly - 8.5); p.lineTo(cx - 10, ly - 8.5); p.closePath(); return p; };
-    for (const f of [2, 3, 4]) { put(ext(lens(0), 1.5), M.white, 0, at(f) + .2, 0); put(ext(lens(.18), .24), M.white, 0, at(f), 0); } put(ext(lens(-.6), at(4) - at(2)), M.cbGlass, 0, at(2) + .3, 0); put(ext(lens(-.7), .08), M.conc, 0, at(4) + 1.72, 0);
+    for (const f of [2, 3, 4]) { put(ext(lens(0), 1.5), M.cbWhite, 0, at(f) + .2, 0); put(ext(lens(.18), .24), M.cbWhite, 0, at(f), 0); } put(ext(lens(-.6), at(4) - at(2)), M.cbGlass, 0, at(2) + .3, 0); put(ext(lens(-.7), .08), M.conc, 0, at(4) + 1.72, 0);
     for (let i = 0; i < 26; i++) { const t = .1 + i * .1177, x = cx + Math.cos(t) * 19.45, z = -(ly + Math.sin(t) * 11.45); for (const f of [3, 4]) bit(M.frame, .09, 1.95, .16, x, .9 + f * FH + .97, z, Math.atan2(Math.cos(t) / 20, -Math.sin(t) / 12)); }
     // the entrance: both glazed floors of the canopy and the hall below it are lit right across
     for (let i = 0; i < 25; i++) { const t = .1 + (i + .5) * .1177, x = cx + Math.cos(t) * 19.47, z = -(ly + Math.sin(t) * 11.47), w = Math.hypot(19.4 * Math.sin(t), 11.4 * Math.cos(t)) * .1177 - .12; for (const f of [3, 4]) lamp(2, w, 1.9, x, .9 + f * FH + .97, z, Math.atan2(Math.cos(t) / 19.4, -Math.sin(t) / 11.4), .92); }

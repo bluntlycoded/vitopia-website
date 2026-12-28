@@ -67,7 +67,7 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
     const tent = (x, z, c) => { const m = std(c, { side: THREE.DoubleSide, roughness: .7 }); for (const a of [-1, 1]) for (const b of [-1, 1]) put(new THREE.CylinderGeometry(.05, .05, 2.6, 8), M.steel, x + a * 1.9, 1.3, z + b * 1.9); put(new THREE.ConeGeometry(2.85, 1.5, 4, 1, true).rotateY(Math.PI / 4), m, x, 3.3, z); for (const [a, b, r] of [[0, 2, 0], [0, -2, 0], [2, 0, Math.PI / 2], [-2, 0, Math.PI / 2]]) put(new THREE.PlaneGeometry(4, .45), m, x + a, 2.4, z + b, r); cube(3.2, .95, .8, M.kerb, x, .15, z + 1); };
     [[-46, 50, 0xe8347f], [-41, 57, 0xf2f0ea], [-35, 63, 0xf08a24], [46, 50, 0xf08a24], [41, 57, 0xf2f0ea], [35, 63, 0x2b7fa8], [-52, 43, 0x2b7fa8], [52, 43, 0xe8347f]].forEach(a => tent(...a));
     // India's flag
-    put(new THREE.CylinderGeometry(.11, .22, 30, 16), M.white, 0, 15, 77); cube(3.4, .5, 2.6, M.white, 0, .1, 77); for (const [r, y] of [[.34, 30.1], [.46, 30.5], [.26, 31], [.12, 31.4]]) put(new THREE.SphereGeometry(r, 16, 12), M.gold, 0, y, 77);
+    put(new THREE.CylinderGeometry(.11, .22, 30, 16), M.white, 0, 15, 77); for (const [r, y] of [[.34, 30.1], [.46, 30.5], [.26, 31], [.12, 31.4]]) put(new THREE.SphereGeometry(r, 16, 12), M.gold, 0, y, 77);
   });
   if (VIDEOS.stage) { const v = Object.assign(document.createElement('video'), { src: VIDEOS.stage, muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous' }); v.addEventListener('playing', () => { const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace; ledM.map = vt; ledM.needsUpdate = true; }, { once: true }); v.play().catch(() => {}); }
   const [fx, fz] = plazaAt(0, 77), tri = new THREE.Mesh(new THREE.PlaneGeometry(9, 6, 24, 4).translate(4.5, 0, 0), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8, map: canvasTex(480, 320, x => { x.fillStyle = '#ff9933'; x.fillRect(0, 0, 480, 107); x.fillStyle = '#fff'; x.fillRect(0, 107, 480, 106); x.fillStyle = '#138808'; x.fillRect(0, 213, 480, 107); x.strokeStyle = '#000080'; x.lineWidth = 4; x.beginPath(); x.arc(240, 160, 44, 0, 7); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; x.moveTo(240, 160); x.lineTo(240 + Math.cos(a) * 44, 160 + Math.sin(a) * 44); } x.stroke(); }) }));
@@ -151,9 +151,11 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
   for (let i = 0; i < 10; i++) act(-20.25 + i * 4.5, 14.6 + (i % 2) * 1.2, i % 2 ? 'dance' : 'dance2', { tint: TOP[i % 2 ? 0 : 1] }); for (const [x, z, c] of [[0, TIP - 1.8, 'cheer'], [-4.6, TIP - 2.6, 'dance'], [4.6, TIP - 2.6, 'dance'], [0, 29, 'clap']]) act(x, z, c, { tint: TOP[x ? 0 : 4] });
   for (const x of [-2, .6, 2.6]) { const [X, Z] = stageAt(x, DESK + .6); person(X, Z, 0, 'idle', { y: .5 }); }
   // the Vasudaikam rally comes down the avenue towards the flag in loose rows, flags up
-  const walkers = [], N0 = -246, N1 = -100, LEN = N0 - N1;
-  for (let i = 0; i < 234 * dens; i++) { const r = Math.floor(i / 6), x = AX + (i % 6 - 2.5) * 1.9 + (rand() - .5) * .7; walkers.push(path(x, N0, x, N1, 'stroll', (r * 2.85 / dens + rand() * 1.1) % -LEN, { tint: TOP[(r * 3 + (i % 2)) % 10], rate: 1 })); }
+  const walkers = [], N0 = -246, N1 = -157, LEN = N0 - N1;
+  for (let i = 0; i < 234 * dens; i++) { const r = Math.floor(i / 6), x = AX + (i % 6 - 2.5) * 1.9 + (rand() - .5) * .7; walkers.push(path(x, N0, x, N1, 'stroll', (r * 2.28 / dens + rand() * 1.1) % -LEN, { tint: TOP[(r * 3 + (i % 2)) % 10], rate: 1 })); }
   for (let i = 0; i < 46 * dens; i++) { const s = i % 2 ? 1 : -1, u = rand() > .5, x = AX + s * (10 + rand() * 1.4); path(x, u ? N1 : N0, x, u ? N0 : N1, rand() > .5 ? 'walk' : 'stroll', rand() * -LEN, { y: .18 }); }
+  // dancers in a ring on the red carpet
+  for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; person(AX + Math.cos(a) * 6.2, -134 + Math.sin(a) * 6.2, -a - Math.PI / 2, i % 2 ? 'dance' : 'dance2', { y: .2, tint: TOP[i % 2 ? 0 : 1] }); }
   // around the fountain and the marquees
   for (let i = 0; i < 26 * dens; i++) { const s = i % 2 ? 1 : -1, r = i % 4 > 1, w = (i % 3 - 1) * 1.1, a = P(s * 17 + w, 30.6 - w), b = P(s * 52 + w, 45.4 - w); path(...(r ? a : b), ...(r ? b : a), 'walk', i * 5.3, { y: .2 }); }
   for (let i = 0; i < 22 * dens; i++) { const s = i % 2 ? 1 : -1, [X, Z] = P(s * (9.5 + rand() * 14), 26 + rand() * 4); person(X, Z, rand() * 6, 'idle', { y: .22 }); }
