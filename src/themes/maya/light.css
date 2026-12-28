@@ -54,7 +54,6 @@ html[data-mode="light"] .mbox { --primary: #EBC36B; --secondary: #642BFF; } html
 }
 /* the page of its own: the same night stage, set in the day page between the bar at the top and the side menus */
 /* the second button by day: cream with the gold line */
-html[data-mode="light"] [data-theme="maya"] .btn-quiet:not(:hover, :active) { --flat: #fbefd2; color: #5b3a06; } html[data-mode="light"] [data-theme="maya"] .btn-quiet { --flat: #fbefd2; } html[data-mode="light"] [data-theme="maya"] .btn { --line: #8a5a10; }
 /* the zone cards stay dark by day, so their words stay light */
 html.light .zbig { color: #fff8ea; }
 html.light .vx-belt-back { background: #7a4aa3; }

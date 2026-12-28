@@ -18,6 +18,7 @@ import "@/themes/rangverse/styles.css";
 import "@/themes/navarasa/styles.css";
 import "@/themes/maya/styles.css";
 import "@/themes/maya/light.css";
+import "@/themes/maya/buttons.css";
 import "@/themes/maya/phone.css";
 import "@/themes/maya/dock.css";
 import "@/themes/vx/stage.css";

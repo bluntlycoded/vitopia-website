@@ -38,7 +38,7 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
 
 .vx-song { position: fixed; z-index: 36; left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 99px; background: #0d2224; border: 1.5px solid #2c5a55; box-shadow: 0 8px 22px #04100f; color: #e9f6f2; font: 700 .86rem/1 var(--font-body), system-ui, sans-serif; }
 .vx-song b { white-space: nowrap; } .vx-grab { display: none; }
-.vx-song button { min-width: 74px; min-height: 34px; padding: 0 14px; border: 1.5px solid #fff0c9; border-radius: 99px; background: #ecb650; color: #1b1430; transition: transform .2s; font: inherit; cursor: pointer; } .vx-song button { margin-right: 6px; } .vx-song button:active, .vd-play:active { transform: scale(.94); } @media (hover: hover) { .vx-song button:hover { background: #cf9433; } .vd-play:hover { background: #cf9433; } }
+.vx-song button { min-width: 74px; min-height: 34px; padding: 0 14px; font: inherit; cursor: pointer; } .vx-song button { margin-right: 6px; }
 .vx-song button:disabled { opacity: .6; cursor: default; }
 .vx-song button:focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }
 /* YouTube stops players that are tiny or hidden, so this one is full size, sitting behind the song card, nearly clear */
@@ -126,7 +126,7 @@ html.vx-walking { overflow: hidden; } html.vx-walking body > :not(:has(.vx-campu
 .vd-arm circle { fill: #1f2a4d; stroke: #ffc24d; stroke-width: 3; } .vd-arm .in { fill: #ffc24d; } .vd-arm path { fill: none; stroke: #f0e8d6; stroke-width: 6; stroke-linejoin: round; } .vd-arm rect { fill: #ffc24d; }
 .vd-say { position: relative; display: grid; justify-items: center; gap: 16px; }
 .vd-say h2 { margin: 0; font-family: var(--font-heading), var(--font-body), sans-serif; font-size: clamp(1.7rem, 4.4vw, 2.7rem); line-height: 1.1; color: #ffd27a; }
-.vd-play { min-width: 150px; min-height: 50px; padding: 0 2.1rem; border: 2px solid #fff0c9; border-radius: 12px; background: #ecb650; color: #1b1430; transition: transform .2s; font: 700 1.05rem/1 var(--font-body), system-ui, sans-serif; cursor: pointer; }
+.vd-play { min-width: 150px; min-height: 50px; padding: 0 2.1rem; font: 700 1.05rem/1 var(--font-body), system-ui, sans-serif; cursor: pointer; }
 .vd-play:disabled { opacity: .6; cursor: default; }
 .vd-x { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid #ffffff59; border-radius: 50%; background: #0d1030; color: #fff8ea; cursor: pointer; }
 .vd-play:focus-visible { outline: 0; text-decoration: underline; text-underline-offset: 4px; } .vd-x:focus-visible, .vd-vol :focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }

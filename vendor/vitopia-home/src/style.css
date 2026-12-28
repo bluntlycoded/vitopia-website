@@ -742,18 +742,13 @@ main .days .dline, main#page .days .dline { margin: clamp(24px, 3vw, 36px) auto 
 @media (prefers-reduced-motion: reduce) { .coins li, .clasp, .pcard, .stamps li { transition: none; } }
 .pmore details p { text-align: start; hyphens: manual; } main#page .pmore details p, main .pmore details p { text-align: start; }
 
-/* one kind of button, as on the other pages (src/themes/maya/styles.css): a matte, leaf-shaped button. Pointed at or pressed, a second flat colour spreads from that very spot, the leaf turns the other way and leans a little to the pointer (Press.tsx). Nothing moves at rest */
-.btn { position: relative; min-height: 48px; padding: 0 1.8rem; text-transform: none; letter-spacing: normal; font: 700 1rem / 1.2 'Roboto Condensed Variable', system-ui, sans-serif; }
-.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who, html.light .btn { --flat: #ecb650; --fill: #cf9433; --line: #fff0c9; border: 2px solid var(--line); isolation: isolate; overflow: hidden; clip-path: none; border-radius: 12px; background: var(--flat); color: #1b1430; box-shadow: none; text-shadow: none; transition: transform .2s, translate .2s, color .2s; }
-:is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who)::before { content: ""; position: absolute; z-index: -1; inset: auto; left: var(--mx, 50%); top: var(--my, 50%); width: 230%; height: auto; aspect-ratio: 1; margin: 0; translate: none; border: 0; border-radius: 50%; clip-path: none; background: var(--fill); transform: translate(-50%, -50%) scale(0); transition: transform .4s ease-out; pointer-events: none; } :is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who)::after { content: none; }
-.btn.ghost, html.light .btn.ghost.ghost { --flat: #1a2048; --fill: #e3ad49; background: var(--flat); --line: #dca341; color: #ffd98a; box-shadow: none; } html.light :is(.btn, .clasp, .pcard span):not(:is(.hero, .campus) *) { --line: #8a5a10; } .btn.ghost.ghost:active { color: #1b1430 !important; } @media (hover: hover) { .btn.ghost.ghost:hover { color: #1b1430 !important; } } html.light .btn.ghost.ghost:not(:is(.hero, .campus) *) { --flat: #fbefd2; color: #5b3a06; } :is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who):hover { filter: none; } :is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who):focus-visible { outline: 3px solid #fff7ea; outline-offset: 3px; } html.light :is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who):focus-visible { outline-color: #1b1430; }
-:is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who):active { transform: scale(.96); } :is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who):active::before { transform: translate(-50%, -50%) scale(1); } @media (hover: hover) { .btn:hover { translate: var(--px, 0) var(--py, 0); } :is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who):hover::before, .pcard:hover span::before { transform: translate(-50%, -50%) scale(1); } }
-@media (prefers-reduced-motion: reduce) { :is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who), :is(.btn, .clasp, .pcard span, .hero.home .map .go3d, .hero.home .who)::before { transition: none; } }
-.hero.home .launch .btn { padding: 0 1.2rem; }
+/* the buttons: src/themes/maya/buttons.css, the same sheet as on the other pages */
+.btn { position: relative; font: 700 1rem / 1.2 'Roboto Condensed Variable', system-ui, sans-serif; letter-spacing: normal; text-transform: none; }
+.clasp, .pcard span, .hero.home .map .go3d, .hero.home .who { font-family: 'Roboto Condensed Variable', system-ui, sans-serif; font-weight: 700; letter-spacing: normal; text-transform: none; }
 /* phones held upright have their own way into the campus walk further up (src/themes/maya/CampusWalk.tsx): here the postcard is only the campus and its motto */
 @media (max-width: 760px) and (orientation: portrait) { .pcard span { display: none; } }
 /* and the ones with a place of their own: the pass on the wristband, the postcard's, the map's, and the three signs on the painting */
-.clasp, .pcard span, .hero.home .map .go3d, .hero.home .who { border: 0; font-family: 'Roboto Condensed Variable', system-ui, sans-serif; font-weight: 700; letter-spacing: normal; text-transform: none; } .clasp, .hero.home .map .go3d { position: relative; }
+.clasp, .hero.home .map .go3d { position: relative; }
 .clasp { min-height: 60px; font-size: 1.15rem; } .hero.home .who b { background: #1b1430; color: #f3c058; text-shadow: none; }
 :is(.clasp, .hero.home .map .go3d, .hero.home .who):hover { filter: none; }
 /* the campus's name stays in its line */
@@ -765,8 +760,8 @@ html.light .touch.touch * { text-shadow: none !important; }
 .wico { display: none; }
 @media (max-width: 760px) and (orientation: portrait) {
   .hero.home { padding-top: calc(var(--sy) + var(--hero) + 56px) !important; }
-  .hero.home.hero .who.who { flex-direction: column; gap: 3px; width: 31vw; max-width: 130px; min-height: 0 !important; padding: 0; border: 0; border-radius: 12px; overflow: visible; background: none; color: #fff3d6; font: 700 .86rem / 1.15 'Roboto Condensed Variable', system-ui, sans-serif; letter-spacing: 0; transition: none; }
-  .hero.home.hero .who.who::before, .hero.home.hero .who.who b { display: none; }
+  .hero.home.hero .who.who { flex-direction: column; gap: 3px; width: 31vw; max-width: 130px; min-height: 0 !important; padding: 0; border: 0; border-radius: 12px; overflow: visible; background: none !important; box-shadow: none !important; color: #fff3d6; font: 700 .86rem / 1.15 'Roboto Condensed Variable', system-ui, sans-serif; letter-spacing: 0; transition: none; }
+  .hero.home.hero .who.who { padding: 0; } .hero.home.hero .who.who::before, .hero.home.hero .who.who::after { display: none; } .hero.home.hero .who.who:is(:hover, :active) { color: inherit !important; }
   .hero.home .who .wico { display: block; width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 0 0 4px #0b0d2b, 0 6px 14px #0009; transition: scale .18s cubic-bezier(.3, 1.6, .5, 1); } .who .wmove { transform-origin: 32px 30px; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
   .who:active .wico { scale: .9; } .who:active .wmove { transform: rotate(-16deg) scale(1.08); }
   html.light .hero.home.hero .who.who { color: #1b1430; } html.light .hero.home .who .wico { box-shadow: 0 0 0 4px #fbf5e8, 0 6px 14px #0004; }

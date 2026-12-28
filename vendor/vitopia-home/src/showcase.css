@@ -99,7 +99,7 @@ html:not(.no-rise) [data-rise]:not(.in), html:not(.no-rise) .discs button:not(.i
 .wpic:is(:hover, :focus-visible) { rotate: 0deg; scale: 1.05; z-index: 2; } .wpic.turn { transform: perspective(700px) rotateY(90deg); } .wall :is(.wpic, .wfilm):focus-visible { outline: 3px solid #83ebe0; outline-offset: 3px; }
 .wall .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .wbar { grid-area: x; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 6px; } .wpick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-:is(.wpick button, .whold) { min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1.5px solid #8a6c35; background: #10203ae6; color: #fff8ea; font-weight: 600; } .wbar :is([data-pick], .whold)[aria-pressed="true"] { background: #ffc24d; border-color: #ffc24d; color: #1b1430; }
+.whold { min-height: 48px; padding: 0 1.4rem; cursor: pointer; } .wpick button { min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1.5px solid #8a6c35; background: #10203ae6; color: #fff8ea; font-weight: 600; } .wbar [data-pick][aria-pressed="true"] { background: #ffc24d; border-color: #ffc24d; color: #1b1430; }
 /* a year with photographs and no film: a row of prints */
 .wall:not(:has(.wscreen)) { display: flex; flex-wrap: wrap; justify-content: center; } .wall:not(:has(.wscreen)) .wpic { width: min(220px, 42%); } .wall:not(:has(.wscreen)) .wbar { width: 100%; }
 /* one photograph opened large */

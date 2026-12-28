@@ -1,0 +1,71 @@
+/* The site's buttons, all of them in this one sheet: loaded by the pages, the home page and the 3D campus alike.
+   Cut like the panels of the festival's comic-book artwork. Four kinds:
+     .btn                      the main call: gold, two opposite corners cut off, an arrow
+     .hero.home .who           the festival's three zones: turquoise, a thin gold line, uneven corners, a hard offset shadow
+     .btn-quiet / .btn.ghost   the second choice: midnight navy, a thin gold line, ivory words
+     .go3d, .my-radio, .whold, the song's buttons, .pcard span   things to play with: see-through dark, a thin turquoise line
+   A clip-path on the button itself would cut off its focus ring too, so the shape is on two layers behind the words: ::before is the line, ::after the face.
+   --ca to --cd are the four corners, clockwise from the top left: how much is cut off each. */
+:root {
+  --vb-gold: #ffbf50; --vb-turquoise: #38b8b5; --vb-navy: #11182c; --vb-ivory: #fff4df; --vb-time: .22s;
+  --vb-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 14' fill='none' stroke='%2311182c' stroke-width='2.6' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M2 7h14M11 2l5.200 5L11 12'/%3E%3C/svg%3E");
+}
+:is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp), :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d), :is([data-theme="maya"], html[data-view]) .pcard span, .vx-song.vx-song > button:last-child, .vd .vd-play {
+  --face: var(--vb-gold); --edge: var(--vb-gold); --ink: var(--vb-navy); --lit: #ffcf7a; --ca: 12px; --cb: 0px; --cc: 12px; --cd: 0px; --line: 1.5px;
+  position: relative; isolation: isolate; overflow: visible; clip-path: none; border: 0; border-radius: 0; background: none; color: var(--ink); box-shadow: none; text-shadow: none; filter: none; font-weight: 700; transition: translate var(--vb-time) ease-out, color var(--vb-time);
+}
+:is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp)::before, :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp)::after, :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d)::before, :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d)::after, :is([data-theme="maya"], html[data-view]) .pcard span::before, :is([data-theme="maya"], html[data-view]) .pcard span::after, .vx-song.vx-song > button:last-child::before, .vx-song.vx-song > button:last-child::after, .vd .vd-play::before, .vd .vd-play::after {
+  content: ""; position: absolute; z-index: -2; inset: 0; width: auto; height: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; opacity: 1; transform: none; translate: none; rotate: none; pointer-events: none; background: var(--edge);
+  clip-path: polygon(var(--ca) 0, calc(100% - var(--cb)) 0, 100% var(--cb), 100% calc(100% - var(--cc)), calc(100% - var(--cc)) 100%, var(--cd) 100%, 0 calc(100% - var(--cd)), 0 var(--ca));
+}
+:is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp)::after, :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d)::after, :is([data-theme="maya"], html[data-view]) .pcard span::after, .vx-song.vx-song > button:last-child::after, .vd .vd-play::after {
+  z-index: -1; inset: var(--line); background: var(--pic, none) no-repeat right .95rem center / 17px 12px, var(--face); transition: background-color var(--vb-time), background-position var(--vb-time) ease-out;
+  clip-path: polygon(max(0px, var(--ca) - 1px) 0, calc(100% - max(0px, var(--cb) - 1px)) 0, 100% max(0px, var(--cb) - 1px), 100% calc(100% - max(0px, var(--cc) - 1px)), calc(100% - max(0px, var(--cc) - 1px)) 100%, max(0px, var(--cd) - 1px) 100%, 0 calc(100% - max(0px, var(--cd) - 1px)), 0 max(0px, var(--ca) - 1px));
+}
+
+/* 1. the main call */
+:is([data-theme="maya"], html[data-view]) :is(.btn, .clasp) { --pic: var(--vb-arrow); min-height: 48px; padding-inline: 1.5rem 2.9rem; }
+:is([data-theme="maya"], html[data-view]) .btn.btn-off { --face: #ddd4c6; --edge: #ddd4c6; --ink: #3a3340; --pic: none; padding-inline: 1.6rem; }
+/* 2. the second choice */
+:is([data-theme="maya"], html[data-view]) .btn:is(.btn-quiet, .ghost) { --face: var(--vb-navy); --edge: var(--vb-gold); --ink: var(--vb-ivory); --lit: #3a3135; --ca: 0px; --cb: 6px; --cc: 0px; --cd: 13px; --pic: none; padding-inline: 1.6rem; }
+/* 3. the three zones on the painting */
+:is([data-theme="maya"], html[data-view]) .hero.home .who { --face: var(--vb-turquoise); --lit: #55cbc8; --ca: 4px; --cb: 14px; --cc: 4px; --cd: 9px; --pic: var(--vb-arrow); position: absolute; min-height: 44px; padding: 0 2.8rem 0 1.25rem; font-size: 1.05rem; letter-spacing: .01em; text-transform: none; filter: drop-shadow(4px 4px 0 #11182ce6); transition: none; }
+.hero.home .who > b { display: none; }
+/* 4. things to play with */
+:is([data-theme="maya"], html[data-view]) :is(.whold, .my-radio), :is([data-theme="maya"], html[data-view]) .cw .btn, :is([data-theme="maya"], html[data-view]) .hero.home .go3d, :is([data-theme="maya"], html[data-view]) .pcard span, .vx-song.vx-song > button:last-child, .vd .vd-play { --face: #11182cd9; --edge: var(--vb-turquoise); --ink: var(--vb-ivory); --lit: #1d4a58; --ca: 0px; --cb: 9px; --cc: 0px; --cd: 9px; --pic: none; }
+/* a see-through face must not show the line's layer through it, so here the line is only a frame */
+:is([data-theme="maya"], html[data-view]) :is(.whold, .my-radio)::before, :is([data-theme="maya"], html[data-view]) .cw .btn::before, :is([data-theme="maya"], html[data-view]) .hero.home .go3d::before, :is([data-theme="maya"], html[data-view]) .pcard span::before, .vx-song.vx-song > button:last-child::before, .vd .vd-play::before {
+  clip-path: polygon(evenodd, 0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px), 0 0, 1.5px 1.5px, 1.5px calc(100% - 9.6px), 9.6px calc(100% - 1.5px), calc(100% - 1.5px) calc(100% - 1.5px), calc(100% - 1.5px) 9.6px, calc(100% - 9.6px) 1.5px, 1.5px 1.5px, 0 0);
+}
+:is([data-theme="maya"], html[data-view]) .whold { min-height: 48px; padding: 0 1.4rem; cursor: pointer; } :is([data-theme="maya"], html[data-view]) .whold[aria-pressed="true"] { --face: #1d4a58; }
+:is([data-theme="maya"], html[data-view]) .cw .btn { padding-inline: 1.4rem; } :is([data-theme="maya"], html[data-view]) .my-radio i { background: var(--vb-turquoise); }
+:is([data-theme="maya"], html[data-view]) .pcard span { position: absolute; }
+.vx-song.vx-song > button:last-child, .vd .vd-play { font-weight: 700; } .vx-song.vx-song > button:last-child { margin-right: 8px; } .vd .vd-play { min-height: 50px; }
+
+/* pointed at: up a little, the face lights, the arrow moves on */
+@media (hover: hover) {
+  :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp):not(.btn-off, :disabled):hover, :is([data-theme="maya"], html[data-view]) .hero.home .go3d:hover, .vx-song.vx-song > button:last-child:not(:disabled):hover, .vd .vd-play:not(:disabled):hover { translate: 0 -2px; color: var(--ink); }
+  :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp):not(.btn-off, :disabled):hover::after, :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d):hover::after, :is([data-theme="maya"], html[data-view]) .pcard:hover span::after, .vx-song.vx-song > button:last-child:not(:disabled):hover::after, .vd .vd-play:not(:disabled):hover::after { background-color: var(--lit); background-position: right .65rem center, 0 0; }
+  :is([data-theme="maya"], html[data-view]) .hero.home .who:hover { translate: -50% calc(-50% - 2px); }
+}
+/* pressed: down, at once */
+:is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp):not(.btn-off, :disabled):active, :is([data-theme="maya"], html[data-view]) .hero.home .go3d:active, .vx-song.vx-song > button:last-child:not(:disabled):active, .vd .vd-play:not(:disabled):active { translate: 0 2px; transform: scale(.975); transition-duration: .06s; }
+:is([data-theme="maya"], html[data-view]) .hero.home .who:active { translate: calc(-50% + 3px) calc(-50% + 3px); filter: drop-shadow(1px 1px 0 #11182ce6); }
+/* reached with the keyboard */
+:is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp):focus-visible, :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d):focus-visible, .vx-song.vx-song > button:last-child:focus-visible, .vd .vd-play:focus-visible { outline: 3px solid var(--vb-ivory); outline-offset: 3px; text-decoration: none; }
+:is(html[data-mode="light"] [data-theme="maya"], html.light[data-view]) :is(.btn, .whold, .my-radio, .clasp):focus-visible { outline-color: var(--vb-navy); }
+/* by day the gold needs an edge on the pale page */
+:is(html[data-mode="light"] [data-theme="maya"], html.light[data-view]) :is(.btn, .clasp):not(.btn-quiet, .ghost, .btn-off, .hero *, .cw *) { --edge: var(--vb-navy); }
+
+/* phones held upright: the zones are round icons on the painting's edge (vendor/vitopia-home/src/whoIcons.js), and the two calls share a narrow row */
+@media (max-width: 760px) and (orientation: portrait) {
+  :is([data-theme="maya"], html[data-view]) .hero.home.hero .who { min-height: 0; padding: 0; color: inherit; filter: none; translate: -50% -50%; } html[data-view] .hero.home.hero .who.who { color: var(--vb-ivory); } html.light[data-view] .hero.home.hero .who.who { color: #1b1430; }
+  :is([data-theme="maya"], html[data-view]) .hero.home.hero .who::before, :is([data-theme="maya"], html[data-view]) .hero.home.hero .who::after { content: none; }
+  :is([data-theme="maya"], html[data-view]) .hero.home .launch .btn { padding-inline: 1rem 2.2rem; } :is([data-theme="maya"], html[data-view]) .hero.home .launch .btn.ghost { padding-inline: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp), :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d), .vx-song.vx-song > button:last-child, .vd .vd-play, :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp)::after, :is([data-theme="maya"], html[data-view]) .hero.home :is(.who, .go3d)::after, .vx-song.vx-song > button:last-child::after, .vd .vd-play::after { transition: none; translate: none; }
+  :is([data-theme="maya"], html[data-view]) .hero.home .who.who { translate: -50% -50%; }
+}
+/* the system's own high-contrast colours */
+@media (forced-colors: active) { :is([data-theme="maya"], html[data-view]) :is(.btn, .whold, .my-radio, .clasp, .go3d), .vx-song.vx-song > button:last-child, .vd .vd-play { border: 2px solid ButtonText; } }

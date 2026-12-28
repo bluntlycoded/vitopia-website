@@ -4,6 +4,7 @@ import { getSite } from "@/lib/content/site";
 import "@/components/shared/shared.css";
 import "@/themes/maya/styles.css";
 import "@/themes/maya/light.css";
+import "@/themes/maya/buttons.css";
 import "@/themes/maya/phone.css";
 
 export const dynamic = "force-dynamic";

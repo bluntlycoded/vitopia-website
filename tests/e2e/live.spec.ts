@@ -390,3 +390,18 @@ test("the 2026 photographs load on the gallery, the pro shows and the culturals"
     await pics.first().scrollIntoViewIfNeeded(); await expect.poll(() => pics.first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300); expect((await pics.first().getAttribute("alt"))!.length).toBeGreaterThan(10);
   }
 });
+
+test("the buttons: four kinds in the festival's colours, each with a focus ring, and still for people who ask for less motion", async ({ browser }) => {
+  const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 1366, height: 900 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
+  try {
+    await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), look = (l: import("@playwright/test").Locator) => l.evaluate((e) => { const a = getComputedStyle(e, "::after"), b = getComputedStyle(e, "::before"); return { face: a.backgroundColor, edge: b.backgroundColor, cut: a.clipPath.startsWith("polygon"), ink: getComputedStyle(e).color }; });
+    const gold = "rgb(255, 191, 80)", teal = "rgb(56, 184, 181)", navy = "rgb(17, 24, 44)", ivory = "rgb(255, 244, 223)";
+    await page.mouse.move(2, 400); await expect(home.locator(".hero.home .who").first()).toBeVisible({ timeout: 25_000 });
+    expect(await look(page.locator(".my-top .btn"))).toEqual({ face: gold, edge: gold, cut: true, ink: navy });
+    expect(await look(home.locator(".hero.home .who").first())).toEqual({ face: teal, edge: gold, cut: true, ink: navy }); expect((await home.locator(".hero.home .who").first().boundingBox())!.height).toBeGreaterThanOrEqual(43);
+    expect(await look(home.locator(".hero.home .launch .btn.ghost"))).toEqual({ face: navy, edge: gold, cut: true, ink: ivory });
+    expect((await look(home.locator(".hero.home .go3d"))).edge).toBe(teal); expect((await look(page.locator(".vx-song > button").last())).edge).toBe(teal);
+    await page.locator(".menu-btn").focus(); await page.keyboard.press("Shift+Tab"); await page.locator(".my-top .btn").focus(); expect(await page.locator(".my-top .btn").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
+    await page.emulateMedia({ reducedMotion: "reduce" }); await page.locator(".my-top .btn").hover(); expect(await page.locator(".my-top .btn").evaluate((e) => getComputedStyle(e).transitionDuration)).toBe("0s");
+  } finally { await activate(admin, "Rangverse"); }
+});
