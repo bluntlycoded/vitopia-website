@@ -6,7 +6,7 @@ import { backend, env } from "@/lib/env";
 import { passFor } from "@/lib/media/pass";
 import { voteUrl } from "./address";
 import { forEachKind, KINDS, type Kind } from "./kinds";
-import { seal, unseal, type Voter } from "./token";
+import { orderFor, seal, unseal, type Voter } from "./token";
 
 const secure = () => voteUrl()?.startsWith("https:") ?? true;
 export const hostCookie = (n: string) => (secure() ? `__Host-${n}` : n); // __Host- cookies cannot be planted by another subdomain
@@ -43,7 +43,9 @@ export async function human(pass: string): Promise<boolean> {
 
 export type Outcome = "counted" | "already" | "closed" | "picks" | "account";
 export const castVote = async (who: Voter, kind: Kind, picks: string[]) => (await asVoteDesk((sql) => sql<{ r: Outcome }>("select app.cast_shirt_vote($1, $2, $3::text::uuid[], $4) as r", [who.id, who.email, `{${picks.join(",")}}`, kind])))[0]!.r;
-/** What this person has saved in each vote, first to third, or null. */
+/** outs: who was swiped out of each fight. The order of the fights is ours, and the database works out the points. */
+export const castFights = async (who: Voter, kind: Kind, outs: string[]) => { const order = orderFor(signingSecret(), who.id, kind, (await racks())[kind].shirts.map((s) => s.id)); return (await asVoteDesk((sql) => sql<{ r: Outcome }>("select app.cast_shirt_fights($1, $2, $3::text::uuid[], $4::text::uuid[], $5) as r", [who.id, who.email, `{${order.join(",")}}`, `{${outs.join(",")}}`, kind])))[0]!.r; };
+/** What this person has saved in each vote, best first, or null. */
 export async function myVotes(who: Voter): Promise<Record<Kind, string[] | null>> {
   const rows = await asVoteDesk((sql) => sql<{ kind: Kind; r: string | null }>("select k as kind, array_to_string(app.my_shirt_vote($1, $2, k), ',') as r from unnest($3::text::text[]) k", [who.id, who.email, `{${KINDS.join(",")}}`]));
   return forEachKind((k) => rows.find((x) => x.kind === k)?.r?.split(",") ?? null);
@@ -52,15 +54,15 @@ export async function myVotes(who: Voter): Promise<Record<Kind, string[] | null>
 /** The designer's name and registration number are never sent to voters. shape: the outline of the shirt in the designer's own picture. original: that picture, whole. */
 export interface Shirt { id: string; kind: Kind; n: number; front: string; back: string | null; frontFit: Fit; backFit: Fit; shape?: Shape | null; original?: string | null }
 /** What anyone may know about a vote before signing in. */
-export interface Round { title: string; open: boolean; soon: boolean; opens: string | null; closes: string | null; ranked: boolean; announced: boolean }
+export interface Round { title: string; open: boolean; soon: boolean; opens: string | null; closes: string | null; ranked: boolean; announced: boolean; /** One design against another, instead of a top three. */ duel: boolean }
 export interface Board { ready: boolean; siteKey: string | null; votes: Record<Kind, Round> }
 export async function board(): Promise<Board> {
   const ready = !missing().length;
-  const polls = await asPublic((sql) => sql<{ kind: Kind; title: string; is_open: boolean; opens_at: string | Date | null; closes_at: string | Date | null; ranked: boolean; show_results: boolean }>("select kind, title, is_open, opens_at, closes_at, ranked, show_results from public.shirt_polls where is_current"));
+  const polls = await asPublic((sql) => sql<{ kind: Kind; title: string; is_open: boolean; opens_at: string | Date | null; closes_at: string | Date | null; ranked: boolean; show_results: boolean; duel: boolean }>("select kind, title, is_open, opens_at, closes_at, ranked, show_results, duel from public.shirt_polls where is_current"));
   const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null), now = Date.now();
   return { ready, siteKey: env.turnstile()?.site ?? null, votes: forEachKind((k) => {
     const p = polls.find((x) => x.kind === k), opens = iso(p?.opens_at ?? null), closes = iso(p?.closes_at ?? null), over = !!closes && Date.parse(closes) <= now, early = !!opens && Date.parse(opens) > now;
-    return { title: p?.title ?? "", open: !!p?.is_open && !over && !early && ready, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, announced: !!p?.show_results };
+    return { title: p?.title ?? "", open: !!p?.is_open && !over && !early && ready, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, announced: !!p?.show_results, duel: !!p?.duel };
   }) };
 }
 /** A link that lets this voter's browser fetch a private picture for the next hour or two. */
@@ -82,3 +84,5 @@ export function racks(): Promise<Record<Kind, Rack>> {
   held = { until: Date.now() + 5000, racks: now }; now.catch(() => { held = undefined; });
   return now;
 }
+/** The same designs, in the order this voter meets them in a round of fights. */
+export const inOrder = (who: Voter, kind: Kind, shirts: Shirt[]) => { const at = new Map(shirts.map((s) => [s.id, s])); return orderFor(signingSecret(), who.id, kind, [...at.keys()]).map((id) => at.get(id)!); };

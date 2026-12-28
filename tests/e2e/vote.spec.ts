@@ -7,7 +7,7 @@ type Kind = "tshirt" | "hoodie";
 const id = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, LOGO = "/brand/vitopia-logo-2027.webp";
 /** Hoodies get ids from 501 on. Every design but the first has a registration number. */
 const designs = (kind: Kind, n: number) => Array.from({ length: n }, (_, i) => ({ id: id((kind === "hoodie" ? 501 : 1) + i), kind, n: i + 1, reg: i ? `25MIS${7001 + i}` : null, front: LOGO, back: null as string | null, frontFit: "print", backFit: "print", shape: null, original: null as string | null }));
-const round = { title: "Test", open: true, soon: false, opens: null, closes: null, ranked: true, announced: false }, board = { ready: true, siteKey: null, votes: { tshirt: round, hoodie: round } };
+const round = { title: "Test", open: true, soon: false, opens: null, closes: null, ranked: true, announced: false, duel: false }, board = { ready: true, siteKey: null, votes: { tshirt: round, hoodie: round } };
 const rack = (shirts: ReturnType<typeof designs>, vote: string[] | null = null) => ({ vote, shirts, results: null });
 type Me = { email: string | null; votes: { tshirt: ReturnType<typeof rack>; hoodie: ReturnType<typeof rack> } | null };
 const signedIn = (tshirt = rack(designs("tshirt", 9)), hoodie = rack(designs("hoodie", 5))): Me => ({ email: "a@vitap.ac.in", votes: { tshirt, hoodie } });
@@ -102,6 +102,28 @@ test.describe("T-shirt vote and hoodie vote", () => {
     expect(new Set(seen).size).toBe(70); await expect(next).toBeDisabled();
     for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Pick T-shirt" }).first().click();
     await page.getByRole("button", { name: "Lock in my top 3" }).click(); await expect(page.getByRole("dialog").getByRole("button", { name: "Cast my vote" })).toBeVisible();
+  });
+  test("one against one: swipe out, undo, come back later, send, then the hoodies", async ({ page }) => {
+    const out = watch(page), now = await stage(page, signedIn(rack(designs("tshirt", 4)), rack(designs("hoodie", 2)))), duel = { ...round, duel: true }, h1 = page.getByRole("heading", { level: 1 }), no = (side: number) => page.locator(`.du-side[data-side="${side}"] .du-bar b`), fight = (t: string) => expect(page.locator(".du-say p")).toHaveText(t);
+    await page.route("**/board.json", (r) => r.fulfill({ json: { ...board, votes: { tshirt: duel, hoodie: duel } } })); await page.goto(`${V}#hoodies`);
+    await expect(h1).toHaveText("4 T-shirts, one winner"); await expect(page.getByText("Then hoodies")).toBeVisible(); await expect(page.locator(".du-rules")).toContainText("the full 3 points"); await clean(page); // the T-shirts come first, whatever the address says
+    await page.getByRole("button", { name: "Start the first fight" }).click(); await fight("Fight 1 of 3"); await expect(no(0)).toHaveText("No. 1"); await expect(no(1)).toHaveText("No. 2"); await clean(page);
+    const drag = async (side: number, by: number) => { const b = (await page.locator(`.du-side[data-side="${side}"] .du-shirt`).boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + by, y, { steps: 6 }); await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(600); };
+    await drag(0, 30); await fight("Fight 1 of 3"); await drag(0, -260); await fight("Fight 2 of 3"); await expect(no(0)).toHaveText("No. 3"); await expect(no(1)).toHaveText("No. 2"); // a short pull changes nothing, a swipe does
+    await page.getByRole("button", { name: "Undo" }).click(); await fight("Fight 1 of 3"); await expect(no(0)).toHaveText("No. 1"); await drag(1, -260); await fight("Fight 2 of 3"); await expect(no(0)).toHaveText("No. 1"); await expect(no(1)).toHaveText("No. 3"); // either way throws it out
+    await page.locator(".du-shirt").first().click(); await fight("Fight 2 of 3"); await page.reload(); await fight("Fight 2 of 3"); await expect(no(0)).toHaveText("No. 1");
+    await page.keyboard.press("ArrowLeft"); await fight("Fight 3 of 3"); await expect(no(0)).toHaveText("No. 4"); await page.getByRole("button", { name: "Swipe out T-shirt 3" }).click(); await expect(h1).toHaveText("Your last one standing"); await expect(page.locator(".du-top")).toContainText("No. 4 3 points"); await clean(page);
+    await page.getByRole("button", { name: "Send my T-shirt vote" }).click(); const box = page.getByRole("dialog"); await expect(box.getByRole("listitem").first()).toContainText("No. 4"); await box.getByRole("button", { name: "Cast my vote" }).click();
+    await expect(h1).toHaveText("Your T-shirt vote is in"); expect(now.sent).toEqual([{ vote: "tshirt", outs: [id(2), id(1), id(3)], pass: "" }]);
+    await page.getByRole("link", { name: "Now the hoodies" }).click(); await expect(h1).toHaveText("2 hoodies, one winner"); await page.getByRole("button", { name: "Start the first fight" }).click(); await fight("Fight 1 of 1"); await page.keyboard.press("ArrowRight"); await expect(h1).toHaveText("Your last one standing"); expect(out).toEqual([]);
+  });
+  test("one against one fits every screen", async ({ page }) => {
+    test.setTimeout(120_000); await stage(page, signedIn(rack(designs("tshirt", 6)))); await page.route("**/board.json", (r) => r.fulfill({ json: { ...board, votes: { tshirt: { ...round, duel: true }, hoodie: { ...round, duel: true } } } }));
+    for (const [width, height] of [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024], [844, 390], [1024, 768], [1366, 768], [1440, 900], [1920, 1080]] as const) {
+      await page.setViewportSize({ width, height }); await page.goto(V); const start = page.getByRole("button", { name: "Start the first fight" }); await expect(start.or(page.locator(".du-arena"))).toBeVisible(); if (await start.count()) await start.click(); await expect(page.locator(".du-arena")).toBeVisible(); await page.waitForTimeout(300);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} sideways`).toBe(0); await page.evaluate(() => scrollTo(0, 0));
+      for (const q of [".du-out", ".du-look", ".du-text"]) for (const b of await page.locator(q).all()) { const r = (await b.boundingBox())!; expect(r.x >= 0 && r.x + r.width <= width && r.height >= 44, `${width} ${q}`).toBe(true); if (height > 560) expect(r.y + r.height, `${width} ${q} below the edge`).toBeLessThanOrEqual(height); }
+    }
   });
 });
 test.describe("The votes, Super Admin", () => {

@@ -18,6 +18,9 @@ export function unseal<T>(secret: string, use: string, token: string | undefined
   try { const [value, until] = JSON.parse(Buffer.from(body, "base64url").toString()) as [T, number]; return until * 1000 > now ? value : null; } catch { return null; }
 }
 
+/** The order in which one voter meets the designs. The server works it out afresh when the vote comes in, so nobody can pick an order that favours a design. */
+export const orderFor = (secret: string, who: string, kind: string, ids: string[]) => ids.map((id) => [mac(secret, "order", JSON.stringify([who, kind, id])).toString("hex"), id] as const).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map((x) => x[1]);
+
 /* ---------- Google's signed answer ---------- */
 export interface Voter { id: string; email: string }
 export type Refusal = "google" | "domain";

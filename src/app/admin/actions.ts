@@ -342,10 +342,10 @@ export async function downloadShirtResults(poll: string): Promise<{ name: string
   try {
     const user = await authorise("overview").catch(async (e) => { if (!(e instanceof ForbiddenError)) throw e; const u = await getUser(); if (u?.role === "viewer") return u; throw e; });
     return await asUser(user.id, async (sql) => {
-      const [p] = await sql<{ title: string; kind: Kind }>("select title, kind from public.shirt_polls where id = $1", [id.parse(poll)]);
+      const [p] = await sql<{ title: string; kind: Kind; duel: boolean }>("select title, kind, duel from public.shirt_polls where id = $1", [id.parse(poll)]);
       if (!p) return null;
       const rows = await sql<Tally>("select t.*, d.title, d.reg_no from app.shirt_tally($1) with ordinality t join public.shirt_designs d on d.id = t.design_id order by t.ordinality", [poll]), [t] = await sql<{ voters: number; staff: number }>("select voters, staff from app.shirt_turnout($1)", [poll]);
-      return { name: `vitopia-${p.kind}-vote-${slugify(p.title) || "round"}.csv`, csv: resultsCsv(p.title, rows, t!, new Date()) };
+      return { name: `vitopia-${p.kind}-vote-${slugify(p.title) || "round"}.csv`, csv: resultsCsv(p.title, rows, t!, new Date(), p.duel) };
     });
   } catch (e) { if (!(e instanceof ForbiddenError)) console.error(e); return null; }
 }

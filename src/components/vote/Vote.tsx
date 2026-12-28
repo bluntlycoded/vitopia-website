@@ -1,8 +1,10 @@
 "use client";
-import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, ImageIcon, LogOut, Plus, RotateCw, Shirt as ShirtIcon, Undo2, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, ImageIcon, Lock, LogOut, Plus, RotateCw, Shirt as ShirtIcon, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as Drag } from "react";
+import { type Fights, ranking, resume, score } from "@/lib/vote/fights";
 import { capital, forEachKind, isKind, KIND, KINDS, type Kind } from "@/lib/vote/kinds";
 import type { Board, Rack, Shirt as Design } from "@/lib/vote/server";
+import { Arena, Line, Order, Rules } from "./Duel";
 import { CLOSE, pictureUrl, RACK, SPOT } from "./pictures";
 import { Shirt, type Pose3D } from "./Shirt";
 import { ease, home, moving, rest, type Turn } from "./turn";
@@ -39,19 +41,22 @@ async function fetchAll(at: string): Promise<{ got: Board; who: Me } | null> {
   try {
     const [b, m] = await Promise.all([fetch(`${at}/board.json`), fetch(`${at}/me`, { cache: "no-store" })]);
     if (!b.ok || !m.ok) return null;
-    const got = (await b.json()) as Board, who = (await m.json()) as Me; const { votes } = who; return { got, who: { ...who, votes: votes && forEachKind((k) => ({ ...votes[k], shirts: shuffle(votes[k].shirts) })) } };
+    const got = (await b.json()) as Board, who = (await m.json()) as Me; const { votes } = who; return { got, who: { ...who, votes: votes && forEachKind((k) => ({ ...votes[k], shirts: got.votes[k].duel ? votes[k].shirts : shuffle(votes[k].shirts) /* the server says who meets whom */ })) } };
   } catch { return null; }
 }
 
 /** The vote an address asks for. */
 const asked = () => KINDS.find((k) => KIND[k].hash === location.hash);
 export function Vote() {
-  const [base, setBase] = useState(""), [board, setBoard] = useState<Board | null>(null), [me, setMe] = useState<Me | null>(null), [down, setDown] = useState(false), [kind, setKind] = useState<Kind>("tshirt"), [all, setAll] = useState(() => forEachKind(() => NONE));
+  const [base, setBase] = useState(""), [board, setBoard] = useState<Board | null>(null), [me, setMe] = useState<Me | null>(null), [down, setDown] = useState(false), [want, setKind] = useState<Kind>("tshirt"), [all, setAll] = useState(() => forEachKind(() => NONE));
   const [held, setHeld] = useState<number | null>(null), [close, setClose] = useState<string | null>(null), [note, setNote] = useState(""), [bad, setBad] = useState(""), [ask, setAsk] = useState(false), [won, setWon] = useState(false), [again, setAgain] = useState<Kind[]>([]), [page, setPage] = useState(0);
+  const [fights, setFights] = useState<Record<Kind, Fights | null>>(() => forEachKind(() => null)), [help, setHelp] = useState(false); // null: not started
   const rack = useRef<HTMLDivElement>(null), head = useRef<HTMLHeadingElement>(null);
   const from = useRef(new Map<string, DOMRect>()), plain = useRef<Kind>("tshirt"); // plain: the vote shown at the address that names none
   const take = useCallback((r: Awaited<ReturnType<typeof fetchAll>>) => { setDown(!r); if (r) { setBoard(r.got); setMe(r.who); } }, []);
   const load = async (at: string) => take(await fetchAll(at));
+  // in a 1 vs 1 round the hoodies wait until the T-shirts are done
+  const waits = !!me?.email && !!board?.votes.tshirt.duel && board.votes.tshirt.open && !me.votes?.tshirt.vote && (me.votes?.tshirt.shirts.length ?? 0) > 1, kind: Kind = waits ? "tshirt" : want;
   const save = (p: Picks) => setAll((a) => ({ ...a, [kind]: p })), one = KIND[kind].one, many = KIND[kind].many;
   useEffect(() => {
     const at = location.pathname.replace(/\/$/, ""), q = new URLSearchParams(location.search);
@@ -60,9 +65,11 @@ export function Vote() {
       const { votes } = r.who, been = q.has("in") || q.has("no") ? keep.get("vote-kind") : null, k = asked() ?? (isKind(been) ? been : (KINDS.find((x) => r.got.votes[x].open) ?? "tshirt"));
       let saved: Partial<Record<Kind, unknown>> = {}; try { saved = (JSON.parse(keep.get("vote-picks") || "null") as Partial<Record<Kind, unknown>> | null) ?? {}; } catch { /* start fresh */ }
       const mine = forEachKind((x) => { const v = saved[x], my = votes?.[x]; return my && !my.vote && Array.isArray(v) && v.length === 3 ? (v.map((id) => (my.shirts.some((s) => s.id === id) ? (id as string) : null)) as Picks) : NONE; }); // a saved vote is final, so new picks are thrown away
+      let kept: Partial<Record<Kind, unknown>> = {}; try { kept = (JSON.parse(keep.get("vote-fights") || "null") as Partial<Record<Kind, unknown>> | null) ?? {}; } catch { /* start fresh */ }
+      setFights(forEachKind((x) => { const my = votes?.[x]; return my && !my.vote && r.got.votes[x].duel ? resume(kept[x], my.shirts.map((s) => s.id)) : null; }));
       plain.current = k; setKind(k); setAll(mine); if (q.has("in")) setAgain(KINDS.filter((x) => votes?.[x].vote));
       if (q.has("no")) setBad(REFUSED[q.get("no")!] ?? REFUSED.google!);
-      else if (q.has("in") && votes && !votes[k].vote && r.got.votes[k].open && mine[k].every(Boolean)) setAsk(true); // they had picked all three when their sign-in ran out
+      else if (q.has("in") && votes && !votes[k].vote && r.got.votes[k].open && !r.got.votes[k].duel && mine[k].every(Boolean)) setAsk(true); // they had picked all three when their sign-in ran out
       if (location.search) history.replaceState(null, "", location.pathname + location.hash);
     });
   }, [take]);
@@ -73,10 +80,11 @@ export function Vote() {
     const t = setInterval(renew, 60_000); document.addEventListener("visibilitychange", renew); return () => { clearInterval(t); document.removeEventListener("visibilitychange", renew); };
   }, [me?.email, base, take]);
   useEffect(() => { if (me?.email) keep.set("vote-picks", JSON.stringify(all)); }, [all, me]);
+  useEffect(() => { if (me?.email) keep.set("vote-fights", JSON.stringify(fights)); }, [fights, me]);
   useEffect(() => { keep.set("vote-kind", kind); }, [kind]);
   // the two votes have addresses of their own, so Back and a shared link work
   useEffect(() => {
-    const go = () => { const k = asked() ?? (location.hash ? null : plain.current); if (!k) return; setKind(k); setHeld(null); setClose(null); setBad(""); setAsk(false); setWon(false); setPage(0); setNote(`These are the ${KIND[k].many}.`); scrollTo(0, 0); };
+    const go = () => { const k = asked() ?? (location.hash ? null : plain.current); if (!k) return; setKind(k); setHeld(null); setClose(null); setBad(""); setAsk(false); setWon(false); setHelp(false); setPage(0); setNote(`These are the ${KIND[k].many}.`); scrollTo(0, 0); };
     addEventListener("hashchange", go); return () => removeEventListener("hashchange", go);
   }, []);
 
@@ -97,23 +105,25 @@ export function Vote() {
   const top = results?.length ? (results.slice(0, 3).map((r) => r.id) as Picks) : null, shown = top ?? mine;
   const pages = Math.max(1, Math.ceil(list.length / PAGE)), now = Math.min(page, pages - 1), first = now * PAGE;
   // the next page's small pictures come in while this one is being looked at, unless the visitor is saving data
+  const duel = !!round?.duel;
   useEffect(() => {
+    if (duel) return;
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
     const t = setTimeout(() => { for (const d of list.slice(first + PAGE, first + 2 * PAGE)) new Image().src = pictureUrl(d.back ?? d.front, RACK); }, 2500); return () => clearTimeout(t);
-  }, [list, first]);
+  }, [list, first, duel]);
   const leaf = (to: number) => { setPage(to); setNote(`Page ${to + 1} of ${pages}.`); rack.current?.scrollIntoView({ block: "start" }); rack.current?.querySelector("h2")?.focus({ preventScroll: true }); };
+  const bout = duel ? fights[kind] : null;
   const settled = (r: string) => {
-    if (r === "counted") { setMe((m) => m && m.votes && { ...m, votes: { ...m.votes, [kind]: { ...m.votes[kind], vote: picks as string[] } } }); save(NONE); setAsk(false); setWon(true); setNote("Your vote is in."); return; }
-    setAsk(false); if (r === "already") { save(NONE); setAgain((a) => [...a, kind]); setNote("You have already voted."); void load(base); return; }
+    if (r === "counted") { setMe((m) => m && m.votes && { ...m, votes: { ...m.votes, [kind]: { ...m.votes[kind], vote: bout ? ranking(bout) : (picks as string[]) } } }); setKind(kind); save(NONE); setFights((f) => ({ ...f, [kind]: null })); setAsk(false); setWon(true); setNote("Your vote is in."); return; }
+    setAsk(false); if (r === "already") { setKind(kind); save(NONE); setFights((f) => ({ ...f, [kind]: null })); setAgain((a) => [...a, kind]); setNote("You have already voted."); void load(base); return; }
     setBad(REFUSED[r] ?? REFUSED.unsaved!); if (r === "signin") setMe((m) => m && { ...m, email: null, votes: null }); if (r === "closed" || r === "picks") void load(base);
   };
-  const leave = async () => { await fetch(`${base}/leave`, { method: "POST" }).catch(() => {}); setAll(forEachKind(() => NONE)); keep.set("vote-picks", ""); setWon(false); setAgain([]); void load(base); };
+  const leave = async () => { await fetch(`${base}/leave`, { method: "POST" }).catch(() => {}); setAll(forEachKind(() => NONE)); setFights(forEachKind(() => null)); keep.set("vote-picks", ""); keep.set("vote-fights", ""); setWon(false); setAgain([]); void load(base); };
   const until = round?.closes ? ` Voting closes ${when(round.closes)}.` : "", start = round?.soon && round.opens ? `Come back on ${when(round.opens)}.` : "";
   const title = !round || !me ? "Your VITopia, your vote" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : results ? "The campus has chosen" : voted ? (late ? "You have already voted" : "Your vote is in") : round.open ? "Put your top three in the spotlight" : round.soon ? "Voting opens soon" : "Voting is closed";
   const line = !round || !me ? "" : !inside ? (round.announced ? "The votes are counted." : round.open ? `Sign in, look at every ${one}, then choose your top three.${until}` : start || `Nobody can vote for the ${many} right now.`) : results ? `The ${top?.length === 3 ? `three most loved ${many}` : "results"}, picked by VIT-AP.` : voted ? (late ? "Your first vote stands and cannot be changed. These are the three you chose. Nothing you picked after that was counted." : `Thank you. These are the three ${many} you chose. A vote cannot be changed.`) : round.open ? `Pick three ${many}, put your favourite first, then lock them in. You vote once.${until}` : start ? `${start} You can look around until then.` : list.length ? `You can still look at the ${many}.` : `The ${many} are not here yet.`;
 
-  return <main className="vt" data-won={won || undefined} data-kind={kind}>
-    <div className="vt-stage">
+  const head2 = <>
       <header>
         {/* eslint-disable @next/next/no-img-element -- tiny, already WebP */}
         <span className="vt-plate"><img src="/brand/vitopia-logo-2027.webp" alt="VITopia" width={90} height={36} /><img src="/brand/vitap-university.webp" alt="VIT-AP University" width={90} height={28} /></span>
@@ -121,7 +131,36 @@ export function Vote() {
         {/* eslint-enable @next/next/no-img-element */}
         {me?.email && <span className="vt-who"><span>{me.email}</span><button type="button" onClick={() => void leave()}><LogOut size={16} aria-hidden />Sign out</button></span>}
       </header>
-      <nav className="vt-kinds" aria-label="The two votes">{KINDS.map((k) => <a key={k} href={KIND[k].hash} aria-current={k === kind || undefined}>{capital(KIND[k].many)}{me?.votes?.[k].vote && <><Check size={20} strokeWidth={2.6} aria-hidden /><span className="sr-only">(you have voted)</span></>}</a>)}</nav>
+      <nav className="vt-kinds" aria-label="The two votes">{KINDS.map((k) => waits && k === "hoodie" ? <span key={k} className="vt-later"><Lock size={16} aria-hidden />Then hoodies</span> : <a key={k} href={KIND[k].hash} aria-current={k === kind || undefined}>{capital(KIND[k].many)}{me?.votes?.[k].vote && <><Check size={20} strokeWidth={2.6} aria-hidden /><span className="sr-only">(you have voted)</span></>}</a>)}</nav></>;
+  const closer = (from: Design[]) => close && shirts.get(close) && <Close d={shirts.get(close)!} list={from.length ? from : list} place={mine.indexOf(close)} play={playing && !duel} full={!left} go={(id) => { setClose(id); const at = list.findIndex((d) => d.id === id); if (at >= 0) setPage(Math.floor(at / PAGE)); }} pick={(d) => { toggle(d); setClose(null); }} />;
+  if (duel && round) {
+    const n = list.length, now2 = bout && score(bout), done = now2?.champion, of = (ids: string[]) => ids.map((id) => shirts.get(id)).filter((d): d is Design => !!d), mineOrder = of(voted ? my!.vote! : done ? ranking(bout!) : []);
+    const say = results ? "The campus has chosen" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : voted ? (late ? "You have already voted" : `Your ${one} vote is in`) : !round.open ? (round.soon ? "Voting opens soon" : "Voting is closed") : done ? "Your last one standing" : bout ? "Swipe out the one you like less" : `${n} ${many}, one winner`;
+    const more = results ? "Every vote is counted. This is the order." : !inside ? (round.open ? `Sign in, then let the ${many} fight it out, one against one.${until}` : start || `Nobody can vote for the ${many} right now.`) : voted ? (late ? "Your first vote stands and cannot be changed. This is the order you gave." : "Thank you. A vote cannot be changed.") : !round.open ? `${start} You can look at the ${many} until then.` : done ? "Happy with this? Send it. You can still undo your last swipe." : bout ? `Fight ${bout.outs.length + 1} of ${n - 1}` : until.trim();
+    const won2 = results ? new Map(results.map((x) => [x.id, x.points])) : now2?.points, again2 = <button type="button" className="vt-b" onClick={() => void load(base || location.pathname.replace(/\/$/, ""))}><RotateCw size={18} aria-hidden />Try again</button>;
+    return <main className="vt du" data-kind={kind} data-won={won || undefined}><div className="du-page" data-fight={(playing && bout && !done) || undefined}>
+      {head2}
+      <div className="du-say"><h1 ref={head} tabIndex={-1}>{say}</h1>{more && <p>{more}</p>}</div>
+      {inside && bad && <p className="vt-bad" role="alert">{bad}</p>}{down && <p className="vt-bad" role="alert">The designs did not load. {again2}</p>}
+      {!inside ? <div className="du-intro">{board && me && <Gate board={board} kind={kind} me={me} base={base} bad={bad} />}{round.open && <div><h2>How it works</h2><Rules kind={kind} /></div>}</div>
+        : results ? <Order list={list} won={won2} look={setClose} />
+        : voted ? <><Order list={mineOrder} look={setClose} />{other && <a className="vt-b vt-lock du-send" href={KIND[other].hash} onClick={() => head.current?.focus({ preventScroll: true })}>Now the {KIND[other].many}</a>}</>
+        : !round.open ? <Line list={list} look={setClose} />
+        : n < 2 ? <p>The {many} are not here yet.</p>
+        : !bout ? <div className="du-intro"><div><h2>How it works</h2><Rules kind={kind} n={n} /></div><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setFights((f) => ({ ...f, [kind]: { order: list.map((d) => d.id), outs: [] } })); setNote(`Fight 1 of ${n - 1}.`); head.current?.focus({ preventScroll: true }); }}>Start the first fight</button></div>
+        : done ? <><Order list={mineOrder} won={won2} look={setClose} /><div className="vt-row du-send"><button type="button" className="vt-b vt-quiet" onClick={() => setFights((f) => ({ ...f, [kind]: { ...bout, outs: bout.outs.slice(0, -1) } }))}><Undo2 size={18} aria-hidden />Undo</button><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Send my {one} vote</button></div></>
+        : <Arena fights={bout} shirts={shirts} busy={!!close || help} look={setClose} rules={() => setHelp(true)} change={(f, said) => { setFights((x) => ({ ...x, [kind]: f })); setNote(said); }} />}
+      <p className="sr-only" role="status">{note}</p>{won && <Confetti />}</div>
+      {closer(playing && bout && !done ? of(now2!.sides.filter((x): x is string => !!x)) : [])}
+      {help && <Sheet label="Rules" close={() => setHelp(false)}><h2>How it works</h2><Rules kind={kind} n={n} /><div className="vt-row"><button type="button" className="vt-b" onClick={() => setHelp(false)}>Back to the fight</button></div></Sheet>}
+      {ask && done && bout && board && <Cast kind={kind} ballot={{ outs: bout.outs }} title="Send your vote?" siteKey={board.siteKey} base={base} email={me?.email ?? ""} settled={settled} close={() => setAsk(false)}>
+        <ol className="vt-final">{mineOrder.slice(0, 3).map((d) => <li key={d.id}><Still d={d} /><span>No. {d.n}<small>{won2!.get(d.id)} {won2!.get(d.id) === 1 ? "point" : "points"}</small></span></li>)}</ol></Cast>}
+    </main>;
+  }
+
+  return <main className="vt" data-won={won || undefined} data-kind={kind}>
+    <div className="vt-stage">
+      {head2}
       <div className="vt-say"><h1 ref={head} tabIndex={-1}>{title}</h1><p>{line}</p></div>
       {!inside ? <Waiting /> : <Stage key={kind} picks={shown} shirts={shirts} held={held} setHeld={setHeld} swap={swap} drop={(d) => toggle(d)} look={(id) => setClose(id)} play={playing} from={from} hidden={voted && !shown.some(Boolean)} />}
       <div className="vt-act">
@@ -140,8 +179,9 @@ export function Vote() {
         <ul key={`${kind}${now}`}>{list.slice(first, first + PAGE).map((d, i) => <Card key={d.id} d={d} i={i} place={results ? -1 : mine.indexOf(d.id)} play={playing} full={!left} points={results?.find((r) => r.id === d.id)?.points} open={() => setClose(d.id)} pick={(el) => toggle(d, el)} />)}</ul>
         {pages > 1 && <nav className="vt-pages" aria-label={`More ${many}`}><button type="button" className="vt-b vt-quiet" disabled={now === 0} onClick={() => leaf(now - 1)}><ChevronLeft size={20} aria-hidden />Back</button><span>Page {now + 1} of {pages}</span><button type="button" className="vt-b" disabled={now === pages - 1} onClick={() => leaf(now + 1)}>Next<ChevronRight size={20} aria-hidden /></button></nav>}</>}
     </div>
-    {close && shirts.get(close) && <Close d={shirts.get(close)!} list={list} place={mine.indexOf(close)} play={playing} full={!left} go={(id) => { setClose(id); const at = list.findIndex((d) => d.id === id); if (at >= 0) setPage(Math.floor(at / PAGE)); }} pick={(d) => { toggle(d); setClose(null); }} />}
-    {ask && inside && board && round && <Cast kind={kind} picks={picks.map((p) => shirts.get(p ?? "")).filter((d): d is Design => !!d)} ranked={round.ranked} siteKey={board.siteKey} base={base} email={me?.email ?? ""} settled={settled} close={() => setAsk(false)} />}
+    {closer([])}
+    {ask && inside && board && round && <Cast kind={kind} ballot={{ picks }} title={`Lock in these three ${many}?`} siteKey={board.siteKey} base={base} email={me?.email ?? ""} settled={settled} close={() => setAsk(false)}>
+      <ol className="vt-final">{picks.map((p) => shirts.get(p ?? "")).filter((d): d is Design => !!d).map((d, i) => <li key={d.id}><b>{PLACES[i]}</b><Still d={d} /><span>No. {d.n}{round.ranked && <small>{3 - i} {i === 2 ? "point" : "points"}</small>}</span></li>)}</ol></Cast>}
   </main>;
 }
 
@@ -232,7 +272,8 @@ function Gate({ board, kind, me, base, bad }: { board: Board; kind: Kind; me: Me
 const Waiting = () => <ol className="vt-spots" aria-hidden>{[1, 2, 3].map((n) => <li key={n} data-place={n} data-lit><span className="vt-beam" /><span className="vt-pool" /><span className="vt-spot"><span className="vt-ghost"><span>?</span></span></span><span className="vt-tag"><b>{PLACES[n - 1]}</b></span></li>)}</ol>;
 
 interface Turnstile { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id: string) => void; remove: (id: string) => void }
-function Cast({ kind, picks, ranked, siteKey, base, email, settled, close }: { kind: Kind; picks: Design[]; ranked: boolean; siteKey: string | null; base: string; email: string; settled: (r: string) => void; close: () => void }) {
+/** The last step: the robot check, then the vote is sent. ballot: a top three, or the fights. */
+function Cast({ kind, ballot, title, siteKey, base, email, settled, close, children }: { kind: Kind; ballot: { picks: Picks } | { outs: string[] }; title: string; children: React.ReactNode; siteKey: string | null; base: string; email: string; settled: (r: string) => void; close: () => void }) {
   const [pass, setPass] = useState(""), [busy, setBusy] = useState(false), [stuck, setStuck] = useState(false), slot = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!siteKey) return; let id = "", gone = false; const w = window as unknown as { turnstile?: Turnstile };
@@ -242,13 +283,13 @@ function Cast({ kind, picks, ranked, siteKey, base, email, settled, close }: { k
   }, [siteKey]);
   const send = async () => {
     setBusy(true); let r = "offline";
-    try { r = ((await (await fetch(`${base}/cast`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vote: kind, picks: picks.map((d) => d.id), pass }) })).json()) as { result: string }).result; } catch { /* a second try is safe: the database counts one vote for each person */ }
+    try { r = ((await (await fetch(`${base}/cast`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vote: kind, ...ballot, pass }) })).json()) as { result: string }).result; } catch { /* a second try is safe: the database counts one vote for each person */ }
     settled(r);
   };
-  return <Sheet label="Lock in your vote" close={() => { if (!busy) close(); }}><h2>Lock in these three {KIND[kind].many}?</h2><p>You are voting as {email}. A vote is final and cannot be changed afterwards.</p>
-    <ol className="vt-final">{picks.map((d, i) => <li key={d.id}><b>{PLACES[i]}</b><Still d={d} /><span>No. {d.n}{ranked && <small>{3 - i} {i === 2 ? "point" : "points"}</small>}</span></li>)}</ol>
+  return <Sheet label="Lock in your vote" close={() => { if (!busy) close(); }}><h2>{title}</h2><p>You are voting as {email}. A vote is final and cannot be changed afterwards.</p>
+    {children}
     {siteKey && <div className="vt-check" ref={slot} />}{stuck && <p role="alert" className="vt-bad">The robot check did not load. Turn off any ad blocker for this page, then open this again.</p>}
-    <div className="vt-row"><button type="button" className="vt-b vt-quiet" disabled={busy} onClick={close}>Go back</button><button type="button" className="vt-b" disabled={busy || picks.length !== 3 || (!!siteKey && !pass)} onClick={send}>{busy ? "Sending" : siteKey && !pass ? "Checking" : "Cast my vote"}</button></div></Sheet>;
+    <div className="vt-row"><button type="button" className="vt-b vt-quiet" disabled={busy} onClick={close}>Go back</button><button type="button" className="vt-b" disabled={busy || (!!siteKey && !pass)} onClick={send}>{busy ? "Sending" : siteKey && !pass ? "Checking" : "Cast my vote"}</button></div></Sheet>;
 }
 function Still({ d }: { d: Design }) { const pose = useRef<Pose3D>((t, still) => ({ yaw: home(d) + (still ? 0.2 : Math.sin(t * 0.6 + d.n) * 0.3), time: t })); return <Shirt design={d} width={RACK} pose={pose} />; }
 
