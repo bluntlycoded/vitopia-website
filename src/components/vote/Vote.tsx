@@ -159,7 +159,7 @@ export function Vote() {
       {closer(playing && bout && !done ? of(now2!.sides.filter((x): x is string => !!x)) : [])}
       {help && <Sheet label="Rules" close={() => setHelp(false)}><h2>How it works</h2><Rules kind={kind} n={n} /><div className="vt-row"><button type="button" className="vt-b" onClick={() => setHelp(false)}>Back to the fight</button></div></Sheet>}
       {ask && done && bout && board && <Cast kind={kind} ballot={{ outs: bout.outs }} title="Send your vote?" siteKey={board.siteKey} base={base} email={me?.email ?? ""} settled={settled} close={() => setAsk(false)}>
-        <ol className="vt-final">{mineOrder.slice(0, 3).map((d) => <li key={d.id}><Still d={d} width={SPOT} /></li>)}</ol></Cast>}
+        <ol className="vt-final">{mineOrder.slice(0, 1).map((d) => <li key={d.id}><Still d={d} width={SPOT} /></li>)}</ol></Cast>}
     </main>;
   }
 
