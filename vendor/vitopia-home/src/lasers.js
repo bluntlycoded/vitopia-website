@@ -20,7 +20,9 @@ const PEN = Object.fromEntries(Object.entries(G).map(([c, strokes]) => {
 }));
 const GOLD = [1, .74, .25], TEAL = [.2, .9, .86], PINK = [1, .33, .62], VIOLET = [.62, .45, 1], HUE = [GOLD, TEAL, PINK, VIOLET];
 // where the lasers stand on the roof
-const ROOF = [[560, 424], [735, 424], [905, 424], [1075, 462], [1500, 464], [1680, 428], [1850, 428], [2010, 428]], SWEEP = 6, BEAMS = ROOF.length + SWEEP, MAX = 420;
+const WIDE = [[560, 424], [735, 424], [905, 424], [1075, 462], [1500, 464], [1680, 428], [1850, 428], [2010, 428]];
+const UPRIGHT = [[875, 221], [1010, 221], [1125, 222], [1236, 240], [1490, 240], [1600, 222], [1735, 221], [1865, 221]];   // the picture for upright screens
+let ROOF = WIDE; const SWEEP = 6, BEAMS = ROOF.length + SWEEP, MAX = 420;
 const WRITE = .55, NAME = 1.3, COUNT_FOR = 10, NAME_FOR = 5;   // seconds: a figure is written, the name is written; then how long each one stays
 
 const quad = () => new THREE.PlaneGeometry(2, 2);
@@ -64,7 +66,7 @@ export function makeLasers(scene, { start, reduced, wx = 0 }) {
     const n = long('VITOPIA') + 9, all = n + long('27'), u = Math.min(W / all, H / 17, 11); put(l, 'VITOPIA', mid - all * u / 2, y0 + (H - 16 * u) / 2, u, 1, TEAL, u * 1.45); put(l, '27', mid + (n - all / 2) * u, y0 + (H - 16 * u) / 2, u, 1, GOLD, u * 1.45); return l;
   }
   function count(v) {   // one line on every screen: days : hours : minutes : seconds, each with its word underneath
-    const l = [], { x0, x1, y0, y1, tall } = box, sep = 10, all = v.reduce((n, s) => n + long(s), 0) + sep * 3, up = tall ? 1.4 : 1, u = Math.min((x1 - x0) / all, (y1 - y0) / (16 * up + 9.5), 10.5), h = 16 * u * up, s = Math.max(.27 * u, tall ? 2.7 : 0); let x = (x0 + x1) / 2 - all * u / 2; const y = y0 + (y1 - y0 - h - 9.5 * u) / 2;
+    const l = [], { x0, x1, y0, y1, tall } = box, sep = 10, all = v.reduce((n, s) => n + long(s), 0) + sep * 3, up = tall ? 1.55 : 1, u = Math.min((x1 - x0) / all, (y1 - y0) / (16 * up + 9.5), 10.5), h = 16 * u * up, s = Math.max(.27 * u, tall ? 2.7 : 0); let x = (x0 + x1) / 2 - all * u / 2; const y = y0 + (y1 - y0 - h - 9.5 * u) / 2;
     v.forEach((d, i) => { put(l, d, x, y, u, up, HUE[i], u * (tall ? 1.75 : 1.45)); const word = ['DAYS', 'HOURS', 'MINS', 'SECS'][i], w = long(d) * u; put(l, word, x + (w - long(word, 4) * s) / 2, y + h + 5 * u, s, 1.05, HUE[i], Math.max(s * 1.9, 4)); x += w; if (i < 3) put(l, ':', x + (sep / 2 - 2) * u, y, u, up, [.9, .93, 1], u * 1.6); x += sep * u; });
     return l;
   }
@@ -84,7 +86,7 @@ export function makeLasers(scene, { start, reduced, wx = 0 }) {
   }
   const spot = (g, k) => { const s = PEN[g.c].find(q => k <= q[3]) ?? PEN[g.c].at(-1), f = Math.min(1, Math.max(0, (k - s[2]) / Math.max(.001, s[3] - s[2]))); return [g.x + (s[0][0] + (s[1][0] - s[0][0]) * f) * g.u, g.y + (s[0][1] + (s[1][1] - s[0][1]) * f) * g.u * g.up]; };
   return {
-    lay(room) { box = room; slots = []; shows = ''; },
+    lay(room) { box = room; ROOF = room.tall ? UPRIGHT : WIDE; slots = []; shows = ''; },
     get shows() { return shows; },
     tick(dt, energy) {
       if (!box) return; t += dt; uT.value = t; const left = Math.max(0, start - Date.now()), was = mode;

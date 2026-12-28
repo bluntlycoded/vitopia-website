@@ -33,9 +33,9 @@ void main(){
 }`;
 // the campus: its garden lights twinkle, and the foot of the picture darkens under the people
 const campusFrag = /* glsl */`
-precision highp float; varying vec2 vUv; uniform sampler2D tex; uniform float uT;
-void main(){ vec4 c = texture2D(tex, vUv); vec2 p = vec2(vUv.x * 2576., 1061. - vUv.y * 721.);
-  float blue = max(0., c.b - max(c.g, c.r) * .8) * smoothstep(880., 930., p.y); c.rgb += c.rgb * blue * 1.6 * sin(uT * 2.2 + p.x * .09 + p.y * .13);
+precision highp float; varying vec2 vUv; uniform sampler2D tex; uniform float uT, uBed; uniform vec2 uBox;
+void main(){ vec4 c = texture2D(tex, vUv); vec2 p = vec2(vUv.x * uBox.x, 1061. - vUv.y * uBox.y);
+  float blue = max(0., c.b - max(c.g, c.r) * .8) * smoothstep(uBed, uBed + 50., p.y); c.rgb += c.rgb * blue * 1.6 * sin(uT * 2.2 + p.x * .09 + p.y * .13);
   c.rgb *= 1. - .26 * smoothstep(860., 1061., p.y); gl_FragColor = c; }`;
 
 const castVert = /* glsl */`
@@ -117,14 +117,21 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
   };
   const hand = async t => { try { await t.image.decode?.(); } catch {} renderer.initTexture(t); await new Promise(r => setTimeout(r, 16)); };
   const q = small ? '_2k' : '';
-  const [night, ...castTex] = await Promise.all([tex(`night${q}`), ...CAST.map(c => tex(`hero_${c.key}`))]);
+  // two pictures of Central Block: the wide one, and for upright screens one from further back, with the whole building over the people's heads and the red carpet between them
+  const PLATES = { wide: { file: `night${q}`, w: W, h: 721, bed: 880 }, up: { file: 'night-up', w: 1240, h: 860, bed: 480 } }, upright = () => { const b = env.size(); return b.w / Math.max(1, b.h) < 1.15; }, plate = k => (PLATES[k].tex ??= tex(PLATES[k].file));
+  const [, ...castTex] = await Promise.all([plate(upright() ? 'up' : 'wide'), ...CAST.map(c => tex(`hero_${c.key}`))]);
 
   const uT = { value: 0 }, flat = { transparent: true, depthWrite: false, depthTest: false };
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(W + 400, H - SKY), new THREE.ShaderMaterial({ ...flat, transparent: false, uniforms: { uT }, vertexShader: uvVert, fragmentShader: skyFrag }));
   sky.position.y = wy((H + SKY) / 2); sky.renderOrder = 0; scene.add(sky);
   const lasers = makeLasers(scene, { start: env.start, reduced });
-  const campus = new THREE.Mesh(new THREE.PlaneGeometry(W, 721), new THREE.ShaderMaterial({ ...flat, uniforms: { uT, tex: { value: night } }, vertexShader: uvVert, fragmentShader: campusFrag }));
-  campus.position.y = wy(340 + 721 / 2); campus.renderOrder = 2; scene.add(campus);
+  const campus = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ ...flat, uniforms: { uT, tex: { value: null }, uBox: { value: new THREE.Vector2() }, uBed: { value: 0 } }, vertexShader: uvVert, fragmentShader: campusFrag }));
+  campus.renderOrder = 2; scene.add(campus);
+  let want = '';
+  async function show(k, x) {
+    if (want === k) return; want = k; const p = PLATES[k], t = await plate(k); if (want !== k) return;   // turned back meanwhile
+    const u = campus.material.uniforms; u.tex.value = t; u.uBox.value.set(p.w, p.h); u.uBed.value = p.bed; campus.scale.set(p.w, p.h, 1); campus.position.set(wx(x), wy(H - p.h / 2), 0);
+  }
 
   /* Things in front of the plate sit on the line from the home camera to their painted position,
      so at rest they line up exactly, and any camera move gives true parallax. */
@@ -152,7 +159,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
   scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x3f5f80, 2.4));
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.2); sun.position.set(-1, 2, 3); scene.add(sun);
   const drones = [[506, 262, .05, 1.02, 0], [2148, 276, .06, .98, 2.4]].map(([x, y, z, s, o]) => {
-    const d = makeDrone(); d.scale.setScalar(s); d.traverse(m => { m.renderOrder = 6; }); place(d, x, y, z); d.userData.o = o; return d;
+    const d = makeDrone(); d.scale.setScalar(s); d.traverse(m => { m.renderOrder = 6; }); place(d, x, y, z); d.userData.p.at = [x, y]; d.userData.o = o; return d;
   });
 
   // Confetti, behind and in front of the cast
@@ -180,8 +187,9 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
     st.h = h; st.cy = H - 8 - h / 2; st.cx = W / 2 + 80 * Math.min(1, Math.max(0, (1700 - w) / 350));
     home.x = wx(st.cx); home.y = wy(st.cy); home.d = h / 2 / TAN; cast.forEach(c => { c.mesh.userData.p.x = c.x0 + (tall ? c.near : 0); }); layoutPlaced();
     // the sky left for the lasers: under the bar at the top, between the menus at the sides, over the roof
-    const k = vh / h, bar = tall && vw <= 760 ? 20 : vh < 500 ? 88 : 118, side = vw >= 1180 ? 225 : tall ? 16 : 40, v0 = st.cx - w / 2, top = st.cy - h / 2 + bar / k, foot = tall ? 330 : 352;
-    lasers.lay({ x0: v0 + side / k, x1: v0 + w - side / k, y0: tall ? top + (foot - top) * .06 : top, y1: tall ? top + (foot - top) * .82 : foot, v0, v1: v0 + w, tall });
+    const k = vh / h, bar = tall && vw <= 760 ? 20 : vh < 500 ? 88 : 118, side = vw >= 1180 ? 225 : tall ? 16 : 40, v0 = st.cx - w / 2, top = st.cy - h / 2 + bar / k, foot = tall ? 200 : 352;
+    show(tall ? 'up' : 'wide', tall ? st.cx : W / 2); drones.forEach((g, i) => { const { p } = g.userData; g.visible = !tall || h > 1500; [p.x, p.y] = tall ? [[930, 150], [1806, 96]][i] : p.at; }); layoutPlaced();
+    lasers.lay({ x0: v0 + side / k, x1: v0 + w - side / k, y0: tall ? top + (foot - top) * .05 : top, y1: tall ? top + (foot - top) * .84 : foot, v0, v1: v0 + w, tall });
   }
 
   const ptr = { x: 0, y: 0, sx: 0, sy: 0 };
@@ -230,6 +238,6 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
   scene.traverse(o => { for (const m of [o.material].flat()) if (m) m.forceSinglePass = true; });
   resize(); await renderer.compileAsync(scene, cam);
   // the pictures go to the graphics chip one at a time, each already unpacked: all together in the first frame they held the page up for half a second on a slow machine
-  for (const t of [night, ...castTex]) await hand(t);
+  for (const t of [await plate(want), ...castTex]) await hand(t);
   return { start() { env.onResize(resize); requestAnimationFrame(tick); }, sleep(v) { asleep = v; } };
 }

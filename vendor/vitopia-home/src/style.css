@@ -713,5 +713,7 @@ html.light .touch.touch * { text-shadow: none !important; }
 /* devices without the 3D scene see a still of the lasers writing the name: the time left stands under it in plain words */
 .flat #poster { object-position: 50% 0; }
 .flat .skysay { bottom: 20px; left: 50%; z-index: 4; width: auto; height: auto; transform: translateX(-50%); clip-path: none; padding: 9px 18px; border: 1.5px solid #ffbf50; border-radius: 999px; background: #0b1030d9; color: #fff4df; font: 700 1.05rem/1 'Roboto Condensed Variable', system-ui, sans-serif; }
-@media (max-width: 760px) and (orientation: portrait) { .flat #poster { object-position: 50% 36%; } .flat .skysay { bottom: auto; top: 61%; } }
 @media (max-height: 500px) { .flat .skysay { bottom: 96px; } }
+/* upright screens: the still stands on the lower edge, as wide as the screen, just as the scene does; above it is only more sky */
+@media (max-aspect-ratio: 23/20) { html[data-view=home] #poster { inset: auto 0 0; height: auto; -webkit-mask: linear-gradient(#0000, #000 3%); mask: linear-gradient(#0000, #000 3%); } }
+@media (max-width: 760px) and (orientation: portrait) { .flat .skysay { left: auto; right: 12px; bottom: 16px; transform: none; } }
