@@ -129,6 +129,9 @@ test("the opening is two seconds of the drone and then the film, once, and the s
   await mayaOn(browser); const v = await firstVisit(browser, { width: 390, height: 844 }), clip = v.home.locator(".ofilm"), at = () => clip.evaluate((f: HTMLVideoElement) => f.currentTime);
   await expect(v.film).toBeAttached({ timeout: 60_000 }); await expect.poll(at, { timeout: 20_000 }).toBeGreaterThan(0.5); await expect(v.home.locator(".enter")).toHaveCount(0); expect(await clip.evaluate((f: HTMLVideoElement) => f.loop)).toBe(false);
   const b = await v.home.locator("html").evaluate(() => (window as unknown as { __beats: Record<string, number> }).__beats); expect(b.film! - b.flying!).toBeGreaterThan(1500); if (!process.env.CI) expect(b.film! - b.flying!).toBeLessThan(3500);
+  // an upright screen is filled from edge to edge by the blurred copy, and the copy has a picture on it
+  const glow = v.home.locator(".oglow"), g = (await glow.boundingBox())!; expect(g.x).toBeLessThanOrEqual(0); expect(g.y).toBeLessThanOrEqual(0); expect(g.x + g.width).toBeGreaterThanOrEqual(390); expect(g.y + g.height).toBeGreaterThanOrEqual(844);
+  await expect.poll(() => glow.evaluate((c: HTMLCanvasElement) => Math.max(...c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.filter((_, i) => i % 4 !== 3))), { timeout: 10_000 }).toBeGreaterThan(20);
   // the Sound button turns it on and off
   const sound = v.home.locator(".osound"), was = await sound.getAttribute("aria-pressed"); await sound.click(); await expect(sound).toHaveAttribute("aria-pressed", was === "true" ? "false" : "true"); if (was === "true") await sound.click(); expect(await clip.evaluate((f: HTMLVideoElement) => f.muted)).toBe(false);
   await clip.evaluate((f: HTMLVideoElement) => { f.currentTime = f.duration - 1; }); await expect(v.home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await expect(v.home.locator("#hero")).toBeVisible();

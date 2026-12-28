@@ -9,7 +9,10 @@ export function openingFilm(el, done) {
   const film = el.querySelector('.ofilm'), sound = el.querySelector('.osound'), net = navigator.connection;
   const slow = net?.saveData || /2g/.test(net?.effectiveType ?? ''), file = Math.min(screen.width, screen.height) < 700 ? '/art/opening_m.mp4' : '/art/opening.mp4';
   // ("3g" is not counted: browsers guess it on many a first visit over a good line, and the watch below lets a truly slow one in)
-  let clock = 0, first = null, still = 0, at = -1, over = false;
+  // the blurred copy behind it on upright screens: the film's middle, 15 times a second, on a canvas of 36 by 64 dots
+  const glow = el.querySelector('.oglow'), pen = glow.getContext('2d', { alpha: false }), upright = matchMedia('(max-aspect-ratio: 1 / 1)');
+  const paint = () => { if (!upright.matches || film.readyState < 2 || document.hidden) return; const h = film.videoHeight, w = h * innerWidth / innerHeight; pen.drawImage(film, (film.videoWidth - w) / 2, 0, w, h, 0, 0, glow.width, glow.height); };
+  let brush = 0, clock = 0, first = null, still = 0, at = -1, over = false;
   const show = () => { sound.setAttribute('aria-pressed', String(!film.muted)); sound.querySelector('span').textContent = film.muted ? 'Tap for sound' : 'Sound on'; };
   const heard = on => { film.muted = !on; if (film.paused && !over) film.play().catch(() => {}); show(); };
   const tapped = e => { if (e.target.closest('.skipb')) return; const on = e.target.closest('.osound') ? film.muted : true; heard(on); el.toggleAttribute('data-hush', !on); };   // turned off by hand: the song stays quiet too (main.js)
@@ -18,11 +21,11 @@ export function openingFilm(el, done) {
     load() { if (slow || first) return; first = new AbortController(); fetch(file, { headers: { Range: 'bytes=0-1199999' }, priority: 'low', signal: first.signal }).then(r => r.arrayBuffer()).catch(() => {}); },
     play() {
       if (over) return; if (slow) return done();
-      first?.abort(); el.classList.add('held'); el.dataset.beat = 'film'; film.onended = done; film.onerror = done; film.onplaying = () => el.classList.add('rolling'); el.addEventListener('click', tapped);
+      first?.abort(); el.classList.add('held'); el.dataset.beat = 'film'; film.onended = done; film.onerror = done; film.onplaying = () => { paint(); el.classList.add('rolling'); }; brush = setInterval(paint, 66); el.addEventListener('click', tapped);
       film.preload = 'auto'; film.src = file; film.muted = false; film.play().catch(() => { if (over) return; film.muted = true; show(); film.play().catch(() => {}); }); show();
       clock = setInterval(() => { if (document.hidden) return; if (film.currentTime !== at) { at = film.currentTime; still = 0; } else if (++still >= PATIENCE) done(); }, 1000);
     },
-    stop() { over = true; clearInterval(clock); first?.abort(); el.removeEventListener('click', tapped); film.onended = film.onerror = null; if (film.src) { film.muted = true; setTimeout(() => { film.pause(); film.removeAttribute('src'); film.load(); }, 700); } },
+    stop() { over = true; clearInterval(clock); clearInterval(brush); first?.abort(); el.removeEventListener('click', tapped); film.onended = film.onerror = null; if (film.src) { film.muted = true; setTimeout(() => { film.pause(); film.removeAttribute('src'); film.load(); }, 700); } },
   };
 }
 

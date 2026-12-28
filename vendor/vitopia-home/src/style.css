@@ -455,6 +455,8 @@ html.light .rail { background: repeating-linear-gradient(90deg, #a6b4c6 0 30px, 
  
 .intro.held { animation: none; }
 .intro[data-beat=film] canvas { visibility: hidden; }   /* the drone's canvas is released after its flight */
+/* upright screens: a soft, blurred copy of the film fills the space above and below it (drawn very small by welcome.js, so it costs next to nothing) */
+.intro .oglow { display: none; } @media (max-aspect-ratio: 1 / 1) { .intro[data-beat=film] .oglow { display: block; visibility: inherit; inset: -50px; max-width: none; width: calc(100% + 100px); height: calc(100% + 100px); filter: blur(20px) brightness(.8) saturate(1.15); opacity: 0; transition: opacity .3s; } .intro.rolling .oglow { opacity: 1; } .ofilm { position: relative; height: auto; } }
 /* the film: all of it always shows (its lettering reaches almost to its edges), on its own near-black */
 .ostage { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: #02090c; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
 .intro[data-beat=film] .ostage { opacity: 1; visibility: visible; } .intro[data-beat=film] { cursor: pointer; }
