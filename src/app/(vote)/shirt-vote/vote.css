@@ -89,6 +89,7 @@ div.du-send { flex-wrap: nowrap; width: 100%; justify-content: center; } div.du-
 @media (orientation: portrait) and (max-width: 960px) { /* one above the other, so each is as large as the phone allows */
   .du-page { gap: .5rem; padding: .7rem .8rem 1rem; } .du-page .vt-plate { padding: .3rem 1rem; } .du-page .vt-plate img { height: 26px; } .du-page .vt-plate img + img { height: 20px; } .du-page .vt-kinds { clip-path: var(--cut); border: 0; } .du-page .vt-kinds a, .vt-later { min-height: 44px; }
   .du-arena { --s: min(100vw - 122px, (100dvh - 262px) / 2, 480px); gap: .2rem; } .du-ring { grid-template-columns: 1fr; gap: 0; } .du-side { grid-template-columns: var(--s) 96px; align-items: center; } .du-bar { flex-direction: column; gap: .5rem; } .du-out { padding-inline: 1.1rem; } .du-vs { left: calc(var(--s) / 2); top: 50%; } .du-side + .du-side { margin-top: .2rem; }
+  .du-top { width: min(64vw, 33dvh); } .du-rest { gap: .2rem .8rem; } .du-rest li { width: 25vw; max-width: 130px; }
   .du-say h1 { font-size: 1.45rem; } .du-say p { margin-top: 0; font-size: .95rem; }
 }
 @media (orientation: portrait) and (max-height: 680px) { .du-arena { --s: min(100vw - 122px, (100dvh - 290px) / 2); } }

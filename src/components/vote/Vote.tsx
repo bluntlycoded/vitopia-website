@@ -149,7 +149,7 @@ export function Vote() {
         : !round.open ? <Line list={list} look={setClose} />
         : n < 2 ? <p>The {many} are not here yet.</p>
         : !bout ? <div className="du-intro"><div><h2>How it works</h2><Rules kind={kind} n={n} /></div><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setFights((f) => ({ ...f, [kind]: { order: list.map((d) => d.id), outs: [] } })); setNote(`Fight 1 of ${n - 1}.`); head.current?.focus({ preventScroll: true }); }}>Start the first fight</button></div>
-        : done ? <><Order list={mineOrder} look={setClose} /><div className="vt-row du-send"><button type="button" className="vt-b vt-quiet" onClick={() => setFights((f) => ({ ...f, [kind]: { ...bout, outs: bout.outs.slice(0, -1) } }))}><Undo2 size={18} aria-hidden />Undo</button><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Send my {one} vote</button></div></>
+        : done ? <><Order list={mineOrder} look={setClose} /><div className="vt-row du-send"><button type="button" className="vt-b vt-quiet" onClick={() => setFights((f) => ({ ...f, [kind]: { ...bout, outs: bout.outs.slice(0, -1) } }))}><Undo2 size={18} aria-hidden />Undo</button><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Send my vote</button></div></>
         : <Arena fights={bout} shirts={shirts} busy={!!close || help} look={setClose} rules={() => setHelp(true)} change={(f, said) => { setFights((x) => ({ ...x, [kind]: f })); setNote(said); }} />}
       <p className="sr-only" role="status">{note}</p>{won && <Confetti />}</div>
       {closer(playing && bout && !done ? of(now2!.sides.filter((x): x is string => !!x)) : [])}
