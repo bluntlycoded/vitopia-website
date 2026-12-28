@@ -122,8 +122,10 @@ html.vx-walking { overflow: hidden; } html.vx-walking body > :not(:has(.vx-campu
 .vd-disc { background: radial-gradient(circle closest-side, transparent 95%, #0a0a12 95.6% 99.4%, transparent 100%), repeating-radial-gradient(circle closest-side, #0000 0 5.2%, #05061247 5.5% 5.8%, #0000 6.1%), url("/art/song_disc.webp") center / 100% 100%; will-change: transform; }
 .vd-sheen { background: conic-gradient(from 20deg, #fff0 0 6%, #ffffff52 12%, #fff0 19% 49%, #ffc24d3d 55%, #6fe0d43d 60%, #fff0 67% 100%); }
 .vd-hub { inset: 43.5% !important; background: radial-gradient(circle closest-side, #0a0a12 21%, #fff3cf 24%, #ffc24d 34% 80%, #a8741c 100%); box-shadow: 0 0 0 3px #0a0a12; }
-.vd-arm { position: absolute; right: -15%; top: -7%; height: 74%; overflow: visible; transform-origin: 70% 11.8%; will-change: transform; }
-.vd-arm circle { fill: #1f2a4d; stroke: #ffc24d; stroke-width: 3; } .vd-arm .in { fill: #ffc24d; } .vd-arm path { fill: none; stroke: #f0e8d6; stroke-width: 6; stroke-linejoin: round; } .vd-arm rect { fill: #ffc24d; }
+/* the arm, rendered in Blender: the base stands still; the rod and its shadow turn by the same angle, and the shadow always falls the same way */
+.vd-arm { --turn: -26deg; position: absolute; left: 83%; top: -5%; width: 42%; height: 75%; pointer-events: none; }
+.vd-arm i { position: absolute; inset: 0; background: center / 100% 100% no-repeat; transform-origin: 50% 26.667%; } .vd-arm .base { background-image: url("/art/song_arm_base.webp"); }
+.vd-arm .shade { translate: 2.2% 1.7%; background-image: url("/art/song_arm_shadow.webp"); } .vd-arm .rod { background-image: url("/art/song_arm_rod.webp"); } .vd-arm :is(.shade, .rod) { transform: rotate(var(--turn)); will-change: transform; }
 .vd-say { position: relative; display: grid; justify-items: center; gap: 16px; }
 .vd-say h2 { margin: 0; font-family: var(--font-heading), var(--font-body), sans-serif; font-size: clamp(1.7rem, 4.4vw, 2.7rem); line-height: 1.1; color: #ffd27a; }
 .vd-play { min-width: 150px; min-height: 50px; padding: 0 2.1rem; font: 700 1.05rem/1 var(--font-body), system-ui, sans-serif; cursor: pointer; }
@@ -132,7 +134,7 @@ html.vx-walking { overflow: hidden; } html.vx-walking body > :not(:has(.vx-campu
 .vd-play:focus-visible { outline: 0; text-decoration: underline; text-underline-offset: 4px; } .vd-x:focus-visible, .vd-vol :focus-visible { outline: 3px solid #ffc24d; outline-offset: 3px; }
 /* a phone on its side: the disc beside its name */
 @media (max-height: 500px) and (orientation: landscape) { .vd[open] { flex-direction: row; gap: 17vw; } .vd-spot { width: min(66svh, 40vw); } .vd-beams { left: 38%; top: 50%; } }
-@media (prefers-reduced-motion: reduce) { .vd-beams { animation: none; } .vd-arm { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .vd-beams { animation: none; } .vd-arm { --turn: 5deg; } }
 
 /* how loud: a gold line with the gem as its handle */
 .vd-vol { display: flex; align-items: center; gap: 10px; width: min(300px, 78vw); } .vd-vol button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #ffd27a; cursor: pointer; } .vd-vol output { flex: none; width: 2.2em; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } .vd-hint { margin: 0; font-size: .95rem; opacity: .85; }

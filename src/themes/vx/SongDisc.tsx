@@ -28,7 +28,7 @@ interface Spark { x: number; y: number; vx: number; vy: number; life: number; si
 interface Props { from: DOMRect | null; playing: boolean; held: boolean; /** 0 to 1, or null where only the device's own buttons change it */ volume: number | null; onVolume(v: number): void; onToggle(): void; onClose(): void; progress(): number; position(): number }
 
 export function SongDisc({ from, playing, held, volume, onVolume, onToggle, onClose, progress, position }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null), spot = useRef<HTMLDivElement>(null), disc = useRef<HTMLDivElement>(null), arm = useRef<SVGSVGElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), beams = useRef<HTMLCanvasElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null), spot = useRef<HTMLDivElement>(null), disc = useRef<HTMLDivElement>(null), arm = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), beams = useRef<HTMLCanvasElement>(null);
   const on = useRef(playing), before = useRef(.8), leaving = useRef(false);
   useEffect(() => { on.current = playing; }, [playing]);
 
@@ -85,7 +85,7 @@ export function SongDisc({ from, playing, held, volume, onVolume, onToggle, onCl
       }
       disc.current!.style.transform = `rotate(${turn}deg)`; plate.current!.style.transform = `scale(${(1 + kick * power * .035).toFixed(4)})`; glow.current!.style.opacity = (.35 + kick * power * .65).toFixed(3);
       beams.current!.style.opacity = (.14 + power * (.25 + s.mid * .25 + kick * .36)).toFixed(3);
-      arm.current!.style.transform = `rotate(${(-26 + power * (28 + progress() * 13)).toFixed(2)}deg)`;
+      arm.current!.style.setProperty("--turn", `${(-26 + power * (28 + progress() * 13)).toFixed(2)}deg`);
 
       g.clearRect(0, 0, w, h); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
       // light bars standing round the rim
@@ -109,7 +109,7 @@ export function SongDisc({ from, playing, held, volume, onVolume, onToggle, onCl
     <canvas ref={beams} width={640} height={640} className="vd-beams" aria-hidden /><canvas ref={canvas} className="vd-fx" aria-hidden />
     <div ref={spot} className="vd-spot" aria-hidden>
       <div ref={glow} className="vd-glow" /><div ref={plate} className="vd-plate"><div ref={disc} className="vd-disc" /><div className="vd-sheen" /><div className="vd-hub" /></div>
-      <svg ref={arm} className="vd-arm" viewBox="0 0 100 220"><circle cx="70" cy="26" r="20" /><circle className="in" cx="70" cy="26" r="9" /><path d="M70 26 L70 138 L46 188" /><rect x="33" y="180" width="17" height="27" rx="4" transform="rotate(26 41 193)" /></svg>
+      <div ref={arm} className="vd-arm"><i className="base" /><i className="shade" /><i className="rod" /></div>
     </div>
     <div className="vd-say"><h2>VITopia song</h2><button type="button" className="vd-play" disabled={held} onClick={onToggle}>{held ? "Radio on" : playing ? "Pause" : "Play"}</button>
       {volume === null ? <p className="vd-hint">Use your phone&apos;s volume buttons</p> : <div className="vd-vol">
