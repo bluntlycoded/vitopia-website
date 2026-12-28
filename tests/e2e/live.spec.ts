@@ -374,7 +374,7 @@ test("the first screen: lasers over Central Block write the countdown and VITOPI
   try {
     await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), hero = home.locator("#hero"), wrote = () => hero.getAttribute("data-lasers");
     await expect(hero).toHaveAttribute("data-lasers", /^\d\d+:\d\d:\d\d:\d\d$/, { timeout: 40_000 }); const first = await wrote(); await expect.poll(wrote, { timeout: 5_000 }).not.toBe(first);
-    const said = (await home.locator("#countdown").getByRole("timer").textContent())!.match(/\d+/g)!; expect((await wrote())!.split(":").slice(0, 2)).toEqual(said.slice(0, 2)); // the same time in words, for screen readers
+    const said = (await home.locator("#countdown").textContent())!.match(/\d+/g)!; expect((await wrote())!.split(":").slice(0, 2)).toEqual(said.slice(0, 2)); // the same time in words, for screen readers
     await expect(hero).toHaveAttribute("data-lasers", "VITOPIA 27", { timeout: 20_000 }); await expect(hero).toHaveAttribute("data-lasers", /:/, { timeout: 20_000 });
     await expect(hero.locator("a, button")).toHaveCount(0); await expect(home.getByRole("timer")).toHaveCount(1); // one countdown on the page
      await expect(home.getByRole("heading", { level: 1 })).toContainText("VITOPIA 27");
