@@ -10,6 +10,7 @@ import { Foot } from "../maya/Foot";
 import { Boot, Ours } from "./Boot";
 import { homeData } from "./data";
 import M from "./markup.json";
+import { levelName, OPEN_LEVELS, SponsorOrbit } from "./SponsorOrbit";
 import { PAGES, applyData } from "./server/pages.mjs";
 import { hasClass, keepWhole, split } from "./split";
 import { Haptics } from "@/themes/maya/Haptics";
@@ -82,27 +83,19 @@ export async function VxHome({ site }: { site: Site }) {
 }
 
 /**
- * Sponsors from the dashboard on a cream ribbon that glides from right to left without an end, over a second ribbon that crosses behind it and glides the other way. Only the two ribbons move, not what is on them.
- * It waits while someone points at it or tabs through it, and has its own Pause; for people who ask for less motion it lies still with every sponsor in view. Before any are confirmed, the open seat.
+ * Sponsors from the dashboard, circling the VITopia logo (SponsorOrbit.tsx), with a Pause of their own. Before any are confirmed, the open seats.
  * Plain links: inside the frame, the home page's script sends them to the site around it.
  */
 /* eslint-disable @next/next/no-html-link-for-pages, @next/next/no-img-element */
 function SponsorBelt({ site }: { site: Site }) {
   const list = site.sponsors, many = list.length > 0;
   const own = many
-    ? list.map((s) => { const m = mediaOf(site, s.logo_id); return { key: s.id, href: s.url || "/sponsors", away: !!s.url, face: m ? <img src={m.url} alt={s.name} loading="lazy" /> : <b>{s.name}</b> }; })
-    : Array.from({ length: 6 }, (_, i) => ({ key: String(i), href: "/sponsors", away: false, face: <b>Your brand here</b> }));
-  // the ribbon's row is drawn twice over, each half wider than any screen; only the first of each sponsor is read out
-  const items = Array.from({ length: Math.ceil(Math.max(12, own.length) / own.length) * own.length }, (_, i) => i);
-  const seat = (i: number, copy: boolean) => { const s = own[i % own.length]!; return <li key={`${copy}${i}`} aria-hidden={copy || undefined}><a href={s.href} tabIndex={copy ? -1 : undefined} {...(s.away ? { target: "_blank", rel: "noopener sponsored" } : {})}>{s.face}</a></li>; };
-  const words = (site.current?.name ?? "VITopia").replace(/^vitopia/i, "VITOPIA");
+    ? list.map((s) => { const m = mediaOf(site, s.logo_id); return { key: s.id, href: s.url || "/sponsors", away: !!s.url, level: levelName(s.tier), face: m ? <img src={m.url} alt={s.name} loading="lazy" /> : <b>{s.name}</b> }; })
+    : OPEN_LEVELS.map((level) => ({ key: level, href: "/sponsors", away: false, level, face: <b>Your brand here</b> }));
   return <section className="vx-belt" aria-labelledby="vxbelt">
     <div className="rule"><h2 id="vxbelt">Sponsors &amp; partners</h2></div>
     <label className="vx-belt-stop"><input type="checkbox" /><span>Pause</span></label>
-    <div className="vx-belt-x">
-      <div className="vx-belt-back" aria-hidden="true"><p>{Array.from({ length: 24 }, (_, i) => <span key={i}>{i % 2 ? "Partners" : words}</span>)}</p></div>
-      <div className="vx-belt-run"><ul style={{ "--t": `${items.length * 5}s` } as CSSProperties}>{items.map((i) => seat(i, i >= own.length))}{items.map((i) => seat(i, true))}</ul></div>
-    </div>
+    <SponsorOrbit seats={own} />
     <p className="vx-belt-note">{many ? <a href="/sponsors">All sponsors</a> : <>{site.current?.name ?? "VITopia"} partners will be announced here. <a href="/sponsors">Become a partner</a></>}</p>
   </section>;
 }
@@ -162,21 +155,10 @@ main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
 .vx-zoom .hero.home>*,.vx-zoom .nav,.vx-zoom .socials,.vx-zoom .pline{opacity:0!important;transition:opacity .45s!important;pointer-events:none}
 .vx-belt{overflow:hidden}
 .vx-belt .rule{margin:0 auto;max-width:1320px;padding-inline:var(--gap)}
-.vx-belt-x{position:relative;height:250px;margin-top:0}
-.vx-belt-run,.vx-belt-back{position:absolute;left:10px;right:10px;top:50%;overflow:hidden;clip-path:polygon(0 0,100% 0,calc(100% - 24px) 50%,100% 100%,0 100%,24px 50%)}
-.vx-belt-run{height:86px;margin-top:-43px;background:#fff5de;border-block:4px solid #dca341;box-sizing:border-box;transform:rotate(-4deg)}.vx-belt-back{height:52px;margin-top:-26px;background:#4a2468;transform:rotate(5.5deg)}
-.vx-belt-run ul,.vx-belt-back p{display:flex;align-items:center;width:max-content;max-width:none;height:100%;margin:0;padding:0;list-style:none}.vx-belt-run li{flex:none;height:100%}
-.vx-belt-run li a{position:relative;display:grid;place-items:center;box-sizing:border-box;min-width:230px;height:100%;padding:0 40px;color:#1b1430;text-align:center;text-decoration:none}
-.vx-belt-run li a::after,.vx-belt-back span::after{content:"";position:absolute;right:-8px;top:50%;width:16px;height:16px;margin-top:-8px;background:#dca341;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
-.vx-belt-run li img{max-height:60px;max-width:190px;object-fit:contain}.vx-belt-run li b{text-shadow:none!important;white-space:nowrap;font:400 1.5rem/1.1 "Lilita One",sans-serif;letter-spacing:.02em}.vx-belt-run li a:focus-visible{outline:3px solid #4a2468;outline-offset:-8px}
-.vx-belt-back span{position:relative;flex:none;width:190px;text-align:center;white-space:nowrap;color:#ffd98a!important;text-shadow:none!important;font:400 1.05rem/1 "Lilita One",sans-serif;letter-spacing:.04em}@media (hover:hover){.vx-belt-run li a:hover b{text-decoration:underline;text-underline-offset:6px}}
 .vx-belt-stop{position:relative;display:none;width:max-content;margin:10px auto 0;color:var(--dim);cursor:pointer}.vx-belt-stop input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.vx-belt-stop span{display:block;padding:6px 14px;text-decoration:underline;text-underline-offset:4px}.vx-belt-stop input:focus-visible+span{outline:3px solid var(--cream);border-radius:8px}.vx-belt-stop input:checked+span{color:var(--cream);font-weight:700}
-@media (prefers-reduced-motion:no-preference){.vx-belt-stop{display:block}.vx-belt-run ul{animation:vx-ribbon var(--t,60s) linear infinite}.vx-belt-back p{animation:vx-ribbon 70s linear infinite reverse}@keyframes vx-ribbon{to{transform:translateX(-50%)}}
-.vx-belt:has(.vx-belt-stop input:checked,.vx-belt-run a:focus-visible) .vx-belt-x :is(ul,p){animation-play-state:paused}@media (hover:hover){.vx-belt-run:hover ul{animation-play-state:paused}}}
-@media (prefers-reduced-motion:reduce){.vx-belt .vx-belt-x{height:auto}.vx-belt .vx-belt-back{display:none}.vx-belt .vx-belt-run{position:static;height:auto;margin:14px 10px 0;padding:10px 30px;transform:none}.vx-belt-run ul{width:auto;height:auto;flex-wrap:wrap;justify-content:center}.vx-belt-run li{height:76px}.vx-belt-run li[aria-hidden]{display:none}@media (max-width:760px){.vx-belt .vx-belt-run{padding:6px 10px;clip-path:none;border-radius:14px}.vx-belt-run li{flex:0 0 50%;min-width:0;height:60px}.vx-belt .vx-belt-run li a{padding:0 8px}.vx-belt .vx-belt-run li b{font-size:1.02rem}.vx-belt-run li a::after{display:none}}}
+@media (prefers-reduced-motion:no-preference){.vx-belt-stop{display:block}}
 .vx-belt-note{max-width:1320px;margin:18px auto 0;padding-inline:var(--gap);text-align:center!important;color:var(--dim)}
 .vx-belt-note a{color:var(--cream);text-decoration:underline;text-underline-offset:4px}
-/* without movement the strip is one row that can be swiped; its cards used to be squeezed on top of each other */
 .vx-nb{white-space:nowrap}
 /* text begins at the left on every screen: only between 761 and 1179 wide was it still stretched to both edges, with words cut by hyphens */
 @media (min-width:761px) and (max-width:1179px){main p,footer p,main li>p,main dd{text-align:start;-webkit-hyphens:manual;hyphens:manual}}
@@ -215,7 +197,6 @@ main#page .legacy .emblem{margin-inline:auto;width:100%}main#page .legacy :is(he
 main#page .legacy .discs button{padding:36px 0 14px;justify-items:center}main#page .legacy .discs button::before{left:calc(50% - 12.5px)}main#page .legacy .discs::before{left:12.5%;right:12.5%;background:#ffc24d}
 main#page .legacy .nights{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:16px 12px;overflow:visible;margin-inline:0;padding:0}main#page .legacy .nights>*{width:auto;min-width:0}main#page .legacy .nights .top b{font-size:clamp(1rem,4.6vw,1.25rem);overflow-wrap:anywhere}
 .vx-ours .my-merch{padding-block:30px}
-.vx-belt-x{height:178px}.vx-belt-run,.vx-belt-back{left:4px;right:4px}.vx-belt-run{height:66px;margin-top:-33px;transform:rotate(-7deg)}.vx-belt-back{height:36px;margin-top:-18px;transform:rotate(11deg)}.vx-belt-run li a{min-width:0;padding:0 26px}.vx-belt-run li b{font-size:1.2rem}.vx-belt-run li img{max-height:46px;max-width:140px}.vx-belt-back span{width:150px;font-size:.9rem}
 /* under the painting: the two buttons side by side, and the map takes the full width below */
 .hero.home{grid-template:52px minmax(0,1fr)/minmax(0,1fr)!important}.hero.home .hud{max-height:none!important}
 /* Register and Enter festival side by side */

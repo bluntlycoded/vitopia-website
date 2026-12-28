@@ -56,4 +56,3 @@ html[data-mode="light"] .mbox { --primary: #EBC36B; --secondary: #642BFF; } html
 /* the second button by day: cream with the gold line */
 /* the zone cards stay dark by day, so their words stay light */
 html.light .zbig { color: #fff8ea; }
-html.light .vx-belt-back { background: #7a4aa3; }
