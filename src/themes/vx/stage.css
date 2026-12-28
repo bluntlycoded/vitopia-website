@@ -60,6 +60,8 @@ html[data-vx-zoom] .my-main { animation: vx-rise 1s cubic-bezier(.2, .8, .2, 1) 
   .vx-song .vx-eq { transition: transform .28s ease; }
   html[data-vx-tuck] .vx-song:not(:has(:focus-visible)) { --tuck: calc(48px + .75rem - 12px); transform: translateX(min(0px, calc(var(--pull, 0px) - var(--tuck)))); border-radius: 0 14px 14px 0; } /* --pull: how far a finger has drawn it out (pullable in Stage.tsx) */
   html[data-vx-tuck] .vx-song:not(:has(:focus-visible)) .vx-eq { transform: translate(16.5px, -7px) scale(.4, .7); }
+  /* put away, only 12 pixels of it show: unseen, its button reaches 48 pixels into the screen and a little above and below, so a finger on it or just beside it opens it */
+  .vx-song .vx-open { position: relative; } html[data-vx-tuck] .vx-song:not(:has(:focus-visible)) .vx-open::after { content: ""; position: absolute; inset: -6px -39px -6px 0; }
   /* the tab's little arrow: it can be pulled out */
   .vx-song::after { content: ""; position: absolute; right: 4px; bottom: 10px; box-sizing: border-box; width: 7px; height: 7px; border: solid #ffc24d; border-width: 2px 2px 0 0; rotate: 45deg; opacity: 0; pointer-events: none; transition: opacity .2s ease; } html[data-vx-tuck] .vx-song:not(:has(:focus-visible))::after { opacity: 1; }
   .vx-song { touch-action: pan-y; } html[data-vx-pulling] .vx-song { transition: none; } /* under the finger it follows at once */

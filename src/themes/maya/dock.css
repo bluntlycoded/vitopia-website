@@ -14,7 +14,7 @@
 @media (max-width: 374px) { .site:has(.dock-slot[data-home]) .vx-song { bottom: calc(var(--bar-h, calc(52px + .4rem)) + env(safe-area-inset-bottom) + 1.55rem); } }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .my-dock.my-dock .dock-slot > a, .my-dock.my-dock .dock-slot > .dock-home, .my-dock.my-dock .dock-slot[data-out] > a:not(.dock-home), .my-dock.my-dock .dock-slot[data-home] > .dock-home { transition: none; } }
 
-/* Phones: the song pill is a small record (song_label.webp is cut from song_disc.webp), its name, and a slanted gold cap with Play or Pause. How it opens, tucks and follows a finger is in vx/stage.css. */
+/* Phones: the song pill is a small record (song_label.webp is cut from song_disc.webp), its name, and a gold Play or Pause behind a slanted gold line. How it opens, tucks and follows a finger is in vx/stage.css. */
 @media (max-width: 760px) {
   [data-theme="maya"] .vx-song.vx-song { background: #11182c; border: 1.5px solid #ffbf50; box-shadow: 0 6px 16px #0009; color: #fff4df; }
   /* the record: black, two fine grooves, the picture as its label, a hole in the middle */
@@ -30,16 +30,15 @@
   html[data-vx-wide] [data-theme="maya"] .vx-song.vx-song b, [data-theme="maya"] .vx-song.vx-song:has(> button:last-child:focus-visible) b { display: block; position: absolute; left: 51px; top: 50%; width: 46px; translate: 0 -50%; font: 700 13px/15px var(--font-body), system-ui, sans-serif; text-align: left; text-decoration: none; white-space: normal; }
   /* no moving bars here: the turning record shows that it plays */
   [data-theme="maya"] .vx-song.vx-song .vx-eq { display: none; }
-  /* the cap */
+  /* the cap: navy like the pill, a slanted gold line, and Play or Pause in gold */
   [data-theme="maya"] .vx-song.vx-song > button:last-child { position: absolute; right: 0; top: 0; width: 45px; height: 45px; min-height: 0; margin: 0; padding: 0; border-radius: 0 22.5px 22.5px 0; font-size: 0; }
-  [data-theme="maya"] .vx-song.vx-song > button:last-child::before { inset: -1px -1px -1px 0; border-radius: 0 22.5px 22.5px 0; background: #ffbf50; clip-path: polygon(11px 0, 100% 0, 100% 100%, 0 100%); }
-  [data-theme="maya"] .vx-song.vx-song > button:last-child::after { inset: auto; left: 18px; top: 14px; width: 15px; height: 17px; background: #11182c; clip-path: polygon(0 0, 100% 50%, 0 100%); transition: none; }
-  /* playing: the cap goes quiet, navy with a slanted gold line and a gold Pause */
-  [data-theme="maya"] .vx-song.vx-song > button[aria-pressed="true"]:last-child::before { clip-path: polygon(11px 0, 12.6px 0, 1.6px 100%, 0 100%); }
-  [data-theme="maya"] .vx-song.vx-song > button[aria-pressed="true"]:last-child::after { background: #ffbf50; left: 17px; clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); }
+  [data-theme="maya"] .vx-song.vx-song > button:last-child::before { inset: -1px -1px -1px 0; border-radius: 0 22.5px 22.5px 0; background: #ffbf50; clip-path: polygon(11px 0, 12.6px 0, 1.6px 100%, 0 100%); }
+  [data-theme="maya"] .vx-song.vx-song > button:last-child::after { inset: auto; left: 18px; top: 14px; width: 15px; height: 17px; background: #ffbf50; clip-path: polygon(0 0, 100% 50%, 0 100%); transition: none; }
+  [data-theme="maya"] .vx-song.vx-song > button[aria-pressed="true"]:last-child::after { left: 17px; clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); }
+  /* some phones keep a tapped button "pointed at": its sign stays gold and in its place (buttons.css would paint it as dark as the pill, and lift it) */
+  [data-theme="maya"] .vx-song.vx-song > button:last-child:not(:disabled):hover { translate: none; } [data-theme="maya"] .vx-song.vx-song > button:last-child:not(:disabled):hover::after { background: #ffbf50; }
   /* VITopia Radio has the sound: its words in place of the sign */
   [data-theme="maya"] .vx-song.vx-song > button:disabled:last-child { opacity: 1; color: #fff4df; padding-left: 7px; font-size: 12px; line-height: 13px; white-space: normal; } [data-theme="maya"] .vx-song.vx-song > button:disabled:last-child::after { display: none; }
-  [data-theme="maya"] .vx-song.vx-song > button:disabled:last-child::before { clip-path: polygon(11px 0, 12.6px 0, 1.6px 100%, 0 100%); }
   /* put away: the record's own edge looks out from the side of the screen */
   html[data-vx-tuck] [data-theme="maya"] .vx-song.vx-song:not(:has(:focus-visible)) { border-radius: 99px; }
   [data-theme="maya"] .vx-song.vx-song::after { right: 5px; bottom: 19px; border-color: #ffbf50; }
