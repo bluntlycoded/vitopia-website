@@ -34,8 +34,8 @@ const ORBIT = `
 .vx-orbit small{display:block;font:600 .92rem/1.2 "Roboto Condensed Variable",system-ui,sans-serif;color:#ffc65c}.vx-orbit b{display:block;font:400 1.38rem/1.15 "Lilita One",sans-serif;letter-spacing:.01em;white-space:nowrap}
 .vx-orbit a:has(img){background:#fff8ea}.vx-orbit a:has(img) small{color:#6b4300}.vx-orbit a img{display:block;width:auto;height:auto;max-width:150px;max-height:48px;margin:3px auto 0;object-fit:contain}
 .vx-orbit a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}@media (hover:hover){.vx-orbit a:hover b{color:#ffc65c}}
-@media (max-width:760px){.vx-orbit{height:390px;--ry:146px;--rx:34.5cqw}.vx-orbit a{padding:7px 10px}.vx-orbit b{font-size:.9rem}.vx-orbit small{font-size:.8rem}.vx-orbit a img{max-width:92px;max-height:34px}.vx-orbit-sun{width:38cqw}}
-@media (max-width:374px){.vx-orbit{height:360px;--ry:134px}.vx-orbit a{padding:6px 7px}.vx-orbit b{font-size:.76rem}.vx-orbit small{font-size:.72rem}.vx-orbit a img{max-width:76px;max-height:28px}}
+@media (max-width:760px){.vx-orbit{height:236px;--ry:72px;--rx:35.5cqw}.vx-orbit a{padding:6px 7px}.vx-orbit b{font-size:.84rem}.vx-orbit small{font-size:.78rem}.vx-orbit a img{max-width:92px;max-height:34px}.vx-orbit-sun{width:33cqw}}
+@media (max-width:374px){.vx-orbit a{padding:5px}.vx-orbit b{font-size:.76rem}.vx-orbit small{font-size:.72rem}.vx-orbit a img{max-width:76px;max-height:28px}}
 @media (prefers-reduced-motion:no-preference){
 .vx-orbit li{animation:vx-orbit-x calc(var(--T)/2) cubic-bezier(.364,0,.636,1) calc(var(--p)*var(--T)) infinite alternate,vx-orbit-z var(--T) linear calc(var(--p)*var(--T)) infinite}.vx-orbit li span{animation:vx-orbit-y calc(var(--T)/2) cubic-bezier(.364,0,.636,1) calc(var(--p)*var(--T) - var(--T)*.25) infinite alternate}
 @keyframes vx-orbit-x{from{translate:calc(var(--rx)*-1) 0}to{translate:var(--rx) 0}}@keyframes vx-orbit-y{from{transform:translateY(calc(var(--ry)*-1)) scale(.7);opacity:.55}to{transform:translateY(var(--ry)) scale(1.06);opacity:1}}@keyframes vx-orbit-z{0%,49.9%{z-index:1}50%,100%{z-index:3}}

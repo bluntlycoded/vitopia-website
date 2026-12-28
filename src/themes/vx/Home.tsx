@@ -147,6 +147,7 @@ main .vx-ours :is(p,li>p,dd){text-align:inherit;hyphens:manual}
 .vx-ours .btn{text-transform:none;text-shadow:none;letter-spacing:normal;white-space:normal}
 .vx-belt{overflow:hidden}
 .vx-belt .rule{margin:0 auto;max-width:1320px;padding-inline:var(--gap)}
+/* phones: the heading in the middle with a line on each side, as on wide screens */@media (max-width:760px){main#page .vx-belt .rule{grid-template-columns:1fr auto 1fr;gap:12px}main#page .vx-belt .rule::before{display:block}main#page .vx-belt .rule h2{text-align:center;font-size:1.5rem}}@media (max-width:374px){main#page .vx-belt .rule{gap:8px}main#page .vx-belt .rule h2{font-size:1.2rem}}
 .vx-belt-stop{position:relative;display:none;width:max-content;margin:10px auto 0;color:var(--dim);cursor:pointer}.vx-belt-stop input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.vx-belt-stop span{display:block;padding:6px 14px;text-decoration:underline;text-underline-offset:4px}.vx-belt-stop input:focus-visible+span{outline:3px solid var(--cream);border-radius:8px}.vx-belt-stop input:checked+span{color:var(--cream);font-weight:700}
 @media (prefers-reduced-motion:no-preference){.vx-belt-stop{display:block}}
 .vx-belt-note{max-width:1320px;margin:18px auto 0;padding-inline:var(--gap);text-align:center!important;color:var(--dim)}
@@ -209,6 +210,7 @@ html,body{background:#0b1622!important}main#page{padding:0!important;margin:0!im
     <main id="page" tabIndex={-1} aria-label="The campus in 3D" suppressHydrationWarning />
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after) }} suppressHydrationWarning />
     <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+    <Haptics />
     <Boot src={M.js} home="/campus-map" />
   </>;
 }

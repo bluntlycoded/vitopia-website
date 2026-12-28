@@ -1,20 +1,31 @@
 "use client";
 import { useEffect } from "react";
-import { tap, tick, ticks } from "@/lib/haptics";
+import { tap, type TAPS } from "@/lib/haptics";
 
-// on the site's pages and inside Home's frame alike (its buttons stand outside .site)
-const PRESSED = '.btn:not(.btn-off, :disabled, [aria-disabled="true"]), .mode-switch, .go3d', OWN = ':is(.btn, .mode-switch, .enter):is(button[type="button"])';
-const REGISTER = 'a:is([href^="/registration"], [href*="/go/register"])';
+// the links that look or work like a button, on the site's pages and inside the frames of Home and the 3D campus alike (theirs stand outside .site)
+const REGISTER = ':is([href^="/registration"], [href*="/go/register"])', CARD = ".mc a, .zbig, .pcard, .cw-view, .vx-orbit a, .flag", MAIN = ".btn:not(.btn-quiet, .ghost), .clasp, .go3d";
+const BUTTONS = `a:is(${REGISTER}, ${CARD}, .btn, .clasp, .go3d, .my-brand, .foot-home, .my-dock a, .menu a):not(.btn-off, [aria-disabled="true"])`;
 
-/** The buttons answer a finger with one light tap (lib/haptics.ts); whatever leads to registration has a rhythm of its own, soft and then firm. Nothing that scrolls, hovers or repeats does. */
+/** Whether it leads to another page: not to a place on this one, a letter or a call. In a frame, "this page" is that of the site around it. */
+const leaves = (a: HTMLAnchorElement) => {
+  let here = location; try { here = parent.location; void here.pathname; } catch { here = location; }
+  return /^https?:$/.test(a.protocol) && (a.origin !== here.origin || a.pathname !== here.pathname);
+};
+const kindOf = (a: Element): keyof typeof TAPS => a.matches(REGISTER) ? "register" : a.matches(CARD) ? "card" : a.matches(MAIN) ? "main" : "link";
+
+/** A button that opens another page answers a finger with a tap of its kind (lib/haptics.ts); whatever leads to registration and passes beats like a heart. On phones it moves as it feels (data-go, buttons.css), and no page waits for it. All else is still: menus, filters, switches, scrolling. Mounted once in each document: the site's shell, the two frames (vx/Home.tsx) and the sports portal. */
 export function Haptics() {
   useEffect(() => {
     const off = new AbortController();
-    document.addEventListener("click", (e) => { if (!e.isTrusted || (e as PointerEvent).pointerType !== "touch" || !(e.target instanceof Element)) return; const on = (s: string) => (e.target as Element).closest(s); if (on(".enter")) tap("enter"); else if (on(REGISTER)) tap("register"); else if (on(PRESSED)) tap("button"); }, { signal: off.signal, capture: true });
-    if (!ticks()) return () => off.abort();
-    let raf = 0; const lay = () => { raf = 0; document.querySelectorAll<HTMLElement>(OWN).forEach(tick); }, seen = new MutationObserver(() => { raf ||= requestAnimationFrame(lay); });
-    const late = setTimeout(() => { lay(); seen.observe(document.body, { childList: true, subtree: true }); }, 1500); // after React has taken over the page
-    return () => { off.abort(); clearTimeout(late); cancelAnimationFrame(raf); seen.disconnect(); };
+    let moving: HTMLElement | null = null, done = 0;
+    const rest = () => { clearTimeout(done); moving?.removeAttribute("data-go"); moving = null; };
+    document.addEventListener("click", (e) => {
+      if (!e.isTrusted || !(e.target instanceof Element)) return;
+      const a = e.target.closest<HTMLAnchorElement>(BUTTONS); if (!a || !leaves(a)) return;
+      const kind = kindOf(a); if ((e as PointerEvent).pointerType === "touch") tap(kind);
+      rest(); void a.offsetWidth; moving = a; a.dataset.go = kind; done = window.setTimeout(rest, 700); // measured in between, so that a second press starts the movement anew
+    }, { signal: off.signal, capture: true });
+    return () => { off.abort(); rest(); };
   }, []);
   return null;
 }

@@ -31,6 +31,7 @@ export function Ours(props: ComponentProps<"div">) {
     const a = (e.target as Element).closest?.("a"); if (!a || a.target || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const u = new URL(a.href, location.href); if (u.origin !== location.origin || u.pathname === location.pathname) return;
     e.preventDefault(); e.stopPropagation();
+    if (u.pathname === "/" && window.parent !== window) { document.getElementById("totop")?.click(); return; }   // the logo at the foot: this is the home page already, so back to its top
     const site = window.parent !== window ? window.parent.__vx : undefined; if (site) site.go(u.pathname + u.search + u.hash); else location.assign(u.href);
   }} />;
 }
