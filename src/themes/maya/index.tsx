@@ -46,7 +46,7 @@ const follow = (g: { instagram: string; facebook: string; linkedin: string; yout
 const BAR = [["/about", "About"], ["/sponsors", "Sponsors"], ["/team", "Team"], ["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/contact", "Contact"]] as const;
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
   <><Haptics /><Press /><LettersRoll /><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
-    <header className="my-top"><HomeLink label="VITopia home" className="my-brand"><Image src="/art/mark-2027.webp" alt="VITopia" width={620} height={244} sizes="150px" preload /></HomeLink>
+    <header className="my-top"><HomeLink label="VITopia home" className="my-brand"><Image src="/art/mark-2027-top.webp" alt="VITopia" width={300} height={118} unoptimized preload fetchPriority="high" decoding="sync" /></HomeLink>
       <nav className="my-links" aria-label="Quick links, top">{BAR.map(([href, label]) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>
       <SiteLink href="/registration" className="btn my-reg">Register</SiteLink>{isVxHome(site) && <RadioButton />}
       <a className="my-uni" href={site.general.universityUrl} target="_blank" rel="noopener">{(["vitap", "vitap_red"] as const).map((f) => <Image key={f} src={`/art/${f}.webp`} alt="VIT-AP University" width={480} height={128} sizes="160px" />)}</a>{LIGHT_MODE && <ModeSwitch dark={c.bg} />}
