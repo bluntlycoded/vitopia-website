@@ -1,4 +1,7 @@
 /* The thread that draws the home page's painting (scene.js) and the drone's flight (flight.js). See thread.js for the page's side. */
+import { gpuOf } from '../../../src/lib/gpu.ts';
+import { ahead } from './picture.js';
+import { PICTURES, HOW } from './scene-pictures.js';
 const say = (part, d) => postMessage({ part, ...d }), now = {};
 let page = null, scene = null, flight = null, sized = null;
 
@@ -6,6 +9,7 @@ const PARTS = {
   scene: {
     async open({ canvas, reduced, env, size, hidden }) {
       Object.assign(now, { size, hidden, audio: null, seen: true, pointer: null }); page = env;
+      const p = PICTURES(env.small); ahead([size.w / Math.max(1, size.h) < 1.15 ? p.up : p.wide, ...p.cast], HOW);   // beside the 3D, not after it
       for (const k of ['webglcontextlost', 'webglcontextrestored']) canvas.addEventListener(k, () => say('scene', { does: k }));
       const { createScene } = await import('./scene.js');
       scene = await createScene(canvas, {
@@ -27,5 +31,9 @@ addEventListener('message', async ({ data: { part, does, value, n } }) => {
 });
 
 // the page hands over its canvases only after this: can this browser draw 3D here at all?
-let able = false; try { const gl = typeof requestAnimationFrame === 'function' && new OffscreenCanvas(1, 1).getContext('webgl2'); able = !!gl; gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* it cannot */ }
-postMessage({ able });
+let able = false, chip = null;
+try {
+  const open = o => (typeof requestAnimationFrame === 'function' ? new OffscreenCanvas(1, 1).getContext('webgl2', o) : null), good = open({ failIfMajorPerformanceCaveat: true }), gl = good ?? open();
+  able = !!gl; if (able) chip = gpuOf(good); gl?.getExtension('WEBGL_lose_context')?.loseContext();
+} catch { /* it cannot */ }
+postMessage({ able, chip }); if (able) import('./scene.js').catch(() => {});   // on its way before it is asked for

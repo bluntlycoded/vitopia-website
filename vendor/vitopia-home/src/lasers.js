@@ -13,17 +13,24 @@ const G = {
   S: ['10,2 8,0 2,0 0,2 0,6 2,8 8,8 10,10 10,14 8,16 2,16 0,14'], T: ['0,0 10,0', '5,0 5,16'], U: ['0,0 0,13 3,16 7,16 10,13 10,0'], V: ['0,0 5,16 10,0'], W: ['0,0 2.5,16 5,6 7.5,16 10,0'], Y: ['0,0 5,7 10,0', '5,7 5,16'],
 };
 const wide = c => (c === 'I' || c === ':' ? 4 : c === ' ' ? 5 : 10), long = (t, gap = 3) => [...t].reduce((n, c) => n + wide(c) + gap, -gap);
-const PEN = Object.fromEntries(Object.entries(G).map(([c, strokes]) => {
+// the big figures: every cut corner becomes a quarter of a circle
+const soften = p => p.flatMap((b, i) => {
+  const a = p[i - 1]; if (!a) return [b]; const dx = b[0] - a[0], dy = b[1] - a[1]; if (Math.abs(dx) !== Math.abs(dy) || Math.abs(dx) > 3) return [b];
+  const n = p[i - 2], m = p[i + 1], flatIn = n ? n[1] === a[1] : m ? m[0] === b[0] : true, c = flatIn ? [b[0], a[1]] : [a[0], b[1]];   // the corner that was cut off
+  return [1, 2, 3, 4].map(k => { const t = k / 4 * Math.PI / 2, u = 1 - Math.sin(t), v = 1 - Math.cos(t); return [c[0] + (a[0] - c[0]) * u + (b[0] - c[0]) * v, c[1] + (a[1] - c[1]) * u + (b[1] - c[1]) * v]; });
+});
+const pens = round => Object.fromEntries(Object.entries(G).map(([c, strokes]) => {
   const seg = []; let all = 0;
-  for (const s of strokes) { const p = s.split(' ').map(q => q.split(',').map(Number)); for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; all += Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push([a, b, all]); } }
+  for (const s of strokes) { let p = s.split(' ').map(q => q.split(',').map(Number)); if (round) p = soften(p); for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; all += Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push([a, b, all]); } }
   let was = 0; return [c, seg.map(([a, b, to]) => { const s = [a, b, was / all, to / all]; was = to / all; return s; })];
 }));
+const PEN = pens(false), SOFT = pens(true), pen = g => (g.small ? PEN : SOFT)[g.c];
 const GOLD = [1, .74, .25], TEAL = [.2, .9, .86], PINK = [1, .33, .62], VIOLET = [.62, .45, 1], HUE = [GOLD, TEAL, PINK, VIOLET];
 // where the lasers stand on the roof
 const WIDE = [[560, 424], [735, 424], [905, 424], [1075, 462], [1500, 464], [1680, 428], [1850, 428], [2010, 428]];
 const UPRIGHT = [[875, 221], [1010, 221], [1125, 222], [1236, 240], [1490, 240], [1600, 222], [1735, 221], [1865, 221]];   // the picture for upright screens
-let ROOF = WIDE; const SWEEP = 6, BEAMS = ROOF.length + SWEEP, MAX = 420;
-const WRITE = .55, NAME = 1.3, COUNT_FOR = 10, NAME_FOR = 5;   // seconds: a figure is written, the name is written; then how long each one stays
+let ROOF = WIDE; const SWEEP = 6, BEAMS = ROOF.length + SWEEP, MAX = 620;
+const WRITE = .34, NAME = 1, COUNT_FOR = 10, NAME_FOR = 5;   // seconds: a figure is written, the name is written; then how long each one stays
 
 const quad = () => new THREE.PlaneGeometry(2, 2);
 const line = `varying vec2 vP; varying float vL; varying vec3 vC;
@@ -36,12 +43,12 @@ export function makeLasers(scene, { start, reduced, wx = 0 }) {
   geo.instanceCount = 0;
   const flat = { transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide };
   const text = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...flat, uniforms: { uT }, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-    vertexShader: `attribute vec4 aAB, aPen; attribute vec3 aHue; uniform float uT; varying float vW, vNew; ${line}
+    vertexShader: `attribute vec4 aAB, aPen; attribute vec3 aHue; uniform float uT; varying float vW, vNew, vCut; ${line}
       void main(){ float k = clamp((uT - aPen.x) / aPen.w, 0., 1.), from = floor(aPen.y) / 1000., to = fract(aPen.y) * 1.001, f = clamp((k - from) / max(.001, to - from), 0., 1.);
-        vC = aHue; vW = aPen.z; vNew = exp(-max(0., uT - aPen.x - aPen.w) * 2.5); lay(aAB.xy, mix(aAB.xy, aAB.zw, f), vW * 3.6 * step(.0001, f)); }`,
-    fragmentShader: `varying vec2 vP; varying float vL, vW, vNew; varying vec3 vC;
-      void main(){ float d = length(vec2(max(0., max(-vP.x, vP.x - vL)), vP.y)) / vW; if (d > 3.6) discard; float core = 1. - smoothstep(.16, .42, d), body = 1. - smoothstep(.42, .66, d), glow = exp(-d * 1.25) * .62 * (1. - smoothstep(2.4, 3.6, d));
-        vec3 c = vC * max(body, glow) + (vec3(1.) - vC) * core * .82; gl_FragColor = vec4(c * (1. + .35 * vNew), 1.); }` }));
+        vC = aHue; vW = aPen.z; vNew = exp(-max(0., uT - aPen.x - aPen.w) * 2.5); vCut = f > .999 ? 1e6 : f * distance(aAB.xy, aAB.zw) - (f < .001 ? 1e6 : 0.); lay(aAB.xy, aAB.zw, vW * 3.6); }`,
+    fragmentShader: `varying vec2 vP; varying float vL, vW, vNew, vCut; varying vec3 vC;
+      void main(){ float d = length(vec2(max(0., max(-vP.x, vP.x - vL)), vP.y)) / vW; if (d > 3.6) discard; float lit = 1. - smoothstep(vCut - vW, vCut + vW, vP.x), tip = exp(-abs(vP.x - vCut) / vW) * (1. - smoothstep(.4, 1.6, d)); float core = 1. - smoothstep(.16, .42, d), body = 1. - smoothstep(.42, .66, d), glow = exp(-d * 1.15) * .72 * (1. - smoothstep(2.4, 3.6, d));
+        vec3 c = vC * max(body, glow) + (vec3(1.) - vC) * core * .82; gl_FragColor = vec4(c * mix(.3, 1. + .5 * vNew, lit) + mix(vC, vec3(1.), .7) * tip, 1.); }` }));
   const beams = { uFrom: { value: Array.from({ length: BEAMS }, () => new THREE.Vector2()) }, uTo: { value: Array.from({ length: BEAMS }, () => new THREE.Vector2()) }, uHue: { value: Array.from({ length: BEAMS }, () => new THREE.Vector3()) }, uLit: { value: new Float32Array(BEAMS) } };
   const bg = new THREE.InstancedBufferGeometry().copy(quad()); bg.setAttribute('aN', new THREE.InstancedBufferAttribute(Float32Array.from({ length: BEAMS }, (_, i) => i), 1)); bg.instanceCount = BEAMS;
   const rays = new THREE.Mesh(bg, new THREE.ShaderMaterial({ ...flat, uniforms: beams, blending: THREE.AdditiveBlending,
@@ -59,7 +66,7 @@ export function makeLasers(scene, { start, reduced, wx = 0 }) {
 
   let box = null, slots = [], mode = '', since = 0, shows = '', t = 0, slice = [];
   /* what is written now: each letter with its place, size and colour. room: { x0, x1, y0, y1, tall } */
-  const put = (list, str, x, y, u, up, hue, w) => { for (const c of str) { if (PEN[c]) list.push({ c, x, y, u, up, hue, w }); x += (wide(c) + 3) * u; } };
+  const put = (list, str, x, y, u, up, hue, w, small) => { for (const c of str) { if (PEN[c]) list.push({ c, x, y, u, up, hue, w, small }); x += (wide(c) + 3) * u; } };
   function name() {
     const l = [], { x0, x1, y0, y1, tall } = box, W = x1 - x0, H = y1 - y0, mid = (x0 + x1) / 2;
     if (tall) { const u = Math.min(W / long('VITOPIA'), H / 46), up = 1.2, h = 16 * u * up, u2 = u * 1.25, top = y0 + (H - h - 5 * u - 16 * u2 * up) / 2; put(l, 'VITOPIA', mid - long('VITOPIA') * u / 2, top, u, up, TEAL, u * 1.5); put(l, '27', mid - long('27') * u2 / 2, top + h + 5 * u, u2, up, GOLD, u2 * 1.5); return l; }
@@ -67,13 +74,13 @@ export function makeLasers(scene, { start, reduced, wx = 0 }) {
   }
   function count(v) {   // one line on every screen: days : hours : minutes : seconds, each with its word underneath
     const l = [], { x0, x1, y0, y1, tall } = box, sep = 10, all = v.reduce((n, s) => n + long(s), 0) + sep * 3, up = tall ? 1.55 : 1, u = Math.min((x1 - x0) / all, (y1 - y0) / (16 * up + 9.5), 10.5), h = 16 * u * up, s = Math.max(.27 * u, tall ? 2.7 : 0); let x = (x0 + x1) / 2 - all * u / 2; const y = y0 + (y1 - y0 - h - 9.5 * u) / 2;
-    v.forEach((d, i) => { put(l, d, x, y, u, up, HUE[i], u * (tall ? 1.75 : 1.45)); const word = ['DAYS', 'HOURS', 'MINS', 'SECS'][i], w = long(d) * u; put(l, word, x + (w - long(word, 4) * s) / 2, y + h + 5 * u, s, 1.05, HUE[i], Math.max(s * 1.9, 4)); x += w; if (i < 3) put(l, ':', x + (sep / 2 - 2) * u, y, u, up, [.9, .93, 1], u * 1.6); x += sep * u; });
+    v.forEach((d, i) => { put(l, d, x, y, u, up, HUE[i], u * (tall ? 1.95 : 1.7)); const word = ['DAYS', 'HOURS', 'MINS', 'SECS'][i], w = long(d) * u; put(l, word, x + (w - long(word, 4) * s) / 2, y + h + 5 * u, s, 1.05, HUE[i], Math.max(s * 1.9, 4), true); x += w; if (i < 3) put(l, ':', x + (sep / 2 - 2) * u, y, u, up, [.9, .93, 1], u * 1.6); x += sep * u; });
     return l;
   }
   const pad = n => String(n).padStart(2, '0');
   function write(want, now, dur) {
-    slots = want.map((g, i) => { const o = slots[i]; return o && o.c === g.c && o.x === g.x && o.y === g.y && o.u === g.u ? o : { ...g, at: reduced ? -99 : now + (dur === NAME ? i * .07 : 0), dur }; });
-    let n = 0; for (const g of slots) for (const [a, b, from, to] of PEN[g.c]) { if (n >= MAX) break;
+    slots = want.map((g, i) => { const o = slots[i]; return o && o.c === g.c && g.c !== ':' && o.x === g.x && o.y === g.y && o.u === g.u ? o : { ...g, at: reduced ? -99 : now + (dur === NAME ? i * .06 : 0), dur: g.c === ':' ? .01 : dur }; });   // the two dots flash with every second
+    let n = 0; for (const g of slots) for (const [a, b, from, to] of pen(g)) { if (n >= MAX) break;
       arr.aAB.setXYZW(n, g.x + a[0] * g.u, g.y + a[1] * g.u * g.up, g.x + b[0] * g.u, g.y + b[1] * g.u * g.up); arr.aHue.setXYZ(n, ...g.hue); arr.aPen.setXYZW(n, g.at, Math.round(from * 1000) + Math.min(.999, to / 1.001), g.w, g.dur); n++; }
     geo.instanceCount = n; for (const a of Object.values(arr)) a.needsUpdate = true;
     // each laser writes the letters over its own part of the roof
@@ -84,7 +91,7 @@ export function makeLasers(scene, { start, reduced, wx = 0 }) {
       [[r[0], r[1]], [L, B], [R, B]].forEach(([px, py], k) => { fanP.setXYZ(i * 3 + k, on ? px - 1288 : 0, on ? 530.5 - py : 0, 0); const o = k ? .012 : .3; fanC.setXYZ(i * 3 + k, ...hue.map(c => c * o)); }); });
     fanP.needsUpdate = fanC.needsUpdate = true;
   }
-  const spot = (g, k) => { const s = PEN[g.c].find(q => k <= q[3]) ?? PEN[g.c].at(-1), f = Math.min(1, Math.max(0, (k - s[2]) / Math.max(.001, s[3] - s[2]))); return [g.x + (s[0][0] + (s[1][0] - s[0][0]) * f) * g.u, g.y + (s[0][1] + (s[1][1] - s[0][1]) * f) * g.u * g.up]; };
+  const spot = (g, k) => { const s = pen(g).find(q => k <= q[3]) ?? pen(g).at(-1), f = Math.min(1, Math.max(0, (k - s[2]) / Math.max(.001, s[3] - s[2]))); return [g.x + (s[0][0] + (s[1][0] - s[0][0]) * f) * g.u, g.y + (s[0][1] + (s[1][1] - s[0][1]) * f) * g.u * g.up]; };
   return {
     lay(room) { box = room; ROOF = room.tall ? UPRIGHT : WIDE; slots = []; shows = ''; },
     get shows() { return shows; },

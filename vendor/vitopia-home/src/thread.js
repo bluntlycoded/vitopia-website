@@ -1,16 +1,16 @@
 /* Drawing on a thread of its own. The home page's painting and the drone's flight are drawn by thread-worker.js where the browser can do that, so
    the page never waits for a frame: with everything on one thread it stood still for up to 0.6 s at a time on a slow machine. Browsers without it
    (Safari before 17) run the very same scene.js and flight.js on the page, as before. */
-import { gpu } from '../../../src/lib/gpu.ts';
+import { gpu, tellGpu } from '../../../src/lib/gpu.ts';
 
 let started = null;
 /** The thread, or null where the browser cannot draw 3D off the page. */
 export const thread = () => started ??= new Promise(res => {
   if (typeof Worker === 'undefined' || !HTMLCanvasElement.prototype.transferControlToOffscreen) return res(null);
-  gpu();   // before the thread starts: two threads that open their first 3D at the same moment can lock each other out (seen in Chromium with ten pages open)
+  // the thread asks for the chip's name, so the page does not stand still while the driver starts. Nobody else opens 3D meanwhile: two threads that open their first 3D at the same moment can lock each other out (seen in Chromium with ten pages open)
   let w; try { w = new Worker(new URL('./thread-worker.js', import.meta.url), { type: 'module' }); } catch { return res(null); }
   const end = able => { clearTimeout(late); w.onmessage = w.onerror = null; if (!able) w.terminate(); res(able ? w : null); }, late = setTimeout(() => end(false), 6000);
-  w.onmessage = e => end(e.data.able); w.onerror = e => { e.preventDefault?.(); end(false); };
+  w.onmessage = e => { if (e.data.chip) tellGpu(e.data.chip); end(e.data.able); }; w.onerror = e => { e.preventDefault?.(); end(false); };
 });
 
 /** Calls to one part of the thread, answered in order of their number. */

@@ -2,16 +2,16 @@
 import { useSyncExternalStore } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSite } from "@/components/shared/SiteContext";
-import { gpu } from "@/lib/gpu";
+import { gpu, gpuReady, onGpu } from "@/lib/gpu";
 import type { Effect } from "@/lib/theme/definitions";
 
-const hasWebgl = () => gpu() !== "none"; // without a graphics chip the painted background is far smoother than a 3D one
+const hasWebgl = () => gpuReady() && gpu() !== "none"; // without a graphics chip the painted background is far smoother than a 3D one
 /** Dashboard previews are small and there are three at once in one page, so they stand still. */
 const isThumb = () => window.name === "theme-thumb";
 const noop = () => () => {};
 function deviceTier(): "high" | "low" {
   const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || n.connection?.saveData || gpu() !== "fine" ? "low" : "high";
+  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || n.connection?.saveData || !gpuReady() || gpu() !== "fine" ? "low" : "high";
 }
 export interface Quality {
   ready: boolean; reduced: boolean; webgl: boolean; tier: "high" | "low"; coarse: boolean; small: boolean;
@@ -26,8 +26,8 @@ export function useQuality(): Quality {
   const coarse = useMediaQuery("(pointer: coarse)");
   // a phone turned on its side is still a phone
   const small = useMediaQuery("(max-width: 767px), (pointer: coarse) and (max-height: 500px)");
-  const gl = useSyncExternalStore(noop, hasWebgl, () => false);
-  const device = useSyncExternalStore(noop, deviceTier, () => "low" as const);
+  const gl = useSyncExternalStore(onGpu, hasWebgl, () => false);
+  const device = useSyncExternalStore(onGpu, deviceTier, () => "low" as const);
   const thumb = useSyncExternalStore(noop, isThumb, () => false);
   const tier = config.performanceMode === "auto" ? device : config.performanceMode;
   const reduced = prefersReduced || config.animationIntensity === 0 || thumb; // three live scenes at once froze the Themes page

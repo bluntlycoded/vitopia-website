@@ -5,8 +5,12 @@ const TINY = 'AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAA
 const reads = () => avif ??= createImageBitmap(new Blob([Uint8Array.from(atob(TINY), c => c.charCodeAt(0))], { type: 'image/avif' })).then(() => true, () => false);
 const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); };
 
+const early = new Map();
+/** Asks for pictures ahead of time; bitmap() then finds them on their way. */
+export function ahead(names, how) { for (const n of names) if (!early.has(n)) { const p = bitmap(n, { small: true, ...how }); p.catch(() => {}); early.set(n, p); } }
 /** The picture as a bitmap, unpacked beside the work of whoever asked for it. small: it has an AVIF copy. */
 export async function bitmap(name, { small = false, ...how } = {}) {
+  const e = early.get(name); if (e) { early.delete(name); return e; }
   if (small && await reads()) try { return await createImageBitmap(await get(`/art/${name}.avif`), how); } catch { /* the WebP then */ }
   return createImageBitmap(await get(`/art/${name}.webp`), how);
 }

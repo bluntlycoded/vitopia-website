@@ -3,7 +3,7 @@
    2. the festival's film (welcome.js), once; the site opens when it ends. Skip intro jumps straight to the site. */
 import { gpu } from '../../../src/lib/gpu.ts';
 import { bitmap } from './picture.js';
-import { openFlight } from './thread.js';
+import { openFlight, thread } from './thread.js';
 import { openingFilm, keyIn } from './welcome.js';
 
 // ready: what to wait for before take-off. begun: the film is up. done: show the site.
@@ -19,7 +19,8 @@ export async function playIntro({ el, ready, begun, done, patience }) {
   el.querySelector('.skipb').onclick = finish; addEventListener('keydown', key);
   try {
     const img = await bitmap('flaglogo-2027', { small: true }); if (stop()) return;   // unpacked beside the page's own work, not in the middle of it
-    flight = await openFlight(el.querySelector('canvas'), { w: innerWidth, h: innerHeight, dpr: Math.min(devicePixelRatio, gpu() === 'fine' ? 2 : 1), img }); addEventListener('resize', size); size();
+    await thread();   // it knows the chip by then
+    if (stop()) return; flight = await openFlight(el.querySelector('canvas'), { w: innerWidth, h: innerHeight, dpr: Math.min(devicePixelRatio, gpu() === 'fine' ? 2 : 1), img }); addEventListener('resize', size); size();
     if (stop()) return; beat('dawn'); await Promise.all([ready, sleep(200)]); if (stop()) return; film.load();
     await flight.still(); await sleep(30); if (stop()) return; flying = true; el.classList.add('flying');   // only now: until the drone has been drawn once, the clock above still leads to the film
     await Promise.race([flight.fly(), sleep(15000)]); if (over) return;   // a drawing thread that has gone silent must not keep anybody here

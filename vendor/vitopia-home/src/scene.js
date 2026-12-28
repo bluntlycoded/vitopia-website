@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { bitmap } from './picture.js';
+import { PICTURES, HOW } from './scene-pictures.js';
 import { makeLasers } from './lasers.js';
 
 // on the page the browser's own <img> does it, which every version of Safari turns the right way up; on the thread there are none
-const SMALL = new Set(['night', 'night_2k', 'hero_dancer']);
 const picture = async name => {
   if (typeof document !== 'undefined') return new THREE.TextureLoader().loadAsync(`/art/${name}.webp`);
-  const t = new THREE.Texture(await bitmap(name, { small: SMALL.has(name), imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true; return t;
+  const t = new THREE.Texture(await bitmap(name, { small: true, ...HOW })); t.flipY = false; t.needsUpdate = true; return t;
 };
 
 /* The first screen, in artwork pixels: 2576 × 1061, origin top-left; the night sky goes on above that for tall screens.
@@ -116,10 +116,9 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
     t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; return t;
   };
   const hand = async t => { try { await t.image.decode?.(); } catch {} renderer.initTexture(t); await new Promise(r => setTimeout(r, 16)); };
-  const q = small ? '_2k' : '';
   // two pictures of Central Block: the wide one, and for upright screens one from further back, with the whole building over the people's heads and the red carpet between them
-  const PLATES = { wide: { file: `night${q}`, w: W, h: 721, bed: 880 }, up: { file: 'night-up', w: 1240, h: 860, bed: 480 } }, upright = () => { const b = env.size(); return b.w / Math.max(1, b.h) < 1.15; }, plate = k => (PLATES[k].tex ??= tex(PLATES[k].file));
-  const [, ...castTex] = await Promise.all([plate(upright() ? 'up' : 'wide'), ...CAST.map(c => tex(`hero_${c.key}`))]);
+  const PLATES = { wide: { file: PICTURES(small).wide, w: W, h: 721, bed: 880 }, up: { file: PICTURES(small).up, w: 1240, h: 860, bed: 480 } }, upright = () => { const b = env.size(); return b.w / Math.max(1, b.h) < 1.15; }, plate = k => (PLATES[k].tex ??= tex(PLATES[k].file));
+  const [, ...castTex] = await Promise.all([plate(upright() ? 'up' : 'wide'), ...PICTURES(small).cast.map(n => tex(n))]);
 
   const uT = { value: 0 }, flat = { transparent: true, depthWrite: false, depthTest: false };
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(W + 400, H - SKY), new THREE.ShaderMaterial({ ...flat, transparent: false, uniforms: { uT }, vertexShader: uvVert, fragmentShader: skyFrag }));
