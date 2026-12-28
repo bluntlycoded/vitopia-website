@@ -209,6 +209,7 @@ html,body{background:#0b1622!important}main#page{padding:0!important;margin:0!im
     <main id="page" tabIndex={-1} aria-label="The campus in 3D" suppressHydrationWarning />
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after) }} suppressHydrationWarning />
     <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+    <Haptics />
     <Boot src={M.js} home="/campus-map" />
   </>;
 }
