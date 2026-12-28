@@ -134,6 +134,11 @@ test("the opening is two seconds of the drone and then the film, once, and the s
   await clip.evaluate((f: HTMLVideoElement) => { f.currentTime = f.duration - 1; }); await expect(v.home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await expect(v.home.locator("#hero")).toBeVisible();
   await expect(v.page.locator(".vx-song").getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 10_000 }); await v.page.context().close();
 });
+for (const [net, plays] of [["3g", true], ["2g", false]] as const) test(`the opening's film on a line the browser takes for ${net}: ${plays ? "it plays" : "straight in"}`, async ({ browser }) => {
+  await mayaOn(browser); const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(), asked: string[] = []; page.on("request", (q) => { if (/opening(_m)?\.mp4/.test(q.url())) asked.push(q.url()); });
+  await page.addInitScript((type) => Object.defineProperty(navigator, "connection", { value: { effectiveType: type, saveData: false, addEventListener() {}, removeEventListener() {} } }), net); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"); await expect(home.locator("#intro")).toBeAttached({ timeout: 40_000 });
+  if (plays) await expect.poll(() => home.locator(".ofilm").evaluate((f: HTMLVideoElement) => f.currentTime), { timeout: 40_000 }).toBeGreaterThan(0.3); else { await expect(home.locator("#intro")).toHaveCount(0, { timeout: 40_000 }); expect(asked).toEqual([]); } await page.context().close();
+});
 for (const how of ["missing", "silent"]) test(`a ${how} film does not keep anybody in the opening`, async ({ browser }) => {
   await mayaOn(browser); const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await page.route(/opening(_m)?\.mp4/, (r) => (how === "missing" ? r.fulfill({ status: 404 }) : undefined)); await page.goto("/");
   const home = page.frameLocator("iframe.vx-frame"); await expect(home.locator("#intro")).toBeAttached({ timeout: 40_000 }); await expect(home.locator("#intro")).toHaveCount(0, { timeout: 60_000 }); await page.unrouteAll({ behavior: "ignoreErrors" }); await page.context().close();

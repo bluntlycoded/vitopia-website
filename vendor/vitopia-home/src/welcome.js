@@ -1,13 +1,14 @@
 /* The festival's film, the second half of the opening: it plays once, by itself, and the site opens when it ends.
    Browsers only allow sound after a visitor's first tap, so it starts with sound where that is allowed and silent where it
-   is not; a tap anywhere on it, or its Sound button, turns the sound on. Nobody can be kept here: Skip is always there, a slow
+   is not; a tap anywhere on it, or its Sound button, turns the sound on. Nobody can be kept here: Skip is always there, a very slow
    or metered connection goes straight in, and so does everybody when the film stands still for some seconds. */
 
 const PATIENCE = 7;   // seconds the picture may stand still, at the start or later, before the site opens without it
 
 export function openingFilm(el, done) {
   const film = el.querySelector('.ofilm'), sound = el.querySelector('.osound'), net = navigator.connection;
-  const slow = net?.saveData || /2g|3g/.test(net?.effectiveType ?? ''), file = Math.min(screen.width, screen.height) < 700 ? '/art/opening_m.mp4' : '/art/opening.mp4';
+  const slow = net?.saveData || /2g/.test(net?.effectiveType ?? ''), file = Math.min(screen.width, screen.height) < 700 ? '/art/opening_m.mp4' : '/art/opening.mp4';
+  // ("3g" is not counted: browsers guess it on many a first visit over a good line, and the watch below lets a truly slow one in)
   let clock = 0, first = null, still = 0, at = -1, over = false;
   const show = () => { sound.setAttribute('aria-pressed', String(!film.muted)); sound.querySelector('span').textContent = film.muted ? 'Tap for sound' : 'Sound on'; };
   const heard = on => { film.muted = !on; if (film.paused && !over) film.play().catch(() => {}); show(); };
