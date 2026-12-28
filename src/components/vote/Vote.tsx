@@ -7,6 +7,7 @@ import type { Board, Rack, Shirt as Design } from "@/lib/vote/server";
 import { Arena, Line, Order, Rules } from "./Duel";
 import { CLOSE, pictureUrl, RACK, SPOT } from "./pictures";
 import { Shirt, type Pose3D } from "./Shirt";
+import { warm } from "./troupe";
 import { ease, home, moving, rest, type Turn } from "./turn";
 
 const PLACES = ["1st", "2nd", "3rd"] as const, WORDS = ["first", "second", "third"] as const;
@@ -113,6 +114,9 @@ export function Vote() {
   }, [list, first, duel]);
   const leaf = (to: number) => { setPage(to); setNote(`Page ${to + 1} of ${pages}.`); rack.current?.scrollIntoView({ block: "start" }); rack.current?.querySelector("h2")?.focus({ preventScroll: true }); };
   const bout = duel ? fights[kind] : null;
+  // while the rules are read, or a vote is sent, what the next fight needs comes in: the 3D parts and the first two designs
+  const soon = duel && inside && round?.open ? (voted ? other : kind) : null, pair = soon ? (soon === kind ? list : me?.votes?.[soon].shirts ?? []) : [], early = pair.length > 1 && !(soon === kind && bout) ? pair.slice(0, 2).flatMap((d) => [d.back, d.front]).filter(Boolean).join(" ") : "";
+  useEffect(() => { if (!early || !soon) return; const t = setTimeout(() => { warm(soon); for (const u of early.split(" ")) new Image().src = pictureUrl(u, SPOT); }, 300); return () => clearTimeout(t); }, [early, soon]);
   const settled = (r: string) => {
     if (r === "counted") { setMe((m) => m && m.votes && { ...m, votes: { ...m.votes, [kind]: { ...m.votes[kind], vote: bout ? ranking(bout) : (picks as string[]) } } }); setKind(kind); save(NONE); setFights((f) => ({ ...f, [kind]: null })); setAsk(false); setWon(true); setNote("Your vote is in."); return; }
     setAsk(false); if (r === "already") { setKind(kind); save(NONE); setFights((f) => ({ ...f, [kind]: null })); setAgain((a) => [...a, kind]); setNote("You have already voted."); void load(base); return; }
@@ -148,14 +152,14 @@ export function Vote() {
         : voted ? <><Order list={mineOrder} look={setClose} />{other && <a className="vt-b vt-lock du-send" href={KIND[other].hash} onClick={() => { if (location.hash === KIND[other].hash) dispatchEvent(new Event("hashchange")); /* the address may say so already */ head.current?.focus({ preventScroll: true }); }}>Now the {KIND[other].many}</a>}</>
         : !round.open ? <Line list={list} look={setClose} />
         : n < 2 ? <p>The {many} are not here yet.</p>
-        : !bout ? <div className="du-intro"><div><h2>How it works</h2><Rules kind={kind} n={n} /></div><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setFights((f) => ({ ...f, [kind]: { order: list.map((d) => d.id), outs: [] } })); setNote(`Fight 1 of ${n - 1}.`); head.current?.focus({ preventScroll: true }); }}>Start the first fight</button></div>
+        : !bout ? <div className="du-intro"><div><h2>How it works</h2><Rules kind={kind} n={n} /></div><button type="button" className="vt-b vt-lock du-send" onClick={() => { setBad(""); setFights((f) => ({ ...f, [kind]: { order: list.map((d) => d.id), outs: [] } })); setNote(`Fight 1 of ${n - 1}.`); head.current?.focus({ preventScroll: true }); }}>Start the first fight</button></div>
         : done ? <><Order list={mineOrder} look={setClose} /><div className="vt-row du-send"><button type="button" className="vt-b vt-quiet" onClick={() => setFights((f) => ({ ...f, [kind]: { ...bout, outs: bout.outs.slice(0, -1) } }))}><Undo2 size={18} aria-hidden />Undo</button><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Send my vote</button></div></>
         : <Arena fights={bout} shirts={shirts} busy={!!close || help} look={setClose} rules={() => setHelp(true)} change={(f, said) => { setFights((x) => ({ ...x, [kind]: f })); setNote(said); }} />}
       <p className="sr-only" role="status">{note}</p>{won && <Confetti />}</div>
       {closer(playing && bout && !done ? of(now2!.sides.filter((x): x is string => !!x)) : [])}
       {help && <Sheet label="Rules" close={() => setHelp(false)}><h2>How it works</h2><Rules kind={kind} n={n} /><div className="vt-row"><button type="button" className="vt-b" onClick={() => setHelp(false)}>Back to the fight</button></div></Sheet>}
       {ask && done && bout && board && <Cast kind={kind} ballot={{ outs: bout.outs }} title="Send your vote?" siteKey={board.siteKey} base={base} email={me?.email ?? ""} settled={settled} close={() => setAsk(false)}>
-        <ol className="vt-final">{mineOrder.slice(0, 3).map((d) => <li key={d.id}><Still d={d} width={SPOT} /></li>)}</ol></Cast>}
+        <ol className="vt-final">{mineOrder.slice(0, 1).map((d) => <li key={d.id}><Still d={d} width={SPOT} /></li>)}</ol></Cast>}
     </main>;
   }
 

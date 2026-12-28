@@ -93,6 +93,7 @@ export class Studio {
       return (this.garments[kind] = { photo });
     })().catch((e) => { delete this.coming[kind]; throw e; })); // the next one asks again
   }
+  async warm(kind: Kind) { await this.garment(kind); }
   /** Plain cloth under studio lights, for designs that are only a print. It takes a moment to make, so it waits until one is needed. */
   private async weave(kind: Kind) {
     const { photo } = await this.garment(kind), mesh = new THREE.Mesh(photo.geometry, (this.plain ??= this.spin())); mesh.frustumCulled = mesh.visible = false; mesh.position.y = 0.07;

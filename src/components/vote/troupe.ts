@@ -1,4 +1,5 @@
 import { median } from "@/lib/pace";
+import type { Kind } from "@/lib/vote/kinds";
 import type { Look, Pose, Studio } from "./studio";
 
 /** Draws every shirt on the page with one clock, and only as much as this device can take.
@@ -26,6 +27,7 @@ export class Troupe {
     this.on.set(m.canvas, m); this.fit(m, m.canvas.clientWidth); this.eye.observe(m.canvas); this.size.observe(m.canvas);
     return () => { this.on.delete(m.canvas); this.eye.unobserve(m.canvas); this.size.unobserve(m.canvas); };
   }
+  warm(kind: Kind) { void this.studio.warm(kind).catch(() => {}); }
   wake() { if (!this.raf && !document.hidden && this.on.size) { this.before = 0; this.raf = requestAnimationFrame(this.tick); } }
   /** Times one real shirt, then settles how much this device draws. A poor result may only mean that the page was still busy, so it is timed once more a little later, and the better one counts. */
   private choose(m: Live, now: number) {
@@ -62,3 +64,5 @@ export class Troupe {
 let one: Promise<Troupe | null> | undefined;
 /** Loads the 3D parts after the page itself. Null means this device cannot show 3D, and the flat pictures stay. */
 export const troupe = () => (one ??= import("./studio").then(({ Studio }) => new Troupe(new Studio())).catch(() => null));
+/** Fetches the 3D parts and one model before they are needed. */
+export const warm = (kind: Kind) => void troupe().then((t) => t?.warm(kind));
