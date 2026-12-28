@@ -51,6 +51,12 @@ test("Maya's home page: its sponsors hang side by side for people who ask for le
   await p.locator(".menu-btn").click(); await p.locator("dialog.menu").getByRole("button", { name: "VITopia", exact: true }).click(); await p.locator("dialog.menu").getByRole("button", { name: "VITopia Radio" }).click(); await expect(p).toHaveURL(/\/$/); await expect(p.locator("dialog.menu")).toBeHidden(); await expect(home.locator("#radio")).toBeVisible();
   for (const [width, height] of [[1366, 640], [667, 375], [360, 640], [390, 844]] as const) { await p.setViewportSize({ width, height }); await home.locator("#radio [data-close]").click({ trial: true, timeout: 15_000 }); }
   await radio(false); await p.setViewportSize(was);
+  await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
+  await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
+});
+test("Maya's campus map: the line about a place stands under the 3D map, and walking the campus fills the screen until the back button", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const admin = await bossPage(browser), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p); await activate(admin, "Maya");
   // the line about a place stands under the 3D map, not on it, and follows the button pressed in the map
   await p.goto("/campus-map"); const line = p.locator(".vx-place"), map = p.frameLocator(".vx-campus iframe"), pick = (k: string) => p.evaluate((vxPlace) => postMessage({ vxPlace }, location.origin), k);
   await expect(line).toContainText("200 acres"); await expect(map.locator(".ctext h1")).toBeVisible({ timeout: 15_000 }); await expect(map.locator(".cfact")).toBeHidden();
@@ -63,8 +69,7 @@ test("Maya's home page: its sponsors hang side by side for people who ask for le
   // time goes by in there: without it the crowd stands still and the guided tour waits for ever
   const clock = () => map.locator(".onfoot").evaluate((e) => (e as unknown as { walk: { state: { clock: number } } }).walk.state.clock), began = await clock(); await expect.poll(clock, { timeout: 30_000 }).toBeGreaterThan(began + .5);
   await p.goBack(); await expect(map.locator(".onfoot")).toHaveCount(0); await expect(p.locator("html")).not.toHaveClass(/vx-walking/); await expect(p).toHaveURL(/campus-map$/);
-  await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
-  await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
+  await activate(admin, "Rangverse");
 });
 test("the wall of films and photos: a film is chosen, a photo opens large and turns, and the photos change by themselves until paused", async ({ browser }) => {
   test.setTimeout(240_000);

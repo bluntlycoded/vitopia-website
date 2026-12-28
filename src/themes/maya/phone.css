@@ -39,8 +39,12 @@
     & .results:not(:first-child) { margin-top: .9rem; } & .filters-fold { gap: .6rem; } & .filter-count { font-size: .92rem; }
     & .halves a { padding: .6rem .8rem; } & .halves span { font-size: .85rem; }
 
+    /* titles in the middle; the text under them set to both edges, its last line in the middle too. Answers to questions end where they began */
+    & .my-head, & .year-block > h2 { text-align: center; } & .my-head { justify-items: center; } & .sheet > h2 { justify-self: center; justify-content: center; text-align: center; }
+    & :is(.my-head p, .sheet > p, .archive-note) { text-align: justify; text-align-last: center; text-wrap: wrap; } & .sheet > :is(p, .btn, .actions, .logo-plate) { justify-self: center; } & .sheet > .actions { justify-content: center; } & .filter-count.filter-count { text-align: center; justify-self: center; } & .qa details p { text-align: justify; }
+
     /* event cards: a shorter picture, the facts on one line each, and Men and Women side by side, so the cards of a row are alike */
-    & .mcs { gap: 1.9rem; } & .mcs > section { gap: .8rem; } & .mcs > section > header { justify-items: start; text-align: left; gap: .1rem; } & .mcs > section > header h3 { font-size: 1.55rem; } & .mcs > section > header p { font-size: .92rem; opacity: .85; }
+    & .mcs { gap: 1.9rem; } & .mcs > section { gap: .8rem; } & .mcs > section > header { gap: .1rem; } & .mcs > section > header h3 { font-size: 1.55rem; } & .mcs > section > header p { font-size: .92rem; opacity: .85; }
     & .mc-list .mc-body { padding: .6rem .65rem .65rem; gap: .4rem; } & .mc-list .mc-body > :is(h3, h4) { font-size: 1.2rem; } & .mc-list .mc-facts { font-size: .8rem; } & .mc-list .mc-facts p { gap: .35rem; } & .mc-list .mc-facts svg { width: 13px; height: 13px; }
     & .mc-list .mc-in { grid-template-rows: auto 1fr; } & .mc-list .mc-body { grid-template-rows: auto 1fr auto; } & .mc-list .mc-body > ul { align-self: end; }
     & .mc-list .mc-body:not(.mc-one) > ul:not(:has(> li:nth-child(3))) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

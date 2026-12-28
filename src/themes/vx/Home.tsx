@@ -172,7 +172,10 @@ main#page .legacy :is(header p:not(.pick),.edsay p:not(.edgo)){text-align:justif
 /* phones: the same sections, packed for a thumb. What stood in a tall pile is a row to swipe, with the next one showing at the edge */
 @media (max-width:760px) and (orientation:portrait){
 main#page>section:not(.hero){padding-block:30px!important}
-main#page .rule{margin-bottom:18px}main#page .rule h2{font-size:1.75rem}
+main#page .rule{margin-bottom:18px}
+/* every section's title in the middle with a line on each side; its text set to both edges, the last line in the middle too, and its buttons under it */
+main#page>:not(.vx-belt) .rule{grid-template-columns:minmax(20px,1fr) auto minmax(20px,1fr);gap:12px}main#page .rule::before{display:block}main#page .rule h2{font-size:1.75rem;text-align:center;text-wrap:balance}
+main#page :is(.about,.cw) p:not(:has(>.btn)){text-align:justify;text-align-last:center;text-wrap:wrap;hyphens:manual;-webkit-hyphens:manual}main#page .cw h2{text-align:center;text-wrap:balance}main#page :is(.about p:has(>.btn),div.pmore){justify-content:center;text-align:center}main#page details.pmore>summary{margin-inline:auto}
 main#page :is(.zgrid,.nights){display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(var(--gap) * -1);padding:6px var(--gap);scroll-padding-inline:var(--gap)}
 main#page :is(.zgrid,.nights)::-webkit-scrollbar{display:none}
 main#page :is(.zgrid,.nights)>*{flex:none;scroll-snap-align:start;transform:none}
