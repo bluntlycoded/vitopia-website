@@ -195,12 +195,12 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
   env.onPointer((x, y) => { ptr.x = x; ptr.y = y; });
 
   // ---- loop
-  let last = performance.now(), t = 0, beat = 0, visible = true, asleep = false, slow = 0, seen = 0, prev = 0, energy = .25; const dm = new THREE.Object3D();
+  let last = performance.now(), t = 0, beat = 0, visible = true, asleep = false, slow = 0, seen = 0, prev = 0, half = false, energy = .25; const dm = new THREE.Object3D();
   function tick(now) {
     requestAnimationFrame(tick);
     if (!visible || asleep || env.hidden()) { last = now; prev = 0; return; }
-    if ((small || env.weak) && now - last < (env.plain ? 62 : 28)) return;                         // 30 frames a second is plenty here and leaves the phone free to scroll
-    if (prev && ++seen > 20) { slow = now - prev > 45 ? slow + 1 : Math.max(0, slow - .34); if (slow > 14 && dpr > low) { dpr = Math.max(low, dpr * .78); renderer.setPixelRatio(dpr); resize(); slow = 0; seen = 0; } } prev = now;
+    if ((small || env.weak) && now - last < (env.plain ? 62 : half ? 28 : 13)) return;   // up to 60 a second on phones and weak laptops, so the lasers glide; 30 on those that cannot keep that up
+    if (prev && ++seen > 20) { slow = now - prev > (half || !(small || env.weak) ? 45 : 24) ? slow + 1 : Math.max(0, slow - .34); if (slow > 14 && !half && (small || env.weak)) { half = true; slow = 0; seen = 0; } else if (slow > 14 && dpr > low) { dpr = Math.max(low, dpr * .78); renderer.setPixelRatio(dpr); resize(); slow = 0; seen = 0; } } prev = now;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     const a = getAudio(), still = reduced ? 0 : 1;
     if (!reduced) { t += dt; beat += dt * (a ? a.bpm : 96) / 120; }

@@ -29,8 +29,8 @@ const GOLD = [1, .74, .25], TEAL = [.2, .9, .86], PINK = [1, .33, .62], VIOLET =
 // where the lasers stand on the roof
 const WIDE = [[560, 424], [735, 424], [905, 424], [1075, 462], [1500, 464], [1680, 428], [1850, 428], [2010, 428]];
 const UPRIGHT = [[875, 221], [1010, 221], [1125, 222], [1236, 240], [1490, 240], [1600, 222], [1735, 221], [1865, 221]];   // the picture for upright screens
-let ROOF = WIDE; const SWEEP = 6, BEAMS = ROOF.length + SWEEP, MAX = 620;
-const WRITE = .34, NAME = 1, COUNT_FOR = 10, NAME_FOR = 5;   // seconds: a figure is written, the name is written; then how long each one stays
+let ROOF = WIDE; const SWEEP = 6, TEAM = 36, BEAMS = TEAM + SWEEP, MAX = 760;   // TEAM: the lasers that write; several share every figure
+const WRITE = .5, NAME = 1.15, COUNT_FOR = 10, NAME_FOR = 5;   // seconds: a figure is written, the name is written; then how long each one stays
 
 const quad = () => new THREE.PlaneGeometry(2, 2);
 const line = `varying vec2 vP; varying float vL; varying vec3 vC;
@@ -43,28 +43,26 @@ export function makeLasers(scene, { start, reduced, wx = 0 }) {
   geo.instanceCount = 0;
   const flat = { transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide };
   const text = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...flat, uniforms: { uT }, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-    vertexShader: `attribute vec4 aAB, aPen; attribute vec3 aHue; uniform float uT; varying float vW, vNew, vCut; ${line}
-      void main(){ float k = clamp((uT - aPen.x) / aPen.w, 0., 1.), from = floor(aPen.y) / 1000., to = fract(aPen.y) * 1.001, f = clamp((k - from) / max(.001, to - from), 0., 1.);
-        vC = aHue; vW = aPen.z; vNew = exp(-max(0., uT - aPen.x - aPen.w) * 2.5); vCut = f > .999 ? 1e6 : f * distance(aAB.xy, aAB.zw) - (f < .001 ? 1e6 : 0.); lay(aAB.xy, aAB.zw, vW * 3.6); }`,
-    fragmentShader: `varying vec2 vP; varying float vL, vW, vNew, vCut; varying vec3 vC;
-      void main(){ float d = length(vec2(max(0., max(-vP.x, vP.x - vL)), vP.y)) / vW; if (d > 3.6) discard; float lit = 1. - smoothstep(vCut - vW, vCut + vW, vP.x), tip = exp(-abs(vP.x - vCut) / vW) * (1. - smoothstep(.4, 1.6, d)); float core = 1. - smoothstep(.16, .42, d), body = 1. - smoothstep(.42, .66, d), glow = exp(-d * 1.15) * .72 * (1. - smoothstep(2.4, 3.6, d));
-        vec3 c = vC * max(body, glow) + (vec3(1.) - vC) * core * .82; gl_FragColor = vec4(c * mix(.3, 1. + .5 * vNew, lit) + mix(vC, vec3(1.), .7) * tip, 1.); }` }));
-  const beams = { uFrom: { value: Array.from({ length: BEAMS }, () => new THREE.Vector2()) }, uTo: { value: Array.from({ length: BEAMS }, () => new THREE.Vector2()) }, uHue: { value: Array.from({ length: BEAMS }, () => new THREE.Vector3()) }, uLit: { value: new Float32Array(BEAMS) } };
-  const bg = new THREE.InstancedBufferGeometry().copy(quad()); bg.setAttribute('aN', new THREE.InstancedBufferAttribute(Float32Array.from({ length: BEAMS }, (_, i) => i), 1)); bg.instanceCount = BEAMS;
-  const rays = new THREE.Mesh(bg, new THREE.ShaderMaterial({ ...flat, uniforms: beams, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute float aN; uniform vec2 uFrom[${BEAMS}], uTo[${BEAMS}]; uniform vec3 uHue[${BEAMS}]; uniform float uLit[${BEAMS}]; varying float vO, vFar; ${line}
-      void main(){ int i = int(aN + .5); vC = uHue[i]; vO = uLit[i]; vFar = step(${ROOF.length}., aN + .5); lay(uFrom[i], uTo[i], 34.); }`,
+    vertexShader: `attribute vec4 aAB, aPen; attribute vec3 aHue; uniform float uT; varying float vW, vNew, vK; varying vec2 vS; ${line}
+      void main(){ float k = clamp((uT - aPen.x) / aPen.w, 0., 1.); k = k * k * (3. - 2. * k); float from = floor(aPen.y) / 1000., to = fract(aPen.y) * 1.001;
+        vC = aHue; vW = aPen.z; vNew = exp(-max(0., uT - aPen.x - aPen.w) * 2.5); vK = k * 1.9; lay(aAB.xy, aAB.zw, vW * 3.6); vS = vec2(from, to); }`,
+    fragmentShader: `varying vec2 vP; varying float vL, vW, vNew, vK; varying vec2 vS; varying vec3 vC;
+      void main(){ float d = length(vec2(max(0., max(-vP.x, vP.x - vL)), vP.y)) / vW; if (d > 3.6) discard; float lit = 1. - smoothstep(vK - .85, vK, mix(vS.x, vS.y, clamp(vP.x / max(.01, vL), 0., 1.)));   /* the light runs along the stroke with a soft front */ float core = 1. - smoothstep(.16, .42, d), body = 1. - smoothstep(.42, .66, d), glow = exp(-d * 1.15) * .72 * (1. - smoothstep(2.4, 3.6, d));
+        vec3 c = vC * max(body, glow) + (vec3(1.) - vC) * core * .82; gl_FragColor = vec4(c * mix(.36, 1. + .3 * vNew, lit), 1.); }` }));
+  const bg = new THREE.InstancedBufferGeometry().copy(quad()), ray = {}; for (const [k, n] of [['aFrom', 2], ['aTo', 2], ['aTint', 3], ['aLit', 2]]) { ray[k] = new THREE.InstancedBufferAttribute(new Float32Array(BEAMS * n), n).setUsage(THREE.DynamicDrawUsage); bg.setAttribute(k, ray[k]); }
+  bg.instanceCount = BEAMS;
+  const rays = new THREE.Mesh(bg, new THREE.ShaderMaterial({ ...flat, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec2 aFrom, aTo, aLit; attribute vec3 aTint; varying float vO, vFar; ${line}
+      void main(){ vC = aTint; vO = aLit.x; vFar = aLit.y; lay(aFrom, aTo, vO > .002 ? mix(20., 34., vFar) : 0.); }`,
     fragmentShader: `varying vec2 vP; varying float vL, vO, vFar; varying vec3 vC;
-      void main(){ float x = clamp(vP.x / max(vL, 1.), 0., 1.), over = max(0., max(-vP.x, vP.x - vL)), d = length(vec2(over, vP.y)), w = mix(1.7, 5.5 + 13. * x, vFar);
+      void main(){ float x = clamp(vP.x / max(vL, 1.), 0., 1.), over = max(0., max(-vP.x, vP.x - vL)), d = length(vec2(over, vP.y)), w = mix(2.1, 5.5 + 13. * x, vFar);
         float ray = (1. - smoothstep(w * .3, w, d)) * mix(.85, .16, vFar) + exp(-d / (w * 2.6)) * mix(.4, .13, vFar);
         float src = exp(-length(vP) / 8.), hit = (1. - vFar) * exp(-length(vP - vec2(vL, 0.)) / 7.);
-        vec3 c = vC * (ray * mix(1., .5, x) * mix(1., (1. - x), vFar) * (1. - smoothstep(24., 34., d))) + mix(vC, vec3(1.), .6) * (src * .9 + hit * 1.1); gl_FragColor = vec4(c * vO, 1.); }` }));
-  // the soft sheet of light between each laser and the piece of the sky it writes in
-  const fanP = new THREE.BufferAttribute(new Float32Array(ROOF.length * 9), 3), fanC = new THREE.BufferAttribute(new Float32Array(ROOF.length * 9), 3), fg = new THREE.BufferGeometry(); fg.setAttribute('position', fanP); fg.setAttribute('color', fanC);
-  const fans = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ ...flat, vertexColors: true, blending: THREE.AdditiveBlending }));
-  [fans, rays, text].forEach((m, i) => { m.frustumCulled = false; m.renderOrder = 1 + i * .1; scene.add(m); });
+        vec3 c = vC * (ray * mix(1., .7, x) * mix(1., (1. - x), vFar) * (1. - smoothstep(mix(12., 24., vFar), mix(20., 34., vFar), d))) + mix(vC, vec3(1.), .6) * (src * .9 + hit * 1.1); gl_FragColor = vec4(c * vO, 1.); }` }));
+  [rays, text].forEach((m, i) => { m.frustumCulled = false; m.renderOrder = 1 + i * .1; scene.add(m); });
 
-  let box = null, slots = [], mode = '', since = 0, shows = '', t = 0, slice = [];
+  let box = null, slots = [], mode = '', since = 0, shows = '', t = 0, team = [];
+  const ends = new Float32Array(TEAM * 3), ease = k => k * k * (3 - 2 * k);   // where each laser points now, and how bright it is
   /* what is written now: each letter with its place, size and colour. room: { x0, x1, y0, y1, tall } */
   const put = (list, str, x, y, u, up, hue, w, small) => { for (const c of str) { if (PEN[c]) list.push({ c, x, y, u, up, hue, w, small }); x += (wide(c) + 3) * u; } };
   function name() {
@@ -80,16 +78,17 @@ export function makeLasers(scene, { start, reduced, wx = 0 }) {
   const pad = n => String(n).padStart(2, '0');
   function write(want, now, dur) {
     slots = want.map((g, i) => { const o = slots[i]; return o && o.c === g.c && g.c !== ':' && o.x === g.x && o.y === g.y && o.u === g.u ? o : { ...g, at: reduced ? -99 : now + (dur === NAME ? i * .06 : 0), dur: g.c === ':' ? .01 : dur }; });   // the two dots flash with every second
-    let n = 0; for (const g of slots) for (const [a, b, from, to] of pen(g)) { if (n >= MAX) break;
-      arr.aAB.setXYZW(n, g.x + a[0] * g.u, g.y + a[1] * g.u * g.up, g.x + b[0] * g.u, g.y + b[1] * g.u * g.up); arr.aHue.setXYZ(n, ...g.hue); arr.aPen.setXYZW(n, g.at, Math.round(from * 1000) + Math.min(.999, to / 1.001), g.w, g.dur); n++; }
+    // every big figure is written by a team: each laser has its own stretch of the pen's way, and all of them start together
+    const large = slots.filter(g => g.c !== ':' && !g.small), per = Math.max(2, Math.min(box.tall ? 3 : 4, Math.floor(TEAM / Math.max(1, large.length)))); let n = 0;
+    for (const g of slots) { const P = g.small || g.c === ':' ? 1 : per; for (const [a, b, from, to] of pen(g)) for (let p = Math.floor(from * P + 1e-6); p < P && p / P < to - 1e-6; p++) {
+      if (n >= MAX) break; const A = Math.max(from, p / P), B = Math.min(to, (p + 1) / P), at = k => { const f = (k - from) / Math.max(1e-6, to - from); return [g.x + (a[0] + (b[0] - a[0]) * f) * g.u, g.y + (a[1] + (b[1] - a[1]) * f) * g.u * g.up]; };
+      arr.aAB.setXYZW(n, ...at(A), ...at(B)); arr.aHue.setXYZ(n, ...g.hue); const way = v => (p % 2 ? 1 - v : v);   /* neighbours start from the same point and draw apart, so the light has no breaks */ arr.aPen.setXYZW(n, g.at, Math.round(way(A * P - p) * 1000) + Math.max(0, Math.min(.999, way(B * P - p) / 1.001)), g.w, g.dur); n++; } }
     geo.instanceCount = n; for (const a of Object.values(arr)) a.needsUpdate = true;
-    // each laser writes the letters over its own part of the roof
+    // the lasers stand side by side along the whole roof, and each figure has the ones below it
     const big = slots.filter(g => g.c !== ':' && g.u > .5 * Math.max(...slots.map(q => q.u))), x = g => g.x + g.u * 5;
     const row = [...big].sort((a, b) => x(a) - x(b)), lit = ROOF.filter(r => r[0] > box.v0 + 8 && r[0] < box.v1 - 8);
-    slice = ROOF.map(r => { const i = lit.indexOf(r); if (i < 0) return []; const a = Math.floor(i * row.length / lit.length), b = Math.max(a + 1, Math.floor((i + 1) * row.length / lit.length)); return row.slice(a, b); });
-    ROOF.forEach((r, i) => { const s = slice[i], on = s.length > 0, L = on ? Math.min(...s.map(g => g.x)) : 0, R = on ? Math.max(...s.map(g => g.x + g.u * 10)) : 0, B = on ? Math.max(...s.map(g => g.y + 16 * g.u * g.up)) : 0, hue = on ? s[0].hue : GOLD;
-      [[r[0], r[1]], [L, B], [R, B]].forEach(([px, py], k) => { fanP.setXYZ(i * 3 + k, on ? px - 1288 : 0, on ? 530.5 - py : 0, 0); const o = k ? .012 : .3; fanC.setXYZ(i * 3 + k, ...hue.map(c => c * o)); }); });
-    fanP.needsUpdate = fanC.needsUpdate = true;
+    const roof = f => { const X = lit[0][0] + (lit.at(-1)[0] - lit[0][0]) * Math.min(1, Math.max(0, f)), i = Math.max(1, lit.findIndex(r => r[0] >= X)), [a, b] = [lit[i - 1], lit[i]]; return [X, a[1] + (b[1] - a[1]) * (X - a[0]) / Math.max(1, b[0] - a[0])]; };
+    team = lit.length < 2 ? [] : row.flatMap((g, i) => Array.from({ length: per }, (_, p) => ({ g, p, per, from: roof((i * per + p + .5) / (row.length * per)) }))).slice(0, TEAM);
   }
   const spot = (g, k) => { const s = pen(g).find(q => k <= q[3]) ?? pen(g).at(-1), f = Math.min(1, Math.max(0, (k - s[2]) / Math.max(.001, s[3] - s[2]))); return [g.x + (s[0][0] + (s[1][0] - s[0][0]) * f) * g.u, g.y + (s[0][1] + (s[1][1] - s[0][1]) * f) * g.u * g.up]; };
   return {
@@ -100,9 +99,16 @@ export function makeLasers(scene, { start, reduced, wx = 0 }) {
       if (!mode) { mode = 'count'; since = t; } if (reduced ? false : t - since > (mode === 'count' ? COUNT_FOR : NAME_FOR)) { mode = mode === 'count' ? 'name' : 'count'; since = t; } if (!left) mode = 'name';
       const v = [Math.floor(left / 864e5), Math.floor(left / 36e5) % 24, Math.floor(left / 6e4) % 60, Math.floor(left / 1e3) % 60].map(pad), say = mode === 'name' ? 'VITOPIA 27' : v.join(':');
       if (say !== shows) { if (mode !== was) slots = []; shows = say; write(mode === 'name' ? name() : count(v), t, mode === 'name' ? NAME : WRITE); }
-      ROOF.forEach((r, i) => { const s = slice[i] ?? [], to = beams.uTo.value[i]; beams.uFrom.value[i].set(...r); beams.uLit.value[i] = s.length ? .8 + .2 * Math.sin(t * 7 + i * 2) : 0; if (!s.length) return;
-        const fresh = s.find(g => t - g.at < g.dur && t >= g.at), turn = t * .55 + i * .37, g = fresh ?? s[Math.floor(turn) % s.length], k = fresh ? (t - g.at) / g.dur : reduced ? .5 : turn % 1; to.set(...spot(g, k)); beams.uHue.value[i].set(...g.hue); });
-      for (let i = 0; i < SWEEP; i++) { const n = ROOF.length + i, r = ROOF[Math.round(i * (ROOF.length - 1) / (SWEEP - 1))], a = -Math.PI / 2 + Math.sin(t * .3 + i * 1.3) * .5 + (i - 2.5) * .13, len = box.tall ? 1700 : 900; beams.uFrom.value[n].set(...r); beams.uTo.value[n].set(r[0] + Math.cos(a) * len, r[1] + Math.sin(a) * len); beams.uHue.value[n].set(...HUE[i % 4]); beams.uLit.value[n] = .55 + .5 * energy; }
+      for (let i = 0; i < TEAM; i++) {
+        const m = team[i]; if (!m) { ends[i * 3 + 2] = 0; ray.aLit.setXY(i, 0, 0); continue; }
+        // while its figure is being written a laser draws its own stretch; afterwards it glides to and fro along it, dimmer
+        const { g, p, per } = m, age = t - g.at, busy = age >= 0 && age < g.dur, k = busy ? ease(age / g.dur) : reduced ? .5 : .5 + .5 * Math.cos((age - g.dur) * (1.1 + .13 * p) + (age < 0 ? Math.PI : 0)), [X, Y] = spot(g, (p + Math.min(.999, Math.max(.001, p % 2 ? 1 - k : k))) / per);
+        const fresh = !ends[i * 3 + 2], pull = fresh ? 1 : 1 - Math.exp(-dt * (busy ? 34 : 12)), o = i * 3; ends[o] += (X - ends[o]) * pull; ends[o + 1] += (Y - ends[o + 1]) * pull;
+        const want = busy ? 1 : age < 0 ? .3 : .62; ends[o + 2] += (want - ends[o + 2]) * (reduced ? 1 : 1 - Math.exp(-dt * (want > ends[o + 2] ? 26 : 5)));
+        ray.aFrom.setXY(i, ...m.from); ray.aTo.setXY(i, ends[o], ends[o + 1]); ray.aTint.setXYZ(i, ...g.hue); ray.aLit.setXY(i, Math.max(.004, ends[o + 2]), 0);
+      }
+      for (let i = 0; i < SWEEP; i++) { const n = TEAM + i, r = ROOF[Math.round(i * (ROOF.length - 1) / (SWEEP - 1))], a = -Math.PI / 2 + Math.sin(t * .3 + i * 1.3) * .5 + (i - 2.5) * .13, len = box.tall ? 1700 : 900; ray.aFrom.setXY(n, ...r); ray.aTo.setXY(n, r[0] + Math.cos(a) * len, r[1] + Math.sin(a) * len); ray.aTint.setXYZ(n, ...HUE[i % 4]); ray.aLit.setXY(n, .55 + .5 * energy, 1); }
+      for (const a of Object.values(ray)) a.needsUpdate = true;
     },
   };
 }

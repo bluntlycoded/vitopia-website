@@ -30,14 +30,14 @@ function useRest(built: boolean) {
 const FOLLOW = 11; // how closely the flight keeps to the scroll. At 2.6 the wheels came trailing about a second behind the page
 function Rig({ motion }: { motion: number }) {
   const pointer = useRef({ x: 0, y: 0 });
-  useEffect(() => { const m = (e: PointerEvent) => { pointer.current = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; }; window.addEventListener("pointermove", m, { passive: true }); return () => window.removeEventListener("pointermove", m); }, []);
+  useEffect(() => { const m = (e: PointerEvent) => { if (e.pointerType === "touch") return; /* a finger scrolls: the sky must not swing after it */ pointer.current = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; }; window.addEventListener("pointermove", m, { passive: true }); return () => window.removeEventListener("pointermove", m); }, []);
   useFrame(({ camera }, dt) => {
     // the home page scrolls inside its own frame (themes/vx/Stage.tsx), which reports how far down it is here
     const max = document.documentElement.scrollHeight - innerHeight, own = (window as Window & { __vxScroll?: number }).__vxScroll;
     const p = own ?? (max > 0 ? Math.min(scrollY / max, 1) : 0), d = Math.min(dt, 0.05);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, 9 + (END - 9) * p * motion, FOLLOW, d);
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, Math.sin(p * 7) * 1.1 * motion + pointer.current.x * 1.4 * motion, 2, d);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, Math.cos(p * 5) * 0.4 - pointer.current.y * 0.9 * motion, 2, d);
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, Math.sin(p * 7) * 1.1 * motion + pointer.current.x * 1.4 * motion, 5, d);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, Math.cos(p * 5) * 0.4 - pointer.current.y * 0.9 * motion, 5, d);
     camera.lookAt(camera.position.x * 0.4, camera.position.y * 0.3, camera.position.z - 12);
   });
   return null;
@@ -142,28 +142,28 @@ function Hush({ color }: { color: string }) {
 }
 /**
  * Times real frames once loading has settled and asks for a lighter picture when this device cannot keep up.
- * On phones it also calls for the pictures: 30 a second at rest, all of them while the page moves.
+ * On phones it also draws the pictures itself: every one, or 30 a second at rest where the chip is weak. (Asking for them with invalidate() drew every second one,
+ * so the sky dragged behind the page.)
  * While the sky rests (useRest) none are drawn, and none are timed.
  */
 function PaceKeeper({ pace, page, half, rest, onPace }: { pace: Pace; page: string; half: boolean; rest: boolean; onPace: (p: Pace) => void }) {
-  const draw = useThree((s) => s.invalidate), keep = useRef(onPace); useEffect(() => { keep.current = onPace; }, [onPace]);
+  const draw = useThree((s) => s.advance), clock = useThree((s) => s.clock), keep = useRef(onPace); useEffect(() => { keep.current = onPace; }, [onPace]);
   const seen = useRef({ from: 0, last: 0, frames: [] as number[] });
   useEffect(() => { seen.current = { from: performance.now() + 1500, last: 0, frames: [] }; }, [pace, page]); // changing page is slow for a moment on any device, so that is never counted
   useEffect(() => {
-    let id = 0, drawn = 0, moved = 0, place = 0;
+    let id = 0, drawn = 0, moved = 0, place = 0, time = clock.elapsedTime;
     const beat = (now: number) => {
       id = requestAnimationFrame(beat);
       const s = seen.current; if (rest) { s.from = Math.max(s.from, now + 1000); s.frames = []; return; }
-      // at rest 30 pictures a second are enough on a phone; while the page moves, and until the flight has caught up, every one is drawn
       const own = (window as Window & { __vxScroll?: number }).__vxScroll ?? scrollY; if (own !== place) { place = own; moved = now; }
-      if (half && (now - drawn > 28 || (pace < 2 && now - moved < 500))) { drawn = now; draw(); }
+      if (half && now - drawn > (pace < 2 && (pace === 0 || now - moved < 900) ? 7 : 28)) { time += Math.min(now - drawn, 100) / 1000; drawn = now; draw(time); }
       const gap = now - s.last; s.last = now;
       if (now < s.from || gap > 5000) return; // still loading, or back from another tab
       s.frames.push(gap); if (s.frames.length < 5 || (now - s.from < 2000 && (s.frames.length < 9 || median(s.frames) < 60))) return; // a page that is far too slow is not kept waiting
       const next = nextPace(pace, median(s.frames)); s.frames = []; s.from = now; if (next !== pace) keep.current(next);
     };
     id = requestAnimationFrame(beat); return () => cancelAnimationFrame(id);
-  }, [pace, half, rest, draw]);
+  }, [pace, half, rest, draw, clock]);
   return null;
 }
 export default function Scene({ quality, colors }: SceneProps) {
@@ -180,7 +180,7 @@ export default function Scene({ quality, colors }: SceneProps) {
   if (pace === 3) return null; // the picture of the sky takes over
   const high = quality.tier === "high" && !quality.small, steel = "#8f7ad6", far = "#5b4a9c", farGold = "#a9803a", gold = colors[1]!;
   // the graphics chip builds the materials in the background, and the first picture is drawn when they are ready: drawn at once, a first visit froze for a second or more
-  return <Canvas frameloop={!built || rest ? "never" : half ? "demand" : "always"} onCreated={({ gl, scene, camera }) => { gl.domElement.addEventListener("webglcontextlost", () => setPace(3)); gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; void gl.compileAsync(scene, camera).catch(() => undefined).then(() => setBuilt(true)); }} dpr={pace === 0 ? quality.dpr : pace === 1 ? 0.75 : 0.5} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
+  return <Canvas frameloop={!built || rest || half ? "never" : "always"} onCreated={({ gl, scene, camera }) => { gl.domElement.addEventListener("webglcontextlost", () => setPace(3)); gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; void gl.compileAsync(scene, camera).catch(() => undefined).then(() => setBuilt(true)); }} dpr={pace === 0 ? quality.dpr : pace === 1 ? 0.75 : 0.5} camera={{ position: [0, 0, 9], fov: quality.small ? 68 : 52, near: 0.1, far: 110 }} gl={{ antialias: high, powerPreference: "high-performance" }} eventSource={document.body} eventPrefix="client" style={{ pointerEvents: "none" }} fallback={null}>
     <fog attach="fog" args={[colors[0]!, 14, 52]} /><ambientLight intensity={0.85} color="#a99cff" /><directionalLight position={[6, 9, 8]} intensity={2.4} color="#ffdf9e" /><directionalLight position={[-8, -4, -6]} intensity={1.4} color={colors[3]} />
     <PaceKeeper pace={pace} page={page} half={half && built} rest={rest} onPace={setPace} /><Rig motion={quality.motion} /><Nebula colors={colors} detail={high ? 5 : 3} /><Stars key={`stars-${high}`} count={Math.round((high ? 2600 : 1100) * (0.35 + quality.particles))} />
     {quality.on("particles") && <Sparkles key={`dots-${quality.particles}`} count={Math.round(90 * quality.particles)} scale={[16, 9, 60]} position={[0, 0, -20]} size={high ? 4 : 2.5} speed={0.35 * quality.motion} color={gold} opacity={0.75} />}
