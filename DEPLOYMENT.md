@@ -78,6 +78,18 @@ With `VITOPIA_BACKEND=aws` nothing of Supabase is used. The data and the account
 4. The bucket: block all public access. The server's role needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on `BUCKET/pictures/*`, `s3:ListBucket` on the bucket (without it a missing picture looks like a refusal), and `ses:SendEmail` for the sender.
 5. SES starts in a sandbox that only writes to verified addresses: ask AWS for production access early.
 
+### The test copy on Amplify, December 2026
+
+The Amplify app `vitopia-test` (Mumbai) builds the branch `aws-backend` on every push, with `amplify.jsonc`. The database is the RDS instance `vitopia`, pictures are in `vitopia-pictures-211994362240`, and the site runs as the IAM role `vitopia-website`.
+
+**The database can be reached from the internet for now**, because Amplify's free plan cannot enter a private network. It takes only encrypted connections. Until it is closed again: no real registrations, votes or accounts in it. To close it, before any real data:
+
+1. Upgrade Amplify to Pro or higher.
+2. Make a NAT gateway in a public subnet and send `0.0.0.0/0` of the route table `vitopia-app` to it.
+3. `aws amplifygen3 network connect --name vitopia --env production --app vitopia-test`, then deploy and check the site.
+4. `aws rds modify-db-instance --db-instance-identifier vitopia --no-publicly-accessible --apply-immediately`, take the rule for `0.0.0.0/0` out of the security group `vitopia-db`, and take the route to the internet out of the route table `vitopia-db`.
+5. Give the website's login a new password (step 2 above) and set `DATABASE_URL` again.
+
 Not covered yet: moving the accounts, votes and pictures over from Supabase, and `scripts/backup.mjs`, `watch.mjs` and `audit-export.mjs`, which have only been used with Supabase. Use the database's own automatic backups until then.
 
 ## 3. Checks before going live
