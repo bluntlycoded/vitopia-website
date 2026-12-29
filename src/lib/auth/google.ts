@@ -9,7 +9,7 @@ import { hostCookie, openSession as openVoter, signingSecret } from "@/lib/vote/
 import { readGoogle, seal, unseal, type Refusal, type Voter } from "@/lib/vote/token";
 import { isCampusEmail } from "./campus-email";
 import { openGoogleSession } from "./google-session";
-import { clientIp, guard, limit } from "./rate-limit";
+import { CAMPUS, clientIp, guard, limit, limitBulk } from "./rate-limit";
 import { endStep } from "./second-step";
 import { recordSignIn } from "./sign-in-log";
 
@@ -56,7 +56,8 @@ export async function googleAnswer(req: Request, lost: string): Promise<Response
   if (!canSign()) return go(lost);
   const jar = await cookies(), asked = unseal<[string, Door]>(signingSecret(), "nonce", jar.get(hostCookie("google-nonce"))?.value);
   jar.set(hostCookie("google-nonce"), "", { ...NOTE, maxAge: 0 }); // one try each
-  if (!(await limit(`google:${clientIp(req.headers)}`, 3000, 600))) return go(lost);
+  const ip = clientIp(req.headers); // voters are counted apart, so that a rush of them cannot keep the staff out
+  if (!(await (asked?.[1] === "vote" ? limitBulk(`google-vote:${ip}`, CAMPUS, 600) : limit(`google:${ip}`, 3000, 600)))) return go(lost);
   if (!asked || (await guard([`google-answer:${asked[0]}`, 1, 3600])) !== "ok") return go(lost); // whoever this is did not come from one of our buttons, so they learn nothing about where those are
   const [nonce, door] = asked;
   let no: No | null = "google", refused = "";

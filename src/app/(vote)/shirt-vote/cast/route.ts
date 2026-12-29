@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { clientIp, guard, limit, limitBulk } from "@/lib/auth/rate-limit";
+import { CAMPUS, clientIp, guard, limit, limitBulk } from "@/lib/auth/rate-limit";
 import { securityEvent } from "@/lib/security-log";
 import { KINDS } from "@/lib/vote/kinds";
 import { castFights, castVote, human, missing, ownPage, voter } from "@/lib/vote/server";
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const who = await voter();
   if (!who) return say("signin", 401);
   const ip = clientIp(req.headers), slow = async () => { if (await limit(`vote-note:${ip}`, 1, 600)) securityEvent("vote_blocked", { who: who.email, ip }); return say("slow", 429); }; // one line is enough
-  if (!(await limitBulk(`cast-ip:${ip}`, 3000, 600))) return slow(); // high enough for a hostel behind one address
+  if (!(await limitBulk(`cast-ip:${ip}`, CAMPUS, 600))) return slow();
   const may = await guard([`shirt:${who.id}`, 10, 60]); if (may === "down") return say("unsaved", 503);
   if (may === "over") return slow(); // by person, because a whole campus can share one internet address
   const text = await req.text();

@@ -43,5 +43,7 @@ export async function limitBulk(key: string, max: number, seconds: number): Prom
   shut.set(key, Date.now() + Math.min(seconds, 60) * 1000);
   return false;
 }
+/** Voters' sign-ins, and their votes, from one internet address in ten minutes. High, because a whole campus can share one address; each person has limits of their own. */
+export const CAMPUS = 20_000;
 /** The visitor's address as the host saw it. Vercel sets its own headers and drops any the visitor made up; elsewhere the last entry is the one our own proxy added. */
 export const clientIp = (h: Headers) => (process.env.VERCEL ? h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip") : h.get("x-forwarded-for")?.split(",").at(-1))?.trim() || "unknown";
