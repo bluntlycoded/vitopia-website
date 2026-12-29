@@ -13,4 +13,4 @@ export default async function Page() {
     {site.stays.length > 0 && !site.stays.some((s) => contactOf(site, s.contact_id)) && <section className="sheet"><h2>Who to write to</h2><AskConvenor /></section>}
     {!site.stays.length && <kit.Notice title="Accommodation details coming soon" body="They will be listed here." />}
   </div></>;
-}
+} // gokulll
