@@ -195,5 +195,5 @@ test("the team page has its three sections, in order", async ({ page }) => {
 });
 test("an event's page has its past photos, and so has the pro shows' page", async ({ page }) => {
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();
-  await page.goto("/preview/maya/events/kabaddi-women-2026"); await expect(page.locator(".pp h2")).toContainText("Kabaddi in past years"); await expect(page.locator(".pp li img").first()).toHaveAttribute("src", /ytimg|media/);
+  await page.goto("/preview/maya/events/kabaddi-women-2026"); await expect(page.locator(".pp h2")).toContainText("Kabaddi in past years"); await expect(page.locator(".pp li img").first()).toHaveAttribute("src", /art\/site26\/kabaddi|media/); await expect(page.locator(".pp li img.still").first()).toHaveAttribute("src", /ytimg/);
 });
