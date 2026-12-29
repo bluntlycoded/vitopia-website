@@ -49,6 +49,8 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push -q "$IMAGE:$GITHUB_SHA"
-          docker push -q "$IMAGE:aws-copy"
+          for tag in "$GITHUB_SHA" aws-copy; do
+            for try in 1 2 3; do docker push -q "$IMAGE:$tag" && continue 2; sleep 15; done # GitHub can refuse for a moment, right after it has made a new package
+            exit 1
+          done
           docker logout ghcr.io

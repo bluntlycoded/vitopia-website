@@ -2,6 +2,7 @@
 name: checks
 on:
   push:
+    branches-ignore: [aws-copy] # the second copy: tested by hand and by aws-copy.yml, to save the month's free minutes. A pull request from it is checked in full
   pull_request:
   schedule:
     - cron: "30 2 * * 1" # Mondays: new weaknesses are found in packages that have not changed
