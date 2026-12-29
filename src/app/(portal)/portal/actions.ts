@@ -51,7 +51,7 @@ export async function sendCode(f: FormData): Promise<Reply> {
     const code = await (await import("@/lib/auth/local")).localSendCode(email.data);
     return code ? { ok: true, sent: true, message: "Enter the code below.", code } : bad("Organisers sign in with their password. Use another email address to play.");
   }
-  return await (await import("@/lib/auth/supabase")).supabaseSendCode(email.data) ? { ok: true, sent: true, message: `We sent a code to ${email.data}.` } : bad("The code could not be sent. Wait a minute, then try again.");
+  return await (backend() === "aws" ? (await import("@/lib/auth/aws")).awsSendCode(email.data) : (await import("@/lib/auth/supabase")).supabaseSendCode(email.data)) ? { ok: true, sent: true, message: `We sent a code to ${email.data}.` } : bad("The code could not be sent. Wait a minute, then try again.");
 }
 export async function verifyCode(f: FormData): Promise<Reply> {
   if (!(await here())) return ELSEWHERE;
@@ -59,7 +59,7 @@ export async function verifyCode(f: FormData): Promise<Reply> {
   if (!email.success || !/^\d{6,8}$/.test(code)) return bad("Enter the numbers from the email.");
   const may = await guard([`verify-ip:${clientIp(await headers())}`, 300, TEN_MINUTES], [`verify:${email.data}`, 10, TEN_MINUTES]);
   if (may !== "ok") return bad(may === "down" ? DOWN : "Too many tries. Wait ten minutes, then ask for a new code.");
-  const ok = backend() === "local" ? await (await import("@/lib/auth/local")).localVerifyCode(email.data, code) : await (await import("@/lib/auth/supabase")).supabaseVerifyCode(email.data, code);
+  const ok = backend() === "local" ? await (await import("@/lib/auth/local")).localVerifyCode(email.data, code) : backend() === "aws" ? await (await import("@/lib/auth/aws")).awsVerifyCode(email.data, code) : await (await import("@/lib/auth/supabase")).supabaseVerifyCode(email.data, code);
   if (!ok) return bad("That code is wrong or has expired.");
   await closeGoogleSession(); // the account just signed in to is the one in use
   revalidatePath("/", "layout");

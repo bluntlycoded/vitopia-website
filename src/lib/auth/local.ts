@@ -3,13 +3,12 @@ import { createHmac, randomBytes, randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { asLocalSystem } from "@/lib/database/client";
 import { env } from "@/lib/env";
-import { hashPassword, verifyPassword } from "./password";
+import { hashPassword, NOBODY, verifyPassword } from "./password";
 import { SQL } from "@/lib/database/query";
 
 const COOKIE = "vitopia_local_session";
 const HOURS = 8;
 const digest = (t: string) => createHmac("sha256", env.localSecret()).update(t).digest("hex");
-const DUMMY = "00000000000000000000000000000000:" + "0".repeat(128);
 
 export async function localUserId(): Promise<string | null> {
   const token = (await cookies()).get(COOKIE)?.value;
@@ -19,14 +18,14 @@ export async function localUserId(): Promise<string | null> {
 }
 export async function localSignIn(email: string, password: string): Promise<boolean> {
   const [u] = await asLocalSystem((sql) => sql<{ id: string; encrypted_password: string }>(SQL`select id, encrypted_password from auth.users where email = $1`, [email.toLowerCase()]));
-  const ok = await verifyPassword(password, u?.encrypted_password ?? DUMMY); // same work either way
+  const ok = await verifyPassword(password, u?.encrypted_password ?? NOBODY); // same work either way
   if (!u || !ok) return false;
   await openSession(u.id);
   return true;
 }
 export async function localPasswordIs(userId: string, password: string): Promise<boolean> {
   const [u] = await asLocalSystem((sql) => sql<{ encrypted_password: string | null }>(SQL`select encrypted_password from auth.users where id = $1`, [userId]));
-  return verifyPassword(password, u?.encrypted_password ?? DUMMY);
+  return verifyPassword(password, u?.encrypted_password ?? NOBODY);
 }
 async function openSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");

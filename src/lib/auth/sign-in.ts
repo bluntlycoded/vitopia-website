@@ -28,6 +28,7 @@ export async function organiserSignIn(form: FormData, door: "dashboard" | "sport
   const email = typed.includes("@") ? typed : (await asGoogleDesk((sql) => sql<{ email: string | null }>(SQL`select app.sign_in_email($1) as email`, [typed])))[0]?.email ?? "nobody@invalid.example";
   let ok: boolean;
   if (backend() === "local") ok = await (await import("./local")).localSignIn(email, password);
+  else if (backend() === "aws") ok = await (await import("./aws")).awsSignIn(email, password);
   else { const { supabaseServer } = await import("./supabase"); ok = !(await (await supabaseServer()).auth.signInWithPassword({ email, password })).error; }
   await recordSignIn(door, "password", typed, ok ? "in" : "wrong");
   securityEvent(ok ? "sign_in" : "sign_in_failed", { who: typed, ip, detail: door });
@@ -39,5 +40,6 @@ export async function organiserSignIn(form: FormData, door: "dashboard" | "sport
 export async function endSession(): Promise<void> {
   await endStep(); await closeGoogleSession();
   if (backend() === "local") await (await import("./local")).localSignOut();
+  else if (backend() === "aws") await (await import("./aws")).awsSignOut();
   else { const { supabaseServer } = await import("./supabase"); await (await supabaseServer()).auth.signOut(); }
 }

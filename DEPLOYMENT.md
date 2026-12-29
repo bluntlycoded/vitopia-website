@@ -60,6 +60,26 @@ The host runs `npm run build:hosted`: the secret scan, types, lint and unit test
 
 **The security update of December 2026 has to go live in a set order.** Follow PRODUCTION_DEPLOYMENT_CHECKLIST.md.
 
+## AWS instead of Supabase
+
+With `VITOPIA_BACKEND=aws` nothing of Supabase is used. The data and the accounts are in PostgreSQL (RDS or Aurora, Mumbai), pictures in one private S3 bucket, and the sports portal's sign-in codes go out through SES. Open pages notice a new theme by asking every so often instead of at once.
+
+| Variable | Value |
+|---|---|
+| `VITOPIA_BACKEND` | `aws` |
+| `SITE_URL`, `AUTH_SECRET`, `VOTE_SECRET` | As above |
+| `DATABASE_URL` | The `website` login from step 2 below. Never the master user |
+| `MEDIA_BUCKET` | The bucket's name |
+| `MAIL_FROM` | An address verified in SES |
+
+1. Put the master user's address in `.env.aws-admin` as `DATABASE_ADMIN_URL` (git ignores it), then prepare the empty database: `node --env-file=.env.aws-admin scripts/aws-database.mjs --seed`. Run it again, without `--seed`, whenever there are new migrations.
+2. `node --env-file=.env.aws-admin scripts/aws-database.mjs --password` gives the website's own login a password and writes its `DATABASE_URL` to `.env.aws`.
+3. `node --env-file=.env.aws-admin scripts/aws-first-admin.mjs you@example.com "Your Name"` makes the first Super Admin (Node 24).
+4. The bucket: block all public access. The server's role needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on `BUCKET/pictures/*`, `s3:ListBucket` on the bucket (without it a missing picture looks like a refusal), and `ses:SendEmail` for the sender.
+5. SES starts in a sandbox that only writes to verified addresses: ask AWS for production access early.
+
+Not covered yet: moving the accounts, votes and pictures over from Supabase, and `scripts/backup.mjs`, `watch.mjs` and `audit-export.mjs`, which have only been used with Supabase. Use the database's own automatic backups until then.
+
 ## 3. Checks before going live
 
 - [x] Sign in with a username as Super Admin; all 27 dashboard pages open

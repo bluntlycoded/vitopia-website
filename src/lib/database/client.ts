@@ -10,19 +10,20 @@ export type Row = Record<string, unknown>;
 export type Sql = <T = Row>(text: Query, params?: unknown[]) => Promise<T[]>;
 
 interface Driver {
-  /** Runs fn in one transaction. With a role, RLS applies exactly as it would through Supabase. */
-  tx<T>(session: { role: "anon" | "authenticated" | "vote_desk" | "google_desk"; userId: string | null; step?: string | null } | "system", fn: (sql: Sql) => Promise<T>): Promise<T>;
+  /** Runs fn in one transaction. With a role, RLS applies: the database decides, whichever company runs it. */
+  tx<T>(session: { role: "anon" | "authenticated" | "vote_desk" | "google_desk" | "account_desk"; userId: string | null; step?: string | null } | "system", fn: (sql: Sql) => Promise<T>): Promise<T>;
 }
 
 // the time limits come first: afterwards the role is a small one. A stuck query must not hold one of the few connections
 const SESSION_SQL = SQL`select set_config('statement_timeout', '10000', true), set_config('lock_timeout', '5000', true), set_config('request.jwt.claims', $1, true), set_config('role', $2, true)`;
 
-async function supabaseDriver(): Promise<Driver> {
+/** Supabase or AWS: a Postgres server either way. */
+async function postgresDriver(): Promise<Driver> {
   const { default: postgres } = await import("postgres");
   const url = databaseAddress(env.databaseUrl()), pg = postgres(url, {
     ssl: tlsFor(url), // encrypted, and only with a server that proves it is the right one
     prepare: false, // required by the transaction pooler
-    max: 5,
+    max: backend() === "aws" ? 2 : 5, // on AWS there is no pooler in between, and every copy of the server counts towards the database's own limit
     idle_timeout: 20,
     connect_timeout: 10,
     max_lifetime: 1800,
@@ -54,7 +55,7 @@ async function localDriver(): Promise<Driver> {
 
 const store = globalThis as unknown as { __vitopiaDriver?: Promise<Driver> };
 function driver(): Promise<Driver> {
-  store.__vitopiaDriver ??= (backend() === "local" ? localDriver() : supabaseDriver()).catch((e) => {
+  store.__vitopiaDriver ??= (backend() === "local" ? localDriver() : postgresDriver()).catch((e) => {
     store.__vitopiaDriver = undefined; // allow a retry after a transient failure
     throw e;
   });
@@ -69,6 +70,11 @@ export const asUser = async <T,>(userId: string, fn: (sql: Sql) => Promise<T>) =
 export const asVoteDesk = async <T,>(fn: (sql: Sql) => Promise<T>) => (await driver()).tx({ role: "vote_desk", userId: null }, fn);
 /** The server's own sign-in work: Google sessions, the second step, rate limits and the sign-in log, and nothing else. userId: on whose behalf. */
 export const asGoogleDesk = async <T,>(fn: (sql: Sql) => Promise<T>, userId: string | null = null) => (await driver()).tx({ role: "google_desk", userId }, fn);
+/** Signing people in when their accounts are in our own database (AWS): only the functions in supabase/aws/90_accounts.sql. userId: on whose behalf. */
+export const asAccountDesk = async <T,>(fn: (sql: Sql) => Promise<T>, userId: string | null = null) => {
+  if (backend() !== "aws") throw new Error("Only the AWS backend keeps accounts itself");
+  return (await driver()).tx({ role: "account_desk", userId }, fn);
+};
 /** Bypasses RLS. Only the local auth adapter may use this. */
 export const asLocalSystem = async <T,>(fn: (sql: Sql) => Promise<T>) => {
   if (backend() !== "local") throw new Error("System access exists only in the local backend");

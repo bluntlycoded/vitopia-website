@@ -35,7 +35,7 @@ const backAddress = (door: Door) => (door === "vote" || origin(voteUrl()) === or
 
 /** Whether to show the button. A part of the site on another address than Google's answer comes to cannot use it. */
 export function googleReady(door: Door): boolean {
-  return !!env.voteGoogleId() && !!home(door) && origin(home(door)) === origin(backAddress(door)) && (backend() === "local" || (!!env.voteSecret() && !!env.supabaseSecret()));
+  return !!env.voteGoogleId() && !!home(door) && origin(home(door)) === origin(backAddress(door)) && (backend() === "local" || (!!env.voteSecret() && (backend() === "aws" || !!env.supabaseSecret())));
 }
 /** Without a key to sign with, no sign-in can start or finish: people are told so instead of meeting an error page. */
 const canSign = () => backend() === "local" || !!env.voteSecret();
@@ -84,7 +84,9 @@ async function letIn(door: Exclude<Door, "vote">, who: Voter): Promise<No | null
   if (r === "new") { // a player's first visit
     const [may] = await asPublic((sql) => sql<{ ok: boolean }>(SQL`select app.may_register($1) as ok`, [who.email]));
     if (!may?.ok) return "unknown";
-    if (backend() === "local") await (await import("./local")).localAddPlayer(who.email); else await (await import("./supabase")).supabaseAddPlayer(who.email);
+    if (backend() === "local") await (await import("./local")).localAddPlayer(who.email);
+    else if (backend() === "aws") await (await import("./aws")).awsAddPlayer(who.email);
+    else await (await import("./supabase")).supabaseAddPlayer(who.email);
     r = await openGoogleSession(who.email, staff, campus);
   }
   if (r === "ok" && staff) await endStep(); // whoever used this browser before passed their own second step, not this person's

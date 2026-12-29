@@ -1,6 +1,6 @@
 import "server-only";
 
-export type Backend = "local" | "supabase";
+export type Backend = "local" | "supabase" | "aws";
 
 function read(name: string): string | undefined {
   const v = process.env[name]?.trim();
@@ -23,9 +23,9 @@ function hosted(): boolean {
 export function backend(): Backend {
   const v = read("VITOPIA_BACKEND");
   // The local backend holds sample accounts and shows sign-in codes on screen. A hosted server refuses to run on it, whatever its settings say.
-  if (v === "local" && hosted()) throw new Error("VITOPIA_BACKEND=local works only on your own computer. Set it to supabase here.");
-  if (v === "local" || v === "supabase") return v;
-  throw new Error('Set VITOPIA_BACKEND to "supabase" or "local". For local development run: npm run setup:local');
+  if (v === "local" && hosted()) throw new Error("VITOPIA_BACKEND=local works only on your own computer. Set it to supabase or aws here.");
+  if (v === "local" || v === "supabase" || v === "aws") return v;
+  throw new Error('Set VITOPIA_BACKEND to "supabase", "aws" or "local". For local development run: npm run setup:local');
 }
 export const env = {
   siteUrl: () => read("SITE_URL") ?? read("NEXT_PUBLIC_SITE_URL") ?? (read("VERCEL_PROJECT_PRODUCTION_URL") ? `https://${read("VERCEL_PROJECT_PRODUCTION_URL")}` : undefined) ?? "http://localhost:3000",
@@ -35,6 +35,10 @@ export const env = {
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),
   supabaseKey: () => required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
   supabaseSecret: () => key("SUPABASE_SECRET_KEY"),
+  /** AWS only. Lambda sets AWS_REGION itself; everything of ours is in Mumbai. */
+  awsRegion: () => read("AWS_REGION") ?? "ap-south-1",
+  mediaBucket: () => required("MEDIA_BUCKET"),
+  mailFrom: () => read("MAIL_FROM"),
   /** Null until DigiLocker has approved the university and issued credentials. */
   digilocker: () => { const id = read("DIGILOCKER_CLIENT_ID"), secret = read("DIGILOCKER_CLIENT_SECRET"); return id && secret ? { id, secret, base: read("DIGILOCKER_BASE_URL") ?? "https://api.digitallocker.gov.in/public" } : null; },
   /** T-shirt vote. The secret signs voters' cookies; the client ID is public. */

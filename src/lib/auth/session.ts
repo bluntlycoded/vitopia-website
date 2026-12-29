@@ -17,7 +17,7 @@ const STAFF_HOURS = 12;
 async function current(): Promise<{ id: string; since: number | null; google: boolean } | null> {
   const google = await googleUserId(); if (google) return { id: google, since: null, google: true }; // ends by itself after 8 hours
   if (backend() === "local") { const id = await (await import("./local")).localUserId(); return id ? { id, since: null, google: false } : null; } // so does this
-  const s = await (await import("./supabase")).supabaseSession(); return s && { ...s, google: false };
+  const s = backend() === "aws" ? await (await import("./aws")).awsSession() : await (await import("./supabase")).supabaseSession(); return s && { ...s, google: false };
 }
 
 /** Role comes from the database on every request, never from a token or cookie, so demotions apply immediately. */

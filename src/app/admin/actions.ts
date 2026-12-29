@@ -94,16 +94,17 @@ export async function setPassword(_: Result | null, form: FormData): Promise<Res
   if (!user) return bad("This link does not work any more. Ask the person who sent it for a new one.");
   if (await googleUserId()) return bad("You signed in with Google, so there is no password to choose. To change a password, sign in with it first.");
   if (user.todo && user.todo !== "password") return bad("Finish signing in first.");
-  const password = String(form.get("password") ?? ""), now = String(form.get("now") ?? ""), local = backend() === "local" ? await import("@/lib/auth/local") : null, live = local ? null : await import("@/lib/auth/supabase");
+  const password = String(form.get("password") ?? ""), now = String(form.get("now") ?? ""), local = backend() === "local" ? await import("@/lib/auth/local") : null, aws = backend() === "aws" ? await import("@/lib/auth/aws") : null, live = local || aws ? null : await import("@/lib/auth/supabase");
   if (password.length < 12 || password.length > 72) return bad("Use 12 to 72 characters.");
   if (password !== form.get("again")) return bad("The two passwords are different.");
   if (new Set(password.toLowerCase()).size < 6 || password.toLowerCase().includes(user.email.split("@")[0]!.toLowerCase())) return bad("That password is too easy to guess. Leave out your name and repeated letters.");
   if (user.todo !== "password") { // someone who finds this browser open must not be able to take the account over
     const may = await guard([`password:${user.id}`, 8, 600]); if (may !== "ok") return bad(may === "down" ? DOWN : "Too many tries. Wait ten minutes, then try again.");
-    if (!now || now.length > 200 || !(await (local ? local.localPasswordIs(user.id, now) : live!.supabasePasswordIs(user.email, now)))) return bad("Your present password is not right.");
+    if (!now || now.length > 200 || !(await (local ? local.localPasswordIs(user.id, now) : aws ? aws.awsPasswordIs(user.email, now) : live!.supabasePasswordIs(user.email, now)))) return bad("Your present password is not right.");
   }
   if (password === now) return bad("Choose a password that is different from the present one.");
   if (local) await local.localSetPassword(user.id, password);
+  else if (aws) await aws.awsSetPassword(user.id, password);
   else {
     const { auth } = await live!.supabaseServer(), { error } = await auth.updateUser({ password });
     if (error) return bad(error.message);
@@ -441,7 +442,7 @@ export async function deleteUser(userId: string): Promise<Result> {
   return run(async () => {
     const user = await authorise("users"), who = id.parse(userId);
     if (who === user.id) return bad("You cannot delete your own account. Ask another Super Admin.");
-    const live = backend() === "local" ? null : await import("@/lib/auth/supabase"); live?.supabaseAdmin(); // without the key nothing is changed at all
+    const live = backend() !== "supabase" ? null : await import("@/lib/auth/supabase"); live?.supabaseAdmin(); // without the key nothing is changed at all
     const gone = await asUser(user.id, async (sql) => {
       await sql(SQL`select app.require_fresh()`);
       const [p] = await sql<{ email: string; plays: boolean }>(SQL`select email, exists (select 1 from public.sport_members m where m.user_id = p.id) as plays from public.profiles p where id = $1`, [who]);
@@ -450,7 +451,7 @@ export async function deleteUser(userId: string): Promise<Result> {
     });
     if (!gone) return { ...bad("That account is already gone."), stale: true };
     if (gone.plays) return bad("This person is also registered for sports, and deleting the account would delete their entries. Choose No role instead: they lose the dashboard and keep their entries.");
-    try { await (live ? live.supabaseDelete(who, gone.email) : (await import("@/lib/auth/local")).localDelete(who)); }
+    try { await (live ? live.supabaseDelete(who, gone.email) : backend() === "aws" ? (await import("@/lib/auth/aws")).awsDelete(user.id, who, gone.email) : (await import("@/lib/auth/local")).localDelete(who)); }
     catch (e) { console.error("Account not deleted:", e); return { ...bad("Their access is off and they are signed out, but the account could not be deleted. Try again."), stale: true }; }
     securityEvent("account_deleted", { actor: user.email, who: gone.email });
     return good("Account deleted.");
@@ -486,8 +487,8 @@ export async function inviteUser(_: Result | null, form: FormData): Promise<Resu
     // someone who has only ever signed in as a sports player is not in the list on this page, so adding them here gives that account the role
     const [known] = await asUser(user.id, (sql) => sql<{ id: string; listed: boolean }>(SQL`select id, role_id is not null or not is_participant as listed from public.profiles where lower(email) = $1`, [email.toLowerCase()]));
     if (known?.listed) return bad("That person already has an account. Change their role in the list below.", { email: "Already in the list" });
-    const local = backend() === "local" ? await import("@/lib/auth/local") : null, live = local ? null : await import("@/lib/auth/supabase");
-    const secret = known ? await (local ? local.localFirstPassword(known.id) : live!.supabaseFirstPassword(known.id, email)) : await (local ? local.localInvite(email, name) : live!.supabaseInvite(email, name));
+    const local = backend() === "local" ? await import("@/lib/auth/local") : null, aws = backend() === "aws" ? await import("@/lib/auth/aws") : null, live = local || aws ? null : await import("@/lib/auth/supabase");
+    const secret = known ? await (local ? local.localFirstPassword(known.id) : aws ? aws.awsFirstPassword(user.id, known.id, email) : live!.supabaseFirstPassword(known.id, email)) : await (local ? local.localInvite(email, name) : aws ? aws.awsInvite(user.id, email, name) : live!.supabaseInvite(email, name));
     const setupCode = await asUser(user.id, async (sql) => { const [row] = await sql<{ id: string }>(SQL`select id from public.profiles where email = $1`, [email.toLowerCase()]); await sql(SQL`select app.set_user_access($1, $2, true)`, [row!.id, role]); await sql(SQL`select app.gave_first_password($1)`, [row!.id]); return SECOND_STEP.includes(role) ? (await sql<{ c: string | null }>(SQL`select app.give_setup_code($1) as c`, [row!.id]))[0]?.c ?? undefined : undefined; });
     securityEvent("account_created", { actor: user.email, who: email, detail: role });
     return good(`${known ? "This person had signed in as a sports player, and now has this role too." : "Account created."} Pass on this first password yourself: it is shown only now and works for three days. They sign in at /vitapadmins/login and choose their own. With a campus address they can also just use Google.`, { secret, setupCode });
