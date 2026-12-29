@@ -66,3 +66,28 @@ Every six months, and when someone leaves: 3, 4 and 5.
 | Search engines | not reachable | `noindex` | `noindex` until the address no longer has "test" in it |
 
 If the test address should be private, turn on Vercel's Deployment Protection. The T-shirt vote on it would then be closed to students.
+
+## F. After the ARGUS test (December 2026)
+
+Nothing here has been done yet. Each step works on its own and can be undone.
+
+**Publishing.** Merge `security/argus-remediation`, wait for Vercel to say Ready, then:
+
+1. [ ] Backup, as in A1.
+2. [ ] Database: `node --env-file=.env.supabase scripts/migrate.mjs`. It adds one rule: visitors may listen on the channel `site_state`. *Undo:* `drop policy "visitors listen for theme changes" on realtime.messages;`
+3. [ ] Supabase, Realtime, Settings: switch **Allow public access to channels** off. Not before steps 1 and 2 are done and the new version is live. Then open the website on a phone, change the theme in the dashboard, and see that the phone follows. *Undo:* switch it on. While the channel does not work, pages ask every 15 seconds, so nobody loses anything.
+4. [ ] A contact for people who find a weakness: an address that belongs to the team and that somebody reads. Vercel, Environment Variables, Production: `SECURITY_CONTACT` = `mailto:` and the address. Redeploy, then open `/.well-known/security.txt`. Its date ends in June 2027 (`src/lib/disclosure.ts`). *Undo:* remove the variable.
+5. [ ] `SECURITY_WEBHOOK_URL`, if it is still empty: a Slack or Teams address that hears at once of attacks on the sign-in, refused requests and changes of access.
+
+**Vercel, Firewall.** Beside the rule in part C: path equals `/api/view`, method POST, by IP, 1,500 in a minute, then Deny. The website has a lower limit of its own; this one only saves its work. Hobby has few rules; the one for `/vitapadmins` matters more. *Undo:* switch the rule off.
+
+**DNSSEC** (F7). `protryx.com` is registered with Hostinger and uses Hostinger's nameservers (`atlas` and `hyperion.dns-parking.com`). It is not signed. This concerns everything under `protryx.com`, not only this website, so its owner decides.
+
+1. [ ] Do it on a quiet day, not in festival week, and not while nameservers are being changed.
+2. [ ] Save a picture or an export of all DNS records.
+3. [ ] hPanel, Domains, protryx.com, DNS / Nameservers, tab DNSSEC. If the tab is not there or is grey, stop: Hostinger does not offer it for this domain, and no records should be typed in by hand from somewhere else.
+4. [ ] Switch it on. With registrar and nameservers in one place, Hostinger should fill in the DS record itself; if it shows an empty form, ask their support first. A wrong DS record takes the whole domain off the internet.
+5. [ ] After an hour look at dnsviz.net and dnssec-analyzer.verisignlabs.com: no red. Open the website over mobile data and over the campus network.
+6. *Undo:* remove the DS record, wait until its time to live is over (up to a day), and only then switch signing off. Never move to other nameservers while a DS record is there.
+
+**HSTS preload:** leave it. It covers all of `protryx.com`, and getting off the list takes months.
