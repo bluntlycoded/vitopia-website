@@ -21,7 +21,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug?: s
   const h = req.headers;
   const isPrefetch = h.get("purpose") === "prefetch" || h.get("sec-purpose")?.includes("prefetch") || h.get("next-router-prefetch");
   const preview = new URL(req.url).searchParams.has("preview");
-  if (!isPrefetch && !preview && await limitBulk(`click:${clientIp(h)}`, 600, 60)) {
+  // Only someone who really goes there counts, not a page elsewhere that loads this address as a picture. Each click is a row, so there is an hourly end to it too:
+  // per internet address and for everyone together. Whoever is over it still gets to the portal; only the count stops.
+  const goes = ["document", null].includes(h.get("sec-fetch-dest")), ip = clientIp(h);
+  if (goes && !isPrefetch && !preview && await limitBulk(`click:${ip}`, 600, 60) && await limitBulk(`click-hour:${ip}`, 5000, 3600) && await limitBulk("click-hour:all", 30_000, 3600)) {
     let from = "";
     try { from = new URL(h.get("referer") ?? "").pathname; } catch { /* no referrer */ }
     const device = /Mobi|Android/i.test(h.get("user-agent") ?? "") ? "mobile" : "desktop";
