@@ -1,0 +1,36 @@
+/* Transportation, in Maya: a ticket for each way in, and the campus gate as the last stop. The markup is app/(public)/transportation/page.tsx.
+   The tickets and the gate bring their own ground and their own ink, so neither the page's colours nor the light switch can part them. The other themes keep their own sheets. */
+.trv-code { display: none; }
+.site[data-theme="maya"] .trv {
+  gap: 1rem; grid-template-columns: minmax(0, 1fr);
+  & .sheet { min-width: 0; text-shadow: none; } & .sheet > * { justify-self: start; text-align: left; text-align-last: auto; } & .sheet > p { text-wrap: pretty; } & .sheet > h2 { justify-content: start; text-align: left; }
+  & .sheet a:not(.btn) { overflow-wrap: anywhere; } & .contact { width: 100%; }
+
+  /* a ticket: a gold stub with the picture on it, torn off along the dots, a notch at each end of the tear */
+  & [data-kind="ticket"] { --stub: 84px; --n: 12px; position: relative; align-content: center; gap: .35rem; min-height: 150px; padding: 1.1rem 1.1rem 1.1rem calc(var(--stub) + 1.1rem); color: #11182c; background: radial-gradient(circle, #fff4df 1.6px, #0000 2px) calc(var(--stub) - 4px) 0 / 4px 9px repeat-y, linear-gradient(90deg, #ffbf50 var(--stub), #fff4df 0);
+    --cut: radial-gradient(circle at var(--stub) 0, #0000 var(--n), #000 calc(var(--n) + .5px)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at var(--stub) 100%, #0000 var(--n), #000 calc(var(--n) + .5px)) 0 100% / 100% 51% no-repeat; -webkit-mask: var(--cut); mask: var(--cut); }
+  & [data-kind="ticket"] > h2 { color: #a3321f; font-size: calc(1.35rem * var(--heading-scale)); } & [data-kind="ticket"] > h2 svg { position: absolute; left: calc(var(--stub) / 2); top: 50%; translate: -50% -50%; width: 44px; height: 44px; color: #11182c; }
+  & [data-kind="ticket"] .trv-code { display: block; font-family: var(--font-heading); font-weight: 400; font-size: 3.4rem; line-height: .95; } & [data-kind="ticket"] a:not(.btn) { color: #a3321f; } & [data-kind="ticket"] .contact { border-top-color: #11182c40; }
+
+  /* the campus gate, where they all lead */
+  & [data-kind="gate"] { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; padding: 0 1.2rem 1.3rem; border: 1.5px solid #ebc36b; background: #18233a; color: #fff4df; }
+  & [data-kind="gate"]::before { content: ""; flex: 1 0 190px; align-self: stretch; margin: 0 -1.2rem .35rem; background: url("/art/campus_wide.webp") 30% 50% / cover; } & [data-kind="gate"] > h2 { color: #ebc36b; font-size: calc(1.6rem * var(--heading-scale)); } & [data-kind="gate"] a:not(.btn) { color: #ffd98a; }
+  & [data-kind="gate"] > .btn { --face: var(--vb-gold); --ink: var(--vb-navy); --lit: #ffcf7a; --ca: 12px; --cb: 0px; --cc: 12px; --cd: 0px; --pic: var(--vb-arrow); padding-inline: 1.5rem 2.9rem; }
+
+  /* nothing to say yet: a ticket still to be printed */
+  & [data-kind="wait"] { gap: .6rem; padding: 1.2rem; border: 1.5px dashed var(--primary); } & [data-kind="wait"] > h2 { font-size: calc(1.6rem * var(--heading-scale)); } & [data-kind="wait"] a { color: var(--primary); }
+}
+@media (max-width: 700px) { .site[data-theme="maya"] .trv [data-kind="gate"] > .btn { width: 100%; } }
+/* wide enough for two columns: the tickets on the left, the gate beside all of them */
+@media (min-width: 701px) {
+  .site[data-theme="maya"] .trv {
+    gap: 1.4rem;
+    &:has([data-kind="gate"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-auto-flow: dense; align-items: stretch; & [data-kind="ticket"] { grid-column: 1; } & [data-kind="gate"] { grid-column: 2; grid-row: span 2; } &:has([data-kind="ticket"] ~ [data-kind="ticket"] ~ [data-kind="ticket"]) [data-kind="gate"] { grid-row: span 3; } }
+    & [data-kind="ticket"] { --stub: clamp(84px, 8.6vw, 124px); --n: 15px; min-height: 200px; padding-block: 1.3rem; padding-right: 1.5rem; } & [data-kind="ticket"] > h2 { font-size: calc(1.6rem * var(--heading-scale)); } & [data-kind="ticket"] > h2 svg { width: 56px; height: 56px; } & [data-kind="ticket"] .trv-code { font-size: clamp(3.8rem, 6vw, 5.4rem); }
+    & [data-kind="gate"] { padding: 0 1.6rem 1.6rem; } & [data-kind="gate"]::before { flex-basis: 210px; margin-inline: -1.6rem; } & [data-kind="gate"] > h2 { font-size: calc(2rem * var(--heading-scale)); }
+    & [data-kind="wait"] { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .6rem 2.2rem; padding: 1.4rem 1.7rem; } & [data-kind="wait"]:has(> .contact) { grid-template-columns: minmax(0, 1fr) auto; } & [data-kind="wait"] > .contact { grid-area: 1 / 2 / span 2; width: auto; } & [data-kind="wait"] > h2 { font-size: calc(2rem * var(--heading-scale)); } & [data-kind="wait"] > :is(p ~ p, .btn) { grid-column: 2; }
+  }
+}
+/* and room for the shuttles on one line: their name, what is known, who to ask */
+@media (min-width: 1381px) { .site[data-theme="maya"] .trv [data-kind="wait"]:has(> .contact) { grid-template-columns: auto minmax(0, 1fr) auto; & > .contact { grid-area: 1 / 3; } } }
+@media (forced-colors: active) { .site[data-theme="maya"] .trv .sheet { border: 2px solid; } }
