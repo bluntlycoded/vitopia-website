@@ -47,4 +47,9 @@ export async function limitBulk(key: string, max: number, seconds: number, step 
 /** Voters' sign-ins, and their votes, from one internet address in ten minutes. High, because a whole campus can share one address; each person has limits of their own. */
 export const CAMPUS = 20_000;
 /** The visitor's address as the host saw it. Vercel sets its own headers and drops any the visitor made up; elsewhere the last entry is the one our own proxy added. */
-export const clientIp = (h: Headers) => (process.env.VERCEL ? h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip") : h.get("x-forwarded-for")?.split(",").at(-1))?.trim() || "unknown";
+export const clientIp = (h: Headers): string => {
+  if (process.env.VERCEL) return (h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip"))?.trim() || "unknown";
+  // Amplify: CloudFront writes the visitor's address and port itself, over anything the visitor made up. The last entry of the other header is one of Amazon's own machines there, the same one for everybody
+  if (process.env.VITOPIA_BACKEND?.trim() === "aws") return h.get("cloudfront-viewer-address")?.trim().replace(/:\d+$/, "") || "unknown";
+  return h.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+};

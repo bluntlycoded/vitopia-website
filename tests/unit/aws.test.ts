@@ -10,7 +10,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (S.
 vi.mock("@/lib/mail", () => ({ sendMail: async (to: string, _s: string, text: string) => { if (S.mailDown) throw new Error("no"); S.mails.push({ to, text }); } }));
 vi.mock("@/lib/database/client", () => {
   const as = (role: string) => (...a: [string, (sql: unknown) => Promise<unknown>] | [(sql: unknown) => Promise<unknown>, string?]) => { const [user, fn] = typeof a[0] === "string" ? [a[0], a[1] as (sql: unknown) => Promise<unknown>] : [(a[1] as string | undefined) ?? null, a[0]]; return tx(role, user, (q) => fn((t: Query, p: unknown[] = []) => q(textOf(t), p))); };
-  return { asUser: as("authenticated"), asAccountDesk: as("account_desk") };
+  return { asUser: as("authenticated"), asAccountDesk: as("account_desk"), asGoogleDesk: as("google_desk") };
 });
 vi.mock("@aws-sdk/client-s3", () => {
   const no = (name: string, status: number) => Object.assign(new Error(name), { name, $metadata: { httpStatusCode: status } });
@@ -27,6 +27,7 @@ import * as aws from "@/lib/auth/aws";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { copyToVault, listUploads, readUpload, removeUpload } from "@/lib/admin/storage";
 import { s3Write } from "@/lib/admin/s3";
+import { clientIp } from "@/lib/auth/rate-limit";
 import { tlsFor } from "../../scripts/db-tls.mjs";
 
 vi.setConfig({ testTimeout: 30_000 }); // checking a password is slow on purpose, and slower still on a busy machine
@@ -124,6 +125,13 @@ describe("pictures", () => {
     expect(await copyToVault("a-1.webp")).toBe(true); await removeUpload("media", "a-1.webp"); expect(S.s3.size).toBe(2); await removeUpload("vault", "a-1.webp"); expect(await readUpload("vault", "a-1.webp")).toBeNull();
   });
   it.each(["AccessDenied", "NoSuchBucket"])("do not count as missing when the store says %s", async (e) => { S.refuse = e; await expect(readUpload("vault", "b-2.webp")).rejects.toThrow(e); await expect(removeUpload("vault", "b-2.webp")).rejects.toThrow(e); });
+});
+describe("a visitor's address", () => {
+  it("comes from CloudFront, never from what the visitor or a proxy wrote", () => {
+    const of = (h: Record<string, string>) => clientIp(new Headers({ "x-forwarded-for": "6.6.6.6, 64.252.1.1", ...h }));
+    expect(of({ "cloudfront-viewer-address": "203.0.113.7:53211" })).toBe("203.0.113.7"); expect(of({ "cloudfront-viewer-address": "2001:db8::7:53211" })).toBe("2001:db8::7"); expect(of({})).toBe("unknown");
+    process.env.VITOPIA_BACKEND = "supabase"; expect(of({ "cloudfront-viewer-address": "1.1.1.1:1" })).toBe("64.252.1.1"); process.env.VITOPIA_BACKEND = "aws";
+  });
 });
 describe("the connection", () => {
   it("trusts Amazon's own certificates only for Amazon's database addresses in Mumbai", async () => {
