@@ -174,12 +174,20 @@ const through = (e: MouseEvent<HTMLElement>) => { const patch = e.currentTarget;
 /** A phone, held upright or on its side. */
 const PHONE = "(max-width: 760px), (max-width: 1179px) and (max-height: 500px) and (pointer: coarse)";
 const usePhone = () => useSyncExternalStore((f) => { const m = matchMedia(PHONE); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, () => matchMedia(PHONE).matches, () => false);
-/** The song card, bottom left on every page: the bars move while it plays, the button pauses and plays it, and the card itself opens the disc. On phones it never opens the disc: it only opens into its pill, and tapped again it goes back to the edge; on a phone on its side it folds to its bars and back. */
+/** The song card, bottom left on every page: the bars move while it plays, the button pauses and plays it, and the card itself opens the disc. On phones a tap first opens the folded pill; in the open pill the record opens the disc, and the name beside it puts the pill away again. */
 export function SongDock() {
   const s = useSong(), phone = usePhone(), [disc, setDisc] = useState<{ from: DOMRect | null } | null>(null);
+  const press = (e: MouseEvent<HTMLButtonElement>) => {
+    const from = e.currentTarget.getBoundingClientRect(), root = document.documentElement;
+    if (phone && e.detail) { // a finger; the keyboard and screen readers (detail 0) go straight to the disc
+      const upright = matchMedia("(max-width: 760px)").matches, open = upright ? root.hasAttribute("data-vx-wide") : !root.hasAttribute("data-vx-small");
+      if (!open || e.clientX > from.left + 48) return upright ? byHand(!open) : void root.toggleAttribute("data-vx-small", open);
+    }
+    setDisc({ from }); if (!state.playing && !state.held) song.toggle();
+  };
   return <><section className="vx-song" data-on={s.playing || undefined} aria-label="VITopia song">
     <div className="vx-grab" aria-hidden onClick={through} />
-    <button type="button" className="vx-open" aria-label={phone ? "VITopia song: show or put away its button" : "VITopia song: open the player"} aria-haspopup={phone ? undefined : "dialog"} onClick={(e) => { if (phone) return matchMedia("(max-width: 760px)").matches ? byHand(!document.documentElement.hasAttribute("data-vx-wide")) : void document.documentElement.toggleAttribute("data-vx-small"); setDisc({ from: e.currentTarget.getBoundingClientRect() }); if (!state.playing && !state.held) song.toggle(); }}>
+    <button type="button" className="vx-open" aria-label="VITopia song: open the player" aria-haspopup="dialog" onClick={press}>
       <span className="vx-eq" aria-hidden><i /><i /><i /><i /></span><b>VITopia song</b></button>
     <button type="button" aria-pressed={s.playing} disabled={s.held} onClick={() => song.toggle()}>{s.held ? "Radio on" : s.playing ? "Pause" : "Play"}</button>
   </section>

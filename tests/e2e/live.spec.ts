@@ -105,6 +105,26 @@ test("the song is a circle while the page moves, and a pill only where it covers
   // the lists fill a phone from edge to edge, so the pill has its room on the home page's first screen
   await page.goto("/"); await expect.poll(async () => (await song.boundingBox())?.width ?? 0, { timeout: 25_000 }).toBeGreaterThan(60); await activate(admin, "Rangverse");
 });
+test("the song pill looks the same on phones and wide screens, and its record opens the song's own page on both", async ({ browser }) => {
+  const admin = await bossPage(browser); await activate(admin, "Maya");
+  try {
+    for (const [width, height, phone] of [[390, 844, true], [844, 390, true], [1366, 800, false]] as const) {
+      const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone }), page = await ctx.newPage(); await quietIntro(page); await page.goto("/transportation");
+      const song = page.locator(".vx-song"), record = page.locator(".vx-open"), disc = page.getByRole("dialog", { name: "VITopia song" }), size = async () => { const b = (await song.boundingBox())!; return `${Math.round(b.width)}x${Math.round(b.height)}`; };
+      const at = async (x: number) => { const position = { x, y: 23 }; if (phone) await record.tap({ position }); else await record.click({ position }); };
+      await page.waitForTimeout(1200);
+      if (await size() !== "140x48") await at((await song.boundingBox())!.x < 0 ? 41 : 22);   // a phone's folded pill, or its edge when tucked away: the first tap only opens it
+      await expect.poll(size, `${width}`).toBe("140x48"); await expect(disc).toHaveCount(0);
+      await at(22); await expect(disc).toBeVisible(); await page.getByRole("button", { name: "Close the song" }).click(); await expect(disc).toHaveCount(0);
+      if (phone) { await at(75); await expect.poll(size).toBe("48x48"); await expect(disc).toHaveCount(0); }   // its name puts the pill away
+      await ctx.close();
+    }
+    // a tablet's folded pill comes back whole for the keyboard
+    const page = await (await browser.newContext({ viewport: { width: 1000, height: 800 } })).newPage(); await quietIntro(page); await page.goto("/sports"); await page.waitForTimeout(800);
+    await page.mouse.wheel(0, 900); await expect.poll(async () => Math.round((await page.locator(".vx-song").boundingBox())!.width)).toBe(48);
+    await page.keyboard.press("Tab"); await page.locator(".vx-open").focus(); await expect.poll(async () => Math.round((await page.locator(".vx-song").boundingBox())!.width)).toBe(140); await page.keyboard.press("Tab"); const last = page.locator(".vx-song > button").last(); await expect(last).toBeFocused(); await expect(last).toBeVisible(); await page.context().close();
+  } finally { await activate(admin, "Rangverse"); }
+});
 const mayaOn = async (browser: Browser) => { const admin = await bossPage(browser); if (!/data-theme="maya"/.test(await (await admin.request.get("/")).text())) await activate(admin, "Maya"); await admin.context().close(); };
 /** The home page opened for the first time, on its way through the drone's flight. */
 async function firstVisit(browser: Browser, size: { width: number; height: number }, before?: () => void) {
@@ -404,11 +424,11 @@ test("the buttons: four kinds in the festival's colours, each with a focus ring,
   const admin = await bossPage(browser), page = await (await browser.newContext({ viewport: { width: 1366, height: 900 } })).newPage(); await quietIntro(page); await activate(admin, "Maya");
   try {
     await page.goto("/sports"); await page.goto("/"); const home = page.frameLocator("iframe.vx-frame"), look = (l: import("@playwright/test").Locator) => l.evaluate((e) => { const a = getComputedStyle(e, "::after"), b = getComputedStyle(e, "::before"); return { face: a.backgroundColor, edge: b.backgroundColor, cut: a.clipPath.startsWith("polygon"), ink: getComputedStyle(e).color }; });
-    const gold = "rgb(255, 191, 80)", teal = "rgb(56, 184, 181)", navy = "rgb(17, 24, 44)", ivory = "rgb(255, 244, 223)";
+    const gold = "rgb(255, 191, 80)", navy = "rgb(17, 24, 44)", ivory = "rgb(255, 244, 223)";
     await page.mouse.move(2, 400); await expect(home.locator("#about .btn").first()).toBeVisible({ timeout: 25_000 });
     expect(await look(page.locator(".my-top .btn"))).toEqual({ face: gold, edge: gold, cut: true, ink: navy });
     expect(await look(home.locator("#about .btn").first())).toMatchObject({ edge: gold, cut: true }); expect(await look(home.locator("#about .btn.ghost"))).toEqual({ face: navy, edge: gold, cut: true, ink: ivory });
-    expect((await look(page.locator(".vx-song > button").last())).edge).toBe(teal);
+    expect((await look(page.locator(".vx-song > button").last())).edge).toBe(gold);
     await page.locator(".menu-btn").focus(); await page.keyboard.press("Shift+Tab"); await page.locator(".my-top .btn").focus(); expect(await page.locator(".my-top .btn").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
     await page.emulateMedia({ reducedMotion: "reduce" }); await page.locator(".my-top .btn").hover(); expect(await page.locator(".my-top .btn").evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration))).toBeLessThan(0.001);
   } finally { await activate(admin, "Rangverse"); }
