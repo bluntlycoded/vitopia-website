@@ -126,7 +126,7 @@ test.describe("T-shirt vote and hoodie vote", () => {
     await page.getByRole("link", { name: "Now the hoodies" }).click(); await expect(h1).toHaveText("2 hoodies, one winner"); await page.getByRole("button", { name: "Start the first fight" }).click(); await fight("Fight 1 of 1"); await page.keyboard.press("ArrowRight"); await expect(h1).toHaveText("Your last one standing"); expect(out).toEqual([]);
   });
   test("one against one fits every screen", async ({ page }) => {
-    test.setTimeout(120_000); await stage(page, signedIn(rack(designs("tshirt", 6)))); await page.route("**/board.json", (r) => r.fulfill({ json: { ...board, votes: { tshirt: { ...round, duel: true }, hoodie: { ...round, duel: true } } } }));
+    test.setTimeout(400_000); /* ten screens in 3D, on GitHub without a graphics chip */ await stage(page, signedIn(rack(designs("tshirt", 6)))); await page.route("**/board.json", (r) => r.fulfill({ json: { ...board, votes: { tshirt: { ...round, duel: true }, hoodie: { ...round, duel: true } } } }));
     for (const [width, height] of [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024], [844, 390], [1024, 768], [1366, 768], [1440, 900], [1920, 1080]] as const) {
       await page.setViewportSize({ width, height }); await page.goto(V); const start = page.getByRole("button", { name: "Start the first fight" }); await expect(start.or(page.locator(".du-arena"))).toBeVisible(); if (await start.count()) await start.click(); await expect(page.locator(".du-arena")).toBeVisible(); await page.waitForTimeout(300);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} sideways`).toBe(0); await page.evaluate(() => scrollTo(0, 0));
