@@ -80,7 +80,7 @@ With `VITOPIA_BACKEND=aws` nothing of Supabase is used. The data and the account
 
 ### The test copy on Amplify, December 2026
 
-The Amplify app `vitopia-test` (Mumbai) builds the branch `aws-backend` on every push, with `amplify.jsonc`. The database is the RDS instance `vitopia`, pictures are in `vitopia-pictures-211994362240`, and the site runs as the IAM role `vitopia-website`.
+The Amplify app `vitopia-test` (Mumbai) builds the branch `aws-backend` of `vitopia-vitap/vitopia-website` on every push, with `amplify.jsonc`. The database is the RDS instance `vitopia`, pictures are in `vitopia-pictures-211994362240`, and the site runs as the IAM role `vitopia-website`.
 
 **The database can be reached from the internet for now**, because Amplify's free plan cannot enter a private network. It takes only encrypted connections. Until it is closed again: no real registrations, votes or accounts in it. To close it, before any real data:
 
