@@ -4,6 +4,7 @@ import { EffectsRuntime } from "@/components/effects/EffectsRuntime";
 import { Offline } from "@/components/shared/Offline";
 import { SiteProvider, type SiteInfo } from "@/components/shared/SiteContext";
 import { ThemeWatcher, ViewBeacon } from "@/components/shared/ThemeWatcher";
+import { PageColour } from "@/components/shared/PageColour";
 import { viewPass } from "@/lib/view-pass";
 import { getSite } from "@/lib/content/site";
 import { backend } from "@/lib/env";
@@ -48,7 +49,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const image = config.backgroundMode === "image" && config.backgroundImage ? `url("${encodeURI(config.backgroundImage)}")` : "none";
   return (
     <SiteProvider value={info}>
-      <style nonce={nonce} suppressHydrationWarning>{`html{background:${resolveColors(theme, config).bg}}`}</style>
+      <PageColour colour={resolveColors(theme, config).bg} nonce={nonce} />
       {theme === "maya" && MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
       {vx && atHome && <><script nonce={nonce} dangerouslySetInnerHTML={{ __html: COVER }} suppressHydrationWarning /><div className="vx-cover" aria-hidden /></>}
       <div data-theme={theme} data-texture={config.effects.texture || undefined} data-background={config.backgroundMode} className="site" style={{ ...themeTokens(theme, config), "--bg-image": image } as CSSProperties}>
