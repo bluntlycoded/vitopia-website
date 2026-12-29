@@ -5,7 +5,7 @@
 ## 1. In short
 
 - **The claim that someone got into the dashboard by SQL injection: no trace of it was found** in anything that is still kept, and no way to do it was found in the code. Older logs are gone, so this is not proof that it never happened (part 2).
-- Of the eight ARGUS findings, **six are closed in the code**. F2 also needs one database step and one switch in Supabase, F8 needs a contact that the owner chooses. **F7 (DNSSEC) is the owner's decision**; the steps are written down. F6 is closed for style sheets and stays open, on purpose, for styles on single elements.
+- Of the eight ARGUS findings, **five are closed in the code** (F1, F3, F4, F5, and F6 for style sheets; styles on single elements stay allowed, on purpose). **Two are ready and wait for a step by the owner:** F2 a database step and one switch in Supabase, F8 a contact address. **F7 (DNSSEC) is the owner's decision**; the steps are written down.
 - Every statement to the database, about 190 in 40 files, now goes through one gate that accepts only text from our own source.
 - Four weaknesses that ARGUS did not list were found on the way: three are closed in the code, one can only be watched (part 4).
 - The design, themes, loops, music, voting, registration and dashboard are as they were. No package was added.
