@@ -48,6 +48,10 @@ test.describe("T-shirt vote and hoodie vote", () => {
     await page.getByRole("link", { name: "Hoodies" }).click(); await expect(page.getByRole("heading", { name: "Sign in to see the hoodies" })).toBeVisible(); await expect(page.locator(".vt-card, .vt-lock, canvas, input")).toHaveCount(0); await clean(page);
     await page.goto(`${V}?no=domain`); await expect(page.getByRole("alert").filter({ hasText: "not a campus Google account" })).toBeVisible();
   });
+  test("show the sign-in at once, before any script", async ({ browser }) => {
+    const c = await browser.newContext({ javaScriptEnabled: false }), page = await c.newPage(); await page.goto(O + V);
+    await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveAttribute("href", `${V}/google`); await expect(page.locator(".vt-card, canvas, input, [data-shirt]")).toHaveCount(0); await c.close();
+  });
   test("tell someone who voted so at once, and show the saved vote, not new picks", async ({ page }) => {
     const now = await stage(page, signedIn()), picks = page.getByRole("button", { name: /^Pick T-shirt/ }), spots = page.locator(".vt-spots"), h1 = page.getByRole("heading", { level: 1 }), lock = page.locator(".vt-lock");
     await page.goto(V); for (const n of [7, 8, 9]) await page.getByRole("button", { name: `Pick T-shirt ${n}`, exact: true }).click(); await expect(lock).toBeVisible();

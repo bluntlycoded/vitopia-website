@@ -48,8 +48,9 @@ async function fetchAll(at: string): Promise<{ got: Board; who: Me } | null> {
 
 /** The vote an address asks for. */
 const asked = () => KINDS.find((k) => KIND[k].hash === location.hash);
-export function Vote() {
-  const [base, setBase] = useState(""), [board, setBoard] = useState<Board | null>(null), [me, setMe] = useState<Me | null>(null), [down, setDown] = useState(false), [want, setKind] = useState<Kind>("tshirt"), [all, setAll] = useState(() => forEachKind(() => NONE));
+/** start: what the server already knows, for someone who has not signed in. */
+export function Vote({ start: known }: { start: { board: Board; base: string; privacy: string } | null }) {
+  const [base, setBase] = useState(known?.base ?? ""), [board, setBoard] = useState<Board | null>(known?.board ?? null), [me, setMe] = useState<Me | null>(known && { email: null, votes: null, privacy: known.privacy }), [down, setDown] = useState(false), [want, setKind] = useState<Kind>(() => KINDS.find((k) => known?.board.votes[k].open) ?? "tshirt"), [all, setAll] = useState(() => forEachKind(() => NONE));
   const [held, setHeld] = useState<number | null>(null), [close, setClose] = useState<string | null>(null), [note, setNote] = useState(""), [bad, setBad] = useState(""), [ask, setAsk] = useState(false), [won, setWon] = useState(false), [again, setAgain] = useState<Kind[]>([]), [page, setPage] = useState(0);
   const [fights, setFights] = useState<Record<Kind, Fights | null>>(() => forEachKind(() => null)), [help, setHelp] = useState(false); // null: not started
   const rack = useRef<HTMLDivElement>(null), head = useRef<HTMLHeadingElement>(null);
@@ -145,7 +146,7 @@ export function Vote() {
     const again2 = <button type="button" className="vt-b" onClick={() => void load(base || location.pathname.replace(/\/$/, ""))}><RotateCw size={18} aria-hidden />Try again</button>;
     return <main className="vt du" data-kind={kind} data-won={won || undefined}><div className="du-page" data-fight={(playing && bout && !done) || undefined}>
       {head2}
-      <div className="du-say"><h1 ref={head} tabIndex={-1}>{say}</h1>{more && <p>{more}</p>}</div>
+      <div className="du-say"><h1 ref={head} tabIndex={-1}>{say}</h1>{more && <p suppressHydrationWarning /* a date can be written a little differently by the browser */>{more}</p>}</div>
       {inside && bad && <p className="vt-bad" role="alert">{bad}</p>}{down && <p className="vt-bad" role="alert">The designs did not load. {again2}</p>}
       {!inside ? <div className="du-intro">{board && me && <Gate board={board} kind={kind} me={me} base={base} bad={bad} />}{round.open && <div><h2>How it works</h2><Rules kind={kind} /></div>}</div>
         : results ? <Order list={list} look={setClose} />
@@ -166,7 +167,7 @@ export function Vote() {
   return <main className="vt" data-won={won || undefined} data-kind={kind}>
     <div className="vt-stage">
       {head2}
-      <div className="vt-say"><h1 ref={head} tabIndex={-1}>{title}</h1><p>{line}</p></div>
+      <div className="vt-say"><h1 ref={head} tabIndex={-1}>{title}</h1><p suppressHydrationWarning>{line}</p></div>
       {!inside ? <Waiting /> : <Stage key={kind} picks={shown} shirts={shirts} held={held} setHeld={setHeld} swap={swap} drop={(d) => toggle(d)} look={(id) => setClose(id)} play={playing} from={from} hidden={voted && !shown.some(Boolean)} />}
       <div className="vt-act">
         {inside && bad && <p className="vt-bad" role="alert">{bad}</p>}

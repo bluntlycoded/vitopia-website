@@ -65,6 +65,13 @@ export async function board(): Promise<Board> {
     return { title: p?.title ?? "", open: !!p?.is_open && !over && !early && ready, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, announced: !!p?.show_results, duel: !!p?.duel };
   }) };
 }
+let lately: { at: number; got: Promise<Board> } | null = null;
+/** The board for the page itself, at most ten seconds old like the copy the network keeps, so a rush of visitors asks the database once. Null when it does not answer in time: the page then asks again by itself. */
+export async function boardSoon(): Promise<Board | null> {
+  if (!lately || Date.now() - lately.at > 10_000) { const mine = { at: Date.now(), got: board() }; lately = mine; mine.got.catch(() => { if (lately === mine) lately = null; }); }
+  let t: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([lately.got, new Promise<null>((done) => { t = setTimeout(() => done(null), 1200); })]); } catch { return null; } finally { clearTimeout(t); }
+}
 /** A link that lets this voter's browser fetch a private picture for the next hour or two. */
 const opened = (url: string) => { const s = env.authSecret(), name = /^\/media\/([a-z0-9-]+\.webp)$/.exec(url)?.[1]; return s && name ? `${url}?k=${passFor(s, name)}` : url; };
 /** The designs of a vote, and its results once they are published. Only for someone who has signed in. */
