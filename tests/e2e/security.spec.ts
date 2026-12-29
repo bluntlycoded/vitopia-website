@@ -30,6 +30,10 @@ test("a style sheet slipped into a page does nothing, and the pages' own ones al
   for (const p of ["/", "/sports", "/campus-map", "/gallery", "/team", "/schedule", "/vitapadmins/login", "/sportsportal", V]) { await page.goto(p); await page.waitForTimeout(2500); } expect(broken).toEqual([]);
   await page.goto("/about"); await page.evaluate(() => { const s = document.createElement("style"); s.textContent = "h1{color:rgb(1,2,3)!important}"; document.head.append(s); }); await expect(page.locator("h1").first()).not.toHaveCSS("color", "rgb(1, 2, 3)"); expect(broken.join()).toContain("style-src-elem");
 });
+test("the small previews of the themes stand still", async ({ browser }) => {
+  const p = await bossPage(browser), said: string[] = []; p.on("console", (m) => { if (/Content Security/.test(m.text())) said.push(m.text()); }); await p.goto("/vitapadmins/themes"); const f = p.frameLocator('iframe[name="theme-thumb"]').first(); await expect(f.locator("#main")).toBeAttached({ timeout: 30_000 });
+  await expect.poll(() => f.locator("html").evaluate((h) => h.ownerDocument.adoptedStyleSheets.length), { timeout: 30_000 }).toBeGreaterThan(0); expect(await f.locator("body").evaluate((b) => { const i = document.createElement("i"); i.style.animation = "spin 1s infinite"; b.append(i); const a = getComputedStyle(i).animationName; i.remove(); return a; })).toBe("none"); expect(said).toEqual([]);
+});
 test("a private address and a made-up one get the same answer, which names no folder", async ({ request }) => {
   const look = async (p: string) => { const r = await request.get(p, { maxRedirects: 0 }), h = r.headers(), nonce = /'nonce-([^']+)'/.exec(h["content-security-policy"] ?? "")?.[1] ?? "no-code"; for (const k of ["date", "content-security-policy", "etag"]) delete h[k]; h.link = (h.link ?? "").replaceAll(nonce, "N");
     const text = (await r.text()).replaceAll(nonce, "N").replaceAll(JSON.stringify(p.slice(1).split("/")).slice(1, -1).replaceAll('"', '\\"'), "PATH").replaceAll(p, "PATH").replace(/pass\\?":\\?"[\w.-]+/g, "pass"); return { status: r.status(), h, text, size: text.replace(/PATH/g, "").length }; };

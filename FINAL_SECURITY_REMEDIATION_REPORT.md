@@ -80,14 +80,14 @@ All on one Windows computer with throwaway databases and made-up people, never o
 | Types; lint | Clean; no errors, 2 old warnings about picture tags |
 | Unit and database tests | 452 of 452 (269 before) |
 | Production build | Built |
-| Browser tests | 207 of 207, in the order GitHub uses: public site, all themes and phone sizes, dashboard with every role, sports portal, vote, and attacks from outside (Edge) |
+| Browser tests | 207 of 207 in the order GitHub uses, and one more for the theme previews, added with the last correction and run with the security tests: public site, all themes and phone sizes, dashboard with every role, sports portal, vote, and attacks from outside (Edge) |
 | Moving backgrounds | Maya, the live theme, and Rangverse, at 1440, 820 and 390 pixels: moving, and nothing blocked by the new rules |
 | YouTube | The real player script loads. Another YouTube address asked for as a script is blocked |
 | Packages (`npm audit`) | 0 known weaknesses |
 | Secrets in the code and the built files | None |
 | Semgrep | Not on this computer. GitHub runs it on every push; its result stands on the pull request |
 
-**What the tests caught in this work itself:** with the new style rule, the page colour was blocked when the theme changed on an open page. Corrected before this paper. One full run also failed in a picture test, because it was started in the wrong order and the security tests had left pictures behind; in the official order it passes.
+**What the tests caught in this work itself:** with the new style rule, the page colour was blocked when the theme changed on an open page. The same rule stopped the dashboard's small theme previews from standing still. Corrected before this paper. One full run also failed in a picture test, because it was started in the wrong order and the security tests had left pictures behind; in the official order it passes.
 
 **Not tested:** real phones; Safari and Firefox on this computer (GitHub does that); the private channel against the real Supabase after the switch; a flood; how much a determined person with many addresses and many passes could still add to the page counter (some, more slowly).
 
