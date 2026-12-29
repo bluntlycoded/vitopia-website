@@ -54,6 +54,7 @@ The portal is part of the same project. Its address can be a page on the main we
 ## 2. Host
 
 On Vercel, import the GitHub repository and paste the variables; every push to `main` deploys. Point the domain at Vercel with a CNAME. To change the address, add it in Vercel and DNS, change `SITE_URL`, change the Site URL and redirect in Supabase, then redeploy. (An older `NEXT_PUBLIC_SITE_URL` is only a fallback.) Any other host that runs a Next.js Node server also works. Set the same variables, run `npm run build`, then `npm start`.
+For a server of our own (AWS), see deploy/aws/README.md.
 Rate limits are kept in the database, so every server instance counts together. Add the firewall rules in PRODUCTION_DEPLOYMENT_CHECKLIST.md for a busy launch.
 
 The host runs `npm run build:hosted`: the secret scan, types, lint and unit tests come first, and nothing is published when one of them fails.
