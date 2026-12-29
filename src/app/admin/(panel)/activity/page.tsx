@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { clearLog } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/Chrome";
 import { Denied, Head, pageUser } from "@/components/admin/server";
+import { headers } from "next/headers";
+import { clientIp } from "@/lib/auth/rate-limit";
 import { asUser } from "@/lib/database/client";
 import { securityEvent } from "@/lib/security-log";
 import { formatIst } from "@/lib/time";
@@ -23,8 +25,9 @@ async function Permanent({ userId }: { userId: string }) {
 }
 async function SignIns({ userId, page, failed, tabs }: { userId: string; page: number; failed: boolean; tabs: ReactNode }) {
   const rows = await asUser(userId, (sql) => sql<{ id: string; at: string; door: string; how: string; outcome: Outcome; who: string; name: string | null; role: Role | null }>(SQL`select s.id::text, s.at, s.door, s.how, s.outcome, s.who, p.display_name as name, r.slug as role from public.sign_ins s left join public.profiles p on p.id = s.user_id left join public.roles r on r.id = p.role_id ${failed ? SQL`where s.outcome <> 'in'` : EMPTY} order by s.at desc, s.id desc limit $1 offset $2`, [PER + 1, (page - 1) * PER]));
+  const seen = process.env.SHOW_ADDRESS === "1" ? `${clientIp(await headers())} (list of ${(await headers()).get("x-forwarded-for")?.split(",").length ?? 0})` : null; // only while a new host is being set up: AMPLIFY.md
   const to = (p: number) => `?show=sign-ins${failed ? "&only=failed" : ""}&page=${p}`;
-  return <><Head title="Activity log"><p>Everyone who signed in to the dashboard or the sports staff pages, and everyone who tried. Passwords are never recorded. Entries are kept for 180 days.</p></Head>{tabs}<Permanent userId={userId} />
+  return <><Head title="Activity log"><p>Everyone who signed in to the dashboard or the sports staff pages, and everyone who tried. Passwords are never recorded. Entries are kept for 180 days.</p></Head>{tabs}<Permanent userId={userId} />{seen && <p className="note" data-testid="own-address">Your internet address, as this website sees it: <code>{seen}</code></p>}
     <div className="row"><Link className="b" href={failed ? "?show=sign-ins" : "?show=sign-ins&only=failed"}>{failed ? "Show every sign-in" : "Show only failed tries"}</Link>{(rows.length > 0 || failed) && <Clear which="sign-ins" what="sign-in" />}</div>
     {rows.length ? <div className="scroll signins" tabIndex={0} role="region" aria-label="Sign-ins"><table><thead><tr><th scope="col">Person</th><th scope="col">Result</th><th scope="col">Where</th><th scope="col">When (IST)</th></tr></thead><tbody>{rows.slice(0, PER).map((r) => <tr key={r.id}><td><b>{r.who || "Not an email address or a known username"}</b>{r.name ? <><br /><span className="quiet">{r.name}, {r.role ? ROLE_LABELS[r.role] : "no role"}</span></> : r.who && <><br /><span className="quiet">Nobody with an account here</span></>}</td><td><span className={`badge ${OUTCOME[r.outcome][1]}`}>{r.outcome === "no_access" && r.how === "google" ? "No role" : OUTCOME[r.outcome][0]}</span></td><td>{r.door === "dashboard" ? "Dashboard" : "Sports staff pages"}, {r.how === "google" ? "with Google" : "with a password"}</td><td><time dateTime={new Date(r.at).toISOString()}>{formatIst(new Date(r.at).toISOString(), "dateTime")}</time></td></tr>)}</tbody></table></div> : <p className="empty">{failed ? "No failed tries." : "Nobody has signed in since this log was switched on."}</p>}
     <div className="row">{page > 1 && <Link className="b" href={to(page - 1)}>Newer</Link>}{rows.length > PER && <Link className="b" href={to(page + 1)}>Older</Link>}</div></>;

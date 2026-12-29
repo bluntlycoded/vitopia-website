@@ -46,10 +46,14 @@ export async function limitBulk(key: string, max: number, seconds: number, step 
 }
 /** Voters' sign-ins, and their votes, from one internet address in ten minutes. High, because a whole campus can share one address; each person has limits of their own. */
 export const CAMPUS = 20_000;
-/** The visitor's address as the host saw it. Vercel sets its own headers and drops any the visitor made up; elsewhere the last entry is the one our own proxy added. */
+/**
+ * The visitor's address as the host saw it. Vercel sets its own headers and drops any the visitor made up. With our AWS backend the website stands on Amplify, where CloudFront writes
+ * the visitor's address and port itself, over anything the visitor made up; the other list ends there with Amazon's own machines, the same ones for everybody.
+ * Elsewhere every proxy adds the address it saw to the end of the list, so the visitor's own is the last one, or further from the end where TRUSTED_PROXIES says that
+ * more than one of the host's own stand in between. Never counted from the front: that part a visitor can make up.
+ */
 export const clientIp = (h: Headers): string => {
   if (process.env.VERCEL) return (h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip"))?.trim() || "unknown";
-  // Amplify: CloudFront writes the visitor's address and port itself, over anything the visitor made up. The last entry of the other header is one of Amazon's own machines there, the same one for everybody
   if (process.env.VITOPIA_BACKEND?.trim() === "aws") return h.get("cloudfront-viewer-address")?.trim().replace(/:\d+$/, "") || "unknown";
-  return h.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+  return h.get("x-forwarded-for")?.split(",").at(-Math.min(5, Math.max(1, Math.trunc(Number(process.env.TRUSTED_PROXIES)) || 1)))?.trim() || "unknown";
 };

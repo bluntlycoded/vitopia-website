@@ -13,7 +13,7 @@ const RULES = {
 };
 const found = [], look = (text, where) => text.split("\n").forEach((l, i) => { if (l.length < 20_000) for (const [what, r] of Object.entries(RULES)) if (r.test(l)) found.push(`${what}: ${where(i + 1)}`); });
 /** The hosting service builds from a copy without git: then every file that is there, apart from packages and results. */
-const all = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => { const p = d === "." ? e.name : `${d}/${e.name}`; return e.isDirectory() ? (/^(node_modules|\.git|\.next.*|\.data.*|\.vercel|test-results|proposals)$/.test(e.name) ? [] : all(p)) : e.isFile() && !/^\.env\.(local|supabase)$|^\.env$/.test(e.name) ? [p] : []; });
+const all = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => { const p = d === "." ? e.name : `${d}/${e.name}`; return e.isDirectory() ? (/^(node_modules|\.git|\.next.*|\.data.*|\.vercel|\.amplify|test-results|proposals)$/.test(e.name) ? [] : all(p)) : e.isFile() && !/^\.env\.(local|supabase)$|^\.env$/.test(e.name) ? [p] : []; });
 let files; try { files = execFileSync("git", ["ls-files", "-z"], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString("utf8").split("\0").filter(Boolean); } catch { files = all("."); }
 for (const f of files) {
   if (/(^|\/)\.env(\.|$)/.test(f) && !/\.env\.(example|production)$/.test(f)) found.push(`settings file in git: ${f}`);
@@ -21,7 +21,7 @@ for (const f of files) {
   if (!existsSync(f) || f === "package-lock.json") continue; const b = readFileSync(f); if (!b.subarray(0, 4000).includes(0)) look(b.toString("utf8"), (n) => `${f}:${n}`);
 }
 // only these names may have a value in the file that is on GitHub
-const PUBLIC = ["PORTAL_URL", "VOTE_URL", "VOTE_GOOGLE_CLIENT_ID", "TURNSTILE_SITE_KEY"];
+const PUBLIC = ["SITE_URL", "PORTAL_URL", "VOTE_URL", "VOTE_GOOGLE_CLIENT_ID", "TURNSTILE_SITE_KEY"];
 for (const l of existsSync(".env.production") ? readFileSync(".env.production", "utf8").split("\n") : []) { const k = /^\s*([A-Z_0-9]+)=/.exec(l)?.[1]; if (k && !PUBLIC.includes(k)) found.push(`not an approved public setting: ${k} in .env.production`); }
 let built = 0;
 const walk = (d) => { for (const n of readdirSync(d)) { const p = `${d}/${n}`; if (statSync(p).isDirectory()) walk(p); else if (/\.(js|css|json|map|html)$/.test(n)) { built++; const t = readFileSync(p, "utf8"); for (const [what, r] of Object.entries(RULES)) if (r.test(t)) found.push(`${what}: ${p}`); if (/SUPABASE_SECRET_KEY|DATABASE_URL/.test(t)) found.push(`names a server setting: ${p}`); } } };

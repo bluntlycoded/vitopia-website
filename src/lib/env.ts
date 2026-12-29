@@ -19,6 +19,10 @@ function hosted(): boolean {
   if (read("VERCEL") || read("AWS_REGION") || read("AWS_EXECUTION_ENV")) return true;
   try { return !["localhost", "127.0.0.1", "[::1]"].includes(new URL(read("SITE_URL") ?? "http://localhost").hostname); } catch { return true; }
 }
+/** The link to an older festival's website, unless this website has taken over its address: then there is nothing older to see there. */
+export function olderSite(url: string): string {
+  try { return new URL(url).host === new URL(env.siteUrl()).host ? "" : url; } catch { return ""; }
+}
 /** The local backend must be chosen explicitly, so a misconfigured deployment fails instead of serving sample data. */
 export function backend(): Backend {
   const v = read("VITOPIA_BACKEND");

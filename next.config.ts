@@ -11,6 +11,7 @@ const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "sharp", "postgres"],
   outputFileTracingIncludes: { "/*": ["./supabase/**/*.sql"] },
   images: {
+    unoptimized: process.env.VITOPIA_BACKEND?.trim() === "aws", // Amplify's resizer now and then fails on a size nobody has asked for yet. Only the two logos go through it, and they are small
     formats: ["image/avif", "image/webp"],
     qualities: [75, 85],
     localPatterns: ["/brand/**", "/art/**", "/_next/static/**"].map((pathname) => ({ pathname })), // never /media: the resizer keeps copies that anyone can open

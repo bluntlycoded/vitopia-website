@@ -2,11 +2,13 @@
  * A part of the site with an address of its own, set by an environment variable. Both of these work:
  *   https://sports.example.edu            an address of its own
  *   https://example.edu/some-private-name  a page address on the main website
+ *   /some-private-name                    the same on whatever address SITE_URL says, so that moving the website takes one setting
  * Without the variable it does not exist at all, except on a developer's computer.
  */
 export function ownAddress(variable: string, localPath: string) {
   const url = (): string | null => {
-    const v = process.env[variable]?.trim();
+    const own = process.env.SITE_URL?.trim(), set = process.env[variable]?.trim(), v = set?.startsWith("/") && !set.startsWith("//") ? own && own.replace(/\/+$/, "") + set : set;
+    if (set && !v) return null;
     if (v) {
       try { const u = new URL(v), path = u.pathname.replace(/\/+$/, ""); return /^https?:$/.test(u.protocol) && /^(\/[\w-]+)*$/.test(path) ? u.origin + path : null; } catch { return null; }
     }

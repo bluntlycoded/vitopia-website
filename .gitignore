@@ -15,9 +15,9 @@ node_modules
 *.dump
 record-*.jsonl
 .vercel
+.amplify
 proposals
 *.tsbuildinfo
 next-env.d.ts
 test-results
 playwright-report
-/.amplify/
