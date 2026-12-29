@@ -28,6 +28,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { copyToVault, listUploads, readUpload, removeUpload } from "@/lib/admin/storage";
 import { s3Write } from "@/lib/admin/s3";
 import { clientIp } from "@/lib/auth/rate-limit";
+import { askedHost } from "@/lib/origin";
 import { tlsFor } from "../../scripts/db-tls.mjs";
 
 vi.setConfig({ testTimeout: 30_000 }); // checking a password is slow on purpose, and slower still on a busy machine
@@ -131,6 +132,12 @@ describe("a visitor's address", () => {
     const of = (h: Record<string, string>) => clientIp(new Headers({ "x-forwarded-for": "6.6.6.6, 64.252.1.1", ...h }));
     expect(of({ "cloudfront-viewer-address": "203.0.113.7:53211" })).toBe("203.0.113.7"); expect(of({ "cloudfront-viewer-address": "2001:db8::7:53211" })).toBe("2001:db8::7"); expect(of({})).toBe("unknown");
     process.env.VITOPIA_BACKEND = "supabase"; expect(of({ "cloudfront-viewer-address": "1.1.1.1:1" })).toBe("64.252.1.1"); process.env.VITOPIA_BACKEND = "aws";
+  });
+});
+describe("the site's own address", () => {
+  it("is read from Amplify's header on AWS, and nowhere else", () => {
+    const h = new Headers({ host: "abc.internal.test", "x-forwarded-host": "fest.test" }); expect(askedHost(h)).toBe("fest.test"); expect(askedHost(new Headers({ host: "fest.test" }))).toBe("fest.test");
+    process.env.VITOPIA_BACKEND = "supabase"; expect(askedHost(h)).toBe("abc.internal.test"); process.env.VITOPIA_BACKEND = "aws";
   });
 });
 describe("the connection", () => {

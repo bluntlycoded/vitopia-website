@@ -4,6 +4,7 @@ import { insideAdmin, isAdminOnly } from "@/lib/admin/address";
 import { insidePortal, isPortalOnly, portalPath } from "@/lib/portal";
 import { bodyLimit, csp, testAddress, type Zone } from "@/lib/csp";
 import { isServed } from "@/lib/public-pages";
+import { askedHost } from "@/lib/origin";
 import { insideVote, isVoteOnly, voteHeaders, votePath } from "@/lib/vote/address";
 
 const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
@@ -18,7 +19,7 @@ const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
  * 3. Keeps the sports portal on the address in PORTAL_URL: that address serves nothing else, and no other address serves it.
  */
 export async function proxy(req: NextRequest) {
-  const host = req.headers.get("host");
+  const host = askedHost(req.headers);
   if (req.method !== "GET" && req.method !== "HEAD") {
     const size = req.headers.get("content-length");
     if (size === null ? req.headers.has("transfer-encoding") : !(Number(size) <= bodyLimit(req.nextUrl.pathname))) return new NextResponse(null, { status: size === null ? 411 : 413 });
