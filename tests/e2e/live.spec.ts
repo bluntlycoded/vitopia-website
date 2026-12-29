@@ -11,7 +11,10 @@ async function activate(p: Page, name: string) { await p.goto("/vitapadmins/them
 
 test("switching the theme reaches open tabs, new visitors and survives reloads", async ({ browser }) => {
   test.setTimeout(120_000);
-  const admin = await bossPage(browser), a = await (await browser.newContext()).newPage(), b = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(), problems = watch(a);
+  const admin = await bossPage(browser);
+  // when a later test here fails, all of them start again from this one, on a site that still wears the theme that test had put on
+  if (!/data-theme="rangverse"/.test(await (await admin.request.get("/")).text())) await activate(admin, "Rangverse");
+  const a = await (await browser.newContext()).newPage(), b = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(), problems = watch(a);
   for (const p of [a, b]) { await quietIntro(p); await p.goto("/"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse"); }
   await activate(admin, "Maya");
   for (const p of [a, b]) await expect(theme(p)).toHaveAttribute("data-theme", "maya", { timeout: 25_000 }); // nobody reloaded
@@ -85,7 +88,10 @@ test("the wall of films and photos: a film is chosen, a photo opens large and tu
 test("Home: the sponsors travel and can be paused, and Sports and Culturals stand inside the screen on a phone", async ({ browser }) => {
   test.setTimeout(240_000);
   const admin = await bossPage(browser); await activate(admin, "Maya"); const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await quietIntro(p); await p.goto("/sports"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), run = home.locator(".vx-orbit li a").first(), at = () => run.evaluate((e) => { const q = e.getBoundingClientRect(); return [q.left, q.top].map(Math.round).join(); });
-  await expect(run).toBeAttached({ timeout: 25_000 }); await home.locator("#vxbelt").scrollIntoViewIfNeeded(); const a = await at(); await p.waitForTimeout(1200); expect(await at()).not.toBe(a); await home.locator(".vx-belt-stop input").evaluate((e: HTMLInputElement) => e.click()); await expect.poll(async () => { const x = await at(); await p.waitForTimeout(400); return (await at()) === x; }, { timeout: 15_000 }).toBe(true); /* a slow machine needs a moment to stop */ const b = await at(); await p.waitForTimeout(600); expect(await at()).toBe(b);
+  await expect(run).toBeAttached({ timeout: 25_000 }); await home.locator("#vxbelt").scrollIntoViewIfNeeded(); const a = await at(); await p.waitForTimeout(1200); expect(await at()).not.toBe(a); await home.locator(".vx-belt-stop input").evaluate((e: HTMLInputElement) => e.click()); 
+  // counted in pictures drawn, not in time: a slow machine can draw nothing for half a second, which looks like standing still
+  const still = () => run.evaluate(async (e) => { const where = () => { const q = e.getBoundingClientRect(); return `${Math.round(q.left)},${Math.round(q.top)}`; }, from = where(); for (let i = 0; i < 30; i++) { await new Promise((next) => requestAnimationFrame(next)); if (where() !== from) return false; } return true; });
+  await expect.poll(still, { timeout: 60_000 }).toBe(true); expect(await still()).toBe(true);
   for (const [kind, link] of [["on-track", "/sports"], ["on-stage", "/culturals"]] as const) {
     const items = home.locator(`.scn.${kind} li`); expect(await items.count()).toBeGreaterThan(0); await expect(items.first().locator("a")).toHaveAttribute("href", new RegExp(link));
     for (const [l, r] of await items.evaluateAll((all) => all.map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.right]; }))) { expect(l!).toBeGreaterThanOrEqual(0); expect(r!).toBeLessThanOrEqual(390); }
