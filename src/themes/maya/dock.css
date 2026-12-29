@@ -27,6 +27,8 @@ html[data-vx-wide] [data-theme="maya"] .vx-song.vx-song .vx-open, [data-theme="m
 @media (max-width: 760px) { html:not([data-vx-wide], [data-vx-tuck]) [data-theme="maya"] .vx-song.vx-song[data-on] { box-shadow: 0 0 0 2px #ffbf50, 0 6px 16px #0009; } }
 /* its name, on two lines, only in the open pill */
 html[data-vx-wide] [data-theme="maya"] .vx-song.vx-song b, [data-theme="maya"] .vx-song.vx-song:has(> button:last-child:focus-visible) b { display: block; position: absolute; left: 51px; top: 50%; width: 46px; translate: 0 -50%; font: 700 13px/15px var(--font-body), system-ui, sans-serif; text-align: left; text-decoration: none; white-space: normal; }
+/* on phones the name waits until the pill is wide enough for it, so the button never slides across it */
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) { html[data-vx-wide] [data-theme="maya"] .vx-song.vx-song b { animation: vx-name .15s .16s ease-out backwards; } } @keyframes vx-name { from { opacity: 0; } }
 /* no moving bars here: the turning record shows that it plays */
 [data-theme="maya"] .vx-song.vx-song .vx-eq { display: none; }
 /* the cap: navy like the pill, a slanted gold line, and Play or Pause in gold */
