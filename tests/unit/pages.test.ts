@@ -25,7 +25,7 @@ describe("addresses", () => {
   it("are exactly the pages and files that exist", () => {
     const own = folders("src/app/(public)").filter((d) => d !== "page-not-found").map((d) => `/${d}`); expect([...PAGES].sort()).toEqual(["/", ...own].sort()); expect([...FILES].sort()).toEqual(folders("public").sort());
     const walk = (d: string, at: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`, e.name.startsWith("(") ? at : `${at}/${e.name}`) : /^(page|route)\.tsx?$/.test(e.name) ? [at || "/"] : []));
-    const hidden = /^\/(admin|portal|shirt-vote|api\/digilocker)(\/|$)|^\/page-not-found$/;
+    const hidden = /^\/(admin|portal|shirt-vote|api\/digilocker)(\/|$)|^\/page-not-found$|^\/\[\.\.\.missing\]$/;
     for (const p of walk("src/app", "")) { const path = p.replace("[[...slug]]", "x").replace("[...path]", "a.webp").replace(/\[\w+\]/g, "abc"); if (hidden.test(path)) expect(isServed(path), path).toBe(false); else expect(isServed(path) || path.startsWith("/media/"), path).toBe(true); }
   });
   it("leave out everything else", () => { for (const p of ["/admin", "/admin/login", "/portal", "/shirt-vote", "/zzz", "/radio", "/api", "/api/viewx", "/api/digilocker/start", "/vx-homes", "/.env", "/wp-login.php", "/events/a/b", "/.well-known/other"]) expect(isServed(p), p).toBe(false); });
