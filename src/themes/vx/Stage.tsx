@@ -65,6 +65,8 @@ function empty(x: number, y: number, w: number, h: number) {
   }
   return true;
 }
+/** Whether the home page's About section is standing still while its numbers come up (AboutScene.tsx). Every stop between two numbers would open the pill, so there the song waits at the edge. */
+const inAbout = () => { try { return !!document.querySelector<HTMLIFrameElement>(".vx-frame:not([data-away])")?.contentDocument?.querySelector("#about[data-hold]"); } catch { return false; } };
 /** Phones: the song is a circle while the page moves. Once the page stands still it opens into its pill if that would cover nothing, and if even the circle would cover something it slides to the edge of the screen (stage.css). */
 let still = 0, pulled = false, pushed = false;
 function room(moving: boolean) {
@@ -74,7 +76,9 @@ function room(moving: boolean) {
   if (!matchMedia("(max-width: 760px)").matches) { clearTimeout(still); tuck(false); return mark(false); }
   if (moving) { mark(false); calmNudge(); } clearTimeout(still);
   if (pushed) { mark(false); return tuck(true); }   // put away by hand it stays away until it is pulled out
+  if (moving && inAbout()) tuck(true);
   still = window.setTimeout(() => {
+    if (inAbout()) { mark(false); return tuck(true); }
     const song = document.querySelector<HTMLElement>(".vx-song"); if (!song || !matchMedia("(max-width: 760px)").matches) { tuck(false); return mark(false); }
     // its own place, wherever it has slid to (a transform does not change these)
     const x = song.offsetLeft, y = song.offsetTop, h = song.offsetHeight;
