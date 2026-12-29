@@ -1,0 +1,9 @@
+{
+  // How AWS Amplify builds the website. The steps are in AMPLIFY.md
+  "name": "vitopia",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build:amplify",
+    "output_directory": ".amplify"
+  }
+}

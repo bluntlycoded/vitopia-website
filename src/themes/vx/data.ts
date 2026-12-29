@@ -2,6 +2,7 @@ import { FIGURE_FOR, figureText } from "@/components/shared/Figures";
 import { splitTitle } from "@/themes/maya/cards";
 import { categoryOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
 import { groupByDay } from "@/lib/content/queries";
+import { olderSite } from "@/lib/env";
 import { formatIst, istDay } from "@/lib/time";
 
 /**
@@ -62,7 +63,7 @@ export function homeData(site: Site) {
     const top = e.highlights || acts.filter((a) => a.is_headliner).map((a) => a.name).slice(0, 2).join(", ") || e.tagline;
     // the pictures of that year from the dashboard's Gallery, in its order
     const photos = !h.showGallery ? [] : site.gallery.filter((g) => g.edition_id === e.id).flatMap((g) => { const m = mediaOf(site, g.media_id); return m ? [{ src: esc(m.url), alt: esc(m.alt), cap: esc([g.caption, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")) }] : []; }).slice(0, 24);
-    return { year: String(e.year), top: esc(top), text: esc(e.summary || e.highlights || ""), href: e.source_url ? esc(e.source_url) : "", page: `/editions/${e.slug}`, nights: nights.size ? [...nights] : [["Highlights", e.highlights.split(/\r?\n/).filter(Boolean).map((t) => [esc(t), "", false])]], photos };
+    return { year: String(e.year), top: esc(top), text: esc(e.summary || e.highlights || ""), href: esc(olderSite(e.source_url ?? "")), page: `/editions/${e.slug}`, nights: nights.size ? [...nights] : [["Highlights", e.highlights.split(/\r?\n/).filter(Boolean).map((t) => [esc(t), "", false])]], photos };
   });
 
   // questions and the people to write to

@@ -8,7 +8,7 @@ import type { MediaRow } from "@/lib/admin/data";
 import type { FormValues } from "@/lib/admin/schema";
 import { useToast } from "./Chrome";
 
-/** Vercel refuses requests over 4.5 MB, so the browser shrinks bigger pictures first. The server still checks and converts them. */
+/** Vercel refuses requests over 4.5 MB and AWS Amplify over 6 MB, so the browser shrinks bigger pictures first. The server still checks and converts them. */
 const SEND_LIMIT = 4 * 1024 * 1024;
 async function shrink(file: File): Promise<File> {
   if (file.size <= SEND_LIMIT || file.size > 8 * 1024 * 1024) return file;

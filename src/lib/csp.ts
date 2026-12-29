@@ -23,6 +23,6 @@ export function csp(zone: Zone, o: { nonce: string; dev: boolean; supabase: stri
 /** For files, which run nothing themselves. 3D workers still have to start from here. */
 export const FILE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
 /** True for preview, staging and test addresses, which search engines should leave out. The final address is not one, so nothing has to be switched later. */
-export const testAddress = (host: string | null) => { const h = (host ?? "").toLowerCase().split(":")[0]!; return h.endsWith(".vercel.app") || /(test|staging|preview|sandbox)/.test(h.split(".").slice(0, -2).join(".")); };
+export const testAddress = (host: string | null) => { const h = (host ?? "").toLowerCase().split(":")[0]!; return /\.(vercel\.app|amplifyapp\.com)$/.test(h) || /(test|staging|preview|sandbox)/.test(h.split(".").slice(0, -2).join(".")); };
 /** The largest request each part takes. Pictures go only to the dashboard; everything else here is a short form. */
 export const bodyLimit = (path: string) => (path.startsWith("/vitapadmins") ? 9 * 1024 * 1024 : path === "/api/view" ? 1024 : 64 * 1024);
