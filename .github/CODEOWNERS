@@ -1,11 +1,11 @@
 # These need a review by the owner once branch protection asks for one.
-/supabase/                @riteshtummalawork
-/src/lib/auth/            @riteshtummalawork
-/src/lib/database/        @riteshtummalawork
-/src/lib/env.ts           @riteshtummalawork
-/src/lib/csp.ts           @riteshtummalawork
-/src/proxy.ts             @riteshtummalawork
-/src/app/admin/actions.ts @riteshtummalawork
-/.github/                 @riteshtummalawork
-/scripts/                 @riteshtummalawork
-/vercel.json              @riteshtummalawork
+/supabase/                @riteshtummalawork @bluntlycoded
+/src/lib/auth/            @riteshtummalawork @bluntlycoded
+/src/lib/database/        @riteshtummalawork @bluntlycoded
+/src/lib/env.ts           @riteshtummalawork @bluntlycoded
+/src/lib/csp.ts           @riteshtummalawork @bluntlycoded
+/src/proxy.ts             @riteshtummalawork @bluntlycoded
+/src/app/admin/actions.ts @riteshtummalawork @bluntlycoded
+/.github/                 @riteshtummalawork @bluntlycoded
+/scripts/                 @riteshtummalawork @bluntlycoded
+/vercel.json              @riteshtummalawork @bluntlycoded

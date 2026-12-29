@@ -2,6 +2,8 @@
 
 The present website on Vercel stays up until the last step, so there is always a way back.
 
+This repository is the Amplify version. The live site on Vercel has its own repository, which also keeps the nightly backup and its keys: that job (`care.yml`) comes here only when this version takes over.
+
 **Not tried yet:** nothing here has run on Amplify. AWS's guide says that Next.js 16.2 and later works, `proxy.ts` included; the trial in step 1 is the proof.
 
 ## 1. Trial on Amplify's own address
