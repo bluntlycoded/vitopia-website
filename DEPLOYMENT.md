@@ -90,7 +90,15 @@ The Amplify app `vitopia-test` (Mumbai) builds the branch `aws-backend` on every
 4. `aws rds modify-db-instance --db-instance-identifier vitopia --no-publicly-accessible --apply-immediately`, take the rule for `0.0.0.0/0` out of the security group `vitopia-db`, and take the route to the internet out of the route table `vitopia-db`.
 5. Give the website's login a new password (step 2 above) and set `DATABASE_URL` again.
 
-Not covered yet: moving the accounts, votes and pictures over from Supabase, and `scripts/backup.mjs`, `watch.mjs` and `audit-export.mjs`, which have only been used with Supabase. Use the database's own automatic backups until then.
+**Loading the data of the Supabase website.** The owner hands over an encrypted file and, by another way, its passphrase. After the five steps above, on the computer with `.env.aws-admin`:
+
+1. Take a snapshot of the RDS database.
+2. `node --env-file=.env.aws-admin scripts/aws-load.mjs FILE --try --database-is-closed` tries it and takes everything back.
+3. The same without `--try` loads it. All of it goes in, or nothing. It replaces the content that is here and keeps the accounts that are here. It stops if there are votes or sports entries already.
+
+People come without a password and without a role: a Super Admin gives staff access again under Users. With the database closed, run this from a computer inside its network.
+
+Not covered yet: moving the uploaded pictures over from Supabase, and `scripts/backup.mjs`, `watch.mjs` and `audit-export.mjs`, which have only been used with Supabase. Use the database's own automatic backups until then.
 
 ## 3. Checks before going live
 
