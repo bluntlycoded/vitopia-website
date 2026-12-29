@@ -3,6 +3,9 @@ import { generateKeyPairSync, createSign, type KeyObject } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { readGoogle, seal, unseal } from "@/lib/vote/token";
+import type { Shape } from "@/components/vote/fit";
+import shapes from "@/lib/vote/shapes.json";
+import { shapeFor, withShape } from "@/lib/vote/shapes";
 import { claims, passAll } from "./claims";
 import { unlock } from "./unlock";
 
@@ -215,4 +218,19 @@ describe("the vote", () => {
     await pg.query("update public.shirt_designs set status = 'published' where id = $1", [two]); const rack = await as("vote_desk", (q) => q("select n, reg, front_fit from app.shirt_rack('hoodie') where n = 924")); expect(rack).toEqual([{ n: 924, reg: "24BCE1234", front_fit: "whole" }]); // no 3D view without an outline
     for (const id of [one, two]) await as("media_admin", (q) => q("delete from public.shirt_designs where id = $1", [id]));
   });
+});
+
+describe("the outline of a design that came in through the dashboard", () => {
+  const [pair, shape] = Object.entries(shapes)[0]!, [front, back] = pair.split(" ") as [string, string];
+  it("is found by both pictures, and never replaces one from the database", () => {
+    expect(Object.keys(shapes)).toHaveLength(13);
+    for (const s of Object.values(shapes)) for (const side of [s.f, s.b]) { expect(side.c).toMatch(/^#[0-9a-f]{6}$/); expect(side.o.length % 2).toBe(0); }
+    expect(shapeFor({ front, back })).toEqual(shape); expect(shapeFor({ front, back, shape: null })).toEqual(shape);
+    const own = { f: { c: "#000000", o: [1, 2] }, b: { c: "#000000", o: [1, 2] } } as unknown as Shape; expect(shapeFor({ front, back, shape: own })).toBe(own);
+  });
+  it("puts a hoodie on the model instead of showing a flat picture", () => {
+    const d = { front, back, frontFit: "whole" as const, shape: null }; expect(withShape(d)).toEqual({ ...d, shape, frontFit: "print" });
+    const plain = { ...d, back: null }; expect(withShape(plain)).toBe(plain);
+  });
+  it("is gone once either picture is changed", () => { expect(shapeFor({ front, back: null })).toBeNull(); expect(shapeFor({ front: back, back })).toBeNull(); expect(shapeFor({ front, back: "/media/other.webp" })).toBeNull(); });
 });

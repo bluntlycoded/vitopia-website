@@ -6,6 +6,7 @@ import { backend, env } from "@/lib/env";
 import { passFor } from "@/lib/media/pass";
 import { voteUrl } from "./address";
 import { forEachKind, KINDS, lightLook, type Kind } from "./kinds";
+import { withShape } from "./shapes";
 import { orderFor, seal, unseal, type Voter } from "./token";
 import { SQL } from "@/lib/database/query";
 
@@ -84,7 +85,7 @@ export function racks(): Promise<Record<Kind, Rack>> {
   const now = board().then(({ votes }) => asVoteDesk(async (sql) => {
     const all = {} as Record<Kind, Rack>;
     for (const k of KINDS) {
-      const shirts = await sql<Shirt>(SQL`select id, $1::text as kind, n, front, back, front_fit as "frontFit", back_fit as "backFit", shape, original from app.shirt_rack($1)`, [k]), results = await sql<{ id: string; points: number; firsts: number }>(SQL`select design_id as id, points, firsts from app.shirt_results($1)`, [k]);
+      const shirts = (await sql<Shirt>(SQL`select id, $1::text as kind, n, front, back, front_fit as "frontFit", back_fit as "backFit", shape, original from app.shirt_rack($1)`, [k])).map(withShape), results = await sql<{ id: string; points: number; firsts: number }>(SQL`select design_id as id, points, firsts from app.shirt_results($1)`, [k]);
       for (const s of shirts) { s.front = opened(s.front); s.back = s.back && opened(s.back); s.original = votes[k].duel ? null : s.original && opened(s.original); if (votes[k].duel) s.n = 0; }
       all[k] = { shirts, results: results.length ? results : null };
     }
