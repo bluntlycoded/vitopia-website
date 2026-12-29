@@ -8,16 +8,17 @@ import { portalUrl } from "@/lib/portal";
 import { allowAnyEmail, unapproveEmail } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/Chrome";
 import { sizeHint } from "@/lib/sports/size";
+import { SQL } from "@/lib/database/query";
 export const metadata = { title: "Sports portal" };
 export default async function Page() {
   const user = await pageUser("registration"); if (!user) return <Denied />;
   const portal = portalUrl(), edit = can(user.role, "registration");
   const { open, anyEmail, sports, campuses, emails } = await asUser(user.id, async (sql) => ({
-    ...(await sql<{ open: boolean; anyEmail: boolean }>(`select is_open as open, any_email as "anyEmail" from public.sports_registration`))[0]!,
-    sports: await sql<{ id: string; title: string; status: string; division: string; participation: string; team_size: string; open: boolean | null; min: number | null; max: number | null; entries: number }>(`select e.id, e.title, e.status, e.division, e.participation, e.team_size, s.is_open as open, s.min_players as min, s.max_players as max, coalesce((select n from app.sports_numbers() x where x.id = e.id), 0) as entries
+    ...(await sql<{ open: boolean; anyEmail: boolean }>(SQL`select is_open as open, any_email as "anyEmail" from public.sports_registration`))[0]!,
+    sports: await sql<{ id: string; title: string; status: string; division: string; participation: string; team_size: string; open: boolean | null; min: number | null; max: number | null; entries: number }>(SQL`select e.id, e.title, e.status, e.division, e.participation, e.team_size, s.is_open as open, s.min_players as min, s.max_players as max, coalesce((select n from app.sports_numbers() x where x.id = e.id), 0) as entries
       from public.events e join public.event_categories c on c.id = e.category_id left join public.sport_settings s on s.event_id = e.id where c.grouping = 'sports' and e.status <> 'archived' and e.edition_id = (select current_edition_id from public.site_state) order by e.sort, e.title`),
-    campuses: await sql<{ id: string; name: string; active: boolean; listed: boolean; players: number }>("select id, name, is_active as active, listed, coalesce((select n from app.sports_numbers() x where x.id = c.id), 0) as players from public.campuses c order by name"),
-    emails: await sql<{ id: string; name: string }>("select id, name from public.portal_emails order by name") }));
+    campuses: await sql<{ id: string; name: string; active: boolean; listed: boolean; players: number }>(SQL`select id, name, is_active as active, listed, coalesce((select n from app.sports_numbers() x where x.id = c.id), 0) as players from public.campuses c order by name`),
+    emails: await sql<{ id: string; name: string }>(SQL`select id, name from public.portal_emails order by name`) }));
   const fresh = campuses.filter((c) => !c.listed && c.active);
   return <><Head title="Sports portal" action={<MasterSwitch open={open} />}><p>Registration is {open ? "open. Students can register for the sports that take entries." : "closed. Nobody new can register. The public website never mentions the portal."}</p></Head>
     <section className="card"><h2>Portal address</h2>{portal ? <p><a href={portal} target="_blank" rel="noopener">{portal}</a><br />Share this link with players and coordinators. The website never links to it, and it asks search engines not to list it.</p> : <p>No address is set, so the portal is switched off. Set PORTAL_URL on the server.</p>}</section>

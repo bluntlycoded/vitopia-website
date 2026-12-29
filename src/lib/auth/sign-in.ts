@@ -8,6 +8,7 @@ import { securityEvent } from "@/lib/security-log";
 import { clientIp, DOWN, guard, limit } from "./rate-limit";
 import { endStep } from "./second-step";
 import { recordSignIn } from "./sign-in-log";
+import { SQL } from "@/lib/database/query";
 
 /** Password sign-in for organisers, shared by the dashboard and the portal. Returns what went wrong, or null. */
 export async function organiserSignIn(form: FormData, door: "dashboard" | "sports"): Promise<string | null> {
@@ -24,7 +25,7 @@ export async function organiserSignIn(form: FormData, door: "dashboard" | "sport
   }
   const typed = p.data.email, { password } = p.data;
   // An unknown username still goes through a normal failed sign-in, so the answer looks the same either way.
-  const email = typed.includes("@") ? typed : (await asGoogleDesk((sql) => sql<{ email: string | null }>("select app.sign_in_email($1) as email", [typed])))[0]?.email ?? "nobody@invalid.example";
+  const email = typed.includes("@") ? typed : (await asGoogleDesk((sql) => sql<{ email: string | null }>(SQL`select app.sign_in_email($1) as email`, [typed])))[0]?.email ?? "nobody@invalid.example";
   let ok: boolean;
   if (backend() === "local") ok = await (await import("./local")).localSignIn(email, password);
   else { const { supabaseServer } = await import("./supabase"); ok = !(await (await supabaseServer()).auth.signInWithPassword({ email, password })).error; }

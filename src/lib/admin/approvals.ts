@@ -7,6 +7,7 @@ import type { Field } from "./resources";
 import type { FormValues } from "./schema";
 import type { Option, Options } from "./data";
 import { formatIst, istToUtc } from "@/lib/time";
+import { SQL } from "@/lib/database/query";
 
 export interface Change { label: string; from?: string; to: string; image?: string }
 /** How to ask for a change: the action to run once it is approved, and what the Super Admin reads before deciding. */
@@ -25,7 +26,7 @@ export async function save(user: AppUser, ask: Ask | null, change: (sql: Sql) =>
   if (user.role === "super_admin") {
     const a = approving.getStore();
     if (!a) return asUser(user.id, change);
-    try { return await asUser(user.id, async (sql) => { await sql("select app.settle_approval($1, true, '')", [a.id]); const r = await change(sql); if (!r.ok) throw new Undo(r); return r; }).then((r) => { a.kept = true; return r; }); }
+    try { return await asUser(user.id, async (sql) => { await sql(SQL`select app.settle_approval($1, true, '')`, [a.id]); const r = await change(sql); if (!r.ok) throw new Undo(r); return r; }).then((r) => { a.kept = true; return r; }); }
     catch (e) { if (e instanceof Undo) return e.result; throw e; }
   }
   if (!ask) return { ok: false, message: "Your role does not allow this change." };
@@ -34,7 +35,7 @@ export async function save(user: AppUser, ask: Ask | null, change: (sql: Sql) =>
   catch (e) { if (!(e instanceof Undo)) throw e; done = e; }
   if (!done.result.ok || !done.about) return done.result;
   const { title, args, changes = [] } = done.about;
-  await asUser(user.id, (sql) => sql("select app.ask_approval($1, $2::text::jsonb, $3, $4, $5::text::jsonb)", [ask.action, JSON.stringify(args), ask.target ?? "", title, JSON.stringify(changes)]));
+  await asUser(user.id, (sql) => sql(SQL`select app.ask_approval($1, $2::text::jsonb, $3, $4, $5::text::jsonb)`, [ask.action, JSON.stringify(args), ask.target ?? "", title, JSON.stringify(changes)]));
   return { ok: true, waiting: true, message: "Sent to a Super Admin. It takes effect once they approve it." };
 }
 /** Runs the stored change as the Super Admin who approves it. Settling the request and making the change are one transaction. */
@@ -56,9 +57,9 @@ export function inWords(fields: Field[], next: FormValues, now: FormValues | nul
   };
   return fields.filter((f) => f.name in next && (now || (f.type === "bool" ? next[f.name] : text(next[f.name])))).map((f) => ({ label: f.label, ...(now && { from: say(f, now[f.name]) }), to: say(f, next[f.name]), ...(f.type === "media" && { image: media.find((m) => m.id === next[f.name])?.url }) }));
 }
-const COLUMNS = "a.id, a.title, a.changes, a.status, a.note, a.asker, a.asker_role, a.asked_at, a.settled_at, p.display_name as settler from public.approvals a left join public.profiles p on p.id = a.settled_by";
+const COLUMNS = SQL`a.id, a.title, a.changes, a.status, a.note, a.asker, a.asker_role, a.asked_at, a.settled_at, p.display_name as settler from public.approvals a left join public.profiles p on p.id = a.settled_by`;
 /** Someone's own requests, or everyone's for a Super Admin: the database decides which. */
-export const requests = (userId: string) => asUser(userId, async (sql) => ({ waiting: await sql<Request>(`select ${COLUMNS} where a.status = 'waiting' order by a.asked_at limit 200`), settled: await sql<Request>(`select ${COLUMNS} where a.status <> 'waiting' order by a.settled_at desc limit 30`) }));
-export const waitingCount = async (userId: string) => (await asUser(userId, (sql) => sql<{ n: number }>("select count(*)::int as n from public.approvals where status = 'waiting'")))[0]!.n;
+export const requests = (userId: string) => asUser(userId, async (sql) => ({ waiting: await sql<Request>(SQL`select ${COLUMNS} where a.status = 'waiting' order by a.asked_at limit 200`), settled: await sql<Request>(SQL`select ${COLUMNS} where a.status <> 'waiting' order by a.settled_at desc limit 30`) }));
+export const waitingCount = async (userId: string) => (await asUser(userId, (sql) => sql<{ n: number }>(SQL`select count(*)::int as n from public.approvals where status = 'waiting'`)))[0]!.n;
 /** Open requests about these records, and refusals of the last week. */
-export const about = (userId: string, targets: string[]) => asUser(userId, (sql) => sql<Request>(`select ${COLUMNS} where a.target = any($1) and (a.status = 'waiting' or a.status = 'declined' and a.settled_at > now() - interval '7 days') order by a.asked_at desc limit 10`, [targets]));
+export const about = (userId: string, targets: string[]) => asUser(userId, (sql) => sql<Request>(SQL`select ${COLUMNS} where a.target = any($1) and (a.status = 'waiting' or a.status = 'declined' and a.settled_at > now() - interval '7 days') order by a.asked_at desc limit 10`, [targets]));

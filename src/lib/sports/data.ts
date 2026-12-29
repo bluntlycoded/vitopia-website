@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { asPublic, asUser } from "@/lib/database/client";
+import { SQL } from "@/lib/database/query";
 
 export type IdStatus = "not_checked" | "checked" | "rejected";
 export type EntryStatus = "forming" | "submitted" | "confirmed" | "rejected" | "cancelled" | "withdrawn";
@@ -13,18 +14,18 @@ export interface MyEntry { id: string; event_id: string; sport: string; name: st
 export const sportsRegistration = cache(async (): Promise<{ open: boolean; sports: OpenSport[]; campuses: Campus[] }> => {
   try {
     return await asPublic(async (sql) => {
-      const [s] = await sql<{ is_open: boolean }>("select is_open from public.sports_registration");
+      const [s] = await sql<{ is_open: boolean }>(SQL`select is_open from public.sports_registration`);
       if (!s?.is_open) return { open: false, sports: [], campuses: [] };
       return { open: true,
-        sports: await sql<OpenSport>(`select e.id, e.slug, e.title, e.division, s.min_players as min, s.max_players as max, e.fee_label as fee, e.date_label as dates
+        sports: await sql<OpenSport>(SQL`select e.id, e.slug, e.title, e.division, s.min_players as min, s.max_players as max, e.fee_label as fee, e.date_label as dates
           from public.sport_settings s join public.events e on e.id = s.event_id where s.is_open and e.edition_id = (select current_edition_id from public.site_state) order by e.sort, e.title`),
-        campuses: await sql<Campus>("select id, name from public.campuses order by name") };
+        campuses: await sql<Campus>(SQL`select id, name from public.campuses order by name`) };
     });
   } catch (e) {
     if ((e as { code?: string }).code === "42P01") return { open: false, sports: [], campuses: [] };
     throw e;
   }
 });
-export const mySports = async (userId: string) => (await asUser(userId, (sql) => sql<{ s: { member: Member | null; entries: MyEntry[] } }>("select app.my_sports() as s")))[0]!.s;
+export const mySports = async (userId: string) => (await asUser(userId, (sql) => sql<{ s: { member: Member | null; entries: MyEntry[] } }>(SQL`select app.my_sports() as s`)))[0]!.s;
 export const squad = (min: number, max: number) => (max === 1 ? "Solo" : min === max ? `${min} players` : `${min} to ${max} players`);
-export const currentName = cache(async () => (await asPublic((sql) => sql<{ name: string }>("select e.name from public.festival_editions e where e.id = (select current_edition_id from public.site_state)")))[0]?.name ?? "VITopia");
+export const currentName = cache(async () => (await asPublic((sql) => sql<{ name: string }>(SQL`select e.name from public.festival_editions e where e.id = (select current_edition_id from public.site_state)`)))[0]?.name ?? "VITopia");

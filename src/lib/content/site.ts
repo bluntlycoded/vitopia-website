@@ -11,10 +11,11 @@ import type { ContentBundle, Edition, FestEvent, Media } from "@/types/content";
 import { resolveRegistration, type Registration } from "@/lib/registration";
 import { generalSchema, homepageSchema, type General, type Homepage } from "./settings";
 import { eventsOnShow } from "./queries";
+import { order, SQL, table } from "@/lib/database/query";
 
 export interface SiteState { theme: ThemeSlug; config: unknown; themeVersion: number; contentVersion: number; currentEditionId: string | null }
 
-const STATE_SQL = `select t.slug as theme, ts.config, s.theme_version::int as "themeVersion", s.content_version::int as "contentVersion", s.current_edition_id as "currentEditionId"
+const STATE_SQL = SQL`select t.slug as theme, ts.config, s.theme_version::int as "themeVersion", s.content_version::int as "contentVersion", s.current_edition_id as "currentEditionId"
   from public.site_state s join public.themes t on t.id = s.active_theme_id left join public.theme_settings ts on ts.theme_id = t.id`;
 
 /** One tiny query per request. It is never cached, so every visitor gets the theme that is live right now. */
@@ -25,20 +26,20 @@ export const getSiteState = cache(async (): Promise<SiteState> => {
 });
 
 async function loadBundle(sql: Sql, preview: boolean): Promise<ContentBundle> {
-  const visible = preview ? "status in ('published','draft')" : "status = 'published'";
-  const from = (table: string, order = "sort, id") => sql(`select * from public.${table} where ${visible} order by ${order}`);
-  const staffArtists = `select *, (is_revealed or coalesce(reveal_at <= now(), false)) as is_revealed_now from public.artists where ${visible} order by sort`;
+  const visible = preview ? SQL`status in ('published','draft')` : SQL`status = 'published'`;
+  const from = (name: string, by = "sort, id") => sql(SQL`select * from ${table(name)} where ${visible} order by ${order(by)}`);
+  const staffArtists = SQL`select *, (is_revealed or coalesce(reveal_at <= now(), false)) as is_revealed_now from public.artists where ${visible} order by sort`;
   const [media, editions, categories, events, artists, schedule, sponsors, merch, gallery, team, contacts, announcements, faqs, stays, transport, registration, settings] = [
-    await sql("select id, url, alt, credit, width, height from public.media"),
+    await sql(SQL`select id, url, alt, credit, width, height from public.media`),
     await from("festival_editions", "year desc"),
     await from("event_categories"),
     await from("events"),
-    preview ? (await sql<Record<string, unknown>>(staffArtists)).map((a) => ({ ...a, is_revealed: a.is_revealed_now })) : await sql("select * from public.public_artists order by sort"),
-    preview ? await from("schedules", "starts_at, sort") : await sql("select * from public.public_schedules order by starts_at, sort"),
+    preview ? (await sql<Record<string, unknown>>(staffArtists)).map((a) => ({ ...a, is_revealed: a.is_revealed_now })) : await sql(SQL`select * from public.public_artists order by sort`),
+    preview ? await from("schedules", "starts_at, sort") : await sql(SQL`select * from public.public_schedules order by starts_at, sort`),
     await from("sponsors"), await from("merchandise"), await from("gallery"), await from("teams"), await from("contacts"), await from("announcements"), await from("faqs"),
     await from("accommodation"), await from("transportation"),
-    await sql("select event_id, status, opens_at, closes_at, url, note from public.registration_settings"),
-    await sql("select key, value from public.site_settings"),
+    await sql(SQL`select event_id, status, opens_at, closes_at, url, note from public.registration_settings`),
+    await sql(SQL`select key, value from public.site_settings`),
   ];
   return { media, editions, categories, events, artists, schedule, sponsors, merch, gallery, team, contacts, announcements, faqs, stays, transport, registration, settings } as unknown as ContentBundle;
 }
@@ -78,7 +79,7 @@ export const getSite = cache(async (): Promise<Site> => {
     preview = true;
     theme = requested;
     [bundle, config] = await asUser(user!.id, async (sql) => {
-      const [row] = await sql<{ config: unknown }>("select coalesce(ts.draft_config, ts.config) as config from public.theme_settings ts join public.themes t on t.id = ts.theme_id where t.slug = $1", [requested]);
+      const [row] = await sql<{ config: unknown }>(SQL`select coalesce(ts.draft_config, ts.config) as config from public.theme_settings ts join public.themes t on t.id = ts.theme_id where t.slug = $1`, [requested]);
       return [await loadBundle(sql, true), row?.config] as const;
     });
   } else bundle = await publicBundle(state.contentVersion);

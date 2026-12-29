@@ -7,12 +7,13 @@ import { REGISTRATION_FIELDS } from "@/lib/admin/resources";
 import { emptyValues } from "@/lib/admin/schema";
 import { can } from "@/lib/auth/permissions";
 import { asUser, type Row } from "@/lib/database/client";
+import { SQL } from "@/lib/database/query";
 export const metadata = { title: "Registration" };
 export default async function Page() {
   const user = await pageUser("registration"); if (!user) return <Denied />;
   const ed = await currentEdition(user.id);
-  const [global] = await asUser(user.id, (sql) => sql<Row>("select * from public.registration_settings where event_id is null"));
-  const events = await asUser(user.id, (sql) => sql<{ id: string; title: string; status: string | null; url: string | null; clicks: number }>("select e.id, e.title, r.status, r.url, (select count(*)::int from public.registration_clicks c where c.event_id = e.id) as clicks from public.events e left join public.registration_settings r on r.event_id = e.id where e.edition_id = $1 order by e.sort, e.title", [ed?.id ?? null]));
+  const [global] = await asUser(user.id, (sql) => sql<Row>(SQL`select * from public.registration_settings where event_id is null`));
+  const events = await asUser(user.id, (sql) => sql<{ id: string; title: string; status: string | null; url: string | null; clicks: number }>(SQL`select e.id, e.title, r.status, r.url, (select count(*)::int from public.registration_clicks c where c.event_id = e.id) as clicks from public.events e left join public.registration_settings r on r.event_id = e.id where e.edition_id = $1 order by e.sort, e.title`, [ed?.id ?? null]));
   const label = (s: string | null) => REGISTRATION_FIELDS[0]!.options!.find((o) => o.value === s)?.label ?? "Not set, shows as coming soon";
   return <><Head title="Registration"><p>People register and pay on the VIT-AP Events Portal. This site only sends them there.</p></Head>
     <Pending user={user} targets={["registration_settings:all"]} />

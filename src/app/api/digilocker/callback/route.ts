@@ -5,6 +5,7 @@ import { asGoogleDesk } from "@/lib/database/client";
 import { identify } from "@/lib/digilocker";
 import { env } from "@/lib/env";
 import { at, portalUrl } from "@/lib/portal";
+import { SQL } from "@/lib/database/query";
 const BASE = () => portalUrl()!; // the proxy answers these addresses only on the portal
 export async function GET(req: NextRequest) {
   const back = (result: string) => NextResponse.redirect(`${BASE()}/me?digilocker=${result}`);
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
   try {
     const who = await identify(app, `${BASE()}/api/digilocker/callback`, code, a.verifier);
     if (!who) return back("failed");
-    await asGoogleDesk((sql) => sql("select app.record_digilocker($1,$2,$3::date,$4)", [who.ref, who.name, who.dob, who.gender]), user.id);
+    await asGoogleDesk((sql) => sql(SQL`select app.record_digilocker($1,$2,$3::date,$4)`, [who.ref, who.name, who.dob, who.gender]), user.id);
     return back("done");
   } catch (e) {
     if ((e as { code?: string }).code === "22023") return back("mismatch");

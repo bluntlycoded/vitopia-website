@@ -3,9 +3,11 @@ import { backend, env } from "@/lib/env";
 import { stepHash } from "@/lib/auth/step-cookie";
 import { databaseAddress, tlsFor } from "../../../scripts/db-tls.mjs";
 import { claims } from "./claims";
+import { SQL, textOf, type Query } from "./query";
 
 export type Row = Record<string, unknown>;
-export type Sql = <T = Row>(text: string, params?: unknown[]) => Promise<T[]>;
+/** Runs one statement of our own (see query.ts). Values are always bound, never written into it. */
+export type Sql = <T = Row>(text: Query, params?: unknown[]) => Promise<T[]>;
 
 interface Driver {
   /** Runs fn in one transaction. With a role, RLS applies exactly as it would through Supabase. */
@@ -13,7 +15,7 @@ interface Driver {
 }
 
 // the time limits come first: afterwards the role is a small one. A stuck query must not hold one of the few connections
-const SESSION_SQL = "select set_config('statement_timeout', '10000', true), set_config('lock_timeout', '5000', true), set_config('request.jwt.claims', $1, true), set_config('role', $2, true)";
+const SESSION_SQL = SQL`select set_config('statement_timeout', '10000', true), set_config('lock_timeout', '5000', true), set_config('request.jwt.claims', $1, true), set_config('role', $2, true)`;
 
 async function supabaseDriver(): Promise<Driver> {
   const { default: postgres } = await import("postgres");
@@ -29,7 +31,8 @@ async function supabaseDriver(): Promise<Driver> {
   return {
     tx: (session, fn) =>
       pg.begin(async (t) => {
-        const sql: Sql = async <T,>(text: string, params: unknown[] = []) => (await t.unsafe(text, params as never[])) as unknown as T[];
+        // the library calls it "unsafe" because it takes text. textOf() lets through only statements from our own source; this is the one place that may use it (eslint.config.mjs)
+        const sql: Sql = async <T,>(text: Query, params: unknown[] = []) => (await t.unsafe(textOf(text), params as never[])) as unknown as T[];
         if (session !== "system") await sql(SESSION_SQL, [claims(session), session.role]);
         return fn(sql);
       }) as unknown as Promise<never>,
@@ -42,7 +45,7 @@ async function localDriver(): Promise<Driver> {
   return {
     tx: (session, fn) =>
       pg.transaction(async (t) => {
-        const sql: Sql = async <T,>(text: string, params: unknown[] = []) => (await t.query<T>(text, params)).rows;
+        const sql: Sql = async <T,>(text: Query, params: unknown[] = []) => (await t.query<T>(textOf(text), params)).rows;
         if (session !== "system") await sql(SESSION_SQL, [claims(session), session.role]);
         return fn(sql);
       }) as unknown as Promise<never>,

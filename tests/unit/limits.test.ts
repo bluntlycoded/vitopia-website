@@ -1,10 +1,11 @@
 // The limits when the shared count works, when many servers use it at once, and when the database is away.
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import { textOf, type Query } from "@/lib/database/query";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 const S = vi.hoisted(() => ({ pg: null as unknown as PGlite, down: false, asked: 0 }));
 vi.mock("@/lib/env", () => ({ env: { authSecret: () => "a".repeat(40) } }));
-vi.mock("@/lib/database/client", () => ({ asGoogleDesk: async (fn: (sql: (q: string, p?: unknown[]) => Promise<unknown[]>) => Promise<unknown>) => { S.asked++; if (S.down) throw new Error("connect ETIMEDOUT"); return S.pg.transaction((t) => fn(async (q, p = []) => (await t.query(q, p)).rows)); } }));
+vi.mock("@/lib/database/client", () => ({ asGoogleDesk: async (fn: (sql: (q: Query, p?: unknown[]) => Promise<unknown[]>) => Promise<unknown>) => { S.asked++; if (S.down) throw new Error("connect ETIMEDOUT"); return S.pg.transaction((t) => fn(async (q, p = []) => (await t.query(textOf(q), p)).rows)); } }));
 /** Another server: the same code with a memory of its own. */
 const server = async () => { vi.resetModules(); return import("@/lib/auth/rate-limit"); };
 beforeAll(async () => { S.pg = await PGlite.create(); await S.pg.exec("create schema if not exists app"); await S.pg.exec(readFileSync("supabase/local/00_supabase_shim.sql", "utf8")); for (const f of readdirSync("supabase/migrations").sort()) await S.pg.exec(readFileSync(`supabase/migrations/${f}`, "utf8")); vi.spyOn(console, "error").mockImplementation(() => {}); });

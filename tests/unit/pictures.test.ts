@@ -1,6 +1,7 @@
 // Picture files that have to go, with the real database rules and a picture store that fails in every way we could think of.
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import { textOf, type Query } from "@/lib/database/query";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { claims, passAll } from "./claims";
 const S = vi.hoisted(() => ({ boxes: { media: new Map<string, Buffer>(), vault: new Map<string, Buffer>() } as Record<string, Map<string, Buffer>>, steps: [] as string[], fault: "" as "" | "refuse" | "pretend" | "network" | "half" | "full" | "cached" | "blind" | "result" | "unsure" | "busy" | "broken" | "vague", pg: null as unknown as PGlite, events: [] as string[] }));
@@ -18,7 +19,7 @@ vi.mock("@/lib/auth/supabase", () => ({ supabaseAdmin: () => ({ storage: { from:
   list: async (_p: string, o: { limit: number; offset: number }) => ({ data: [...S.boxes[b]!.keys()].sort().slice(o.offset, o.offset + o.limit).map((name) => ({ name, created_at: "2026-01-01T00:00:00Z" })), error: null }),
 }) } }) }));
 vi.mock("@/lib/database/client", () => {
-  const as = (role: string, userId: string | null) => <T,>(fn: (sql: (q: string, p?: unknown[]) => Promise<unknown[]>) => Promise<T>) => S.pg.transaction(async (t) => { await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", [claims({ role, userId }), role]); return fn(async (q, p = []) => { if (S.fault === "result" && q.includes("removal_result")) throw new Error("the server stopped here"); return (await t.query(q, p)).rows; }); });
+  const as = (role: string, userId: string | null) => <T,>(fn: (sql: (q: Query, p?: unknown[]) => Promise<unknown[]>) => Promise<T>) => S.pg.transaction(async (t) => { await t.query("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", [claims({ role, userId }), role]); return fn(async (q, p = []) => { if (S.fault === "result" && textOf(q).includes("removal_result")) throw new Error("the server stopped here"); return (await t.query(textOf(q), p)).rows; }); });
   return { asGoogleDesk: (fn: never) => as("google_desk", null)(fn), asUser: (id: string, fn: never) => as("authenticated", id)(fn) };
 });
 import { checkFolders, dropUpload, finishRemovals, moveOldPictures } from "@/lib/admin/pictures";

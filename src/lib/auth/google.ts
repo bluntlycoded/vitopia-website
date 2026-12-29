@@ -12,6 +12,7 @@ import { openGoogleSession } from "./google-session";
 import { CAMPUS, clientIp, guard, limit, limitBulk } from "./rate-limit";
 import { endStep } from "./second-step";
 import { recordSignIn } from "./sign-in-log";
+import { SQL } from "@/lib/database/query";
 
 /*
  * One Google sign-in for everything: the T-shirt vote, the dashboard, and the sports portal for coordinators and players.
@@ -81,7 +82,7 @@ async function letIn(door: Exclude<Door, "vote">, who: Voter): Promise<No | null
   if (staff && !campus) return "domain";
   let r = await openGoogleSession(who.email, staff, campus);
   if (r === "new") { // a player's first visit
-    const [may] = await asPublic((sql) => sql<{ ok: boolean }>("select app.may_register($1) as ok", [who.email]));
+    const [may] = await asPublic((sql) => sql<{ ok: boolean }>(SQL`select app.may_register($1) as ok`, [who.email]));
     if (!may?.ok) return "unknown";
     if (backend() === "local") await (await import("./local")).localAddPlayer(who.email); else await (await import("./supabase")).supabaseAddPlayer(who.email);
     r = await openGoogleSession(who.email, staff, campus);

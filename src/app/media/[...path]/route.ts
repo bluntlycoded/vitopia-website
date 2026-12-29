@@ -6,6 +6,7 @@ import { asPublic, asUser, asVoteDesk } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { passLeft } from "@/lib/media/pass";
 import { WIDTHS } from "@/lib/media/sizes";
+import { SQL } from "@/lib/database/query";
 export const dynamic = "force-dynamic";
 
 type Bucket = "media" | "vault";
@@ -19,10 +20,10 @@ type Bucket = "media" | "vault";
 async function find(name: string, pass: string | null): Promise<{ bucket: Bucket; cache: string } | null> {
   const secret = env.authSecret(), left = secret && pass ? passLeft(secret, name, pass) : 0;
   if (left) {
-    const [m] = await asVoteDesk((sql) => sql<{ b: Bucket | null }>("select app.shirt_picture($1) as b", [name]));
+    const [m] = await asVoteDesk((sql) => sql<{ b: Bucket | null }>(SQL`select app.shirt_picture($1) as b`, [name]));
     if (m?.b) return { bucket: m.b, cache: `public, max-age=${Math.min(left, 3600)}, s-maxage=${Math.min(left, 3600)}` };
   }
-  const mine = "select bucket from public.media where path = $1", [shown] = await asPublic((sql) => sql<{ bucket: Bucket }>(mine, [name]));
+  const mine = SQL`select bucket from public.media where path = $1`, [shown] = await asPublic((sql) => sql<{ bucket: Bucket }>(mine, [name]));
   if (shown) return { bucket: shown.bucket, cache: "public, max-age=3600, s-maxage=600" }; // short on the network, so that unpublishing takes hold
   const user = await getUser();
   if (!canView(user?.role, "overview")) return null;

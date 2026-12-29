@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { asGoogleDesk } from "@/lib/database/client";
 import { env } from "@/lib/env";
+import { join, place, SQL } from "@/lib/database/query";
 
 const hits = new Map<string, { n: number; reset: number }>(), shut = new Map<string, number>();
 /** This server's own count. It answers at once and spares the database during a flood. */
@@ -15,7 +16,7 @@ function here(key: string, max: number, seconds: number): number {
 const secretKey = (key: string) => { const i = key.indexOf(":"); return `${key.slice(0, i)}:${createHmac("sha256", env.authSecret() ?? "unset").update(key.slice(i + 1)).digest("base64url")}`; };
 /** The count every server shares. If the database does not answer, this server's own count still stands. */
 async function everywhere(key: string, max: number, seconds: number, n: number): Promise<boolean> {
-  try { return (await asGoogleDesk((sql) => sql<{ ok: boolean }>("select app.take($1,$2,$3,$4) as ok", [secretKey(key), max, seconds, n])))[0]!.ok; }
+  try { return (await asGoogleDesk((sql) => sql<{ ok: boolean }>(SQL`select app.take($1,$2,$3,$4) as ok`, [secretKey(key), max, seconds, n])))[0]!.ok; }
   catch (e) { console.error("Rate limit:", e instanceof Error ? e.message : "failed"); return true; }
 }
 /** True while there have been at most max tries in this many seconds, on all servers together. key: "what:who". */
@@ -29,8 +30,8 @@ export type Answer = "ok" | "over" | "down";
  */
 export async function guard(...tries: [key: string, max: number, seconds: number][]): Promise<Answer> {
   for (const [key, max, seconds] of tries) if (here(key, max, seconds) > max) return "over";
-  const each = tries.map((_t, i) => `when not app.take($${3 * i + 1}, $${3 * i + 2}::int, $${3 * i + 3}::int) then false`).join(" ");
-  try { return (await asGoogleDesk((sql) => sql<{ ok: boolean }>(`select case ${each} else true end as ok`, tries.flatMap(([key, max, seconds]) => [secretKey(key), max, seconds]))))[0]!.ok ? "ok" : "over"; }
+  const each = join(tries.map((_t, i) => SQL`when not app.take(${place(3 * i + 1)}, ${place(3 * i + 2)}::int, ${place(3 * i + 3)}::int) then false`), SQL` `);
+  try { return (await asGoogleDesk((sql) => sql<{ ok: boolean }>(SQL`select case ${each} else true end as ok`, tries.flatMap(([key, max, seconds]) => [secretKey(key), max, seconds]))))[0]!.ok ? "ok" : "over"; }
   catch (e) { console.error("Rate limit, refusing:", e instanceof Error ? e.message : "failed"); return "down"; }
 }
 export const DOWN = "This is not available for a moment. Try again shortly.";

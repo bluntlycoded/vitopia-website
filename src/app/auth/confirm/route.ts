@@ -3,6 +3,7 @@ import { closeGoogleSession } from "@/lib/auth/google-session";
 import { endStep } from "@/lib/auth/second-step";
 import { asGoogleDesk } from "@/lib/database/client";
 import { backend, env } from "@/lib/env";
+import { SQL } from "@/lib/database/query";
 
 const TYPES = ["invite", "recovery", "email"] as const;
 /** Landing point for Supabase invitation and password-reset emails. */
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
     if (!error) {
       await closeGoogleSession(); await endStep();
       const id = (await auth.getUser()).data.user?.id; // the link is for choosing a password, so that is the one thing it opens
-      if (id) await asGoogleDesk((sql) => sql("select app.must_choose_password($1)", [id]));
+      if (id) await asGoogleDesk((sql) => sql(SQL`select app.must_choose_password($1)`, [id]));
     }
     if (!error) return NextResponse.redirect(new URL("/vitapadmins/password", env.siteUrl()));
   }
