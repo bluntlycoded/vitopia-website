@@ -20,3 +20,5 @@ proposals
 next-env.d.ts
 test-results
 playwright-report
+deploy/aws/website.env
+deploy/aws/.env

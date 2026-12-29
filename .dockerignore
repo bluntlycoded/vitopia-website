@@ -1,0 +1,23 @@
+# Nothing private may enter the package: settings, backups, records, students' designs, local data.
+.git
+.github
+.env*
+!.env.production
+.data*
+.next*
+.vercel
+node_modules
+*.backup
+*.dump
+*.pem
+*.key
+*.jsonl
+*.log
+*.tsbuildinfo
+media
+proposals
+test-results
+tests
+playwright-report
+first-github-backup
+docs

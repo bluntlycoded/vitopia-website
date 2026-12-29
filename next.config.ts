@@ -6,6 +6,7 @@ const dev = process.env.NODE_ENV !== "production";
 const SENSORS = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=(), browsing-topics=()";
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  output: process.env.OWN_SERVER === "1" ? "standalone" : undefined, // one folder with only what it needs, for a server of our own (deploy/aws)
   poweredByHeader: false,
   agentRules: false,
   serverExternalPackages: ["@electric-sql/pglite", "sharp", "postgres"],

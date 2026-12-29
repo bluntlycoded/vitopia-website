@@ -1,0 +1,53 @@
+# Makes the website into one package for a server of our own (see deploy/aws/README.md). The live site on Vercel has nothing to do with it.
+name: aws-copy
+on:
+  push:
+    branches: [aws-copy]
+permissions:
+  contents: read
+concurrency:
+  group: aws-copy
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: node scripts/scan-secrets.mjs
+      - name: Build
+        env: # public values of the second copy's own Supabase project; repository variables, not secrets
+          URL: ${{ vars.AWS_COPY_SUPABASE_URL }}
+          KEY: ${{ vars.AWS_COPY_SUPABASE_PUBLISHABLE_KEY }}
+        run: docker build --build-arg NEXT_PUBLIC_SUPABASE_URL="$URL" --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$KEY" -t "$IMAGE:aws-copy" -t "$IMAGE:$GITHUB_SHA" .
+      - name: Nothing private is inside
+        run: |
+          docker run --rm --entrypoint sh "$IMAGE:aws-copy" -c 'find /app /server -path "*/node_modules/*" -prune -o \( -name "*.backup" -o -name "*.jsonl" -o -name "*.pem" -o -name ".env*" ! -name ".env.production" \) -print' | tee found.txt
+          test ! -s found.txt
+      - name: It starts, and refuses to serve sample data
+        run: |
+          docker run -d --name try --read-only --tmpfs /tmp --tmpfs /app/.next/cache:uid=1000,gid=1000 --cap-drop ALL -e SITE_URL=https://example.test -e VITOPIA_BACKEND=local -p 3000:3000 "$IMAGE:aws-copy"
+          for i in $(seq 30); do curl -sf -o /dev/null localhost:3000/brand/favicon.png && break; sleep 1; done
+          curl -sf -o /dev/null localhost:3000/brand/favicon.png
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/about)" -ge 500
+          docker logs try 2>&1 | grep -q "works only on your own computer"
+      - name: The front door's settings are right
+        run: |
+          docker run --rm -e SITE_HOST=example.test -v "$PWD/deploy/aws/Caddyfile:/etc/caddy/Caddyfile:ro" "$(grep -oE 'caddy:2-alpine@sha256:[0-9a-f]+' deploy/aws/compose.yml)" caddy validate --config /etc/caddy/Caddyfile
+          cp deploy/aws/website.env.example deploy/aws/website.env
+          SITE_HOST=example.test docker compose -f deploy/aws/compose.yml config -q
+          bash -n deploy/aws/install.sh && bash -n deploy/aws/update.sh
+      - name: Hand it over
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push -q "$IMAGE:$GITHUB_SHA"
+          docker push -q "$IMAGE:aws-copy"
+          docker logout ghcr.io

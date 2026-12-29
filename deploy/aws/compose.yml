@@ -1,0 +1,23 @@
+# The website and its front door. Start or change it with: sudo /opt/vitopia/update.sh
+name: vitopia
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/riteshtummalawork/vitopia-website:aws-copy}
+    env_file: website.env
+    environment: { NODE_ENV: production, VITOPIA_BACKEND: supabase }
+    deploy: { replicas: "${COPIES:-2}" } # one for each processor of the server
+    restart: always
+    init: true
+    read_only: true
+    tmpfs: [/tmp, "/app/.next/cache:uid=1000,gid=1000,size=512m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+  door:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment: { SITE_HOST: "${SITE_HOST:?Set SITE_HOST in /opt/vitopia/.env}" }
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data", "door:/config"]
+    restart: always
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+volumes: { certificates: {}, door: {} }
