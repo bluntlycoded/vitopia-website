@@ -14,7 +14,7 @@ This repository is the Amplify version. The live site on Vercel has its own repo
 ## 1. Trial on Amplify's own address
 
 1. [ ] An AWS account from the college, with billing, two-step sign-in and a budget alert. Region: Asia Pacific (Mumbai).
-2. [ ] Amplify console, new app, GitHub, this repository, the branch `amplify`. The build steps come from `amplify.jsonc`.
+2. [ ] Amplify console, new app, GitHub, this repository, the branch `aws-backend`, which is the main branch here: every push to it goes live by itself, in about a minute. The build steps come from `amplify.jsonc`.
 3. [ ] Environment variables, before the first build. Paste the secret ones yourself and mark them as secret. All of them together may take up 4 KB.
 
    | Name | Value |
