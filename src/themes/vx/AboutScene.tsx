@@ -47,12 +47,16 @@ export function AboutScene() {
     const fit = () => {
       if (!scene.isConnected || !size0()) { measured = ""; return; }
       const full = widths(), size = (cap: number) => rows.forEach((r, i) => r.style.setProperty("--fit", `${Math.min(full[i]!, cap).toFixed(1)}px`));
-      size(Infinity); pinned = !calm.matches; sec.toggleAttribute("data-pin", pinned); scene.style.height = "";
+      size(Infinity); pinned = !calm.matches; sec.toggleAttribute("data-pin", pinned); scene.style.height = stage.style.height = "";
       if (pinned) {
         const room = stage.getBoundingClientRect().bottom - say.getBoundingClientRect().bottom - parseFloat(getComputedStyle(say).marginBottom);
         for (let cap = Math.max(...full); list.offsetHeight > room && cap > 30; cap *= .92) size(cap);
         if (list.offsetHeight > room) { pinned = false; sec.removeAttribute("data-pin"); size(Infinity); }
-        else { top = parseFloat(getComputedStyle(stage).top) || 0; scene.style.height = `${Math.round(stage.offsetHeight + innerHeight * (FIRST + STEP * (rows.length - 1) + HOLD))}px`; }
+        else {
+          // on a tall phone it ends below its last line, not at the foot of the screen, so the buttons follow at once
+          stage.style.height = `${Math.min(stage.offsetHeight, Math.ceil(list.getBoundingClientRect().bottom - stage.getBoundingClientRect().top) + 4)}px`;
+          top = parseFloat(getComputedStyle(stage).top) || 0; scene.style.height = `${Math.round(stage.offsetHeight + innerHeight * (FIRST + STEP * (rows.length - 1) + HOLD))}px`;
+        }
       }
       measured = size0(); draw();
     };
@@ -67,7 +71,7 @@ export function AboutScene() {
     const close = () => {
       if (!scene.isConnected) return;
       pinned = false; sec.removeAttribute("data-pin"); sec.removeAttribute("data-hold"); rows.forEach((r) => { r.removeAttribute("data-up"); r.style.removeProperty("--fit"); });
-      if (dates) dates.replaceWith(count!); say.innerHTML = words0; column.prepend(say); grid.append(list); scene.replaceWith(rule); scene.style.height = "";
+      if (dates) dates.replaceWith(count!); say.innerHTML = words0; column.prepend(say); grid.append(list); scene.replaceWith(rule); scene.style.height = stage.style.height = "";
     };
     const set = () => { if (phone.matches) { open(); fit(); } else close(); };
     // a number reached with the keyboard is brought up first

@@ -190,7 +190,7 @@ main#page .about .astage>p{text-align:left;text-align-last:left}main#page .about
 /* a line above each number and one under the last, in the turquoise of the lines beside the titles */main#page .about .tally{--air:clamp(8px,1.9svh,16px);display:grid;gap:var(--air)}main#page .about .tally li{border:0;border-top:2px solid #4ac9bc;padding-top:calc(var(--air) + 2px)}main#page .about .tally li:last-child{border-bottom:2px solid #4ac9bc;padding-bottom:var(--air)}main#page .about .tally a{display:block;padding:0;font-size:var(--fit,2rem);line-height:.86}
 main#page .about .tally :is(b,span){font:400 1em/.8 var(--font-yatra),'Lilita One',sans-serif;text-transform:uppercase;white-space:nowrap}main#page .about .tally b{color:#ffb43c;margin-right:.28em}
 main#page .about .tally i{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;font:500 1.05rem/1.35 'Roboto Condensed Variable',sans-serif;color:#d5dbe8}main#page .about .tally i::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid #ffb43c;border-width:2px 2px 0 0;rotate:45deg}
-.about .ascene{margin-bottom:30px}.about[data-pin] .ascene{margin-bottom:0}
+.about .ascene{margin-bottom:30px}.about[data-pin] .ascene{margin-bottom:16px}
 .about[data-pin] .astage{position:sticky;top:var(--sy);height:calc(100svh - var(--sy) - 64px - env(safe-area-inset-bottom));display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);padding-top:18px}
 main#page .about[data-pin] .tally{align-self:start}.about[data-pin] .aw{opacity:calc(.2 + .8*var(--on,1))}
 /* the way back to the top steps aside while the numbers fill the screen */:root:has(.about[data-hold]) .totop:not(:focus-visible){opacity:0;pointer-events:none}
