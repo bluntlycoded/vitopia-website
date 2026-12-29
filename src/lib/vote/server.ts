@@ -7,6 +7,7 @@ import { passFor } from "@/lib/media/pass";
 import { voteUrl } from "./address";
 import { forEachKind, KINDS, type Kind } from "./kinds";
 import { orderFor, seal, unseal, type Voter } from "./token";
+import { SQL } from "@/lib/database/query";
 
 const secure = () => voteUrl()?.startsWith("https:") ?? true;
 export const hostCookie = (n: string) => (secure() ? `__Host-${n}` : n); // __Host- cookies cannot be planted by another subdomain
@@ -42,12 +43,12 @@ export async function human(pass: string): Promise<boolean> {
 }
 
 export type Outcome = "counted" | "already" | "closed" | "picks" | "account";
-export const castVote = async (who: Voter, kind: Kind, picks: string[]) => (await asVoteDesk((sql) => sql<{ r: Outcome }>("select app.cast_shirt_vote($1, $2, $3::text::uuid[], $4) as r", [who.id, who.email, `{${picks.join(",")}}`, kind])))[0]!.r;
+export const castVote = async (who: Voter, kind: Kind, picks: string[]) => (await asVoteDesk((sql) => sql<{ r: Outcome }>(SQL`select app.cast_shirt_vote($1, $2, $3::text::uuid[], $4) as r`, [who.id, who.email, `{${picks.join(",")}}`, kind])))[0]!.r;
 /** outs: who was swiped out of each fight. The order of the fights is ours, and the database works out the points. */
-export const castFights = async (who: Voter, kind: Kind, outs: string[]) => { const order = orderFor(signingSecret(), who.id, kind, (await racks())[kind].shirts.map((s) => s.id)); return (await asVoteDesk((sql) => sql<{ r: Outcome }>("select app.cast_shirt_fights($1, $2, $3::text::uuid[], $4::text::uuid[], $5) as r", [who.id, who.email, `{${order.join(",")}}`, `{${outs.join(",")}}`, kind])))[0]!.r; };
+export const castFights = async (who: Voter, kind: Kind, outs: string[]) => { const order = orderFor(signingSecret(), who.id, kind, (await racks())[kind].shirts.map((s) => s.id)); return (await asVoteDesk((sql) => sql<{ r: Outcome }>(SQL`select app.cast_shirt_fights($1, $2, $3::text::uuid[], $4::text::uuid[], $5) as r`, [who.id, who.email, `{${order.join(",")}}`, `{${outs.join(",")}}`, kind])))[0]!.r; };
 /** What this person has saved in each vote, best first, or null. */
 export async function myVotes(who: Voter): Promise<Record<Kind, string[] | null>> {
-  const rows = await asVoteDesk((sql) => sql<{ kind: Kind; r: string | null }>("select k as kind, array_to_string(app.my_shirt_vote($1, $2, k), ',') as r from unnest($3::text::text[]) k", [who.id, who.email, `{${KINDS.join(",")}}`]));
+  const rows = await asVoteDesk((sql) => sql<{ kind: Kind; r: string | null }>(SQL`select k as kind, array_to_string(app.my_shirt_vote($1, $2, k), ',') as r from unnest($3::text::text[]) k`, [who.id, who.email, `{${KINDS.join(",")}}`]));
   return forEachKind((k) => rows.find((x) => x.kind === k)?.r?.split(",") ?? null);
 }
 
@@ -58,7 +59,7 @@ export interface Round { title: string; open: boolean; soon: boolean; opens: str
 export interface Board { ready: boolean; siteKey: string | null; votes: Record<Kind, Round> }
 export async function board(): Promise<Board> {
   const ready = !missing().length;
-  const polls = await asPublic((sql) => sql<{ kind: Kind; title: string; is_open: boolean; opens_at: string | Date | null; closes_at: string | Date | null; ranked: boolean; show_results: boolean; duel: boolean }>("select kind, title, is_open, opens_at, closes_at, ranked, show_results, duel from public.shirt_polls where is_current"));
+  const polls = await asPublic((sql) => sql<{ kind: Kind; title: string; is_open: boolean; opens_at: string | Date | null; closes_at: string | Date | null; ranked: boolean; show_results: boolean; duel: boolean }>(SQL`select kind, title, is_open, opens_at, closes_at, ranked, show_results, duel from public.shirt_polls where is_current`));
   const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null), now = Date.now();
   return { ready, siteKey: env.turnstile()?.site ?? null, votes: forEachKind((k) => {
     const p = polls.find((x) => x.kind === k), opens = iso(p?.opens_at ?? null), closes = iso(p?.closes_at ?? null), over = !!closes && Date.parse(closes) <= now, early = !!opens && Date.parse(opens) > now;
@@ -82,7 +83,7 @@ export function racks(): Promise<Record<Kind, Rack>> {
   const now = board().then(({ votes }) => asVoteDesk(async (sql) => {
     const all = {} as Record<Kind, Rack>;
     for (const k of KINDS) {
-      const shirts = await sql<Shirt>(`select id, $1::text as kind, n, front, back, front_fit as "frontFit", back_fit as "backFit", shape, original from app.shirt_rack($1)`, [k]), results = await sql<{ id: string; points: number; firsts: number }>("select design_id as id, points, firsts from app.shirt_results($1)", [k]);
+      const shirts = await sql<Shirt>(SQL`select id, $1::text as kind, n, front, back, front_fit as "frontFit", back_fit as "backFit", shape, original from app.shirt_rack($1)`, [k]), results = await sql<{ id: string; points: number; firsts: number }>(SQL`select design_id as id, points, firsts from app.shirt_results($1)`, [k]);
       for (const s of shirts) { s.front = opened(s.front); s.back = s.back && opened(s.back); s.original = votes[k].duel ? null : s.original && opened(s.original); if (votes[k].duel) s.n = 0; }
       all[k] = { shirts, results: results.length ? results : null };
     }

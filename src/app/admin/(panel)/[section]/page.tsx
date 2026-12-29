@@ -11,6 +11,7 @@ import { EVENT_VIEWS, resource } from "@/lib/admin/resources";
 import { can } from "@/lib/auth/permissions";
 import { asUser, type Row } from "@/lib/database/client";
 import { formatIst } from "@/lib/time";
+import { EMPTY, order, SQL, table } from "@/lib/database/query";
 type Props = { params: Promise<{ section: string }> };
 export async function generateMetadata({ params }: Props) { const { section } = await params; return { title: EVENT_VIEWS[section]?.title ?? resource(section)?.title ?? "Not found" }; }
 export default async function Page({ params }: Props) {
@@ -20,9 +21,9 @@ export default async function Page({ params }: Props) {
   const user = await pageUser(r.area);
   if (!user) return <Denied />;
   const [rows, options, current, media] = [
-    await asUser(user.id, (sql) => sql<Row>(`select * from public.${r.table} ${ev ? "where category_id in (select id from public.event_categories where grouping = any($1))" : ""} order by ${r.order}`, ev ? [ev.groupings] : [])),
+    await asUser(user.id, (sql) => sql<Row>(SQL`select * from ${table(r.table)} ${ev ? SQL`where category_id in (select id from public.event_categories where grouping = any($1))` : EMPTY} order by ${order(r.order)}`, ev ? [ev.groupings] : [])),
     await loadOptions(user.id), await currentEdition(user.id),
-    await asUser(user.id, (sql) => sql<{ id: string; url: string }>("select id, url from public.media")) ];
+    await asUser(user.id, (sql) => sql<{ id: string; url: string }>(SQL`select id, url from public.media`)) ];
   const editionName = (id: unknown) => options.edition.find((o) => o.value === id)?.label ?? "";
   const cell = (row: Row, name: string): Cell => {
     const f = r.fields.find((x) => x.name === name), v = row[name];

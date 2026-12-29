@@ -1,5 +1,5 @@
 // What an attacker would try, against the real migrations. Each of these worked, or was not checked, before the hardening of December 2026.
-import { OLD_PUBLIC } from "@/lib/media/sizes";
+import { OLD_PUBLIC } from "@/lib/admin/old-public";
 import { readdirSync, readFileSync } from "node:fs";
 import { X509Certificate } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";

@@ -60,6 +60,38 @@ The host runs `npm run build:hosted`: the secret scan, types, lint and unit test
 
 **The security update of December 2026 has to go live in a set order.** Follow PRODUCTION_DEPLOYMENT_CHECKLIST.md.
 
+## AWS instead of Supabase
+
+With `VITOPIA_BACKEND=aws` nothing of Supabase is used. The data and the accounts are in PostgreSQL (RDS or Aurora, Mumbai), pictures in one private S3 bucket, and the sports portal's sign-in codes go out through SES. Open pages notice a new theme by asking every so often instead of at once.
+
+| Variable | Value |
+|---|---|
+| `VITOPIA_BACKEND` | `aws` |
+| `SITE_URL`, `AUTH_SECRET`, `VOTE_SECRET` | As above |
+| `DATABASE_URL` | The `website` login from step 2 below. Never the master user |
+| `MEDIA_BUCKET` | The bucket's name |
+| `MAIL_FROM` | An address verified in SES |
+
+1. Put the master user's address in `.env.aws-admin` as `DATABASE_ADMIN_URL` (git ignores it), then prepare the empty database: `node --env-file=.env.aws-admin scripts/aws-database.mjs --seed`. Run it again, without `--seed`, whenever there are new migrations.
+2. `node --env-file=.env.aws-admin scripts/aws-database.mjs --password` gives the website's own login a password and writes its `DATABASE_URL` to `.env.aws`.
+3. `node --env-file=.env.aws-admin scripts/aws-first-admin.mjs you@example.com "Your Name"` makes the first Super Admin (Node 24).
+4. The bucket: block all public access. The server's role needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on `BUCKET/pictures/*`, `s3:ListBucket` on the bucket (without it a missing picture looks like a refusal), and `ses:SendEmail` for the sender.
+5. SES starts in a sandbox that only writes to verified addresses: ask AWS for production access early.
+
+### The test copy on Amplify, December 2026
+
+The Amplify app `vitopia-test` (Mumbai) builds the branch `aws-backend` of `vitopia-vitap/vitopia-website` on every push, with `amplify.jsonc`. The database is the RDS instance `vitopia`, pictures are in `vitopia-pictures-211994362240`, and the site runs as the IAM role `vitopia-website`.
+
+**The database is not private yet**, because Amplify's free plan cannot enter a private network. It has a public address, but takes connections only from Amazon's own Mumbai network (50 address blocks in the security group `vitopia-db`, from ip-ranges.amazonaws.com, 29 December 2026) and only encrypted ones. That keeps the internet out, not other customers of Amazon in Mumbai. If the site suddenly cannot reach it, Amazon may have added a block. Until it is private: no real registrations, votes or accounts in it. To close it, before any real data:
+
+1. Upgrade Amplify to Pro or higher.
+2. Google sign-in, the robot check and email need a way out to the internet from there: a NAT gateway in a public subnet (about 45 dollars a month), and `0.0.0.0/0` of the route table `vitopia-app` sent to it. For looking at pages and using the dashboard with a password it works without.
+3. `aws amplifygen3 network connect --name vitopia --env production --app vitopia-test`, then deploy and check the site.
+4. `aws rds modify-db-instance --db-instance-identifier vitopia --no-publicly-accessible --apply-immediately`, take every rule except the one for `vitopia-app` out of the security group `vitopia-db`, and take the route to the internet out of the route table `vitopia-db`.
+5. Give the website's login a new password (step 2 above) and set `DATABASE_URL` again.
+
+Not covered yet: moving the accounts, votes and pictures over from Supabase, and `scripts/backup.mjs`, `watch.mjs` and `audit-export.mjs`, which have only been used with Supabase. Use the database's own automatic backups until then.
+
 ## 3. Checks before going live
 
 - [x] Sign in with a username as Super Admin; all 27 dashboard pages open

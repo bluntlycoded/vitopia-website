@@ -4,6 +4,7 @@ import { ENTRY_STATUS, EntryBadge } from "@/components/admin/entry";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { asUser } from "@/lib/database/client";
 import { formatIst } from "@/lib/time";
+import { SQL } from "@/lib/database/query";
 export const metadata = { title: "Entries" };
 const PAGE = 100;
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -12,15 +13,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const search = typeof q.q === "string" ? q.q.trim().slice(0, 60) : "", page = Math.max(1, Math.min(1000, Number(q.page) || 1));
   // Row-level security limits every row here to the sports this person looks after.
   const { sports, rows } = await asUser(user.id, async (sql) => ({
-    sports: await sql<{ id: string; title: string; waiting: number; confirmed: number; tickets: number; used: number }>(`select e.id, e.title,
+    sports: await sql<{ id: string; title: string; waiting: number; confirmed: number; tickets: number; used: number }>(SQL`select e.id, e.title,
       (select count(*)::int from public.sport_entries x where x.event_id = e.id and x.status = 'submitted') as waiting, (select count(*)::int from public.sport_entries x where x.event_id = e.id and x.status = 'confirmed') as confirmed,
       (select count(*)::int from public.sport_tickets t join public.sport_entries x on x.id = t.entry_id where x.event_id = e.id and t.status <> 'cancelled') as tickets, (select count(*)::int from public.sport_tickets t join public.sport_entries x on x.id = t.entry_id where x.event_id = e.id and t.status = 'used') as used
       from public.events e where e.edition_id = (select current_edition_id from public.site_state) and exists (select 1 from public.sport_settings s where s.event_id = e.id) and app.coordinates(e.id) order by e.sort, e.title`),
-    rows: await sql<{ id: string; name: string; sport: string; campus: string | null; captain: string | null; status: string; submitted_at: string | null; players: number; checked: number }>(`select x.id, x.name, e.title as sport, c.name as campus, m.full_name as captain, x.status, x.submitted_at,
+    rows: await sql<{ id: string; name: string; sport: string; campus: string | null; captain: string | null; status: string; submitted_at: string | null; players: number; checked: number }>(SQL`select x.id, x.name, e.title as sport, c.name as campus, m.full_name as captain, x.status, x.submitted_at,
       (select count(*)::int from public.sport_entry_members p where p.entry_id = x.id) as players, (select count(*)::int from public.sport_entry_members p join public.sport_members pm on pm.user_id = p.member_id where p.entry_id = x.id and pm.id_status = 'checked') as checked
       from public.sport_entries x join public.events e on e.id = x.event_id left join public.campuses c on c.id = x.campus_id left join public.sport_members m on m.user_id = x.captain_id
       where ($1::uuid is null or x.event_id = $1) and ($2::text is null or x.status = $2) and ($3 = '' or position(lower($3) in lower(x.name || ' ' || coalesce(m.full_name, '') || ' ' || coalesce(c.name, ''))) > 0)
-      order by (x.status = 'submitted') desc, x.submitted_at desc nulls last limit ${PAGE + 1} offset ${(page - 1) * PAGE}`, [sport, status, search]) }));
+      order by (x.status = 'submitted') desc, x.submitted_at desc nulls last limit $4 offset $5`, [sport, status, search, PAGE + 1, (page - 1) * PAGE]) }));
   const link = (o: Record<string, string | number | null>) => at("/staff") + `?${new URLSearchParams(Object.entries({ sport, status, q: search, ...o }).filter(([, v]) => v).map(([k, v]) => [k, String(v)]))}`;
   return <><Head title="Entries" action={<Link className="b main" href={at("/staff/scan")}>Scan tickets</Link>}><p>{user.role === "coordinator" ? "Only the sports a Super Admin gave you appear here." : "Every sport this year."}</p></Head>
     {!sports.length ? <p className="empty">{user.role === "coordinator" ? "You have no sports yet. Ask a Super Admin to give you one." : "No sport is set up for registration yet. Start with Portal set-up in the admin dashboard."}</p> : <>

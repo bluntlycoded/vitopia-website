@@ -6,6 +6,7 @@ import { backend } from "@/lib/env";
 import { securityEvent } from "@/lib/security-log";
 import { googleUserId } from "./google-session";
 import { can, type Area, type Role } from "./permissions";
+import { SQL } from "@/lib/database/query";
 
 /** What still stands between someone and their role: a password of their own, setting up the second step, or passing it. */
 export type Todo = "password" | "enrol" | "verify";
@@ -16,14 +17,14 @@ const STAFF_HOURS = 12;
 async function current(): Promise<{ id: string; since: number | null; google: boolean } | null> {
   const google = await googleUserId(); if (google) return { id: google, since: null, google: true }; // ends by itself after 8 hours
   if (backend() === "local") { const id = await (await import("./local")).localUserId(); return id ? { id, since: null, google: false } : null; } // so does this
-  const s = await (await import("./supabase")).supabaseSession(); return s && { ...s, google: false };
+  const s = backend() === "aws" ? await (await import("./aws")).awsSession() : await (await import("./supabase")).supabaseSession(); return s && { ...s, google: false };
 }
 
 /** Role comes from the database on every request, never from a token or cookie, so demotions apply immediately. */
 export const getUser = cache(async (): Promise<AppUser | null> => {
   const me = await current();
   if (!me) return null;
-  const [p] = await asUser(me.id, (sql) => sql<{ email: string; name: string; role: Role | null; active: boolean; step: "verify" | "enrol" | null; first_password_until: string | null }>("select email, name, role, active, step, first_password_until from app.my_access()"));
+  const [p] = await asUser(me.id, (sql) => sql<{ email: string; name: string; role: Role | null; active: boolean; step: "verify" | "enrol" | null; first_password_until: string | null }>(SQL`select email, name, role, active, step, first_password_until from app.my_access()`));
   if (!p || !p.active) return null;
   if (p.role && me.since !== null && Date.now() - me.since > STAFF_HOURS * 3_600_000) return null;
   const first = me.google ? null : p.first_password_until; // Google vouched for them: the first password was never used

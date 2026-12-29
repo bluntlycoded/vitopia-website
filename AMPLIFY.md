@@ -4,7 +4,12 @@ The present website on Vercel stays up until the last step, so there is always a
 
 This repository is the Amplify version. The live site on Vercel has its own repository, which also keeps the nightly backup and its keys: that job (`care.yml`) comes here only when this version takes over.
 
-**Not tried yet:** nothing here has run on Amplify. AWS's guide says that Next.js 16.2 and later works, `proxy.ts` included; the trial in step 1 is the proof.
+**Tried on 29 December 2026:** a test copy runs on Amplify at https://vitopia-test.amplify.app, with a database of its own on Amazon RDS instead of Supabase (`VITOPIA_BACKEND=aws`). How it is set up, and how to close its database before real data goes in: "AWS instead of Supabase" in DEPLOYMENT.md. The steps below are for Amplify with Supabase; what was learned holds for both:
+
+- `proxy.ts` works. The website's own address arrives in `X-Forwarded-Host`, not in `Host`: with `VITOPIA_BACKEND=aws` the website reads it there. With Supabase on Amplify the same has to be switched on first (`src/lib/origin.ts`), or the portal and the vote are not found.
+- The visitor's address is in `CloudFront-Viewer-Address`, which step 4 can use instead of counting proxies.
+- Amplify's picture resizer sometimes answers 500 to the first request for a size. The AWS backend does not use it.
+- The free plan cannot enter a private network, so a private database needs Pro.
 
 ## 1. Trial on Amplify's own address
 

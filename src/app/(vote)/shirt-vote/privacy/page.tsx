@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { env } from "@/lib/env";
+import { backend, env } from "@/lib/env";
 import { voteUrl } from "@/lib/vote/address";
 import "../vote.css";
 export const metadata: Metadata = { title: { absolute: "Privacy: the VITopia merchandise vote" }, description: "What the T-shirt and hoodie vote keeps about you, and why.", robots: { index: false, follow: false } };
@@ -15,7 +15,7 @@ export default function Page() {
       <h2>Who can see it</h2><p>The team’s dashboard shows the totals and who has voted. It does not show what each person picked. You see your own choices when you sign in. Someone who works directly in the database could find them.</p><p>If your vote is deleted, we record that, and you can vote again while voting is open.</p>
       <h2>In your browser</h2><p>One cookie keeps you signed in for up to two hours, and signing out removes it. Fights you have not finished stay in your own browser, so you can go on after a reload.</p>
       <h2>The designs</h2><p>Only people who have signed in see them. The name and registration number of the student who sent a design in are seen by the festival team alone.</p>
-      <h2>Companies that help us</h2><p>Google confirms who you are. Cloudflare checks that a person, not a program, is voting. Vercel runs these pages and Supabase holds the database. They and we handle technical details such as your internet address to do this and to stop misuse.</p>
+      <h2>Companies that help us</h2><p>Google confirms who you are. Cloudflare checks that a person, not a program, is voting. {backend() === "aws" ? "Amazon Web Services runs these pages and holds the database." : "Vercel runs these pages and Supabase holds the database."} They and we handle technical details such as your internet address to do this and to stop misuse.</p>
       <h2>Questions and requests</h2><p>To ask what we hold about your vote, or to have it corrected or deleted, <a href={`${env.siteUrl()}/contact`}>write to the festival team</a>. This page was last changed on 28 December 2026.</p></article>
   </div></main>;
 }

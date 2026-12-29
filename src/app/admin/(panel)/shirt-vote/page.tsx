@@ -10,6 +10,7 @@ import { formatIst, utcToIst } from "@/lib/time";
 import { voteUrl } from "@/lib/vote/address";
 import { capital, isKind, KIND, KINDS, type Kind } from "@/lib/vote/kinds";
 import { missing } from "@/lib/vote/server";
+import { SQL } from "@/lib/database/query";
 export const metadata = { title: "T-shirt and hoodie votes" };
 interface Poll { id: string; kind: Kind; title: string; is_current: boolean; is_open: boolean; opens_at: string | null; closes_at: string | null; ranked: boolean; duel: boolean; show_results: boolean; results_for: string[]; sees: boolean }
 const iso = (d: string | null) => (d ? new Date(d).toISOString() : null), num = new Intl.NumberFormat("en-IN");
@@ -17,10 +18,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const user = await pageUser("overview"); if (!user) return <Denied />;
   const { vote, round } = await searchParams, boss = user.role === "super_admin", all = canView(user.role, "users"), kind = isKind(vote) ? vote : "tshirt", { one, many } = KIND[kind];
   const { rounds, now, shirts } = await asUser(user.id, async (sql) => ({
-    rounds: await sql<Poll>("select id, kind, title, is_current, is_open, opens_at, closes_at, ranked, duel, show_results, results_for, app.can_see_shirt_counts(id) as sees from public.shirt_polls order by created_at desc"),
-    now: (await sql<{ t: string }>("select now() as t"))[0]!.t, shirts: await sql<{ id: string; title: string; reg_no: string | null; status: string; url: string | null }>("select d.id, d.title, d.reg_no, d.status, m.url from public.shirt_designs d left join public.media m on m.id = d.front_id where d.kind = $1", [kind]) }));
+    rounds: await sql<Poll>(SQL`select id, kind, title, is_current, is_open, opens_at, closes_at, ranked, duel, show_results, results_for, app.can_see_shirt_counts(id) as sees from public.shirt_polls order by created_at desc`),
+    now: (await sql<{ t: string }>(SQL`select now() as t`))[0]!.t, shirts: await sql<{ id: string; title: string; reg_no: string | null; status: string; url: string | null }>(SQL`select d.id, d.title, d.reg_no, d.status, m.url from public.shirt_designs d left join public.media m on m.id = d.front_id where d.kind = $1`, [kind]) }));
   const polls = rounds.filter((p) => p.kind === kind), live = polls.find((p) => p.is_current)!, p = polls.find((x) => x.id === round) ?? live, url = voteUrl(), wants = missing(), published = shirts.filter((s) => s.status === "published").length;
-  const counts = p.sees ? await asUser(user.id, async (sql) => ({ rows: await sql<{ design_id: string; number: number; firsts: number; seconds: number; thirds: number; points: number }>("select * from app.shirt_tally($1)", [p.id]), turnout: (await sql<{ voters: number; ballots: number; staff: number; last_vote: string | null }>("select * from app.shirt_turnout($1)", [p.id]))[0]! })) : null;
+  const counts = p.sees ? await asUser(user.id, async (sql) => ({ rows: await sql<{ design_id: string; number: number; firsts: number; seconds: number; thirds: number; points: number }>(SQL`select * from app.shirt_tally($1)`, [p.id]), turnout: (await sql<{ voters: number; ballots: number; staff: number; last_vote: string | null }>(SQL`select * from app.shirt_turnout($1)`, [p.id]))[0]! })) : null;
   const voters = boss ? await findShirtVoters(p.id, "", 0) : [];
   const t = new Date(now), early = live.opens_at && new Date(live.opens_at) > t, over = live.closes_at && new Date(live.closes_at) <= t, state = !live.is_open ? "closed" : over ? `closed since ${formatIst(iso(live.closes_at)!, "dateTime")}` : early ? `set to open on ${formatIst(iso(live.opens_at)!, "dateTime")}` : `open${live.closes_at ? ` until ${formatIst(iso(live.closes_at)!, "dateTime")}` : ""}`;
   const most = Math.max(1, ...(counts?.rows.map((r) => r.points) ?? []));

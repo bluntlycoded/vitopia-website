@@ -10,15 +10,16 @@ import { asUser } from "@/lib/database/client";
 import { getSiteState } from "@/lib/content/site";
 import { THEMES } from "@/lib/theme/definitions";
 import { formatRange } from "@/lib/time";
+import { column, join, SQL, table } from "@/lib/database/query";
 export default async function Overview() {
   const user = await requireStaff();
   if (!canView(user.role, "overview")) redirect("/vitapadmins/radio"); // a radio coordinator has that page and their requests
   const waiting = user.role === "super_admin" ? await waitingCount(user.id) : 0;
   const state = await getSiteState(), ed = await currentEdition(user.id);
-  const n = (await asUser(user.id, (sql) => sql<Record<string, number>>(`select ${["events", "artists", "schedules", "teams", "contacts", "sponsors", "merchandise"].map((t) => `(select count(*)::int from public.${t} where edition_id = $1 and status = 'published') as ${t}, (select count(*)::int from public.${t} where edition_id = $1 and status = 'draft') as ${t}_draft`).join(", ")},
+  const n = (await asUser(user.id, (sql) => sql<Record<string, number>>(SQL`select ${join(["events", "artists", "schedules", "teams", "contacts", "sponsors", "merchandise"].map((t) => SQL`(select count(*)::int from ${table(t)} where edition_id = $1 and status = 'published') as ${column(t)}, (select count(*)::int from ${table(t)} where edition_id = $1 and status = 'draft') as ${column(`${t}_draft`)}`))},
     (select count(*)::int from public.artists where edition_id = $1 and status = 'published' and not is_revealed and coalesce(reveal_at > now(), true)) as hidden,
     (select coalesce(sum(views),0)::int from public.page_views where day > (now() at time zone 'Asia/Kolkata')::date - 7) as views, (select count(*)::int from public.registration_clicks where created_at > now() - interval '7 days') as clicks`, [ed?.id ?? null])))[0]!;
-  const [reg] = await asUser(user.id, (sql) => sql<{ status: string; url: string }>("select status, url from public.registration_settings where event_id is null"));
+  const [reg] = await asUser(user.id, (sql) => sql<{ status: string; url: string }>(SQL`select status, url from public.registration_settings where event_id is null`));
   const line = (t: string, one: string) => (n[t] || n[`${t}_draft`] ? `${n[t]} published, ${n[`${t}_draft`]} in draft` : `No ${one} yet`);
   const steps: { area: Area; done: boolean; title: string; note: string; href: string }[] = ed ? [
     { area: "editions", done: ed.dates_confirmed, title: "Confirm the dates", note: ed.dates_confirmed && ed.starts_at ? formatRange(ed.starts_at, ed.ends_at) : ed.dates_tentative && ed.starts_at ? `Shown as tentative: ${formatRange(ed.starts_at, ed.ends_at)}` : "The site says they are to be announced", href: `/vitapadmins/editions/${ed.id}` },

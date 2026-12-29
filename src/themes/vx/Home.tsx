@@ -53,7 +53,7 @@ export async function VxHome({ site }: { site: Site }) {
       {h.showMerch && <section className="my-line my-merch"><h2>Merchandise</h2>{merch.length ? <><MerchShelf site={site} items={merch.slice(0, 4)} /><SiteLink className="btn btn-quiet" href="/merchandise">All merchandise</SiteLink></> : <MerchTeaser edition={current?.name} link />}</section>}
     </Ours>,
     walk: <Ours key="walk" {...theme} className={`${theme.className} cw-only`}><CampusWalk /></Ours>,
-    cta: h.showSponsors ? <SponsorBelt key="belt" site={site} /> : null,
+    cta: h.showSponsors ? <SponsorBelt key="belt" site={site} nonce={nonce} /> : null,
   };
   return <>
     {MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
@@ -63,7 +63,7 @@ export async function VxHome({ site }: { site: Site }) {
     <link rel="preload" as="fetch" type="image/avif" crossOrigin="anonymous" href="/art/flaglogo-2027.avif" />
     <link rel="preload" as="image" type="image/avif" href="/art/night-wide.avif" media="(min-aspect-ratio: 23/20)" />
     <link rel="preload" as="image" type="image/avif" href="/art/night-tall.avif" media="(max-aspect-ratio: 23/20)" />
-    <style>{CSS + CSS_NO_SVH}</style>
+    <style nonce={nonce} suppressHydrationWarning>{CSS + CSS_NO_SVH}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(M.before, nonce) }} suppressHydrationWarning />
     <script nonce={nonce} dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
     <main id="page" tabIndex={-1} data-ssr="" suppressHydrationWarning>
@@ -86,7 +86,7 @@ export async function VxHome({ site }: { site: Site }) {
  * Plain links: inside the frame, the home page's script sends them to the site around it.
  */
 /* eslint-disable @next/next/no-html-link-for-pages, @next/next/no-img-element */
-function SponsorBelt({ site }: { site: Site }) {
+function SponsorBelt({ site, nonce }: { site: Site; nonce?: string }) {
   const list = site.sponsors, many = list.length > 0;
   const own = many
     ? list.map((s) => { const m = mediaOf(site, s.logo_id); return { key: s.id, href: s.url || "/sponsors", away: !!s.url, level: levelName(s.tier), face: m ? <img src={m.url} alt={s.name} loading="lazy" /> : <b>{s.name}</b> }; })
@@ -94,7 +94,7 @@ function SponsorBelt({ site }: { site: Site }) {
   return <section className="vx-belt" aria-labelledby="vxbelt">
     <div className="rule"><h2 id="vxbelt">Sponsors &amp; partners</h2></div>
     <label className="vx-belt-stop"><input type="checkbox" /><span>Pause</span></label>
-    <SponsorOrbit seats={own} />
+    <SponsorOrbit seats={own} nonce={nonce} />
     <p className="vx-belt-note">{many ? <a href="/sponsors">All sponsors</a> : <>{site.current?.name ?? "VITopia"} partners will be announced here. <a href="/sponsors">Become a partner</a></>}</p>
   </section>;
 }
@@ -205,7 +205,7 @@ export async function VxCampus({ site }: { site: Site }) {
   const data = homeData(site);
   return <>
     <link rel="stylesheet" href={M.css} precedence="vx" />
-    <style>{`#nav,.nav,footer,#foot,.marquee,#song,.siderail,.socials,.radio,.totop,.mode,#intro,.intro,.skip,.note.camp,.note.cfact{display:none!important}
+    <style nonce={nonce} suppressHydrationWarning>{`#nav,.nav,footer,#foot,.marquee,#song,.siderail,.socials,.radio,.totop,.mode,#intro,.intro,.skip,.note.camp,.note.cfact{display:none!important}
 html,body{background:#0b1622!important}main#page{padding:0!important;margin:0!important}.campus{height:100svh!important;min-height:0!important}
 /* no top bar in this frame: the words start at its top. The line about each place stands under the map, on the page itself (CampusPlace.tsx) */.ctext{top:22px!important}
 /* small phones, and phones held sideways: smaller words, so they stay clear of the buttons and the picture */@media (max-height:430px){.ctext{top:14px!important;left:18px;right:14px}.ctext :is(h1,p){width:fit-content}.ctext h1{font-size:1.5rem}.ctext p{margin-top:4px;font-size:.9rem;line-height:1.35;max-width:none}}`}</style>

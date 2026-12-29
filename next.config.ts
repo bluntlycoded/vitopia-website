@@ -3,7 +3,7 @@ import { FILE_CSP } from "./src/lib/csp";
 
 const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : null;
 const dev = process.env.NODE_ENV !== "production";
-const SENSORS = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=(), browsing-topics=()";
+const SENSORS = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=()";
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
@@ -11,6 +11,7 @@ const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "sharp", "postgres"],
   outputFileTracingIncludes: { "/*": ["./supabase/**/*.sql"] },
   images: {
+    unoptimized: process.env.VITOPIA_BACKEND?.trim() === "aws", // Amplify's resizer now and then fails on a size nobody has asked for yet. Only the two logos go through it, and they are small
     formats: ["image/avif", "image/webp"],
     qualities: [75, 85],
     localPatterns: ["/brand/**", "/art/**", "/_next/static/**"].map((pathname) => ({ pathname })), // never /media: the resizer keeps copies that anyone can open

@@ -3,6 +3,8 @@ import { createServerClient } from "@supabase/ssr";
 import { insideAdmin, isAdminOnly } from "@/lib/admin/address";
 import { insidePortal, isPortalOnly, portalPath } from "@/lib/portal";
 import { bodyLimit, csp, testAddress, type Zone } from "@/lib/csp";
+import { isServed } from "@/lib/public-pages";
+import { askedHost } from "@/lib/origin";
 import { insideVote, isVoteOnly, voteHeaders, votePath } from "@/lib/vote/address";
 
 const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
@@ -17,7 +19,7 @@ const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
  * 3. Keeps the sports portal on the address in PORTAL_URL: that address serves nothing else, and no other address serves it.
  */
 export async function proxy(req: NextRequest) {
-  const host = req.headers.get("host");
+  const host = askedHost(req.headers);
   if (req.method !== "GET" && req.method !== "HEAD") {
     const size = req.headers.get("content-length");
     if (size === null ? req.headers.has("transfer-encoding") : !(Number(size) <= bodyLimit(req.nextUrl.pathname))) return new NextResponse(null, { status: size === null ? 411 : 413 });
@@ -45,11 +47,12 @@ export async function proxy(req: NextRequest) {
   const target = req.nextUrl.clone();
   if (m) target.pathname = rest;
   const moved = portal || desk !== null || isPortalOnly(target.pathname) || isVoteOnly(target.pathname) || isAdminOnly(target.pathname);
-  if (moved) target.pathname = portal ? portalPath(inside) : desk ?? "/page-not-found";
+  // private addresses and made-up ones get the same page, reached in the same way, so the answer does not tell which is which
+  if (moved || !isServed(target.pathname)) target.pathname = portal ? portalPath(inside) : desk ?? "/page-not-found";
   headers.set("x-vitopia-path", target.pathname); // which page this is, for the layout (the home page brings its own header)
   const rule = zone(portal || desk !== null ? "desk" : "public");
   const respond = () => {
-    const res = m || moved ? NextResponse.rewrite(target, { request: { headers } }) : NextResponse.next({ request: { headers } });
+    const res = m || target.pathname !== req.nextUrl.pathname ? NextResponse.rewrite(target, { request: { headers } }) : NextResponse.next({ request: { headers } });
     res.headers.set("Content-Security-Policy", rule);
     if (testAddress(host)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
     if (m) { res.headers.set("X-Robots-Tag", "noindex"); res.headers.set("Cache-Control", "no-store"); }

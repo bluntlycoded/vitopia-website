@@ -11,6 +11,7 @@ import { ID_LABEL } from "@/components/sports/Entry";
 import { asUser } from "@/lib/database/client";
 import type { IdStatus } from "@/lib/sports/data";
 import { formatIst } from "@/lib/time";
+import { SQL } from "@/lib/database/query";
 export const metadata = { title: "Entry" };
 const GENDER: Record<string, string> = { male: "Man", female: "Woman", other: "Transgender or other" };
 interface P { id: string; full_name: string; phone: string; date_of_birth: string; gender: string; college_number: string; id_status: IdStatus; id_note: string; digilocker_at: string | null; guardian_name: string; guardian_phone: string; captain: boolean; ticket: string | null; ticket_status: string | null; used_at: string | null }
@@ -18,8 +19,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const user = await pageUser("entries"); if (!user) return <Denied />;
   const { id } = await params; if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { entry, players } = await asUser(user.id, async (sql) => ({
-    entry: (await sql<{ name: string; status: string; note: string; payment_ref: string; submitted_at: string | null; sport: string; fee: string; campus: string }>("select x.name, x.status, x.note, x.payment_ref, x.submitted_at, e.title as sport, e.fee_label as fee, c.name as campus from public.sport_entries x join public.events e on e.id = x.event_id left join public.campuses c on c.id = x.campus_id where x.id = $1", [id]))[0],
-    players: await sql<P>(`select m.user_id as id, m.full_name, m.phone, to_char(m.date_of_birth, 'DD Mon YYYY') as date_of_birth, m.gender, m.college_number, m.id_status, m.id_note, m.digilocker_at, m.guardian_name, m.guardian_phone, m.user_id = x.captain_id as captain, t.id as ticket, t.status as ticket_status, t.used_at
+    entry: (await sql<{ name: string; status: string; note: string; payment_ref: string; submitted_at: string | null; sport: string; fee: string; campus: string }>(SQL`select x.name, x.status, x.note, x.payment_ref, x.submitted_at, e.title as sport, e.fee_label as fee, c.name as campus from public.sport_entries x join public.events e on e.id = x.event_id left join public.campuses c on c.id = x.campus_id where x.id = $1`, [id]))[0],
+    players: await sql<P>(SQL`select m.user_id as id, m.full_name, m.phone, to_char(m.date_of_birth, 'DD Mon YYYY') as date_of_birth, m.gender, m.college_number, m.id_status, m.id_note, m.digilocker_at, m.guardian_name, m.guardian_phone, m.user_id = x.captain_id as captain, t.id as ticket, t.status as ticket_status, t.used_at
       from public.sport_entry_members p join public.sport_entries x on x.id = p.entry_id join public.sport_members m on m.user_id = p.member_id left join public.sport_tickets t on t.entry_id = p.entry_id and t.member_id = p.member_id and t.status <> 'cancelled' where p.entry_id = $1 order by captain desc, m.full_name`, [id]) }));
   if (!entry) notFound();
   const live = ["submitted", "confirmed"].includes(entry.status), ready = players.length > 0 && players.every((p) => p.id_status === "checked"), left = players.filter((p) => p.id_status !== "checked").length;

@@ -1,9 +1,11 @@
 {
-  // How AWS Amplify builds the website. The steps are in AMPLIFY.md
-  "name": "vitopia",
+  // How AWS Amplify builds the website: AMPLIFY.md, and "AWS instead of Supabase" in DEPLOYMENT.md.
+  // The test copy only scans for secrets and builds, because GitHub runs the tests on every push and the free plan has few build hours. For the real address use
+  // "npm run build:amplify": then nothing is published when a test fails.
+  "name": "vitopia-test",
   "deploy": {
     "install": "npm ci",
-    "build": "npm run build:amplify",
+    "build": "node scripts/scan-secrets.mjs && npx --yes @aws-amplifygen3/adapter-nextjs@1.1.1 && node scripts/scan-secrets.mjs",
     "output_directory": ".amplify"
   }
 }

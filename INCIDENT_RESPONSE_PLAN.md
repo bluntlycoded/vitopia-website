@@ -23,6 +23,14 @@
 
 **The vote looks wrong.** Close voting. Export the record. Compare "People who voted" with the results. One person can have only one ballot; a deleted vote leaves a line in the record. Do not delete votes until the convenor has decided.
 
+**Someone says they got in.** Ask how, when and what they saw, and change nothing yet. Then look in this order, and write down what each one says:
+1. The permanent record (`audit-export.mjs`): is it whole, and are there changes to access or content nobody on the team made?
+2. Users: accounts nobody knows, roles nobody gave. Activity log, sign-ins: "in", "wrong" and "blocked" are different things, and a right password alone opens nothing without the second step.
+3. Supabase, Logs, soon: a free project keeps about a day. `auth_logs` for the passwords tried straight at Supabase, which never reach our own list; `postgres_logs` for error 42601, the mark of an injection that broke a statement; `edge_logs` for the public interface.
+4. Vercel, Logs and Firewall: about an hour on Hobby.
+5. `node --env-file=.env.supabase scripts/watch.mjs`.
+No trace is not proof that nothing happened, only that nothing was found in what is still kept. Say it like that.
+
 **The site is flooded.** Vercel, Firewall, Attack Challenge Mode. Then find the pattern and add a rule.
 
 **A bad version is live.** Vercel, Deployments, the last good one, Promote.

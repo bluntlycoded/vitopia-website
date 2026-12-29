@@ -10,6 +10,7 @@ import { backend } from "@/lib/env";
 import { asPublic } from "@/lib/database/client";
 import { endSession, organiserSignIn } from "@/lib/auth/sign-in";
 import { portalUrl } from "@/lib/portal";
+import { SQL, type Query } from "@/lib/database/query";
 
 export interface Reply { ok: boolean; message: string; fields?: Record<string, string>; code?: string; sent?: boolean }
 const bad = (message: string, fields?: Record<string, string>): Reply => ({ ok: false, message, fields });
@@ -21,12 +22,12 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const emailOf = (f: FormData) => z.email().max(200).safeParse(text(f, "email").toLowerCase());
 
 /** The database makes every decision; this only passes on its answer in plain words. */
-async function change(message: string, sql: string, params: unknown[] = []): Promise<Reply> {
+async function change(message: string, call: Query, params: unknown[] = []): Promise<Reply> {
   if (!(await here())) return ELSEWHERE;
   const user = await getUser();
   if (!user) return bad("You have been signed out. Reload the page and sign in again.");
   if (!(await limit(`sports:${user.id}`, 60, TEN_MINUTES))) return bad("That is a lot of changes. Wait a few minutes.");
-  try { await asUser(user.id, (q) => q(`select app.${sql}`, params)); revalidatePath("/", "layout"); return { ok: true, message }; }
+  try { await asUser(user.id, (q) => q(SQL`select app.${call}`, params)); revalidatePath("/", "layout"); return { ok: true, message }; }
   catch (e) {
     const { code, message: why = "" } = e as { code?: string; message?: string };
     if (code === "22023") return bad(why);
@@ -44,13 +45,13 @@ export async function sendCode(f: FormData): Promise<Reply> {
   if (!email.success) return bad("Enter your email address.", { email: "This address looks incomplete" });
   const may = await guard([`code-ip:${clientIp(await headers())}`, 200, TEN_MINUTES], [`code:${email.data}`, 4, TEN_MINUTES]);
   if (may !== "ok") return bad(may === "down" ? DOWN : "Too many codes. Wait ten minutes, then try again.");
-  const [allowed] = await asPublic((sql) => sql<{ ok: boolean }>("select app.may_register($1) as ok", [email.data]));
+  const [allowed] = await asPublic((sql) => sql<{ ok: boolean }>(SQL`select app.may_register($1) as ok`, [email.data]));
   if (!allowed?.ok) return bad("This email address is not approved for registration. Use your campus email, or ask the organisers to add yours.");
   if (backend() === "local") {
     const code = await (await import("@/lib/auth/local")).localSendCode(email.data);
     return code ? { ok: true, sent: true, message: "Enter the code below.", code } : bad("Organisers sign in with their password. Use another email address to play.");
   }
-  return await (await import("@/lib/auth/supabase")).supabaseSendCode(email.data) ? { ok: true, sent: true, message: `We sent a code to ${email.data}.` } : bad("The code could not be sent. Wait a minute, then try again.");
+  return await (backend() === "aws" ? (await import("@/lib/auth/aws")).awsSendCode(email.data) : (await import("@/lib/auth/supabase")).supabaseSendCode(email.data)) ? { ok: true, sent: true, message: `We sent a code to ${email.data}.` } : bad("The code could not be sent. Wait a minute, then try again.");
 }
 export async function verifyCode(f: FormData): Promise<Reply> {
   if (!(await here())) return ELSEWHERE;
@@ -58,7 +59,7 @@ export async function verifyCode(f: FormData): Promise<Reply> {
   if (!email.success || !/^\d{6,8}$/.test(code)) return bad("Enter the numbers from the email.");
   const may = await guard([`verify-ip:${clientIp(await headers())}`, 300, TEN_MINUTES], [`verify:${email.data}`, 10, TEN_MINUTES]);
   if (may !== "ok") return bad(may === "down" ? DOWN : "Too many tries. Wait ten minutes, then ask for a new code.");
-  const ok = backend() === "local" ? await (await import("@/lib/auth/local")).localVerifyCode(email.data, code) : await (await import("@/lib/auth/supabase")).supabaseVerifyCode(email.data, code);
+  const ok = backend() === "local" ? await (await import("@/lib/auth/local")).localVerifyCode(email.data, code) : backend() === "aws" ? await (await import("@/lib/auth/aws")).awsVerifyCode(email.data, code) : await (await import("@/lib/auth/supabase")).supabaseVerifyCode(email.data, code);
   if (!ok) return bad("That code is wrong or has expired.");
   await closeGoogleSession(); // the account just signed in to is the one in use
   revalidatePath("/", "layout");
@@ -94,23 +95,23 @@ export async function saveDetails(f: FormData): Promise<Reply> {
   const p = details.safeParse({ name: text(f, "name"), phone: text(f, "phone"), dob: text(f, "dob"), gender, side: gender === "male" ? "men" : gender === "female" ? "women" : text(f, "side"), campus: other ? NOWHERE : text(f, "campus"), number: text(f, "number"), guardianName: text(f, "guardianName"), guardianPhone: text(f, "guardianPhone"), guardian: f.get("guardian") === "on", agree: f.get("agree") === "on" });
   if (!p.success) return bad("Some details need attention.", Object.fromEntries(p.error.issues.map((i) => [String(i.path[0] ?? ""), i.message]).reverse()));
   const d = p.data;
-  return change("Your details are saved.", "save_member($1,$2,$3::date,$4,$5,case when $11 = '' then nullif($6,'')::uuid else app.add_my_campus($11) end,$7,$8,$9,$10)", [d.name, d.phone, d.dob, d.gender, d.side, other ? "" : d.campus, d.number, d.guardianName, d.guardianPhone, d.guardian, other ? college : ""]);
+  return change("Your details are saved.", SQL`save_member($1,$2,$3::date,$4,$5,case when $11 = '' then nullif($6,'')::uuid else app.add_my_campus($11) end,$7,$8,$9,$10)`, [d.name, d.phone, d.dob, d.gender, d.side, other ? "" : d.campus, d.number, d.guardianName, d.guardianPhone, d.guardian, other ? college : ""]);
 }
-export async function removeDetails(): Promise<Reply> { return change("Your details are deleted.", "delete_member()"); }
+export async function removeDetails(): Promise<Reply> { return change("Your details are deleted.", SQL`delete_member()`); }
 
 /* ---------- entries ---------- */
-export async function enterSport(f: FormData): Promise<Reply> { return change(text(f, "name") ? "Your team is ready. Share its code with your players." : "Your entry is sent to the coordinator.", "enter_sport($1::uuid,$2,$3)", [text(f, "event"), text(f, "name"), text(f, "payment").slice(0, 80)]); }
+export async function enterSport(f: FormData): Promise<Reply> { return change(text(f, "name") ? "Your team is ready. Share its code with your players." : "Your entry is sent to the coordinator.", SQL`enter_sport($1::uuid,$2,$3)`, [text(f, "event"), text(f, "name"), text(f, "payment").slice(0, 80)]); }
 export async function joinTeam(f: FormData): Promise<Reply> {
   const user = await getUser();
   if (user && !(await limit(`join:${user.id}`, 10, TEN_MINUTES))) return bad("Too many tries. Check the code with your captain and wait a few minutes.");
-  return change("You are in the team.", "join_team($1)", [text(f, "code").slice(0, 40)]);
+  return change("You are in the team.", SQL`join_team($1)`, [text(f, "code").slice(0, 40)]);
 }
-export async function answerInvite(entry: string, accept: boolean): Promise<Reply> { return change(accept ? "You are in the team." : "Invitation declined.", "answer_invite($1::uuid,$2)", [entry, accept === true]); }
+export async function answerInvite(entry: string, accept: boolean): Promise<Reply> { return change(accept ? "You are in the team." : "Invitation declined.", SQL`answer_invite($1::uuid,$2)`, [entry, accept === true]); }
 export async function invitePlayer(entry: string, f: FormData): Promise<Reply> {
   const email = emailOf(f);
-  return email.success ? change("If that person has registered from your campus and side, your invitation is now on their page.", "invite_to_team($1::uuid,$2)", [entry, email.data]) : bad("That email address looks incomplete.");
+  return email.success ? change("If that person has registered from your campus and side, your invitation is now on their page.", SQL`invite_to_team($1::uuid,$2)`, [entry, email.data]) : bad("That email address looks incomplete.");
 }
-export async function removePlayer(entry: string, member: string): Promise<Reply> { return change("Removed from the team.", "remove_from_team($1::uuid,$2::uuid)", [entry, member]); }
-export async function leaveTeam(entry: string): Promise<Reply> { const user = await getUser(); return change("You have left the team.", "remove_from_team($1::uuid,$2::uuid)", [entry, user?.id ?? null]); }
-export async function submitTeam(entry: string, f: FormData): Promise<Reply> { return change("Your team is sent to the coordinator.", "submit_team($1::uuid,$2)", [entry, text(f, "payment").slice(0, 80)]); }
-export async function withdrawEntry(entry: string): Promise<Reply> { return change("Entry withdrawn.", "withdraw_entry($1::uuid)", [entry]); }
+export async function removePlayer(entry: string, member: string): Promise<Reply> { return change("Removed from the team.", SQL`remove_from_team($1::uuid,$2::uuid)`, [entry, member]); }
+export async function leaveTeam(entry: string): Promise<Reply> { const user = await getUser(); return change("You have left the team.", SQL`remove_from_team($1::uuid,$2::uuid)`, [entry, user?.id ?? null]); }
+export async function submitTeam(entry: string, f: FormData): Promise<Reply> { return change("Your team is sent to the coordinator.", SQL`submit_team($1::uuid,$2)`, [entry, text(f, "payment").slice(0, 80)]); }
+export async function withdrawEntry(entry: string): Promise<Reply> { return change("Entry withdrawn.", SQL`withdraw_entry($1::uuid)`, [entry]); }
