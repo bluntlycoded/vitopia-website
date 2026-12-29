@@ -5,7 +5,7 @@ import { asPublic, asVoteDesk } from "@/lib/database/client";
 import { backend, env } from "@/lib/env";
 import { passFor } from "@/lib/media/pass";
 import { voteUrl } from "./address";
-import { forEachKind, KINDS, type Kind } from "./kinds";
+import { forEachKind, KINDS, lightLook, type Kind } from "./kinds";
 import { orderFor, seal, unseal, type Voter } from "./token";
 import { SQL } from "@/lib/database/query";
 
@@ -63,7 +63,8 @@ export async function board(): Promise<Board> {
   const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null), now = Date.now();
   return { ready, siteKey: env.turnstile()?.site ?? null, votes: forEachKind((k) => {
     const p = polls.find((x) => x.kind === k), opens = iso(p?.opens_at ?? null), closes = iso(p?.closes_at ?? null), over = !!closes && Date.parse(closes) <= now, early = !!opens && Date.parse(opens) > now;
-    return { title: p?.title ?? "", open: !!p?.is_open && !over && !early && ready, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, announced: !!p?.show_results, duel: !!p?.duel };
+    const open = !!p?.is_open && !over && !early && ready, announced = !!p?.show_results;
+    return { title: p?.title ?? "", open, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, announced, duel: lightLook({ duel: !!p?.duel, open, announced }, backend() === "aws") };
   }) };
 }
 let lately: { at: number; got: Promise<Board> } | null = null;
