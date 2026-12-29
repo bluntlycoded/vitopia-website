@@ -36,6 +36,7 @@ jobs:
           for i in $(seq 30); do curl -sf -o /dev/null localhost:3000/brand/favicon.png && break; sleep 1; done
           curl -sf -o /dev/null localhost:3000/brand/favicon.png
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/about)" -ge 500
+          docker exec try node -e "require('sharp')({create:{width:9,height:9,channels:3,background:'red'}}).avif().toBuffer().then(b=>process.exit(b.length?0:1))"
           docker logs try 2>&1 | grep -q "works only on your own computer"
       - name: The front door's settings are right
         run: |

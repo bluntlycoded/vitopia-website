@@ -10,7 +10,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
   serverExternalPackages: ["@electric-sql/pglite", "sharp", "postgres"],
-  outputFileTracingIncludes: { "/*": ["./supabase/**/*.sql"] },
+  outputFileTracingIncludes: { "/*": ["./supabase/**/*.sql", ...(process.env.OWN_SERVER === "1" ? ["./node_modules/@img/**/*"] : [])] }, // the picture tool's own libraries are not found by themselves
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 85],
