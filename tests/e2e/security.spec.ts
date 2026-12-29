@@ -24,6 +24,21 @@ test("a script slipped into a page does not run", async ({ page }) => {
   await page.evaluate(() => { const s = document.createElement("script"); s.textContent = "window.pwned = 1"; document.body.append(s); const i = document.createElement("img"); i.setAttribute("onerror", "window.pwned = 2"); i.src = "/none.png"; document.body.append(i); const x = document.createElement("script"); x.src = "https://evil.example/x.js"; document.body.append(x); });
   await page.waitForTimeout(800); expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined(); expect(said.join()).toContain("Content Security Policy");
 });
+test("a style sheet slipped into a page does nothing, and the pages' own ones all work", async ({ page }) => {
+  const broken: string[] = []; await page.addInitScript(() => addEventListener("securitypolicyviolation", (e) => console.log(`BLOCKED ${e.effectiveDirective} ${e.blockedURI} ${e.sourceFile}`)));
+  page.on("console", (m) => { if (m.text().startsWith("BLOCKED")) broken.push(`${new URL(page.url()).pathname} ${m.text()}`); });
+  for (const p of ["/", "/sports", "/campus-map", "/gallery", "/team", "/schedule", "/vitapadmins/login", "/sportsportal", V]) { await page.goto(p); await page.waitForTimeout(2500); } expect(broken).toEqual([]);
+  await page.goto("/about"); await page.evaluate(() => { const s = document.createElement("style"); s.textContent = "h1{color:rgb(1,2,3)!important}"; document.head.append(s); }); await expect(page.locator("h1").first()).not.toHaveCSS("color", "rgb(1, 2, 3)"); expect(broken.join()).toContain("style-src-elem");
+});
+test("a private address and a made-up one get the same answer, which names no folder", async ({ request }) => {
+  const look = async (p: string) => { const r = await request.get(p, { maxRedirects: 0 }), h = r.headers(), nonce = /'nonce-([^']+)'/.exec(h["content-security-policy"] ?? "")?.[1] ?? "-"; for (const k of ["date", "content-security-policy", "etag"]) delete h[k];
+    const text = (await r.text()).replaceAll(nonce, "N").replaceAll(JSON.stringify(p.slice(1).split("/")).slice(1, -1).replaceAll('"', '\\"'), "PATH").replaceAll(p, "PATH").replace(/pass\\?":\\?"[\w.-]+/g, "pass"); return { status: r.status(), h, text, size: text.replace(/PATH/g, "").length }; };
+  const made = await look("/zzz-random"); expect(made.status).toBe(404); expect(made.text).toContain("This page left early");
+  for (const p of ["/admin", "/admin/login", "/admin/users", "/portal", "/shirt-vote", "/shirt-vote/cast", "/api/none", "/zzz/random", "/wp-login.php", "/.env", "/page-not-found"]) { const a = await look(p); expect(a.status, p).toBe(404); expect(a.h, p).toEqual(made.h); expect(a.text, p).toContain("This page left early"); expect(Math.abs(a.size - made.size), p).toBeLessThan(60); }
+  // the framework's own notes in the page must not list the private folders
+  for (const p of ["/zzz-random", "/admin", "/brand/none.png", "/media/none.webp", "/events/none", "/"]) { const { text } = await look(p); for (const name of ["\"admin\"", "\"portal\"", "\"shirt-vote\"", "\"sportsportal\"", "vitapadmins"]) { expect(text, `${p} ${name}`).not.toContain(name); expect(text, `${p} ${name}`).not.toContain(name.replaceAll('"', '\\"')); } }
+});
+test("a link that no longer works says nothing about who sends such links", async ({ request }) => { for (const q of ["", "?token_hash=x&type=invite", "?code=x"]) { const r = await request.get(`/auth/confirm${q}`), t = await r.text(); expect(r.status()).toBe(410); expect(t).toContain("does not work any more"); expect(t).not.toMatch(/admin|expired|already used|invitation/i); } });
 test("the dashboard can be kept as an app on a phone, and the public site does not name its address", async ({ page, request }) => {
   await page.goto("/vitapadmins/login"); const at = await page.locator("link[rel=manifest]").getAttribute("href"); expect(at).toBe("/vitapadmins/app.webmanifest");
   const r = await request.get(at!), app = await r.json(); expect(r.headers()["content-type"]).toContain("application/manifest+json"); expect(app).toMatchObject({ start_url: "/vitapadmins", scope: "/vitapadmins", display: "standalone" });
@@ -32,7 +47,7 @@ test("the dashboard can be kept as an app on a phone, and the public site does n
 });
 test("requests that are too big are refused before anything reads them", async ({ request }) => {
   const big = "x".repeat(70_000); for (const p of ["/", `${V}/cast`, `${V}/google/back`, "/sportsportal/me", "/api/view"]) expect((await request.post(p, { data: big, headers: { Origin: O } })).status(), p).toBe(413);
-  expect((await request.post("/api/view", { data: { path: "/", theme: "maya", more: "y".repeat(1100) } })).status()).toBe(413); expect((await request.post("/api/view", { data: { path: "/", theme: "maya" } })).status()).toBe(204);
+  expect((await request.post("/api/view", { data: { path: "/", theme: "maya", more: "y".repeat(1100) } })).status()).toBe(413); expect((await request.post("/api/view", { data: { path: "/", theme: "maya", pass: "x" }, headers: { Origin: O } })).status()).toBe(204); expect((await request.post("/api/view", { data: { path: "/", theme: "maya", pass: "x" } })).status()).toBe(403);
 });
 test("a password alone does not open the dashboard, and a page left open cannot act", async ({ browser }) => {
   test.setTimeout(150_000); // codes change every half minute

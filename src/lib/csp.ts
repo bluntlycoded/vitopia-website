@@ -1,6 +1,7 @@
 /**
  * What a page may load. Each answer gets a fresh code (nonce), and only scripts that carry it run, so a script that someone manages to slip into
- * a page does nothing. Styles still allow inline ones: React and the animations set them on elements all the time.
+ * a page does nothing. The same goes for style sheets written into a page. Styles on single elements
+ * stay allowed (style-src, which older browsers use for both): React and the animations set them all the time.
  */
 export type Zone = "public" | "desk" | "vote";
 export function csp(zone: Zone, o: { nonce: string; dev: boolean; supabase: string | null }): string {
@@ -15,10 +16,10 @@ export function csp(zone: Zone, o: { nonce: string; dev: boolean; supabase: stri
     "frame-ancestors": "'self'", // the Theme Manager shows previews of this same site
     "base-uri": "'self'",
   };
-  if (zone === "public") { // the home page's two films play through YouTube's player; the dashboard and the portal do not have them
-    rules["script-src"] += " https://www.youtube.com https://s.ytimg.com"; rules["frame-src"] += " https://www.youtube-nocookie.com https://www.youtube.com"; rules["img-src"] += " https://i.ytimg.com";
+  if (zone === "public") { // the home page's two films play through YouTube's player; the dashboard and the portal do not have them. Only its two script folders: other addresses there hand back whatever they are asked to, as a script
+    rules["script-src"] += " https://www.youtube.com/iframe_api https://www.youtube.com/s/player/"; rules["frame-src"] += " https://www.youtube-nocookie.com https://www.youtube.com"; rules["img-src"] += " https://i.ytimg.com";
   }
-  return Object.entries({ ...rules, "script-src-attr": "'none'", "style-src": "'self' 'unsafe-inline'", "worker-src": "'self' blob:", "form-action": "'self'", "object-src": "'none'" }).map(([k, v]) => `${k} ${v}`).join("; ");
+  return Object.entries({ ...rules, "script-src-attr": "'none'", "style-src": "'self' 'unsafe-inline'", "style-src-elem": `'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`, "worker-src": "'self' blob:", "form-action": "'self'", "object-src": "'none'" }).map(([k, v]) => `${k} ${v}`).join("; ");
 }
 /** For files, which run nothing themselves. 3D workers still have to start from here. */
 export const FILE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";

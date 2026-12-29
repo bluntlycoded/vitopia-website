@@ -14,10 +14,10 @@ const css = (v: Record<string, string | number>) => v as CSSProperties;
  * The sponsors circle the VITopia logo on a tilted ring: large and bright in front, small and faint behind it. CSS alone moves them; they wait under the pointer, for the keyboard and with
  * Pause (.vx-belt-stop in Home.tsx), and stand in plain rows for people who ask for less motion. Each goes left and right with one movement and up and down with another, a quarter of a turn apart: together a ring.
  */
-export function SponsorOrbit({ seats }: { seats: Seat[] }) {
+export function SponsorOrbit({ seats, nonce }: { seats: Seat[]; nonce?: string }) {
   const n = Math.max(1, Math.ceil(seats.length / MOST)), groups = Array.from({ length: n }, (_, g) => seats.slice(Math.round(g * seats.length / n), Math.round((g + 1) * seats.length / n))), part = 100 / n, at = (k: number) => `${(part * k).toFixed(2)}%`;
   const turns = n < 2 ? "" : `@media (prefers-reduced-motion:no-preference){.vx-orbit ul{animation:vx-orbit-turn ${n * STAY}s linear var(--at) infinite}@keyframes vx-orbit-turn{0%{opacity:0;visibility:visible}${at(.07)},${at(.93)}{opacity:1;visibility:visible}${at(1)}{opacity:0;visibility:visible}${(part + .01).toFixed(2)}%,100%{opacity:0;visibility:hidden}}}`;
-  return <div className="vx-orbit"><style>{ORBIT + turns}</style><i /><i />
+  return <div className="vx-orbit"><style nonce={nonce} suppressHydrationWarning>{ORBIT + turns}</style><i /><i />
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img className="vx-orbit-sun" src="/art/logo-2027-800.webp" width={800} height={320} alt="" loading="lazy" />
     {groups.map((group, g) => <ul key={g} style={css({ "--at": `${(g - n) * STAY}s` })}>{group.map((s, i) => <li key={s.key} style={css({ "--p": -i / group.length })}><span>

@@ -35,12 +35,12 @@ export async function guard(...tries: [key: string, max: number, seconds: number
   catch (e) { console.error("Rate limit, refusing:", e instanceof Error ? e.message : "failed"); return "down"; }
 }
 export const DOWN = "This is not available for a moment. Try again shortly.";
-/** For things that happen all the time, such as page views: the shared count hears about every 25th, so it costs next to nothing. */
-export async function limitBulk(key: string, max: number, seconds: number): Promise<boolean> {
+/** For things that happen all the time, such as page views: the shared count hears about every 25th (or as many as `step` says), so it costs next to nothing. */
+export async function limitBulk(key: string, max: number, seconds: number, step = 25): Promise<boolean> {
   if ((shut.get(key) ?? 0) > Date.now()) return false;
   const n = here(key, max, seconds);
   if (n > max) return false;
-  if (n % 25 || await everywhere(key, max, seconds, 25)) return true;
+  if (n % step || await everywhere(key, max, seconds, step)) return true;
   shut.set(key, Date.now() + Math.min(seconds, 60) * 1000);
   return false;
 }

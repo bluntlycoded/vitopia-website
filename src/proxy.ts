@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { insideAdmin, isAdminOnly } from "@/lib/admin/address";
 import { insidePortal, isPortalOnly, portalPath } from "@/lib/portal";
 import { bodyLimit, csp, testAddress, type Zone } from "@/lib/csp";
+import { isServed } from "@/lib/public-pages";
 import { insideVote, isVoteOnly, voteHeaders, votePath } from "@/lib/vote/address";
 
 const PREVIEW = /^\/preview\/(rangverse|navarasa|maya)(\/.*)?$/;
@@ -45,11 +46,12 @@ export async function proxy(req: NextRequest) {
   const target = req.nextUrl.clone();
   if (m) target.pathname = rest;
   const moved = portal || desk !== null || isPortalOnly(target.pathname) || isVoteOnly(target.pathname) || isAdminOnly(target.pathname);
-  if (moved) target.pathname = portal ? portalPath(inside) : desk ?? "/page-not-found";
+  // private addresses and made-up ones get the same page, reached in the same way, so the answer does not tell which is which
+  if (moved || !isServed(target.pathname)) target.pathname = portal ? portalPath(inside) : desk ?? "/page-not-found";
   headers.set("x-vitopia-path", target.pathname); // which page this is, for the layout (the home page brings its own header)
   const rule = zone(portal || desk !== null ? "desk" : "public");
   const respond = () => {
-    const res = m || moved ? NextResponse.rewrite(target, { request: { headers } }) : NextResponse.next({ request: { headers } });
+    const res = m || target.pathname !== req.nextUrl.pathname ? NextResponse.rewrite(target, { request: { headers } }) : NextResponse.next({ request: { headers } });
     res.headers.set("Content-Security-Policy", rule);
     if (testAddress(host)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
     if (m) { res.headers.set("X-Robots-Tag", "noindex"); res.headers.set("Cache-Control", "no-store"); }

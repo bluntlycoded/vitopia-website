@@ -21,5 +21,5 @@ export async function GET(req: NextRequest) {
     }
     if (!error) return NextResponse.redirect(new URL("/vitapadmins/password", env.siteUrl()));
   }
-  return new NextResponse("That link has expired or was already used. Ask a Super Admin for a new one.", { status: 410, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  return new NextResponse("This link does not work any more. Ask the person who sent it for a new one.", { status: 410, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 }

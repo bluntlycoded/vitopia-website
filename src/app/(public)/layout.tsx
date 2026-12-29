@@ -4,6 +4,7 @@ import { EffectsRuntime } from "@/components/effects/EffectsRuntime";
 import { Offline } from "@/components/shared/Offline";
 import { SiteProvider, type SiteInfo } from "@/components/shared/SiteContext";
 import { ThemeWatcher, ViewBeacon } from "@/components/shared/ThemeWatcher";
+import { viewPass } from "@/lib/view-pass";
 import { getSite } from "@/lib/content/site";
 import { backend } from "@/lib/env";
 import { resolveColors, themeTokens } from "@/lib/theme/config";
@@ -42,12 +43,12 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const { theme, config } = site;
   const kit = themeKit(theme);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const info: SiteInfo = { theme, version: site.themeVersion, content: site.contentVersion, live: site.live, base: site.base, preview: site.preview, config, smoothScroll: site.general.smoothScroll, realtime: backend() === "supabase" && url && key ? { url, key } : null };
+  const info: SiteInfo = { theme, version: site.themeVersion, content: site.contentVersion, live: site.live, base: site.base, preview: site.preview, config, smoothScroll: site.general.smoothScroll, realtime: backend() === "supabase" && url && key ? { url, key } : null, pass: site.preview ? null : viewPass() };
   const vx = isVxHome(site), h = await headers(), atHome = h.get("x-vitopia-path") === "/", nonce = h.get("x-nonce") ?? undefined;
   const image = config.backgroundMode === "image" && config.backgroundImage ? `url("${encodeURI(config.backgroundImage)}")` : "none";
   return (
     <SiteProvider value={info}>
-      <style>{`html{background:${resolveColors(theme, config).bg}}`}</style>
+      <style nonce={nonce} suppressHydrationWarning>{`html{background:${resolveColors(theme, config).bg}}`}</style>
       {theme === "maya" && MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
       {vx && atHome && <><script nonce={nonce} dangerouslySetInnerHTML={{ __html: COVER }} suppressHydrationWarning /><div className="vx-cover" aria-hidden /></>}
       <div data-theme={theme} data-texture={config.effects.texture || undefined} data-background={config.backgroundMode} className="site" style={{ ...themeTokens(theme, config), "--bg-image": image } as CSSProperties}>

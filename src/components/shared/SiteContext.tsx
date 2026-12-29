@@ -5,7 +5,7 @@ import { createContext, useContext, type ComponentProps, type ReactNode } from "
 import type { ThemeConfig } from "@/lib/theme/config";
 import type { ThemeSlug } from "@/lib/theme/definitions";
 
-export interface SiteInfo { theme: ThemeSlug; version: number; content: number; live: boolean; base: string; preview: boolean; config: ThemeConfig; smoothScroll: boolean; realtime: { url: string; key: string } | null }
+export interface SiteInfo { theme: ThemeSlug; version: number; content: number; live: boolean; base: string; preview: boolean; config: ThemeConfig; smoothScroll: boolean; realtime: { url: string; key: string } | null; pass?: string | null }
 const Ctx = createContext<SiteInfo | null>(null);
 export function SiteProvider({ value, children }: { value: SiteInfo; children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

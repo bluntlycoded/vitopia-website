@@ -91,7 +91,7 @@ export async function beginSetup(_: Result | null, form: FormData): Promise<Resu
 }
 export async function setPassword(_: Result | null, form: FormData): Promise<Result> {
   const user = await getUser();
-  if (!user) return bad("Your link has expired. Ask a Super Admin for a new invitation.");
+  if (!user) return bad("This link does not work any more. Ask the person who sent it for a new one.");
   if (await googleUserId()) return bad("You signed in with Google, so there is no password to choose. To change a password, sign in with it first.");
   if (user.todo && user.todo !== "password") return bad("Finish signing in first.");
   const password = String(form.get("password") ?? ""), now = String(form.get("now") ?? ""), local = backend() === "local" ? await import("@/lib/auth/local") : null, live = local ? null : await import("@/lib/auth/supabase");

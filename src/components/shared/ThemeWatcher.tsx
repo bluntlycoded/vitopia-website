@@ -1,11 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { pageAt } from "@/lib/public-pages";
 import { useSite, useSitePath } from "./SiteContext";
 
 const EVERY = 15_000;
 /**
- * Keeps open tabs in step with the live theme. Supabase Realtime gives the instant signal when configured;
+ * Keeps open tabs in step with the live theme. Supabase Realtime gives the instant signal when configured, on a private
+ * channel that visitors can listen to and nobody can send on (supabase/migrations/20261229120000_realtime_private.sql);
  * polling, tab focus and reconnection cover everything else. The database stays the only source of truth.
  */
 export function ThemeWatcher() {
@@ -16,7 +18,7 @@ export function ThemeWatcher() {
 
   useEffect(() => {
     if (preview) return;
-    let stop = false, busy = false, timer = 0;
+    let stop = false, busy = false, timer = 0, refusals = 0;
     const check = async () => {
       if (stop || busy || document.hidden) return;
       busy = true;
@@ -36,8 +38,11 @@ export function ThemeWatcher() {
     if (realtime) void import("@supabase/supabase-js").then(({ createClient }) => {
       if (stop) return;
       const client = createClient(realtime.url, realtime.key, { auth: { persistSession: false } });
-      const channel = client.channel("site_state").on("postgres_changes", { event: "UPDATE", schema: "public", table: "site_state" }, () => void check()).subscribe();
-      close = () => void client.removeChannel(channel);
+      const channel = client.channel("site_state", { config: { private: true } }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "site_state" }, () => void check()).subscribe((state) => {
+        if (state === "SUBSCRIBED") refusals = 0;
+        else if (state === "CHANNEL_ERROR" && ++refusals >= 3) { close?.(); close = undefined; } // not let in: asking every 15 seconds does the work, without knocking for ever
+      });
+      close = () => { void client.removeChannel(channel); client.realtime.disconnect(); };
     });
     return () => { stop = true; clearTimeout(timer); document.removeEventListener("visibilitychange", check); window.removeEventListener("online", check); close?.(); };
   }, [router, live, preview, realtime]);
@@ -45,10 +50,11 @@ export function ThemeWatcher() {
 }
 export function ViewBeacon() {
   const path = useSitePath();
-  const { theme, preview } = useSite();
+  const { theme, preview, pass } = useSite(), latest = useRef(pass);
+  useEffect(() => { latest.current = pass; }, [pass]); // a new pass alone is not a new view
   useEffect(() => {
-    if (preview) return;
-    void fetch("/api/view", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, theme }) }).catch(() => {});
+    if (preview || !latest.current || !pageAt(path)) return;
+    void fetch("/api/view", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, theme, pass: latest.current }) }).catch(() => {});
   }, [path, theme, preview]);
   return null;
 }
