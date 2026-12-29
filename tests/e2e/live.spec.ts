@@ -413,9 +413,11 @@ test("the first screen: lasers over Central Block write the countdown and VITOPI
 });
 
 test("the words under the photographs stand out: a title, a dated tag, on a dark plate, by night and by day", async ({ browser, page }) => {
-  await mayaOn(browser);
-  await quietIntro(page); await page.goto("/gallery"); const cap = page.locator(".pcap").first(); await expect(cap.locator("b")).not.toBeEmpty(); await expect(cap.locator("i")).toHaveText(/^\d{1,2} [A-Z][a-z]{2} 20\d\d$/);
-  expect(await cap.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector("b")!).color])).toEqual(["rgb(17, 24, 44)", "rgb(255, 244, 223)"]);
+  const admin = await bossPage(browser); await activate(admin, "Maya");
+  try {
+    await quietIntro(page); await page.goto("/gallery"); const cap = page.locator(".pcap").first(); await expect(cap.locator("b")).not.toBeEmpty(); await expect(cap.locator("i")).toHaveText(/^\d{1,2} [A-Z][a-z]{2} 20\d\d$/);
+    expect(await cap.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector("b")!).color])).toEqual(["rgb(17, 24, 44)", "rgb(255, 244, 223)"]);
+  } finally { await activate(admin, "Rangverse"); }   // the tests after this one start from Rangverse
 });
 
 test("the 2026 photographs load on the gallery, the pro shows and the culturals", async ({ page }) => {
