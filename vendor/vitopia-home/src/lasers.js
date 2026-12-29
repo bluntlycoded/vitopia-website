@@ -27,8 +27,8 @@ const pens = round => Object.fromEntries(Object.entries(G).map(([c, strokes]) =>
 const PEN = pens(false), SOFT = pens(true), pen = g => (g.small ? PEN : SOFT)[g.c];
 const GOLD = [1, .74, .25], TEAL = [.2, .9, .86], PINK = [1, .33, .62], VIOLET = [.62, .45, 1], HUE = [GOLD, TEAL, PINK, VIOLET];
 // where the lasers stand on the roof
-const WIDE = [[560, 424], [735, 424], [905, 424], [1075, 462], [1500, 464], [1680, 428], [1850, 428], [2010, 428]];
-const UPRIGHT = [[875, 221], [1010, 221], [1125, 222], [1236, 240], [1490, 240], [1600, 222], [1735, 221], [1865, 221]];   // the picture for upright screens
+const WIDE = [[560, 398], [735, 399], [905, 399], [1075, 429], [1500, 429], [1680, 401], [1850, 401], [2010, 401]];
+const UPRIGHT = [[875, 207], [1010, 207], [1125, 209], [1236, 229], [1490, 230], [1600, 217], [1735, 209], [1865, 209]];   // the picture for upright screens
 let ROOF = WIDE; const SWEEP = 6, TEAM = 36, BEAMS = TEAM + SWEEP, MAX = 760;   // TEAM: the lasers that write; several share every figure
 const WRITE = .5, NAME = 1.15, COUNT_FOR = 10, NAME_FOR = 5;   // seconds: a figure is written, the name is written; then how long each one stays
 

@@ -28,9 +28,11 @@ const short = h => h.top.split(/\r?\n/).filter(Boolean).slice(0, 2).join(', ');
 // the wall of a year: its films on the screen in the middle, photographs hung on both sides that keep changing. The photographs come from the
 // dashboard's Gallery; until there are six of them, the university photographer's own pictures of 2026 (src/content/past2026.json) fill the places
 const WALLS = { 2026: { films: [['dance', VIDEOS.dance, 'Aftermovie', 3], ['vasudaikam', VIDEOS.vasudaikam, 'Vasudaikam, the state rally', 2], ['song', VIDEOS.song, 'Welcome to VITopia', 1]],
-  stills: PAST.map(p => ({ src: `/art/past26/${p.f}_s.webp`, big: `/art/past26/${p.f}.webp`, alt: `${p.alt}. ${p.cap} 2026` })) } };
+  stills: PAST.map(p => ({ src: `/art/past26/${p.f}_s.webp`, big: `/art/past26/${p.f}.webp`, alt: `${p.alt}. ${p.cap} 2026`, cap: p.cap, says: p.alt, year: 2026 })) } };
 export const shotsOf = year => { const pics = HISTORY.find(h => h.year === String(year))?.photos ?? []; return pics.length > 5 ? pics : [...pics, ...(WALLS[year]?.stills ?? [])]; };
-const shot = (p, year, i) => `<img src="${p.src}" alt=""${p.still ? ' class="still"' : ''} loading="lazy" decoding="async"><span class="sr">Open photo ${i + 1}: ${p.alt || `VITopia ${year}`}</span>`;
+/** "Darshan Raval, 23 Feb" of 2026: the title, and the day for its tag. Without words of its own a photo carries the festival's name and year. */
+export const words = (p, year) => { const m = /^(.*?),\s*(\d{1,2} [A-Z][a-z]{2,8})$/.exec(p.cap ?? ''); return { title: m ? m[1] : p.cap || 'VITopia', day: `${m ? `${m[2]} ` : ''}${year}` }; };
+const shot = (p, year, i) => `<img src="${p.src}" alt=""${p.still ? ' class="still"' : ''} loading="lazy" decoding="async"><span class="wcap" aria-hidden="true"><b>${words(p, year).title}</b><i>${words(p, year).day}</i></span><span class="sr">Open photo ${i + 1}: ${p.alt || `VITopia ${year}`}</span>`;
 const picsOf = h => { const films = WALLS[h.year]?.films ?? [], pics = shotsOf(h.year), n = Math.min(films.length ? 4 : 8, pics.length); if (!films.length && !n) return '';
   return `<div class="wall" data-wall="${h.year}" data-side="${n}">${films.length ? `<div class="wscreen"><button type="button" class="wfilm" data-film="${films[0][0]}" aria-label="Play ${films[0][2]}"><img data-of="${films[0][0]}" src="https://i.ytimg.com/vi/${films[0][1]}/maxres${films[0][3]}.jpg" alt="" loading="lazy" width="1280" height="720"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg><b>${films[0][2]}</b></span></button></div>` : ''}
     ${pics.slice(0, n).map((p, i) => `<button type="button" class="wpic" data-shot="${i}">${shot(p, h.year, i)}</button>`).join('')}
