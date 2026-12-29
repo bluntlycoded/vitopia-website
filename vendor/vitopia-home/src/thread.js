@@ -28,7 +28,7 @@ function line(w, part, heard) {
 function around(canvas) {
   const box = canvas.parentElement, phone = matchMedia('(pointer: coarse)').matches, plain = gpu() === 'none', weak = gpu() === 'weak';
   return {
-    phone, plain, weak, dpr: devicePixelRatio || 1, small: plain || phone || Math.min(screen.width, screen.height) < 700 || screen.width * devicePixelRatio < 2400,   // the 4K painting only where it shows
+    phone, plain, weak, dpr: devicePixelRatio || 1, small: plain || phone || Math.min(screen.width, screen.height) < 700 || screen.width * devicePixelRatio < 1300,   // the small copies only on phones and very small screens: stretched over a laptop's screen they look blurred
     size: () => ({ w: box.clientWidth, h: box.clientHeight }), hidden: () => document.hidden,
     onPointer: f => addEventListener('pointermove', e => { if (e.pointerType === 'mouse') f(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true }),
     onVisible: f => new IntersectionObserver(([en]) => f(en.intersectionRatio > .12), { threshold: [0, .12, .2] }).observe(canvas),
@@ -37,8 +37,8 @@ function around(canvas) {
 }
 
 /** scene.js, on the thread or on the page: the same calls either way. */
-export async function openScene(canvas, { onFrame, reduced, getAudio, start }) {
-  const w = await thread(), env = { ...around(canvas), start };
+export async function openScene(canvas, { onFrame, reduced, getAudio, start, people }) {
+  const w = await thread(), env = { ...around(canvas), start, people };
   if (!w) {
     const s = await (await import('./scene.js')).createScene(canvas, { onFrame, reduced, getAudio, env });
     return { ...s, start() { s.start(); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); } };
@@ -52,7 +52,7 @@ export async function openScene(canvas, { onFrame, reduced, getAudio, start }) {
     else canvas.dispatchEvent(new Event(d.does));   // the graphics chip was taken away, or came back
   });
   const { phone, plain, weak, small, dpr } = env, off = canvas.transferControlToOffscreen();
-  const ready = c.ask('open', { canvas: off, reduced, env: { phone, plain, weak, small, dpr, start }, size: env.size(), hidden: document.hidden }, [off]);
+  const ready = c.ask('open', { canvas: off, reduced, env: { phone, plain, weak, small, dpr, start, people }, size: env.size(), hidden: document.hidden }, [off]);
   env.onPointer((x, y) => c.tell('pointer', [x, y])); env.onVisible(v => c.tell('seen', v)); env.onResize(() => c.tell('size', env.size()));
   document.addEventListener('visibilitychange', () => c.tell('hidden', document.hidden));
   await ready;

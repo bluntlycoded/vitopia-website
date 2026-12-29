@@ -19,7 +19,7 @@ export function SponsorOrbit({ seats }: { seats: Seat[] }) {
   const turns = n < 2 ? "" : `@media (prefers-reduced-motion:no-preference){.vx-orbit ul{animation:vx-orbit-turn ${n * STAY}s linear var(--at) infinite}@keyframes vx-orbit-turn{0%{opacity:0;visibility:visible}${at(.07)},${at(.93)}{opacity:1;visibility:visible}${at(1)}{opacity:0;visibility:visible}${(part + .01).toFixed(2)}%,100%{opacity:0;visibility:hidden}}}`;
   return <div className="vx-orbit"><style>{ORBIT + turns}</style><i /><i />
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img className="vx-orbit-sun" src="/art/logo-2027-800.webp" width={800} height={320} alt="" loading="lazy" />
+    <img className="vx-orbit-sun" src="/brand/vitopia-logo-2027.webp" width={970} height={382} alt="" loading="lazy" />
     {groups.map((group, g) => <ul key={g} style={css({ "--at": `${(g - n) * STAY}s` })}>{group.map((s, i) => <li key={s.key} style={css({ "--p": -i / group.length })}><span>
       <a href={s.href} {...(s.away ? { target: "_blank", rel: "noopener sponsored" } : {})}><small>{s.level}</small>{s.face}</a></span></li>)}</ul>)}
   </div>;

@@ -1461,14 +1461,25 @@ var WALLS = { 2026: {
 	stills: past2026_default.map((p) => ({
 		src: `/art/past26/${p.f}_s.webp`,
 		big: `/art/past26/${p.f}.webp`,
-		alt: `${p.alt}. ${p.cap} 2026`
+		alt: `${p.alt}. ${p.cap} 2026`,
+		cap: p.cap,
+		says: p.alt,
+		year: 2026
 	}))
 } };
 var shotsOf = (year) => {
 	const pics = HISTORY.find((h) => h.year === String(year))?.photos ?? [];
 	return pics.length > 5 ? pics : [...pics, ...WALLS[year]?.stills ?? []];
 };
-var shot = (p, year, i) => `<img src="${p.src}" alt=""${p.still ? " class=\"still\"" : ""} loading="lazy" decoding="async"><span class="sr">Open photo ${i + 1}: ${p.alt || `VITopia ${year}`}</span>`;
+/** "Darshan Raval, 23 Feb" of 2026: the title, and the day for its tag. Without words of its own a photo carries the festival's name and year. */
+var words = (p, year) => {
+	const m = /^(.*?),\s*(\d{1,2} [A-Z][a-z]{2,8})$/.exec(p.cap ?? "");
+	return {
+		title: m ? m[1] : p.cap || "VITopia",
+		day: `${m ? `${m[2]} ` : ""}${year}`
+	};
+};
+var shot = (p, year, i) => `<img src="${p.src}" alt=""${p.still ? " class=\"still\"" : ""} loading="lazy" decoding="async"><span class="wcap" aria-hidden="true"><b>${words(p, year).title}</b><i>${words(p, year).day}</i></span><span class="sr">Open photo ${i + 1}: ${p.alt || `VITopia ${year}`}</span>`;
 var picsOf = (h) => {
 	const films = WALLS[h.year]?.films ?? [], pics = shotsOf(h.year), n = Math.min(films.length ? 4 : 8, pics.length);
 	if (!films.length && !n) return "";

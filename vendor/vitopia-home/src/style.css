@@ -717,3 +717,6 @@ html.light .touch.touch * { text-shadow: none !important; }
 /* upright screens: the still stands on the lower edge, as wide as the screen, just as the scene does; above it is only more sky */
 @media (max-aspect-ratio: 23/20) { html[data-view=home] #poster { inset: auto 0 0; height: auto; -webkit-mask: linear-gradient(#0000, #000 3%); mask: linear-gradient(#0000, #000 3%); } }
 @media (max-width: 760px) and (orientation: portrait) { .flat .skysay { left: auto; right: 12px; bottom: 16px; transform: none; } }
+
+/* on this computer only: the ten looks of the people side by side (main.js, ?people=1) */
+.ptrial { position: fixed; z-index: 60; left: 50%; top: 84px; translate: -50% 0; display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: #11182c; } .ptrial a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff4df; font: 700 14px/1 sans-serif; text-decoration: none; } .ptrial a[aria-current] { background: #ffbf50; color: #11182c; }

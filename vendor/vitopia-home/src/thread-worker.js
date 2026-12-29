@@ -9,7 +9,7 @@ const PARTS = {
   scene: {
     async open({ canvas, reduced, env, size, hidden }) {
       Object.assign(now, { size, hidden, audio: null, seen: true, pointer: null }); page = env;
-      const p = PICTURES(env.small); ahead([size.w / Math.max(1, size.h) < 1.15 ? p.up : p.wide, ...p.cast], HOW);   // beside the 3D, not after it
+      const p = PICTURES(env.small, env.people); ahead([size.w / Math.max(1, size.h) < 1.15 ? p.up : p.wide, ...p.cast], HOW);   // beside the 3D, not after it
       for (const k of ['webglcontextlost', 'webglcontextrestored']) canvas.addEventListener(k, () => say('scene', { does: k }));
       const { createScene } = await import('./scene.js');
       scene = await createScene(canvas, {

@@ -3,6 +3,7 @@ import type { FestEvent } from "@/types/content";
 import { splitTitle } from "@/themes/maya/cards";
 import past from "@/content/past2026.json";
 import site26 from "@/content/site2026.json";
+import { Caption } from "./Caption";
 import { Photo } from "./bits";
 import { Figure, figureFor } from "./Figures";
 import { SiteLink } from "./SiteContext";
@@ -15,7 +16,7 @@ const STILLS: Record<string, [string, number, number][]> = {
 function Stills({ list, alt }: { list: [string, number, number][]; alt: (year: number) => string }) {
   return <><ul className="pp-row">{list.map(([v, n, year]) => <li key={v + n}><figure><a className="pp-pic" href={`https://www.youtube.com/watch?v=${v}`} target="_blank" rel="noopener">
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`https://i.ytimg.com/vi/${v}/sd${n}.jpg`} alt={alt(year)} loading="lazy" className="still" /></a><figcaption>VITopia {year}</figcaption></figure></li>)}</ul><p>Pictures from VIT-AP&apos;s own videos. Open one to watch it.</p></>;
+    <img src={`https://i.ytimg.com/vi/${v}/sd${n}.jpg`} alt={alt(year)} loading="lazy" className="still" /></a><Caption text="VITopia" year={year} /></figure></li>)}</ul><p>Pictures from VIT-AP&apos;s own videos. Open one to watch it.</p></>;
 }
 
 /** The pictures the VITopia '26 website showed for this event. */
@@ -23,7 +24,7 @@ export const from26 = (name: string) => site26.filter((p) => p.of.includes(name.
 function Site26({ list }: { list: typeof site26 }) {
   return <><ul className="pp-row">{list.map((p) => <li key={p.f}><figure><a className="pp-pic" href={`/art/site26/${p.f}.webp`} target="_blank">
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/art/site26/${p.f}.webp`} alt={p.alt} width={600} height={900} loading="lazy" decoding="async" style={{ objectPosition: "50% 25%" }} /></a><figcaption>{p.cap}</figcaption></figure></li>)}</ul><p>From the VITopia &apos;26 website.</p></>;
+    <img src={`/art/site26/${p.f}.webp`} alt={p.alt} width={600} height={900} loading="lazy" decoding="async" style={{ objectPosition: "50% 25%" }} /></a><Caption text={p.cap} year={2026} /></figure></li>)}</ul><p>From the VITopia &apos;26 website.</p></>;
 }
 
 /** Photographs of one event from every year. They are linked to it in the dashboard's Gallery; one linked to "Cricket (Men)" of any year
@@ -37,13 +38,13 @@ export function EventPhotos({ site, event }: { site: Site; event: FestEvent }) {
 function Past26({ kind, count }: { kind: string; count: number }) {
   return <ul className="pp-row">{past.filter((p) => p.kind === kind).slice(0, count).map((p) => <li key={p.f}><figure><a className="pp-pic" href={`/art/past26/${p.f}.webp`} target="_blank">
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/art/past26/${p.f}_s.webp`} alt={p.alt} loading="lazy" decoding="async" /></a><figcaption>{p.cap} 2026</figcaption></figure></li>)}</ul>;
+    <img src={`/art/past26/${p.f}_s.webp`} alt={p.alt} loading="lazy" decoding="async" /></a><Caption text={p.cap} year={2026} /></figure></li>)}</ul>;
 }
 /** The whole set, for the gallery page. */
 export function PastGallery() {
   return <ul className="my-gallery two-up">{past.slice(0, 45).map((p) => <li key={p.f}><figure><a href={`/art/past26/${p.f}.webp`} target="_blank">
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/art/past26/${p.f}_s.webp`} srcSet={`/art/past26/${p.f}_s.webp 520w, /art/past26/${p.f}.webp 1440w`} sizes="(max-width: 700px) 60vw, 30vw" alt={p.alt} loading="lazy" decoding="async" /></a><figcaption>{p.cap} 2026</figcaption></figure></li>)}</ul>;
+    <img src={`/art/past26/${p.f}_s.webp`} srcSet={`/art/past26/${p.f}_s.webp 520w, /art/past26/${p.f}.webp 1440w`} sizes="(max-width: 700px) 60vw, 30vw" alt={p.alt} loading="lazy" decoding="async" /></a><Caption text={p.cap} year={2026} /></figure></li>)}</ul>;
 }
 /** Vasudaikam, the evening of every state, on the culturals page. */
 export const VasudaikamPhotos = () => <section className="pp"><h2>Vasudaikam in 2026</h2><Past26 kind="vasu" count={8} /></section>;
@@ -54,5 +55,5 @@ export function ShowPhotos({ site }: { site: Site }) {
 }
 function Prints({ site, title, items, empty }: { site: Site; title: string; items: Site["gallery"]; empty: React.ReactNode }) {
   const year = (id: string) => site.editions.find((e) => e.id === id)?.year, shown = items.filter((g) => mediaOf(site, g.media_id)).sort((a, b) => (year(b.edition_id) ?? 0) - (year(a.edition_id) ?? 0)).slice(0, 12);
-  return <section className="pp"><h2>{title}</h2>{shown.length ? <><ul className="pp-row">{shown.map((g) => { const m = mediaOf(site, g.media_id)!; return <li key={g.id}><figure><span className="pp-pic"><Photo media={m} sizes="280px" /></span><figcaption>{[g.caption, year(g.edition_id), m.credit && `Photo: ${m.credit}`].filter(Boolean).join(", ")}</figcaption></figure></li>; })}</ul><p><SiteLink href="/gallery">See the whole gallery</SiteLink></p></> : empty}</section>;
+  return <section className="pp"><h2>{title}</h2>{shown.length ? <><ul className="pp-row">{shown.map((g) => { const m = mediaOf(site, g.media_id)!; return <li key={g.id}><figure><span className="pp-pic"><Photo media={m} sizes="280px" /></span><Caption text={g.caption} year={year(g.edition_id)} credit={m.credit} /></figure></li>; })}</ul><p><SiteLink href="/gallery">See the whole gallery</SiteLink></p></> : empty}</section>;
 }

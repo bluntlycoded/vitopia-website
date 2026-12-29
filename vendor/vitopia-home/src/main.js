@@ -4,7 +4,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import './style.css';
 import './vasudaikam.css';
 import Lenis from 'lenis';
-import { mountShowcase, shotsOf } from './showcase.js';
+import { mountShowcase, shotsOf, words } from './showcase.js';
 import { mountZones } from './zones.js';
 import { ROUTES } from './routes.js';
 import { PAGES, slots, footer, keep } from './pages.js';
@@ -97,9 +97,12 @@ $('#vol').addEventListener('input', e => radio.setVolume(+e.target.value));
 // ---------- scene (the blocky edition shows its artwork as a still picture instead)
 const SKIN = import.meta.env.VITE_SKIN || '';
 let opening = root.classList.contains('intro-on'), scene = null;
+// the look of the three people: the number in src/themes/vx/people.ts. On this computer only, ?people=1 looks through all of them
+let people = +(document.getElementById('page')?.dataset.people || 1);
+try { const n = /^(localhost|127\.|192\.168\.)/.test(location.hostname) && +new URLSearchParams(parent.location.search).get('people'); if (n >= 1 && n <= 15) { people = n; const bar = document.createElement('nav'); bar.className = 'ptrial'; bar.setAttribute('aria-label', 'Looks of the people'); bar.innerHTML = Array.from({ length: 15 }, (_, i) => `<a href="/?people=${i + 1}" target="_top"${i + 1 === n ? ' aria-current="true"' : ''}>${i + 1}</a>`).join(''); document.body.append(bar); } } catch { /* on its own */ }
 const frames = n => new Promise(r => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
 const boot = SKIN ? Promise.resolve(root.classList.add('flat')) : Promise.resolve().then(() => import('./thread.js')).then(m => m.openScene($('#gl'), {
-  reduced, getAudio: radio.audio, start: $('#countdown') ? +START : 0,   // without the countdown (switched off in the dashboard) they write the name only
+  reduced, people, getAudio: radio.audio, start: $('#countdown') ? +START : 0,   // without the countdown (switched off in the dashboard) they write the name only
   onFrame(shows) { const h = $('#hero'); if (h && h.dataset.lasers !== shows) h.dataset.lasers = shows; },   // what the lasers have written in the sky
 })).then(async s => {
   scene = s;
@@ -290,7 +293,7 @@ const FILMS = { vasudaikam: { id: VIDEOS.vasudaikam, name: 'Vasudaikam film' }, 
 function openShot(year, i, from) {
   const m = $('#vmodal'), box = $('.vin', m), all = shotsOf(year); if (!all.length) return;
   const esc = s => { const d = document.createElement('i'); d.textContent = s; return d.innerHTML; };
-  const show = (n, step) => { i = (n + all.length) % all.length; const p = all[i]; box.innerHTML = `<div class="shotbox"><img src="${p.big ?? p.src}" class="${p.still ? 'still' : ''}" alt="${p.alt}"><p>${p.cap || p.alt}<br>${i + 1} of ${all.length}</p><button type="button" data-step="-1" aria-label="Previous photo">‹</button><button type="button" data-step="1" aria-label="Next photo">›</button></div>`; m.setAttribute('aria-label', `Photos of VITopia ${esc(year)}`); if (step) $(`[data-step="${step}"]`, box).focus(); };
+  const show = (n, step) => { i = (n + all.length) % all.length; const p = all[i]; box.innerHTML = `<div class="shotbox"><img src="${p.big ?? p.src}" class="${p.still ? 'still' : ''}" alt="${p.alt}"><p><b>${words(p, year).title}</b> <i>${words(p, year).day}</i>${p.says ? `<span>${p.says}</span>` : ''}<small>${i + 1} of ${all.length}</small></p><button type="button" data-step="-1" aria-label="Previous photo">‹</button><button type="button" data-step="1" aria-label="Next photo">›</button></div>`; m.setAttribute('aria-label', `Photos of VITopia ${esc(year)}`); if (step) $(`[data-step="${step}"]`, box).focus(); };
   const close = () => { m.hidden = true; box.innerHTML = ''; behind(false); lenis?.start(); removeEventListener('keydown', keys); if (from?.isConnected) from.focus({ preventScroll: true }); };
   const keys = e => { if (e.key === 'Escape') close(); const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) show(i + d, d); };
   m.classList.remove('scored'); m.hidden = false; behind(true); lenis?.stop(); show(i);

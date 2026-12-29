@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bitmap } from './picture.js';
 import { PICTURES, HOW } from './scene-pictures.js';
 import { makeLasers } from './lasers.js';
+import { APART, PAD, PLACES, ballFrag, castFrag, castOf, castVert, defines } from './people-looks.js';
 
 // on the page the browser's own <img> does it, which every version of Safari turns the right way up; on the thread there are none
 const picture = async name => {
@@ -35,42 +36,8 @@ void main(){
 const campusFrag = /* glsl */`
 precision highp float; varying vec2 vUv; uniform sampler2D tex; uniform float uT, uBed; uniform vec2 uBox;
 void main(){ vec4 c = texture2D(tex, vUv); vec2 p = vec2(vUv.x * uBox.x, 1061. - vUv.y * uBox.y);
-  float blue = max(0., c.b - max(c.g, c.r) * .8) * smoothstep(uBed, uBed + 50., p.y); c.rgb += c.rgb * blue * 1.6 * sin(uT * 2.2 + p.x * .09 + p.y * .13);
+  float blue = max(0., c.b - max(c.g, c.r) * .8 - .2) * 1.8 * smoothstep(uBed, uBed + 50., p.y); c.rgb += c.rgb * blue * 1.6 * sin(uT * 2.2 + p.x * .09 + p.y * .13);
   c.rgb *= 1. - .26 * smoothstep(860., 1061., p.y); gl_FragColor = c; }`;
-
-const castVert = /* glsl */`
-varying vec2 vUv; uniform float uT, uBeat, uSway, uBob, uSp;
-void main(){
-  vUv = uv; vec3 p = position; float h = uv.y;
-  p.x += pow(h, 1.6) * sin(uT * uSp + h * .9) * uSway;
-  p.y += h * (sin(uT * uSp * 1.7) * .35 + abs(sin(uBeat * 3.14159)) * .65) * uBob;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-}`;
-const castFrag = /* glsl */`
-varying vec2 vUv; uniform sampler2D tex; uniform float uO, uT; uniform vec2 uPx;
-void main(){
-  vec4 c = texture2D(tex, vUv);
-  float a1 = texture2D(tex, vUv + uPx * vec2(-5., 5.)).a, a2 = texture2D(tex, vUv + uPx * vec2(5., 5.)).a;
-  vec3 rim = vec3(1., .78, .45) * (1. - a1) + vec3(1., .45, .75) * (1. - a2);
-  c.rgb += rim * (.16 + .10 * sin(uT * 1.4)) * c.a;
-  gl_FragColor = vec4(c.rgb, c.a * uO);
-}`;
-// A toon basketball: sphere normals worked out per pixel, seams drawn on the turning surface
-const ballFrag = /* glsl */`
-varying vec2 vUv; uniform float uT, uO;
-void main(){
-  vec2 q = vUv * 2. - 1.; float r = length(q); if (r > 1.) discard;
-  vec3 n = vec3(q, sqrt(max(0., 1. - r * r)));
-  float ti = .42; vec3 s = vec3(n.x * cos(ti) - n.y * sin(ti), n.x * sin(ti) + n.y * cos(ti), n.z);
-  float a = uT * 3.; s = vec3(s.x * cos(a) + s.z * sin(a), s.y, -s.x * sin(a) + s.z * cos(a));
-  float l = min(abs(s.x), min(abs(s.y), abs(abs(s.z) - .42 - s.y * s.y * .35)));
-  float seam = 1. - smoothstep(.022, .045, l);
-  float li = dot(n, normalize(vec3(-.45, .65, .6)));
-  vec3 c = mix(vec3(.68, .27, .10), vec3(.93, .47, .15), smoothstep(.05, .45, li));
-  c = mix(c, vec3(1., .68, .32), smoothstep(.82, .96, li));
-  c = mix(c, vec3(.17, .07, .09), max(seam, smoothstep(.90, .94, r)));
-  gl_FragColor = vec4(c, uO * (1. - smoothstep(.97, 1., r)));
-}`;
 
 function makeDrone() {
   const g = new THREE.Group();
@@ -106,7 +73,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
   const phone = env.phone, renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });   // the art has soft cut-out edges already
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the artwork passes through untouched
   const small = env.small || renderer.capabilities.maxTextureSize < 4096;   // the 4K painting only where it shows
-  let dpr = Math.min(env.dpr || 1, env.weak ? (phone ? 1.4 : 1) : small ? 1.6 : 2);
+  let dpr = Math.min(env.dpr || 1, env.weak ? (phone ? 1.6 : 1.5) : 2);   // sharp first; a device that cannot keep up steps down by itself (tick)
   const low = phone ? Math.min(1.25, dpr) : 1;   // the laser lines stay clean on phones
   renderer.setPixelRatio(dpr);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 5, 8000);
@@ -118,7 +85,10 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
   const hand = async t => { try { await t.image.decode?.(); } catch {} renderer.initTexture(t); await new Promise(r => setTimeout(r, 16)); };
   // two pictures of Central Block: the wide one, and for upright screens one from further back, with the whole building over the people's heads and the red carpet between them
   const PLATES = { wide: { file: PICTURES(small).wide, w: W, h: 721, bed: 880 }, up: { file: PICTURES(small).up, w: 1240, h: 860, bed: 480 } }, upright = () => { const b = env.size(); return b.w / Math.max(1, b.h) < 1.15; }, plate = k => (PLATES[k].tex ??= tex(PLATES[k].file));
-  const [, ...castTex] = await Promise.all([plate(upright() ? 'up' : 'wide'), ...PICTURES(small).cast.map(n => tex(n))]);
+  const look = env.people || 1, there = CAST.filter(c => castOf(look).includes(c.key)).map(c => {
+    const set = PLACES[look]?.[c.key]; if (set) { const [x, size, tall] = set, w = c.box[2] - c.box[0], h = c.box[3] - c.box[1], y = c.box[3] - h * size / 2; return { ...c, size, box: [x - w / 2, y - h / 2, x + w / 2, y + h / 2], near: tall - x, order: PLACES[look].front.indexOf(c.key) }; }
+    if (look !== 9) return c; const [dx, near] = APART[c.key]; return { ...c, box: [c.box[0] + dx, c.box[1], c.box[2] + dx, c.box[3]], near }; });
+  const [, ...castTex] = await Promise.all([plate(upright() ? 'up' : 'wide'), ...PICTURES(small, look).cast.map(n => tex(n))]);
 
   const uT = { value: 0 }, flat = { transparent: true, depthWrite: false, depthTest: false };
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(W + 400, H - SKY), new THREE.ShaderMaterial({ ...flat, transparent: false, uniforms: { uT }, vertexShader: uvVert, fragmentShader: skyFrag }));
@@ -141,19 +111,19 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
     p.obj.position.set(p.hx, p.hy, p.zf * home.d); p.obj.scale.setScalar(p.s * k);
   });
 
-  const cast = CAST.map((c, i) => {
-    const [x0, y0, x1, y1] = c.box, im = castTex[i].image;
+  const cast = there.map((c, i) => {
+    const [x0, y0, x1, y1] = c.box, wide = 1 + 2 * PAD;
     const u = {
       tex: { value: castTex[i] }, uT, uBeat: { value: 0 }, uSway: { value: reduced ? 0 : c.sway }, uBob: { value: reduced ? 0 : c.bob },
-      uSp: { value: c.sp }, uO: { value: 1 }, uPx: { value: new THREE.Vector2(1 / im.width, 1 / im.height) },
+      uSp: { value: c.sp }, uO: { value: 1 }, uBox: { value: new THREE.Vector2(x1 - x0, y1 - y0) },
     };
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0, 10, 24), new THREE.ShaderMaterial({ ...flat, uniforms: u, vertexShader: castVert, fragmentShader: castFrag }));
-    mesh.renderOrder = 20 + i; place(mesh, (x0 + x1) / 2, (y0 + y1) / 2, c.z);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * wide, (y1 - y0) * wide, 10, 24), new THREE.ShaderMaterial({ ...flat, uniforms: u, defines: defines(c.key, look), vertexShader: castVert, fragmentShader: castFrag }));
+    mesh.renderOrder = 20 + (c.order ?? i) * 2; mesh.scale.setScalar(c.size ?? 1); place(mesh, (x0 + x1) / 2, (y0 + y1) / 2, c.z);
     return { ...c, mesh, u, x0: (x0 + x1) / 2 };
   });
   const ballU = { uT: { value: 0 }, uO: { value: 1 } };
-  const ball = new THREE.Mesh(new THREE.PlaneGeometry(88, 88), new THREE.ShaderMaterial({ ...flat, uniforms: ballU, vertexShader: uvVert, fragmentShader: ballFrag }));
-  ball.renderOrder = 24; cast[0].mesh.add(ball);
+  const ball = new THREE.Mesh(new THREE.PlaneGeometry(88, 88), new THREE.ShaderMaterial({ ...flat, uniforms: ballU, defines: defines('ball', look), vertexShader: uvVert, fragmentShader: ballFrag }));
+  ball.renderOrder = cast[0]?.order === undefined ? 24 : cast[0].mesh.renderOrder + 1; cast[0]?.mesh.add(ball);
 
   scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x3f5f80, 2.4));
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.2); sun.position.set(-1, 2, 3); scene.add(sun);
@@ -210,8 +180,8 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
     cam.position.set(wx(st.cx) + dx, wy(st.cy) + dy, d);
 
     cast.forEach((c, i) => { c.u.uBeat.value = beat + i * .33; });
-    const c0 = cast[0].u;
-    ball.position.set(830 - 908 + Math.sin(t + .9) * c0.uSway.value, 827.5 - 588 + (Math.sin(t * 1.7) * .35 + Math.abs(Math.sin(beat * Math.PI)) * .65) * c0.uBob.value, 0);
+    const c0 = cast[0]?.u;
+    if (c0) ball.position.set(830 - 908 + Math.sin(t + .9) * c0.uSway.value, 827.5 - 588 + (Math.sin(t * 1.7) * .35 + Math.abs(Math.sin(beat * Math.PI)) * .65) * c0.uBob.value, 0);
     ballU.uT.value = t;
 
     drones.forEach((g, i) => {
