@@ -34,4 +34,4 @@ Write to the convenor, convenor.vitopia@vitap.ac.in, with "Security" in the subj
 7. Write every statement as SQL`...` with $1, $2 for values. Anything else is refused when it runs, by `npm run lint`, and by `tests/unit/injection.test.ts`.
 8. A new public page goes into `src/lib/public-pages.ts`, or it answers "not found". `tests/unit/pages.test.ts` says so.
 
-Other papers: [audit](SECURITY_AUDIT_REPORT.md), [what was changed](SECURITY_REMEDIATION_REPORT.md), [test results](SECURITY_TEST_RESULTS.md), [going live](PRODUCTION_DEPLOYMENT_CHECKLIST.md), [when something goes wrong](INCIDENT_RESPONSE_PLAN.md).
+Other papers: [after the ARGUS test](FINAL_SECURITY_REMEDIATION_REPORT.md), [audit](SECURITY_AUDIT_REPORT.md), [what was changed](SECURITY_REMEDIATION_REPORT.md), [test results](SECURITY_TEST_RESULTS.md), [going live](PRODUCTION_DEPLOYMENT_CHECKLIST.md), [when something goes wrong](INCIDENT_RESPONSE_PLAN.md).

@@ -7,7 +7,7 @@
 - **The claim that someone got into the dashboard by SQL injection: no trace of it was found** in anything that is still kept, and no way to do it was found in the code. Older logs are gone, so this is not proof that it never happened (part 2).
 - Of the eight ARGUS findings, **six are closed in the code**. F2 also needs one database step and one switch in Supabase, F8 needs a contact that the owner chooses. **F7 (DNSSEC) is the owner's decision**; the steps are written down. F6 is closed for style sheets and stays open, on purpose, for styles on single elements.
 - Every statement to the database, about 190 in 40 files, now goes through one gate that accepts only text from our own source.
-- Two weaknesses that ARGUS did not list were found on the way: one is closed in the code, one can only be watched (part 4).
+- Four weaknesses that ARGUS did not list were found on the way: three are closed in the code, one can only be watched (part 4).
 - The design, themes, loops, music, voting, registration and dashboard are as they were. No package was added.
 
 No website is unhackable, and this paper does not say that this one is.
@@ -39,14 +39,14 @@ No website is unhackable, and this paper does not say that this one is.
 |---|---|---|---|
 | **F1** False page views. *Seen live:* `/pentest-nonexistent` was counted twice | Any address was counted; other sites on the same domain could send | Counts only pages that exist, entries that are published, and the theme that is on. The request must come from exactly our own address, with a signed pass that the page brought along; a pass is good for 80 views and 12 hours. From one internet address 900 a minute and 20,000 an hour, on all servers together, so a campus fits. What is refused is not counted, and tests prove it | Closed in the code |
 | **F2** Open live channel. *Seen live:* 3 messages on invented channels were accepted | Anyone could open channels and send | The website uses one private channel. A database rule lets visitors listen to it; there is no rule for sending. If it does not work, pages ask every 15 seconds, as before | Code and database step ready. **Closed only when the owner switches public channels off** |
-| **F3** The "not found" page named private areas | Private and invented addresses differed inside the page | All go to one page. Status, headers and text are the same, apart from the address that the visitor typed. The framework's list of folders is gone | Closed in the code |
+| **F3** The "not found" page named private areas | Private and invented addresses differed inside the page | All go to one page. Status, headers and text are the same, apart from the address that the visitor typed. The framework's list of folders is gone. Missing files get a short plain answer | Closed in the code |
 | **F4** Expired link named a role | "Ask a Super Admin" | "This link does not work any more. Ask the person who sent it for a new one." | Closed in the code |
 | **F5** Script rule trusted all of YouTube | Two whole hosts | Only `/iframe_api` and `/s/player/`. The second host is gone. The dashboard and the vote have no YouTube at all | Closed in the code |
 | **F6** Inline styles | Any | A style sheet written into a page needs the page's own code. Styles on single elements stay allowed: React, the 3D and the animations set them all the time, and some change with every frame | Closed for style sheets; the rest is a known limit |
 | **F7** DNSSEC | Not signed | Not touched. Registrar and nameservers are both Hostinger. Steps, checks and the way back: `PRODUCTION_DEPLOYMENT_CHECKLIST.md`, part F | **Owner** |
 | **F8** No security contact | None | `/.well-known/security.txt` (RFC 9116) and a policy appear once `SECURITY_CONTACT` is set. Until then they do not exist: no address was made up | Ready. **Owner chooses the address** |
 
-**Looked at and not done.** *`strict-dynamic`:* it would switch the address list off, so that any script we trust could load any other; the list is narrower. *Trusted Types:* tried in report-only mode on the test copy; see part 6. *HSTS preload:* covers all of `protryx.com` and is hard to undo.
+**Looked at and not done.** *`strict-dynamic`:* it would switch the address list off, so that any script we trust could load any other; the list is narrower. *Trusted Types:* tried in report-only mode on seven pages of the test copy. Each public page breaks the rule four to seven times, all inside the framework's own script loader; the vote and the sign-in page did not. Switching it on would stop the public site, so it has to wait for the framework. *HSTS preload:* covers all of `protryx.com` and is hard to undo.
 
 ## 4. Found on the way
 
@@ -55,6 +55,7 @@ No website is unhackable, and this paper does not say that this one is.
 | N1 | Clicks on "Register" could be counted by a page elsewhere that loads the address as a picture, and had no hourly end. The link itself was always safe | Closed in the code: only real visits, 5,000 an hour from one address, 30,000 in all. Whoever is over it still reaches the portal |
 | N2 | Passwords can be tried directly at Supabase's public sign-in address. They never show in the dashboard's list, only in Supabase's logs. Supabase limits them, and a right password there opens nothing, because a role counts only after our own second step | Cannot be closed from the website. Written into the incident plan |
 | N3 | Many wrong passwords from many places stayed under every single limit, unheard | More than 40 in ten minutes now raise an alarm, once an hour. Requests refused to a signed-in person do too. Both go to `SECURITY_WEBHOOK_URL`, if it is set, without password, code or full address |
+| N4 | The page for missing files (such as `/brand/none.png`) was built for one visitor and kept for all, and could carry the address that visitor had asked for. The browser tests found it | Closed in the code: a plain "Not found" that is never kept |
 
 ## 5. Sign-in, roles, database
 
@@ -79,13 +80,14 @@ All on one Windows computer with throwaway databases and made-up people, never o
 | Types; lint | Clean; no errors, 2 old warnings about picture tags |
 | Unit and database tests | 452 of 452 (269 before) |
 | Production build | Built |
-| Browser tests | @@BROWSER@@ |
-| Loops, YouTube, Trusted Types | @@EXTRA@@ |
+| Browser tests | 207 of 207, in the order GitHub uses: public site, all themes and phone sizes, dashboard with every role, sports portal, vote, and attacks from outside (Edge) |
+| Moving backgrounds | Maya, the live theme, and Rangverse, at 1440, 820 and 390 pixels: moving, and nothing blocked by the new rules |
+| YouTube | The real player script loads. Another YouTube address asked for as a script is blocked |
 | Packages (`npm audit`) | 0 known weaknesses |
 | Secrets in the code and the built files | None |
 | Semgrep | Not on this computer. GitHub runs it on every push; its result stands on the pull request |
 
-**A mistake the tests caught:** with the new style rule, the page colour was blocked when the theme changed on an open page. Corrected before this paper.
+**What the tests caught in this work itself:** with the new style rule, the page colour was blocked when the theme changed on an open page. Corrected before this paper. One full run also failed in a picture test, because it was started in the wrong order and the security tests had left pictures behind; in the official order it passes.
 
 **Not tested:** real phones; Safari and Firefox on this computer (GitHub does that); the private channel against the real Supabase after the switch; a flood; how much a determined person with many addresses and many passes could still add to the page counter (some, more slowly).
 
@@ -105,7 +107,7 @@ All on one Windows computer with throwaway databases and made-up people, never o
 - Free plans keep logs for an hour (Vercel) and a day (Supabase), so an incident is mostly gone by the time it is noticed.
 - GitHub cannot force a review or the checks on `main` on this plan. Vercel's own checks stop a version that fails.
 - There is no staging project. Real servers were only read.
-- On 29 December five staff admins had never set up an authenticator, and one more had not confirmed it. Until then they cannot open the dashboard, but their passwords are the only thing guarding the setup.
+- On 29 December five staff admins had never set up an authenticator, and one more had not confirmed it. Until then they cannot open the dashboard. Setting the app up needs a code from a Super Admin or their own university Google sign-in; a password alone is not enough.
 - Whoever opens the Vercel, Supabase, GitHub, Google, Cloudflare or Hostinger account opens the website.
 - An outside tester should try the signed-in parts with one made-up account for each role, on a separate copy.
 
@@ -142,11 +144,11 @@ When something happens: `INCIDENT_RESPONSE_PLAN.md`.
 - [ ] Security contact set
 - [ ] Six admins finish their authenticator
 - [ ] Seen keys and passwords replaced; two-step sign-in on all provider accounts
-- [ ] Two-step backup tried: `backup.mjs drill`
+- [ ] A fresh backup made and tried out: `backup.mjs save`, then `backup.mjs drill`
 
 ## 12. Files
 
-New: `src/lib/database/query.ts`, `src/lib/public-pages.ts`, `src/lib/view-pass.ts`, `src/lib/origin.ts`, `src/lib/disclosure.ts`, `src/lib/admin/old-public.ts`, `src/components/shared/PageColour.tsx`, `src/app/.well-known/*`, `tests/unit/injection.test.ts`, `pages.test.ts`, `actions.test.ts`.
+New: `src/lib/database/query.ts`, `src/lib/public-pages.ts`, `src/lib/view-pass.ts`, `src/lib/origin.ts`, `src/lib/disclosure.ts`, `src/lib/admin/old-public.ts`, `src/components/shared/PageColour.tsx`, `src/app/.well-known/*`, `src/app/[...missing]/route.ts`, `tests/unit/injection.test.ts`, `pages.test.ts`, `actions.test.ts`.
 Moved: the public "not found" page, to `src/app/(public)/page-not-found`.
 Changed most: `src/lib/csp.ts`, `src/proxy.ts`, `src/app/api/view/route.ts`, `src/app/go/register`, `src/components/shared/ThemeWatcher.tsx`, `src/lib/auth/sign-in.ts`, `src/lib/security-log.ts`, `eslint.config.mjs`, and about 40 files where a statement is now written as a template.
 Database: `supabase/migrations/20261229120000_realtime_private.sql`. One rule, no data.
