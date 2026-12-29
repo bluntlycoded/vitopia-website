@@ -1,10 +1,10 @@
 // Asks for the Supabase database password without showing it, saves it in .env.supabase and tests the connection.
-// Usage: node scripts/set-db-password.mjs
+// Usage: node scripts/set-db-password.mjs [.env.trial]
 import { readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { connect } from "./connect.mjs";
-const file = ".env.supabase", line = /^(DATABASE_URL=postgresql:\/\/[^:\s]+:)(.*)(@[^@\s]+)$/m;
+const file = process.argv[2] === ".env.trial" ? ".env.trial" : ".env.supabase", line = /^(DATABASE_URL=postgresql:\/\/[^:\s]+:)(.*)(@[^@\s]+)$/m;
 const text = readFileSync(file, "utf8");
 if (!line.test(text)) throw new Error(`No DATABASE_URL line found in ${file}`);
 const rl = createInterface({ input: process.stdin, output: new Writable({ write: (_c, _e, done) => done() }), terminal: Boolean(process.stdin.isTTY) });

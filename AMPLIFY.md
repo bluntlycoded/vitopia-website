@@ -18,10 +18,14 @@ This repository is the Amplify version. The live site on Vercel has its own repo
    | `PORTAL_URL`, `VOTE_URL` | `/sportsportaltestone`, `/merchvoting` |
    | `VOTE_GOOGLE_CLIENT_ID`, `TURNSTILE_SITE_KEY` | as in `.env.production` |
    | `VITOPIA_BACKEND` | `supabase` |
-   | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | as on Vercel |
-   | `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `AUTH_SECRET`, `VOTE_SECRET`, `TURNSTILE_SECRET_KEY` | as on Vercel, secret. **A trial with these works on the real data.** Better: a second Supabase project with test data |
+   | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | of the Supabase project `vitopia-trial`: Settings, API Keys |
+   | `DATABASE_URL` | secret. `vitopia-trial`, Connect, Direct, Transaction pooler, with that project's password in it |
+   | `SUPABASE_SECRET_KEY` | secret. `vitopia-trial`, Settings, API Keys, Secret keys |
+   | `AUTH_SECRET`, `VOTE_SECRET` | secret. Two new ones, never those of the live site: run `node -p "crypto.randomBytes(32).toString('hex')"` twice |
+   | `TURNSTILE_SECRET_KEY` | secret. Cloudflare, Turnstile, the widget |
    | `SHOW_ADDRESS` | `1`, only until the next step is done |
 
+   **Never the live project's keys in a trial.** `vitopia-trial` has every table and the starter content, and no students, votes or accounts. For the dashboard, add a user there (Authentication, Users), then make them Super Admin with `node --env-file=.env.trial scripts/bootstrap-admin.mjs EMAIL NAME`.
 4. [ ] **The visitor's address.** AWS does not say how it passes it on, and a wrong guess would make all visitors share one sign-in limit. As Super Admin open Activity log, Sign-ins: it shows your address as the website sees it. Compare it with a "what is my IP" page, on Wi-Fi and on mobile data. If it differs, set `TRUSTED_PROXIES` to 2, then 3, and build again. Then remove `SHOW_ADDRESS`. No vote and no public link before this is right.
 5. [ ] Google sign-in, authorised redirect addresses: `<SITE_URL>/merchvoting/google/back` and `<SITE_URL>/auth/google/done`. Cloudflare Turnstile: add the host name.
 6. [ ] Try: home page on a phone, song, 3D campus, sign-in with the second step, uploading a picture of 7 MB, changing the theme while another phone has the site open, one vote, the sports portal. The page's headers must have `X-Robots-Tag: noindex`.
