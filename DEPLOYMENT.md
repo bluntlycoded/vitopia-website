@@ -98,7 +98,9 @@ The Amplify app `vitopia-test` (Mumbai) builds the branch `aws-backend` on every
 
 People come without a password and without a role: a Super Admin gives staff access again under Users. With the database closed, run this from a computer inside its network.
 
-Not covered yet: moving the uploaded pictures over from Supabase, and `scripts/backup.mjs`, `watch.mjs` and `audit-export.mjs`, which have only been used with Supabase. Use the database's own automatic backups until then.
+**The uploaded pictures**, after the data: with this computer signed in to AWS, `MEDIA_BUCKET` set to the bucket's name and `npm ci` done, run `node scripts/aws-pictures.mjs FILE`. It refuses a bucket that is open to the public, reads every picture back and compares it. Running it again does no harm. `scripts/pictures-save.mjs` makes that file from the Supabase project.
+
+Not covered yet: `scripts/backup.mjs`, `watch.mjs` and `audit-export.mjs`, which have only been used with Supabase. Use the database's own automatic backups until then.
 
 ## 3. Checks before going live
 
