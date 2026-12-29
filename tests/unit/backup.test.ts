@@ -55,3 +55,7 @@ it("the backup's own sign-in reads everything it needs and can change nothing", 
   const run = async (s: string, p: unknown[] = []) => (await pg.query(s, p)).rows, data = await pg.transaction((t) => dump(async (s: string, p: unknown[] = []) => (await t.query(s, p)).rows)); expect(data.tables["app.audit_trail"].rows).toHaveLength(1); expect(data.tables["public.faqs"].rows.length).toBeGreaterThan(0); expect(await look(run, 200)).toEqual([]);
   for (const q of ["update public.faqs set question = 'x'", "delete from app.audit_trail", "create table public.x (a int)", "select app.make_setup_code('00000000-0000-4000-8000-000000000000')"]) await expect(pg.query(q)).rejects.toThrow(/permission denied/);
 }, 60_000);
+it("switches triggers off the way Supabase allows: as SET, never through set_config()", async () => {
+  const { readFileSync } = await import("node:fs"), code = readFileSync("scripts/lib-backup.mjs", "utf8");
+  expect(code).not.toMatch(/set_config\('session_replication_role'/); expect(code).toContain("set local session_replication_role = replica"); expect(code).toContain("set local session_replication_role = origin");
+});
