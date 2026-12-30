@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { asPublic, asUser, type Sql } from "@/lib/database/client";
 import { getUser } from "@/lib/auth/session";
+import { backend } from "@/lib/env";
 import { canView } from "@/lib/auth/permissions";
 import { readThemeConfig, type ThemeConfig } from "@/lib/theme/config";
 import { DEFAULT_THEME, isThemeSlug, type ThemeSlug } from "@/lib/theme/definitions";
@@ -19,11 +20,20 @@ const STATE_SQL = SQL`select t.slug as theme, ts.config, s.theme_version::int as
   coalesce((select m.value->>'on' = 'true' from public.site_settings m where m.key = 'maintenance'), false) as closed
   from public.site_state s join public.themes t on t.id = s.active_theme_id left join public.theme_settings ts on ts.theme_id = t.id`;
 
-/** One tiny query per request. It is never cached, so every visitor gets the theme that is live right now. */
-export const getSiteState = cache(async (): Promise<SiteState> => {
+/** What the database says this moment. For the dashboard, which has to see its own change at once. */
+export async function siteStateNow(): Promise<SiteState> {
   const [row] = await asPublic((sql) => sql<SiteState>(STATE_SQL));
   if (!row) throw new Error("site_state is empty. Load supabase/seed.sql.");
   return { ...row, theme: isThemeSlug(row.theme) ? row.theme : DEFAULT_THEME };
+}
+const known = globalThis as unknown as { __vitopiaState?: { at: number; state: SiteState } };
+/** On AWS the database is small and a rush is large: one server asks at most every three seconds, and goes on with the last answer, for up to half an hour, while the database has no room. */
+export const getSiteState = cache(async (): Promise<SiteState> => {
+  if (backend() !== "aws") return siteStateNow();
+  const had = known.__vitopiaState, age = had ? Date.now() - had.at : Infinity;
+  if (had && age < 3000) return had.state;
+  try { const state = await siteStateNow(); known.__vitopiaState = { at: Date.now(), state }; return state; }
+  catch (e) { if (had && age < 1_800_000) return had.state; throw e; }
 });
 
 async function loadBundle(sql: Sql, preview: boolean): Promise<ContentBundle> {
@@ -48,11 +58,12 @@ async function loadBundle(sql: Sql, preview: boolean): Promise<ContentBundle> {
 // Content is cached per process and keyed by content_version, which database triggers bump on every edit.
 // The short lifetime lets timed artist reveals through without an edit.
 const memo = globalThis as unknown as { __vitopiaContent?: { version: number; at: number; data: Promise<ContentBundle> } };
-const MAX_AGE = 30_000;
+const MAX_AGE = 30_000, AWS_AGE = 120_000;
 function publicBundle(version: number): Promise<ContentBundle> {
   const hit = memo.__vitopiaContent;
-  if (hit && hit.version === version && Date.now() - hit.at < MAX_AGE) return hit.data;
-  const data = asPublic((sql) => loadBundle(sql, false));
+  if (hit && hit.version === version && Date.now() - hit.at < (backend() === "aws" ? AWS_AGE : MAX_AGE)) return hit.data;
+  // no room in the database: the content of a moment ago is better than an error page
+  const data = asPublic((sql) => loadBundle(sql, false)).catch((e) => { if (hit && backend() === "aws") return hit.data; throw e; });
   data.catch(() => { memo.__vitopiaContent = undefined; });
   memo.__vitopiaContent = { version, at: Date.now(), data };
   return data;

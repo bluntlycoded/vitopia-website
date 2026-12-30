@@ -9,7 +9,7 @@ import { can, canView, type Area } from "@/lib/auth/permissions";
 import { waitingCount } from "@/lib/admin/approvals";
 import { requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/database/client";
-import { getSiteState } from "@/lib/content/site";
+import { siteStateNow } from "@/lib/content/site";
 import { THEMES } from "@/lib/theme/definitions";
 import { formatRange } from "@/lib/time";
 import { column, join, SQL, table } from "@/lib/database/query";
@@ -17,7 +17,7 @@ export default async function Overview() {
   const user = await requireStaff();
   if (!canView(user.role, "overview")) redirect("/vitapadmins/radio"); // a radio coordinator has that page and their requests
   const waiting = user.role === "super_admin" ? await waitingCount(user.id) : 0;
-  const state = await getSiteState(), ed = await currentEdition(user.id);
+  const state = await siteStateNow(), ed = await currentEdition(user.id);
   const n = (await asUser(user.id, (sql) => sql<Record<string, number>>(SQL`select ${join(["events", "artists", "schedules", "teams", "contacts", "sponsors", "merchandise"].map((t) => SQL`(select count(*)::int from ${table(t)} where edition_id = $1 and status = 'published') as ${column(t)}, (select count(*)::int from ${table(t)} where edition_id = $1 and status = 'draft') as ${column(`${t}_draft`)}`))},
     (select count(*)::int from public.artists where edition_id = $1 and status = 'published' and not is_revealed and coalesce(reveal_at > now(), true)) as hidden,
     (select coalesce(sum(views),0)::int from public.page_views where day > (now() at time zone 'Asia/Kolkata')::date - 7) as views, (select count(*)::int from public.registration_clicks where created_at > now() - interval '7 days') as clicks`, [ed?.id ?? null])))[0]!;

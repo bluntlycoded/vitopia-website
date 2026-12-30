@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { struggling } from "@/lib/database/busy";
 import { asPublic } from "@/lib/database/client";
 import { clientIp, limitBulk } from "@/lib/auth/rate-limit";
 import { SQL } from "@/lib/database/query";
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
   const page = pageAt(parsed.data.path), pass = readViewPass(parsed.data.pass);
-  if (!page || !pass) return done();
+  if (!page || !pass || struggling()) return done(); // a view that is not counted is better than a visitor who is turned away
   const ip = clientIp(req.headers);
   if (!(await limitBulk(`view-pass:${pass}`, VIEWS_PER_PASS, 12 * 3600, 5))) return done();
   if (!(await limitBulk(`view:${ip}`, MINUTE, 60)) || !(await limitBulk(`view-hour:${ip}`, HOUR, 3600))) { if (await limitBulk(`view-note:${ip}`, 1, 3600, 1)) securityEvent("rate_limited", { ip, detail: "page views" }); return done(); }

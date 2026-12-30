@@ -2,6 +2,7 @@ import "server-only";
 import { backend, env } from "@/lib/env";
 import { stepHash } from "@/lib/auth/step-cookie";
 import { databaseAddress, tlsFor } from "../../../scripts/db-tls.mjs";
+import { patiently } from "./busy";
 import { claims } from "./claims";
 import { SQL, textOf, type Query } from "./query";
 
@@ -20,23 +21,26 @@ const SESSION_SQL = SQL`select set_config('statement_timeout', '10000', true), s
 /** Supabase or AWS: a Postgres server either way. */
 async function postgresDriver(): Promise<Driver> {
   const { default: postgres } = await import("postgres");
-  const url = databaseAddress(env.databaseUrl()), pg = postgres(url, {
+  const url = databaseAddress(env.databaseUrl()), aws = backend() === "aws", pg = postgres(url, {
     ssl: tlsFor(url), // encrypted, and only with a server that proves it is the right one
     prepare: false, // required by the transaction pooler
-    max: backend() === "aws" ? 2 : 5, // on AWS there is no pooler in between, and every copy of the server counts towards the database's own limit
-    idle_timeout: 20,
-    connect_timeout: 10,
+    max: aws ? 1 : 5, // on AWS there is no pooler in between, and every copy of the server counts towards the database's own limit
+    idle_timeout: aws ? 10 : 20,
+    connect_timeout: aws ? 5 : 10,
+    // Amazon freezes a copy of the server between two visitors, and a frozen copy cannot hang up by itself. The database does it, or lines nobody uses fill it up
+    ...(aws && { connection: { idle_session_timeout: 30_000, idle_in_transaction_session_timeout: 15_000 } }),
     max_lifetime: 1800,
     types: { date: { to: 1184, from: [1114, 1184], serialize: (x: unknown) => String(x), parse: (x: string) => new Date(x).toISOString() } },
   });
   return {
     tx: (session, fn) =>
-      pg.begin(async (t) => {
+      patiently((started) => pg.begin(async (t) => {
         // the library calls it "unsafe" because it takes text. textOf() lets through only statements from our own source; this is the one place that may use it (eslint.config.mjs)
         const sql: Sql = async <T,>(text: Query, params: unknown[] = []) => (await t.unsafe(textOf(text), params as never[])) as unknown as T[];
         if (session !== "system") await sql(SESSION_SQL, [claims(session), session.role]);
+        started();
         return fn(sql);
-      }) as unknown as Promise<never>,
+      }) as unknown as Promise<never>),
   };
 }
 
