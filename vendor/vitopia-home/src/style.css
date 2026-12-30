@@ -712,6 +712,8 @@ html.light .stamps { filter: drop-shadow(0 1px 1px rgba(60, 40, 10, .35)) drop-s
 html.light .touch.touch * { text-shadow: none !important; }
 
 /* the first screen: only the night over Central Block, the laser show and the three people. Its words are for screen readers and search; the lasers write them in the sky (lasers.js) */
+/* the festival is always written VITopia, also where the words around it are in capitals */
+.about .rule h2, [data-radio], .marquee span:nth-child(4n + 1) { text-transform: none !important; }
 .skytitle, .skysay { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* devices without the 3D scene see a still of the lasers writing the name: the time left stands under it in plain words */
 .flat #poster { object-position: 50% 0; }

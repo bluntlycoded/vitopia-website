@@ -6,6 +6,8 @@ import { themeKit } from "@/themes/registry";
 import { EventFilters } from "./EventFilters";
 import { SiteLink } from "./SiteContext";
 
+/** Who may enter the prime events, as the organisers asked to have it said (30 December 2026). */
+export const OPEN_TO_ALL = "Registration is for both internal and external participants.";
 /** The two halves of the culturals, each on its own address, with a way across at the top of both. */
 const HALVES: { grouping: Grouping; href: string; label: string; about: string }[] = [
   { grouping: "cultural_prime", href: "/culturals", label: "Prime", about: "The headline competitions" },
@@ -30,6 +32,7 @@ export async function EventListing({ params, grouping, title, lead, rasa, extra,
     <div className="page">{extra}
       {halves && <nav className="halves" aria-label="Prime events and the VITopia Carnival">{HALVES.map((h) => { const n = filterEvents(all, site.categories, h.grouping, {}).length;
         return <SiteLink key={h.href} href={h.href} aria-current={h.grouping === grouping ? "page" : undefined}><b>{h.label}</b><span>{h.about}</span><small>{n ? `${n} ${n === 1 ? "event" : "events"}` : "Will be announced soon"}</small></SiteLink>; })}</nav>}
+      {grouping === "cultural_prime" && <p className="open-to-all"><b>Prime events:</b> {OPEN_TO_ALL.replace("Registration", "registration")}</p>}
       {old.length > 0 && <p className="archive-note">{old.length === inGroup.length ? `These are the ${from} events.` : `The ${kinds} events here are from ${from}.`} The {site.current?.name} events will be listed here once they are confirmed.</p>}
       {inGroup.length === 0 ? <Notice title="Will be announced soon" body={`${name} for ${site.current?.name ?? "the next edition"} will be listed here once they are confirmed.`} action={<SiteLink className="btn" href="/events">See all events</SiteLink>} />
         : <EventFilters categories={cats} divisions={grouping === "sports" || grouping === null} count={events.length}>

@@ -420,7 +420,7 @@ test("the first screen: lasers over Central Block write the countdown and VITOPI
     const said = (await home.locator("#countdown").textContent())!.match(/\d+/g)!; expect((await wrote())!.split(":").slice(0, 2)).toEqual(said.slice(0, 2)); // the same time in words, for screen readers
     await expect(hero).toHaveAttribute("data-lasers", "VITOPIA 27", { timeout: 20_000 }); await expect(hero).toHaveAttribute("data-lasers", /:/, { timeout: 20_000 });
     await expect(hero.locator("a, button")).toHaveCount(0); await expect(home.getByRole("timer")).toHaveCount(1); // one countdown on the page
-     await expect(home.getByRole("heading", { level: 1 })).toContainText("VITOPIA 27");
+     await expect(home.getByRole("heading", { level: 1 })).toContainText("VITopia 27");
     for (const [width, height] of [[1366, 768], [390, 844], [844, 390]] as const) { // it fills the screen, stays its own size under the pointer and a press, and leads nowhere
       await page.setViewportSize({ width, height }); await page.waitForTimeout(500); const size = () => home.locator(".scene").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.width, getComputedStyle(e).transform].join(); }), was = await size(); expect(was).toBe(`0,${width},none`);
       await page.mouse.move(width / 2, height * .6); await page.mouse.click(width / 2, height * .6); await page.waitForTimeout(700); expect(await size()).toBe(was); expect(new URL(page.url()).pathname).toBe("/");

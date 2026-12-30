@@ -1808,7 +1808,7 @@ var zoneHero = (key, extra = "") => `<section class="hero zhero"><div class="hte
 var keydates = () => !KEYDATES ? "" : `<section class="wrap keydates" aria-label="Festival dates">${KEYDATES.map((k) => `<a class="kd ${k.kind}" href="${k.go}" data-rise>${k.pose}<span class="kt">${k.title}</span><b>${k.days}<i>${k.month}</i></b><span class="ks">${k.says}</span></a>`).join("")}</section>`;
 var home = () => `
 <section class="hero home" id="hero">
-  <h1 class="skytitle" aria-level="2">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
+  <h1 class="skytitle" aria-level="2">VITopia 27, the annual festival of VIT-AP University, Amaravati</h1>
   <p class="skysay" id="countdown" data-count="short" role="timer">--D : --H : --M</p>
 </section>
 ${keydates()}

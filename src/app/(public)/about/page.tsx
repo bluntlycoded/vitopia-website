@@ -4,13 +4,15 @@ import { getSite } from "@/lib/content/site";
 import { themeKit } from "@/themes/registry";
 import { SiteLink } from "@/components/shared/SiteContext";
 import { AboutFilm } from "@/components/shared/AboutFilm";
+import { AboutLife } from "@/components/shared/AboutLife";
 import { Person } from "@/components/shared/Attire";
+import { OPEN_TO_ALL } from "@/components/shared/EventListing";
 import { FestivalDays, festivalDays } from "@/components/shared/FestivalDays";
 import { Paragraphs, UniversityLogo } from "@/components/shared/bits";
 import "@/components/shared/about.css";
 export const metadata: Metadata = { title: "About VITopia", description: "What VITopia is and where it happens." };
 /** The numbers and the film of the first screen, as the organisers gave them on 30 December 2026. The film is VIT-AP's own, on its YouTube channel. */
-const NUMBERS = [["10,000+", "Footfall"], ["50+", "Events"], ["3", "Pro-show nights"], ["₹15L+", "Prize pool"]] as const;
+const NUMBERS = [["10,000+", "Footfall", "/gallery"], ["50+", "Events", "/events"], ["3", "Pro-show nights", "/pro-shows"], ["₹15L+", "Prize pool", "/sports"]] as const;
 const FILM = { id: "tbxojmIu_8g", title: "VITopia 2026 Official Aftermovie", length: "1:32", spoken: "1 minute 32 seconds" };
 /** The first text of the dashboard, which this page says more fully. A text written there since takes its place. */
 const FIRST = /^The annual festival of VIT-AP University, with sports, cultural \w+ and pro[ -]shows on one campus\.$/, FULL = "The annual flagship festival of VIT-AP University, uniting sports tournaments, cultural performances and electrifying pro shows on one grand campus.";
@@ -27,14 +29,14 @@ export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);
   const { homepage: h, general: g } = site, days = festivalDays(site), dash = (range: string) => range.replace(" to ", " – ");
-  return <><section className="abv">
+  return <><AboutLife /><section className="abv">
     <div className="abv-say"><div className="abv-title"><kit.PageHead site={site} title="About VITopia" rasa="shanta" /><Star /><Star /><Star /></div>
       <h2>{h.aboutTitle}</h2><Paragraphs text={FIRST.test(h.aboutBody.trim()) ? FULL : h.aboutBody} />
       {days?.sports && <ul className="abv-days">
-        <li><div><Icon><path d="m29 9 7 7-17 17q-3 3-6 0l-1-1q-3-3 0-6ZM33 12l8-8M11 34l-6 7" /><circle cx="12" cy="11" r="5" /><circle cx="38" cy="36" r="6" /></Icon><Icon><circle cx="24" cy="24" r="19" /><path d="M24 5v38M5 24h38M11 10.500q12 13.500 0 27M37 10.500q-12 13.500 0 27" /></Icon><Icon><circle cx="24" cy="24" r="19" /><path d="m24 16 8 6-3 9H19l-3-9ZM24 16V6M32 22l10-3M29 31l6 8M19 31l-6 8M16 22 6 19" /></Icon></div><em>Pre-fest sports</em><b>{dash(days.sports)}</b><span>Inter-college arenas</span></li>
-        <li><div><Icon><rect x="24" y="5" width="15" height="19" rx="7.500" transform="rotate(38 31 14)" /><path d="M20 17q2 11 13 12M22 25 10 39q-2 3 1 4 4 0 5-4t6-2 6 5M26 11l10 8M5 20V9l9-2v10" /><circle cx="3.500" cy="20" r="2" /><circle cx="12" cy="17.500" r="2" /></Icon></div><em>Culturals &amp; pro shows</em><b>{dash(days.main)}</b><span>Headline concerts</span></li></ul>}
-      <div className="abv-go"><p>Prime events are the headline competitions. The VITopia Carnival holds the informal ones around them.</p><div className="actions"><SiteLink className="btn" href="/events">See the events</SiteLink><SiteLink className="btn btn-quiet" href="/registration">Register now</SiteLink></div></div></div>
-    <div className="abv-show"><AboutFilm {...FILM} /><ul className="abv-nums" aria-label="VITopia in numbers">{NUMBERS.map(([n, what]) => <li key={what}><b>{n}</b><span>{what}</span></li>)}</ul>
+        <li><SiteLink className="abv-box" href="/sports"><div><Icon><path d="m29 9 7 7-17 17q-3 3-6 0l-1-1q-3-3 0-6ZM33 12l8-8M11 34l-6 7" /><circle cx="12" cy="11" r="5" /><circle cx="38" cy="36" r="6" /></Icon><Icon><circle cx="24" cy="24" r="19" /><path d="M24 5v38M5 24h38M11 10.500q12 13.500 0 27M37 10.500q-12 13.500 0 27" /></Icon><Icon><circle cx="24" cy="24" r="19" /><path d="m24 16 8 6-3 9H19l-3-9ZM24 16V6M32 22l10-3M29 31l6 8M19 31l-6 8M16 22 6 19" /></Icon></div><em>Pre-fest sports</em><b>{dash(days.sports)}</b><span>Inter-college arenas</span></SiteLink></li>
+        <li><SiteLink className="abv-box" href="/culturals"><div><Icon><rect x="24" y="5" width="15" height="19" rx="7.500" transform="rotate(38 31 14)" /><path d="M20 17q2 11 13 12M22 25 10 39q-2 3 1 4 4 0 5-4t6-2 6 5M26 11l10 8M5 20V9l9-2v10" /><circle cx="3.500" cy="20" r="2" /><circle cx="12" cy="17.500" r="2" /></Icon></div><em>Culturals &amp; pro shows</em><b>{dash(days.main)}</b><span>Headline concerts</span></SiteLink></li></ul>}
+      <div className="abv-go"><p>Prime events are the headline competitions. <b>{OPEN_TO_ALL}</b></p><p>The VITopia Carnival holds the informal events around them.</p><div className="actions"><SiteLink className="btn" href="/events">See the events</SiteLink><SiteLink className="btn btn-quiet" href="/registration">Register now</SiteLink></div></div></div>
+    <div className="abv-show"><AboutFilm {...FILM} /><ul className="abv-nums" aria-label="VITopia in numbers">{NUMBERS.map(([n, what, href]) => <li key={what}><SiteLink className="abv-box" href={href}><b>{n}</b><span>{what}</span></SiteLink></li>)}</ul>
       {/* eslint-disable @next/next/no-img-element */}
       <div className="abv-pair"><img src="/art/past26/4796_s.webp" alt="Dancers in red and gold on the VITopia 2026 stage" loading="lazy" decoding="async" /><img src="/art/site26/football-men.webp" alt="A football player taking a kick at VITopia 2026" loading="lazy" decoding="async" /></div>
       {/* eslint-enable @next/next/no-img-element */}
