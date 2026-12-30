@@ -13,3 +13,6 @@ export const CONVENORS = [
   { name: "Dr. Triveni Rajashekhar Mandlimath", role: "Co-convenor, cultural", photo: "/art/team/triveni-rajashekhar-mandlimath.webp" },
   { name: "Dr. Nagendra Panini Challa", role: "Co-convenor, cultural", photo: "/art/team/nagendra-panini-challa.webp" },
 ];
+/** A name without its title, capitals, spaces and dots, to compare two spellings of it. */
+export const plain = (name: string) => name.toLowerCase().replace(/^(dr|mr|mrs|ms|prof)\b\.?/, "").replace(/[^a-z]/g, "");
+export const convenorPhoto = (name: string) => CONVENORS.find((c) => plain(c.name) === plain(name))?.photo;
