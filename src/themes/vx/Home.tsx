@@ -7,6 +7,7 @@ import { themeTokens } from "@/lib/theme/config";
 import { LIGHT_MODE, MODE_BOOT } from "@/lib/theme/mode";
 import { CampusWalk } from "../maya/CampusWalk";
 import { Foot } from "../maya/Foot";
+import { AboutScene } from "./AboutScene";
 import { Boot, Ours } from "./Boot";
 import { homeData } from "./data";
 import M from "./markup.json";
@@ -74,7 +75,7 @@ export async function VxHome({ site }: { site: Site }) {
         return [el];
       })}
     </main>
-    <Ours id="foot" {...theme}><Haptics /><Press /><LettersRoll /><Foot site={site} /></Ours>
+    <Ours id="foot" {...theme}><Haptics /><Press /><LettersRoll /><AboutScene /><Foot site={site} /></Ours>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after.replace('<footer id="foot"></footer>', "")) }} suppressHydrationWarning />
     <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
     <Boot src={M.js} />
@@ -181,7 +182,15 @@ main#page :is(.zgrid,.nights)::-webkit-scrollbar{display:none}
 main#page :is(.zgrid,.nights)>*{flex:none;scroll-snap-align:start;transform:none}
 main#page .zgrid>*{width:78%}main#page .nights>*{width:62%}
 .zbig .zt{padding:12px 16px 0}.zbig .zd{padding:6px 16px 0;font-size:1rem;line-height:1.4}.zbig .zn{margin:12px 16px 0;padding:10px 0 12px}
-main#page .about .agrid{gap:16px}main#page .tally a{padding:9px 0}
+main#page>.about{padding-inline:clamp(24px,7.4vw,34px)}main#page .about .agrid{gap:16px}
+/* About VITopia, a poster in two fonts: the title and the numbers in the title's font, all that is read in the text's (AboutScene.tsx) */
+/* one sentence is enough here: the rest of the text is on wide screens */main#page .about :is(.agrid p+p,.ascene~.agrid p){display:none}main#page .about .agrid .btns{margin:0;gap:10px}main#page .about .agrid .btn{padding-inline:clamp(12px,3.9vw,18px);margin:0}main#page .about .agrid .btn:not(.ghost){padding-right:42px}
+main#page .about .astage>p{text-align:left;text-align-last:left}main#page .about .astage>p{margin:0 0 clamp(16px,3.4svh,30px);font-size:1.2rem;line-height:1.35;font-weight:500;color:#fff8ea}
+/* a line above each number and one under the last, in the turquoise of the lines beside the titles */main#page .about .tally{--air:clamp(8px,1.9svh,16px);display:grid;gap:var(--air)}main#page .about .tally li{border:0;border-top:2px solid #4ac9bc;padding-top:calc(var(--air) + 2px)}main#page .about .tally li:last-child{border-bottom:2px solid #4ac9bc;padding-bottom:var(--air)}main#page .about .tally a{display:block;padding:0;font-size:var(--fit,2rem);line-height:.86}
+main#page .about .tally :is(b,span){font:400 1em/.8 var(--font-yatra),'Lilita One',sans-serif;text-transform:uppercase;white-space:nowrap}main#page .about .tally b{color:#ffb43c;margin-right:.28em}
+main#page .about .tally i{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;font:500 1.05rem/1.35 'Roboto Condensed Variable',sans-serif;color:#d5dbe8}main#page .about .tally i::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid #ffb43c;border-width:2px 2px 0 0;rotate:45deg}
+.about .ascene{margin-bottom:30px}
+/* the way back to the top steps aside while About VITopia is behind it, so it covers none of its buttons */:root:has(.about[data-under]) .totop:not(:focus-visible){opacity:0;pointer-events:none}
 main#page .legacy .story>header{gap:10px}main#page .legacy .emblem{max-width:230px}main#page .legacy h2{font-size:2.1rem}main#page .legacy header p{margin:8px 0 0}main#page .eds{margin-top:18px}
 /* the story stands in the middle; its texts keep both edges, with the last line in the middle too. The days of a year share the width, so none runs off the screen */
 main#page .legacy .emblem{margin-inline:auto;width:100%}main#page .legacy :is(header,h2,h3,.pick,.nights,.discs button){text-align:center}main#page .legacy :is(header p:not(.pick),.edsay p:not(.edgo)){text-align-last:center}main#page .legacy .pick{margin-inline:auto}main#page .legacy .edgo{justify-content:center}
@@ -189,8 +198,8 @@ main#page .legacy .discs button{padding:36px 0 14px;justify-items:center}main#pa
 main#page .legacy .nights{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:16px 12px;overflow:visible;margin-inline:0;padding:0}main#page .legacy .nights>*{width:auto;min-width:0}main#page .legacy .nights .top b{font-size:clamp(1rem,4.6vw,1.25rem);overflow-wrap:anywhere}
 .vx-ours .my-merch{padding-block:30px}
 html{overscroll-behavior-x:none}
-/* back to the top: a tab on the edge, like the song's on the other side, so it no longer lies over the numbers */
-.totop{right:0!important;width:30px!important;height:52px!important;border-radius:0!important;background:none!important;box-shadow:none!important}.totop b,.totop circle,.totop .ring{display:none}.totop::before{content:"";position:absolute;inset:4px 0 4px auto;width:15px;border-radius:9px 0 0 9px;background:#16212f;box-shadow:0 0 0 1px #adc3e157}html.light .totop::before{background:#fff}.totop svg{position:absolute;left:auto;right:-7.5px;top:50%;width:30px;height:30px;translate:0 -50%}
+/* back to the top: the desktop's circle, level with the song button on the other side */
+.totop{bottom:calc(52px + 1rem + env(safe-area-inset-bottom))!important}
 /* the bar at the top is flush with the edges there (maya/phone.css), and the progress line is its lower edge */
 .framed .nav{top:0;width:100%;border-radius:0}.framed .nav .pline{left:0;right:0;top:100%;height:3px;border-radius:0}
 /* the painting begins under the bar */
