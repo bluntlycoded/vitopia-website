@@ -175,6 +175,18 @@ const bout = (high: boolean): Scene => (c, t, k) => {
   for (const [b, f, color] of [[me, 1, high ? k.gold : "#17142b"], [other, -1, high ? k.gold : k.pink]] as const) { line(c, [[b.hip[0] - 8, b.hip[1] - 2], [b.hip[0] + 8, b.hip[1] - 2]], 4, color); line(c, [[b.hip[0], b.hip[1] - 1], [b.hip[0] - f * (8 + on * 5), b.hip[1] + 12]], 3, color); }
   burst(c, rig(...one(hit)).toe, t, hit, k.gold, 38);
 };
+/** Two boxers in the ring: a jab, then a cross, both taken on the other one's gloves. */
+const box: Scene = (c, t, k) => {
+  const jab = 0.28, cross = 0.52, red = "#ef3340", blue = "#2f7df0", guard: Pose = [8, 42, 150, 62, 158, 28, -4, -22, -36];
+  for (const [i, color] of [red, "#ffffff", blue].entries()) { const y = 96 + i * 21; line(c, [[20, y], [300, y]], 2.6, color + "c0"); }
+  for (const [x, color] of [[18, red], [302, blue]] as const) { line(c, [[x, 86], [x, GROUND + 4]], 7, k.ink); for (let i = 0; i < 3; i++) line(c, [[x, 92 + i * 21], [x, 100 + i * 21]], 10, color); }
+  c.fillStyle = "#3a6fb8"; c.beginPath(); c.roundRect(8, GROUND, 304, 13, 4); c.fill(); line(c, [[20, GROUND + 6], [300, GROUND + 6]], 1.6, "#ffffffa0");
+  const step = 2.5 * Math.abs(Math.sin(t * TAU * 2)), one = (s: number): [number, Pose, BodyOpts] => [num(s, [[0, 92], [jab, 126], [0.4, 116], [cross, 130], [0.7, 112], [1, 92]]),
+    keys(s, [[0, guard], [0.16, guard], [jab, [12, 42, 150, 98, 98, 34, 4, -26, -38]], [0.4, [2, 20, 140, 56, 156, 28, -4, -22, -36]], [cross, [22, 98, 98, 60, 158, 44, 6, -30, -44]], [0.6, [20, 92, 100, 60, 158, 42, 4, -30, -44]], [0.76, guard], [1, guard]]), { kit: red, up: s < 0.16 || s > 0.76 ? step : 0 }];
+  const cover: Pose = [4, 58, 164, 74, 166, 26, -4, -24, -36], other = body(c, k, num(t, [[0, 226], [jab, 190], [0.4, 194], [cross, 198], [0.64, 212], [1, 226]]), keys(t, [[0, guard], [0.18, cover], [cross, cover], [0.62, [-12, 60, 162, 76, 166, 30, 6, -26, -34]], [0.82, guard], [1, guard]]), { face: -1, kit: blue, up: t > 0.82 ? step : 0 }), me = body(c, k, ...one(t));
+  for (const [b, f, dark, light] of [[other, -1, "#1c4fae", blue], [me, 1, "#b01824", red]] as const) for (const [p, color] of [[b.far, dark], [b.near, light]] as const) { dot(c, p, 8, color); dot(c, [p[0] - f * 2.5, p[1] - 5.5], 3.4, color); dot(c, [p[0] + f * 2.5, p[1] - 3], 1.8, "#ffffffb0"); }
+  burst(c, [rig(...one(jab)).far[2][0] + 8, rig(...one(jab)).far[2][1]], t, jab, k.teal, 26); burst(c, [rig(...one(cross)).near[2][0] + 8, rig(...one(cross)).near[2][1]], t, cross, k.gold, 38);
+};
 const KNIGHT = "M58 232 L148 232 L148 214 L136 204 C134 170 152 150 152 112 C152 66 122 38 92 32 L86 12 L70 36 C52 52 46 78 34 100 C28 112 38 126 52 122 L70 112 C84 112 92 106 96 98 C98 136 66 150 66 204 L58 214Z M50 238 L156 238 L156 250 L50 250Z";
 
 export const SCENES: Record<Sport, Scene> = {
@@ -309,7 +321,7 @@ export const SCENES: Record<Sport, Scene> = {
     const p = body(c, k, ...one(t));
     if (t >= go) trail(c, t, go, at, 8, k.gold); ball(c, t < go ? [p.near[0], p.near[1] - 5] : at(t), 8, "leather", t * 14); burst(c, hand, t, go, k.gold, 26); burst(c, to, t, 0.7, k.teal, 32);
   },
-  karate: bout(false), taekwondo: bout(true),
+  karate: bout(false), taekwondo: bout(true), boxing: box,
   yoga(c, t, k) {
     const k1 = ease(part(t, 0.08, 0.36)) * (1 - ease(part(t, 0.74, 0.98))), at: P = [160, 92]; c.globalAlpha = 0.16 + 0.12 * k1; dot(c, at, 62 + 10 * k1, k.gold); c.globalAlpha = 1; c.strokeStyle = k.gold; c.lineWidth = 1.6; for (let i = 0; i < 3; i++) { const u = (t + i / 3) % 1; c.globalAlpha = 0.5 * (1 - u) * k1; c.beginPath(); c.arc(...at, 66 + u * 40, 0, TAU); c.stroke(); } c.globalAlpha = 1;
     c.fillStyle = k.teal; c.beginPath(); c.roundRect(88, GROUND + 1, 144, 8, 4); c.fill();
