@@ -15,7 +15,7 @@
 .page > * { min-width: 0; }
 .page.two-up { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .page-error { min-height: 70svh; align-content: center; }
-.year-block { display: grid; gap: 1.5rem; } .year-block > h2 { font-size: calc(clamp(1.8rem, 4vw, 3rem) * var(--heading-scale)); } .year-block > .btn { justify-self: start; } .year-block[hidden] { display: none; } .year-chips { display: flex; flex-wrap: wrap; gap: .5rem; } .year-chips button { margin: 0; }
+.year-block { display: grid; gap: 1.5rem; } .year-block > h2 { font-size: calc(clamp(1.8rem, 4vw, 3rem) * var(--heading-scale)); } .year-block > .btn { justify-self: start; }
 .scene, .scene-fill { position: absolute; inset: 0; overflow: hidden; } .scene { z-index: 0; pointer-events: none; }
 .scene canvas { display: block; }
 .cursor-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 90; pointer-events: none; }
