@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Privacy", description: "What the VIT
 /** Describes what the code really does. Change it together with the code: page_views, registration_clicks, and the cookies in lib/auth. The vote has a policy of its own: app/(vote)/shirt-vote/privacy. */
 export default async function Page() {
   const site = await getSite(), kit = themeKit(site.theme);
-  return <><kit.PageHead site={site} title="Privacy" /><div className="page">
+  return <><kit.PageHead site={site} title="Privacy" /><div className="page justified">
     <section className="sheet"><h2>Looking around the website</h2>
       <p>You do not need an account to read this website. We count how often each page is opened each day, and how often a registration link is used and whether that was on a phone or a computer. These counts carry no names.</p>
       <p>Your itinerary and your display choices stay in your own browser. We do not show advertisements, and we do not sell your information.</p></section>
