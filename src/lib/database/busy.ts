@@ -1,4 +1,4 @@
-/** The mark on an error that means only "the database has no room right now". Next.js passes it on to the browser, where the page then shows the counter (components/shared/Busy.tsx). */
+/** The mark on an error that means only "the database has no room right now". It tells these errors apart from real faults in the log. */
 export const BUSY = "vitopia-busy";
 const NO_ANSWER = new Set(["CONNECT_TIMEOUT", "CONNECTION_CLOSED", "CONNECTION_DESTROYED", "CONNECTION_ENDED", "ECONNRESET", "ECONNREFUSED", "EPIPE", "ETIMEDOUT", "53300", "53200", "57P01", "57P03", "57P05"]);
 /** No room, or a line that was cut: nothing was asked yet, so asking again is safe. */
