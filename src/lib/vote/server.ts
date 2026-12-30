@@ -78,7 +78,7 @@ export async function boardSoon(): Promise<Board | null> {
 /** A link that lets this voter's browser fetch a private picture for the next hour or two. */
 const opened = (url: string) => { const s = env.authSecret(), name = /^\/media\/([a-z0-9-]+\.webp)$/.exec(url)?.[1]; return s && name ? `${url}?k=${passFor(s, name)}` : url; };
 /** The designs of a vote, and its results once they are published. Only for someone who has signed in. */
-export interface Rack { shirts: Shirt[]; results: { id: string; points: number; firsts: number }[] | null }
+export interface Rack { shirts: Shirt[]; results: { id: string; points: number; firsts: number }[] | null; /** False until voting starts and after it ends, unless the results are out: then only those who voted get the designs. */ shown: boolean }
 let held: { until: number; racks: Promise<Record<Kind, Rack>> } | undefined;
 export function racks(): Promise<Record<Kind, Rack>> {
   if (held && held.until > Date.now()) return held.racks; // the same for every voter, so a rush asks the database once every few seconds
@@ -87,7 +87,7 @@ export function racks(): Promise<Record<Kind, Rack>> {
     for (const k of KINDS) {
       const shirts = (await sql<Shirt>(SQL`select id, $1::text as kind, n, front, back, front_fit as "frontFit", back_fit as "backFit", shape, original from app.shirt_rack($1)`, [k])).map(withShape), results = await sql<{ id: string; points: number; firsts: number }>(SQL`select design_id as id, points, firsts from app.shirt_results($1)`, [k]);
       for (const s of shirts) { s.front = opened(s.front); s.back = s.back && opened(s.back); s.original = votes[k].duel ? null : s.original && opened(s.original); if (votes[k].duel) s.n = 0; }
-      all[k] = { shirts, results: results.length ? results : null };
+      all[k] = { shirts, results: results.length ? results : null, shown: votes[k].open || votes[k].announced };
     }
     return all;
   }));

@@ -2,7 +2,7 @@
 import { Undo2, X, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as Drag } from "react";
 import { type Fights, score } from "@/lib/vote/fights";
-import { KIND, type Kind } from "@/lib/vote/kinds";
+import { forEachKind, KIND, type Kind } from "@/lib/vote/kinds";
 import type { Shirt as Design } from "@/lib/vote/server";
 import { pictureUrl, SPOT } from "./pictures";
 import { Shirt, type Pose3D } from "./Shirt";
@@ -69,4 +69,13 @@ export function Order({ list, look }: { list: Design[]; look: (id: string) => vo
   return <div className="du-order"><div className="du-top"><button type="button" aria-label={`Look closer at the winning ${KIND[top.kind].one}`} onClick={() => look(top.id)}><Big key={top.id} d={top} /></button></div>{rest.length > 0 && <Line list={rest} look={look} from={2} />}</div>;
 }
 /** The designs, side by side. */
-export const Line = ({ list, look, from = 1 }: { list: Design[]; look: (id: string) => void; from?: number }) => <ol className="du-rest">{list.map((d, i) => <li key={d.id}><button type="button" aria-label={`Look closer at ${KIND[d.kind].one} ${i + from} of ${list.length + from - 1}`} onClick={() => look(d.id)}><Small d={d} i={i} /></button></li>)}</ol>;
+const Line = ({ list, look, from = 1 }: { list: Design[]; look: (id: string) => void; from?: number }) => <ol className="du-rest">{list.map((d, i) => <li key={d.id}><button type="button" aria-label={`Look closer at ${KIND[d.kind].one} ${i + from} of ${list.length + from - 1}`} onClick={() => look(d.id)}><Small d={d} i={i} /></button></li>)}</ol>;
+
+/** While voting is closed: two mystery ones, which are nobody's design. A tap spins one round, and its back gives nothing away. */
+const SECRETS = forEachKind((kind) => ["navy", "gold"].map((c): Design => ({ id: `secret-${c}`, kind, n: 0, front: `/vote/secret-${c}-front.webp`, back: `/vote/secret-${c}-back.webp`, frontFit: "print", backFit: "print" })));
+export const Secrets = ({ kind }: { kind: Kind }) => <div className="du-secrets" key={kind}><Secret d={SECRETS[kind][0]!} side={0} /><span className="du-vs" aria-hidden>vs</span><Secret d={SECRETS[kind][1]!} side={1} /></div>;
+function Secret({ d, side }: { d: Design; side: 0 | 1 }) {
+  const [front, setFront] = useState(true), to = useRef(0), turn = useRef<Turn>({ at: 0, speed: 0 }), lean = side ? -0.32 : 0.32; // they face each other a little
+  const pose = useRef<Pose3D>((t, still, dt) => { const s = turn.current, q = side * 2.1; ease(s, to.current, 5, dt); return { fast: moving(s, to.current), yaw: s.at + lean + (still ? 0 : Math.sin(t * 0.7 + q) * 0.24), pitch: still ? 0 : Math.sin(t * 0.45 + q) * 0.04, roll: still ? 0 : Math.sin(t * 0.6 + q) * 0.03, lift: still ? 0 : Math.sin(t * 0.95 + q) * 0.03, time: t + q, zoom: 1.14 }; });
+  return <button type="button" data-side={side} aria-label={`${SIDE[side]} mystery ${KIND[d.kind].one}, ${front ? "a question mark" : "it says: nice try"}. Turn it round`} onClick={() => { to.current += Math.PI * (front ? 3 : 1); setFront(!front); }}><Shirt design={d} width={SPOT} pose={pose} front={front} /></button>;
+}

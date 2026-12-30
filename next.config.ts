@@ -41,6 +41,7 @@ const config: NextConfig = {
       // are looked at again after a day, while the copy at hand is shown
       { source: "/:dir(vx/assets|song)/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/:dir(brand|art)/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+      { source: "/Rules-Regulations.pdf", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }, // the 2026 rule book, at the address it always had. Left out by search engines like the site itself (testAddress in src/lib/csp.ts)
       ...["", "/:portal"].map((at) => ({ source: `${at}/staff/:path*`, headers: [{ key: "Permissions-Policy", value: SENSORS.replace("camera=()", "camera=(self)") }] })), // the ticket scanner uses the camera
     ];
   },

@@ -77,4 +77,4 @@ export async function proxy(req: NextRequest) {
   }
   return res;
 }
-export const config = { matcher: ["/((?!_next/static|_next/image|brand/|favicon.ico|icon|media/|vote/).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|brand/|favicon.ico|icon|media/|vote/|Rules-Regulations\\.pdf$).*)"] };

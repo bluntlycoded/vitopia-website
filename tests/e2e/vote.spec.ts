@@ -23,7 +23,7 @@ const clean = async (page: Page) => expect((await new AxeBuilder({ page }).analy
 
 test.describe("T-shirt vote and hoodie vote", () => {
   test("live only at their own address, behind their own rules", async ({ page, request }) => {
-    const out = watch(page), h1 = page.getByRole("heading", { level: 1 }); await page.goto(V); await expect(h1).toHaveText("Voting is closed"); await page.getByRole("link", { name: "Hoodies" }).click(); await expect(page).toHaveURL(`${O}${V}#hoodies`); await expect(h1).toHaveText("Voting is closed"); expect(out).toEqual([]);
+    const out = watch(page), h1 = page.getByRole("heading", { level: 1 }); await page.goto(V); await expect(h1).toHaveText("Voting is closed"); await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveCount(0); await page.getByRole("link", { name: "Hoodies" }).click(); await expect(page).toHaveURL(`${O}${V}#hoodies`); await expect(h1).toHaveText("Voting is closed"); expect(out).toEqual([]);
     const h = (await request.get(V)).headers(); expect(h["x-frame-options"]).toBe("DENY"); expect(h["content-security-policy"]).toContain("frame-ancestors 'none'"); expect(h["content-security-policy"]).not.toContain("youtube"); expect(h["x-robots-tag"]).toContain("noindex");
     for (const p of ["/shirt-vote", "/shirt-vote/me", "/shirt-vote/cast", `${V}/admin`]) expect((await request.get(p)).status(), p).toBe(404);
   });
@@ -48,9 +48,25 @@ test.describe("T-shirt vote and hoodie vote", () => {
     await page.getByRole("link", { name: "Hoodies" }).click(); await expect(page.getByRole("heading", { name: "Sign in to see the hoodies" })).toBeVisible(); await expect(page.locator(".vt-card, .vt-lock, canvas, input")).toHaveCount(0); await clean(page);
     await page.goto(`${V}?no=domain`); await expect(page.getByRole("alert").filter({ hasText: "not a campus Google account" })).toBeVisible();
   });
-  test("show the sign-in at once, before any script", async ({ browser }) => {
+  test("show no sign-in and no designs until voting starts", async ({ browser }) => {
     const c = await browser.newContext({ javaScriptEnabled: false }), page = await c.newPage(); await page.goto(O + V);
-    await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveAttribute("href", `${V}/google`); await expect(page.locator(".vt-card, canvas, input, [data-shirt]")).toHaveCount(0); await c.close();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Voting is closed"); await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveCount(0); await expect(page.locator(".vt-gate, .vt-card, canvas, input, [data-shirt]")).toHaveCount(0); await c.close();
+    // someone who is signed in already gets no designs either: the server does not send them
+    const s = await browser.newContext(), own = { Origin: O }; expect((await s.request.post(`${O}${V}/test-voter`, { data: { email: "early@vitap.ac.in" }, headers: own })).status()).toBe(204);
+    const me = await (await s.request.get(`${O}${V}/me`)).json(); expect(me.email).toBe("early@vitap.ac.in"); for (const k of ["tshirt", "hoodie"]) expect(me.votes[k]).toEqual({ vote: null, results: null, shirts: [] });
+    const p = await s.newPage(); await p.goto(O + V); await expect(p.getByRole("heading", { level: 1 })).toHaveText("Voting is closed"); await expect(p.getByText("Nobody can vote for the T-shirts right now.")).toBeVisible(); await expect(p.locator(".vt-card, canvas, [data-shirt]")).toHaveCount(0); await s.close();
+  });
+  test("show two mystery ones while voting is closed, apart from each other and from the \"vs\"", async ({ page }) => {
+    const shut = { ...round, open: false, duel: true }, asks: string[] = []; page.on("request", (r) => asks.push(r.url()));
+    await page.route("**/board.json", (r) => r.fulfill({ json: { ...board, votes: { tshirt: shut, hoodie: shut } } })); await page.route("**/merchvoting/me", (r) => r.fulfill({ json: signedIn(rack([]), rack([])) }));
+    for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [844, 390], [900, 700], [1092, 1006], [1366, 768], [1920, 1080]] as const) {
+      await page.setViewportSize({ width, height }); await page.goto(V); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Voting is closed"); await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveCount(0);
+      const [a, v, b] = await page.locator(".du-secrets > *").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] as const; })), gap = (p: readonly number[], q: readonly number[]) => Math.max(q[0]! - p[2]!, q[1]! - p[3]!);
+      expect(gap(a!, v!), `${width}`).toBeGreaterThanOrEqual(7); expect(gap(v!, b!), `${width}`).toBeGreaterThanOrEqual(7); await expect(page.locator(".vt-kinds")).toHaveCSS("border-top-width", "0px"); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+    await page.getByRole("button", { name: /^First mystery T-shirt, a question mark/ }).click(); await expect(page.getByRole("button", { name: /^First mystery T-shirt, it says: nice try/ })).toBeVisible(); await clean(page);
+    await page.getByRole("link", { name: "Hoodies" }).click(); await expect(page.getByRole("button", { name: /mystery hoodie/ })).toHaveCount(2); const solid = page.locator(".du-secrets canvas[data-on]"); await expect(solid).toHaveCount(2, { timeout: 20_000 }); await page.getByRole("link", { name: "T-shirts" }).click(); await expect(page.getByRole("button", { name: /mystery T-shirt/ })).toHaveCount(2); await expect(solid).toHaveCount(2, { timeout: 20_000 }); // both kinds are in 3D after a switch
+    expect(asks.filter((u) => /:3100\/media\/|\/storage\//.test(u))).toEqual([]); // no student's picture is asked for
   });
   test("tell someone who voted so at once, and show the saved vote, not new picks", async ({ page }) => {
     const now = await stage(page, signedIn()), picks = page.getByRole("button", { name: /^Pick T-shirt/ }), spots = page.locator(".vt-spots"), h1 = page.getByRole("heading", { level: 1 }), lock = page.locator(".vt-lock");

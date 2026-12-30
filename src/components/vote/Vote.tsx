@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { type Fights, ranking, resume, score } from "@/lib/vote/fights";
 import { capital, forEachKind, isKind, KIND, KINDS, type Kind } from "@/lib/vote/kinds";
 import type { Board, Rack, Shirt as Design } from "@/lib/vote/server";
-import { Arena, Line, Order, Rules } from "./Duel";
+import { Arena, Order, Rules, Secrets } from "./Duel";
 import { CLOSE, pictureUrl, RACK, SPOT } from "./pictures";
 import { Shirt, type Pose3D } from "./Shirt";
 import { warm } from "./troupe";
@@ -126,7 +126,10 @@ export function Vote({ start: known }: { start: { board: Board; base: string; pr
   const leave = async () => { await fetch(`${base}/leave`, { method: "POST" }).catch(() => {}); setAll(forEachKind(() => NONE)); setFights(forEachKind(() => null)); keep.set("vote-picks", ""); keep.set("vote-fights", ""); setWon(false); setAgain([]); void load(base); };
   const until = round?.closes ? ` Voting closes ${when(round.closes)}.` : "", start = round?.soon && round.opens ? `Come back on ${when(round.opens)}.` : "";
   const title = !round || !me ? "Your VITopia, your vote" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : results ? "The campus has chosen" : voted ? (late ? "You have already voted" : "Your vote is in") : round.open ? "Put your top three in the spotlight" : round.soon ? "Voting opens soon" : "Voting is closed";
-  const line = !round || !me ? "" : !inside ? (round.announced ? "The votes are counted." : round.open ? `Sign in, look at every ${one}, then choose your top three.${until}` : start || `Nobody can vote for the ${many} right now.`) : results ? `The ${top?.length === 3 ? `three most loved ${many}` : "results"}, picked by VIT-AP.` : voted ? (late ? "Your first vote stands and cannot be changed. These are the three you chose. Nothing you picked after that was counted." : `Thank you. These are the three ${many} you chose. A vote cannot be changed.`) : round.open ? `Pick three ${many}, put your favourite first, then lock them in. You vote once.${until}` : start ? `${start} You can look around until then.` : list.length ? `You can still look at the ${many}.` : `The ${many} are not here yet.`;
+  const line = !round || !me ? "" : !inside ? (round.announced ? "The votes are counted." : round.open ? `Sign in, look at every ${one}, then choose your top three.${until}` : start || `Nobody can vote for the ${many} right now.`) : results ? `The ${top?.length === 3 ? `three most loved ${many}` : "results"}, picked by VIT-AP.` : voted ? (late ? "Your first vote stands and cannot be changed. These are the three you chose. Nothing you picked after that was counted." : `Thank you. These are the three ${many} you chose. A vote cannot be changed.`) : round.open ? `Pick three ${many}, put your favourite first, then lock them in. You vote once.${until}` : start || `Nobody can vote for the ${many} right now.`;
+
+  // the sign-in shows once voting has started, and again when the results are out
+  const gate = board && me && round && (round.open || round.announced ? <Gate board={board} kind={kind} me={me} base={base} bad={bad} /> : bad && <p className="vt-bad" role="alert">{bad}</p>);
 
   const head2 = <>
       <header>
@@ -136,22 +139,23 @@ export function Vote({ start: known }: { start: { board: Board; base: string; pr
         {/* eslint-enable @next/next/no-img-element */}
         {me?.email && <span className="vt-who"><span>{me.email}</span><button type="button" onClick={() => void leave()}><LogOut size={16} aria-hidden />Sign out</button></span>}
       </header>
-      <nav className="vt-kinds" aria-label="The two votes">{KINDS.map((k) => waits && k === "hoodie" ? <span key={k} className="vt-later"><Lock size={16} aria-hidden />Then hoodies</span> : <a key={k} href={KIND[k].hash} aria-current={k === kind || undefined}>{capital(KIND[k].many)}{me?.votes?.[k].vote && <><Check size={20} strokeWidth={2.6} aria-hidden /><span className="sr-only">(you have voted)</span></>}</a>)}</nav></>;
+      <nav className="vt-kinds" aria-label="The two votes">{KINDS.map((k) => waits && k === "hoodie" ? <span key={k} className="vt-later"><Lock size={16} aria-hidden />Then hoodies</span> : <a key={k} href={KIND[k].hash} aria-current={k === kind || undefined}><i data-kind={k} aria-hidden />{capital(KIND[k].many)}{me?.votes?.[k].vote && <><Check size={20} strokeWidth={2.6} aria-hidden /><span className="sr-only">(you have voted)</span></>}</a>)}</nav></>;
   const closer = (from: Design[]) => close && shirts.get(close) && <Close d={shirts.get(close)!} list={from.length ? from : list} place={mine.indexOf(close)} play={playing && !duel} full={!left} go={(id) => { setClose(id); const at = list.findIndex((d) => d.id === id); if (at >= 0) setPage(Math.floor(at / PAGE)); }} pick={(d) => { toggle(d); setClose(null); }} />;
   if (!board && !down) return <main className="vt du"><div className="du-page">{head2}<div className="du-say"><h1 ref={head} tabIndex={-1}>One moment</h1></div></div></main>; // neither kind of round fetches the other's pictures
   if (duel && round) {
     const n = list.length, now2 = bout && score(bout), done = now2?.champion, of = (ids: string[]) => ids.map((id) => shirts.get(id)).filter((d): d is Design => !!d), mineOrder = of(voted ? my!.vote! : done ? ranking(bout!) : []);
     const say = results ? "The campus has chosen" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : voted ? (late ? "You have already voted" : `Your ${one} vote is in`) : !round.open ? (round.soon ? "Voting opens soon" : "Voting is closed") : done ? "Your last one standing" : bout ? "Swipe out the one you like less" : `${n} ${many}, one winner`;
-    const more = results ? "Every vote is counted. This is the order." : !inside ? (round.open ? `Sign in, then let the ${many} fight it out, one against one.${until}` : start || `Nobody can vote for the ${many} right now.`) : voted ? (late ? "Your first vote stands and cannot be changed. This is the order you gave." : "Thank you. A vote cannot be changed.") : !round.open ? `${start} You can look at the ${many} until then.` : done ? "Happy with this? Send it. You can still undo your last swipe." : bout ? `Fight ${bout.outs.length + 1} of ${n - 1}` : until.trim();
+    const secret = `${start} The ${many} are backstage, keeping their secrets. Tap one and try your luck.`.trim();
+    const more = results ? "Every vote is counted. This is the order." : !inside ? (round.open ? `Sign in, then let the ${many} fight it out, one against one.${until}` : round.announced ? "Every vote is counted." : secret) : voted ? (late ? "Your first vote stands and cannot be changed. This is the order you gave." : "Thank you. A vote cannot be changed.") : !round.open ? secret : done ? "Happy with this? Send it. You can still undo your last swipe." : bout ? `Fight ${bout.outs.length + 1} of ${n - 1}` : until.trim();
     const again2 = <button type="button" className="vt-b" onClick={() => void load(base || location.pathname.replace(/\/$/, ""))}><RotateCw size={18} aria-hidden />Try again</button>;
     return <main className="vt du" data-kind={kind} data-won={won || undefined}><div className="du-page" data-fight={(playing && bout && !done) || undefined}>
       {head2}
       <div className="du-say"><h1 ref={head} tabIndex={-1}>{say}</h1>{more && <p suppressHydrationWarning /* a date can be written a little differently by the browser */>{more}</p>}</div>
       {inside && bad && <p className="vt-bad" role="alert">{bad}</p>}{down && <p className="vt-bad" role="alert">The designs did not load. {again2}</p>}
-      {!inside ? <div className="du-intro">{board && me && <Gate board={board} kind={kind} me={me} base={base} bad={bad} />}{round.open && <div><h2>How it works</h2><Rules kind={kind} /></div>}</div>
+      {!inside && !round.open && !round.announced ? <>{gate}<Secrets kind={kind} /></> : !inside ? <div className="du-intro">{gate}{round.open && <div><h2>How it works</h2><Rules kind={kind} /></div>}</div>
         : results ? <Order list={list} look={setClose} />
         : voted ? <><Order list={mineOrder} look={setClose} />{other && <a className="vt-b vt-lock du-send" href={KIND[other].hash} onClick={() => { if (location.hash === KIND[other].hash) dispatchEvent(new Event("hashchange")); /* the address may say so already */ head.current?.focus({ preventScroll: true }); }}>Now the {KIND[other].many}</a>}</>
-        : !round.open ? <Line list={list} look={setClose} />
+        : !round.open ? <Secrets kind={kind} />
         : n < 2 ? <p>The {many} are not here yet.</p>
         : !bout ? <div className="du-intro"><div><h2>How it works</h2><Rules kind={kind} n={n} /></div><button type="button" className="vt-b vt-lock du-send" onClick={() => { setBad(""); setFights((f) => ({ ...f, [kind]: { order: list.map((d) => d.id), outs: [] } })); setNote(`Fight 1 of ${n - 1}.`); head.current?.focus({ preventScroll: true }); }}>Start the first fight</button></div>
         : done ? <><Order list={mineOrder} look={setClose} /><div className="vt-row du-send"><button type="button" className="vt-b vt-quiet" onClick={() => setFights((f) => ({ ...f, [kind]: { ...bout, outs: bout.outs.slice(0, -1) } }))}><Undo2 size={18} aria-hidden />Undo</button><button type="button" className="vt-b vt-lock" onClick={() => { setBad(""); setAsk(true); }}>Send my vote</button></div></>
@@ -180,7 +184,7 @@ export function Vote({ start: known }: { start: { board: Board; base: string; pr
       {won && <Confetti />}
     </div>
     <div className="vt-rack" id="shirts" ref={rack}>
-      {board && me && !inside && <Gate board={board} kind={kind} me={me} base={base} bad={bad} />}
+      {!inside && gate}
       {inside && list.length > 0 && <><div className="vt-rackhead"><h2 tabIndex={-1}>{results ? `Every ${one}` : `${list.length} ${many}`}</h2><p>{results ? "In order of points." : "Tap one to see it up close. The 3D ones come first, in a random order each time."}</p></div>
         <ul key={`${kind}${now}`}>{list.slice(first, first + PAGE).map((d, i) => <Card key={d.id} d={d} i={i} place={results ? -1 : mine.indexOf(d.id)} play={playing} full={!left} points={results?.find((r) => r.id === d.id)?.points} open={() => setClose(d.id)} pick={(el) => toggle(d, el)} />)}</ul>
         {pages > 1 && <nav className="vt-pages" aria-label={`More ${many}`}><button type="button" className="vt-b vt-quiet" disabled={now === 0} onClick={() => leaf(now - 1)}><ChevronLeft size={20} aria-hidden />Back</button><span>Page {now + 1} of {pages}</span><button type="button" className="vt-b" disabled={now === pages - 1} onClick={() => leaf(now + 1)}>Next<ChevronRight size={20} aria-hidden /></button></nav>}</>}
