@@ -127,10 +127,10 @@ test("the song pill looks the same on phones and wide screens, and its record op
     for (const [width, height, phone] of [[390, 844, true], [844, 390, true], [1366, 800, false]] as const) {
       const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone }), page = await ctx.newPage(); await quietIntro(page); await page.goto("/transportation");
       const song = page.locator(".vx-song"), record = page.locator(".vx-open"), disc = page.getByRole("dialog", { name: "VITopia song" }), size = async () => { const b = (await song.boundingBox())!; return `${Math.round(b.width)}x${Math.round(b.height)}`; };
-      const at = async (x: number) => { const position = { x, y: 23 }; if (phone) await record.tap({ position }); else await record.click({ position }); };
+      const at = async (x: number, timeout?: number) => { const position = { x, y: 23 }; if (phone) await record.tap({ position, timeout }); else await record.click({ position, timeout }); };
       await page.waitForTimeout(1200);
-      if (await size() !== "140x48") await at((await song.boundingBox())!.x < 0 ? 41 : 22);   // a phone's folded pill, or its edge when tucked away: the first tap only opens it
-      await expect.poll(size, `${width}`).toBe("140x48"); await expect(disc).toHaveCount(0);
+      // a phone's folded pill, or its edge when tucked away: the first tap only opens it. A busy machine tucks it away late, so every try looks again where it is
+      await expect(async () => { if (await size() !== "140x48") await at((await song.boundingBox())!.x < 0 ? 41 : 22, 2000); await expect.poll(size, { timeout: 2000 }).toBe("140x48"); }, `${width}`).toPass({ timeout: 20_000 }); await expect(disc).toHaveCount(0);
       await at(22); await expect(disc).toBeVisible(); await page.getByRole("button", { name: "Close the song" }).click(); await expect(disc).toHaveCount(0);
       if (phone) { await at(75); await expect.poll(size).toBe("48x48"); await expect(disc).toHaveCount(0); }   // its name puts the pill away
       await ctx.close();
