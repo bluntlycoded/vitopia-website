@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { squares } from './kit.js';
 
 /* What makes this campus itself rather than a map of it, drawn after photographs of the place: the white covered walkways that leave the
-   avenue in two curves, the flower bed round the flag, the red-earth beds with striped agaves before the Central Block, the clipped
+   avenue in two curves, the stone steps and hedges on the plaza, the red-earth beds with striped agaves before the Central Block, the clipped
    yellow hedges at the gate, and the big white shed of Food Street. Units and directions as in campus.js. */
 const AX = -3.5, RX = -1, RZ = -31, RR = 98.5;      // the avenue; the ring road's middle, and the walkways' distance from it
 export const SHED = { at: [-92.1, 79], turn: Math.atan2(-.726, -.69), w: 59, d: 32 };
@@ -35,7 +35,7 @@ export function buildReal(kit, scene, { lite, rand, M }) {
   // planting
   const shrub = [], spiky = [], leafy = [0x4d7a2c, 0x5f8c34, 0x3f6b28], gold = [0xa9ab3c, 0x98a338, 0xb9b04a], put1 = (list, x, z, w, h, c) => { dm.position.set(x, 0, z); dm.rotation.set(0, rand() * 6.28, 0); dm.scale.set(w * (.85 + rand() * .3), h * (.8 + rand() * .4), w * (.85 + rand() * .3)); dm.updateMatrix(); list.push([dm.matrix.clone(), new THREE.Color(c[Math.floor(rand() * c.length)])]); };
   const oval = (r0, r1, a0 = 0, a1 = Math.PI * 2) => { const s = new THREE.Shape(); if (a1 - a0 > 6.28) { s.absarc(0, 0, r1, 0, a1, false); if (r0) { const h = new THREE.Path(); h.absarc(0, 0, r0, 0, a1, true); s.holes.push(h); } } else { s.absarc(0, 0, r1, a0, a1, false); s.absarc(0, 0, r0, a1, a0, true); } return s; };
-  // round the flag, as it was for the 2026 rally: a grey plinth in two steps with a paved way to the road, and clipped hedges drawn on the lawn behind it in scrolls
+  // on the plaza, as it was for the 2026 rally: a grey plinth in two steps with a paved way to the road, and clipped hedges drawn on the lawn behind it in scrolls
   const FZ = -95; within(AX, 0, FZ, 0, () => { cube(13, .42, 6.4, M.grey, 0, .1, 0); cube(11, .4, 4.6, M.conc, 0, .5, 0); cube(5, .12, 16, M.grey, 0, .1, -10.6);
     const curl = (x, y, r, a0, a1, w = .55) => put(ext(oval(r - w, r, a0, a1), .42, 20), M.hedge, x, .08, -y);
     for (const s of [-1, 1]) { const m = (a, b) => s > 0 ? [a, b] : [Math.PI - b, Math.PI - a]; curl(s * 14.5, 1.5, 6, ...m(-1.9, 1.9)); curl(s * 14.5, 1.5, 4, ...m(-.6, 3.1)); curl(s * 14.5, 1.5, 2, 0, 6.2); curl(s * 25, 6.5, 4, ...m(-1.2, 2.3)); curl(s * 25, 6.5, 2.1, 0, 6.2); curl(s * 7, -9.5, 3.2, ...m(-.8, 2.8)); curl(s * 7, -9.5, 1.5, 0, 6.2); }

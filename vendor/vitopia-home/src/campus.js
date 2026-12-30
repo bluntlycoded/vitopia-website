@@ -181,7 +181,7 @@ export async function mountCampus(canvas, { reduced, onFrame, onProgress, alive 
     const s = shot(STOPS[key], key), spin = !STILL.includes(key); flight?.kill(); ctl.autoRotate = false;
     if (reduced) { cam.position.copy(s.p); ctl.target.copy(s.at); ctl.update(); return; }
     const p0 = cam.position.clone(), a0 = ctl.target.clone(), mid = p0.clone().lerp(s.p, .5); mid.y = Math.max(p0.y, s.p.y, 45) + p0.distanceTo(s.p) * .14;
-    // the opening: in at the gate, low down the avenue over the rally, past the flag, then up and back for the whole campus
+    // the opening: in at the gate, low down the avenue over the rally, then up and back for the whole campus
     const path = first ? new THREE.CatmullRomCurve3([p0, v3(O(6, 6, 222)), v3(O(7, 7.5, 190)), v3(O(4, 10, 135)), v3(O(-14, 22, 92)), v3(O(-70, 62, 130)), s.p]) : new THREE.QuadraticBezierCurve3(p0, mid, s.p), k = { v: 0 };
     flight = gsap.to(k, { v: 1, duration: first ? 13 : 3.4, ease: 'sine.inOut', onUpdate() { first ? path.getPointAt(k.v, cam.position) : path.getPoint(k.v, cam.position); ctl.target.lerpVectors(a0, s.at, k.v); }, onComplete() { ctl.autoRotate = spin; ctl.autoRotateSpeed = 0; gsap.to(ctl, { autoRotateSpeed: .35, duration: 2.5, overwrite: true }); } });
   }

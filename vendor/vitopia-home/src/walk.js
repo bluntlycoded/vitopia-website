@@ -38,8 +38,8 @@ function survey(w) {
   // the stage, its screens and loudspeaker towers, and the ground its fences close off
   box(-27, -2, 27, 20, 3, s); for (const a of [-1, 1]) { box(a * 30.5, 5, a * 45, 14, 3, s); box(a * 32, 62, a * 36, 66, 2, s); }
   for (let x = -31; x <= 31; x++) for (let z = 18; z < 84; z++) if (fenced(x, z) && (z >= 23.6 || Math.abs(x) <= 31)) { const [X, Z] = S(x, z); box(X - .5, Z - .5, X + .5, Z + .5, 2); }
-  // on the plaza and the avenue: the fountain and its blades, the flag, the marquees' tables and the lamp posts
-  G.disc(-2.5, -36, 9.5, 2); G.disc(AX, -95, 2.2, 2); G.mast(AX, -95, 4, 38); for (const [x, z] of [[-46, 50], [-41, 57], [-35, 63], [46, 50], [41, 57], [35, 63], [-52, 43], [52, 43]]) box(AX - x - 1.8, -18 - z - 1.6, AX - x + 1.8, -18 - z - .4, 2);
+  // on the plaza and the avenue: the fountain and its blades, the marquees' tables and the lamp posts
+  G.disc(-2.5, -36, 9.5, 2); for (const [x, z] of [[-46, 50], [-41, 57], [-35, 63], [46, 50], [41, 57], [35, 63], [-52, 43], [52, 43]]) box(AX - x - 1.8, -18 - z - 1.6, AX - x + 1.8, -18 - z - .4, 2);
   for (let i = 0; i < 10; i++) for (const a of [-1, 1]) G.disc(AX + a * 12, -(124 + i * 12.5), .7, 2);
   // the main gate: the name pillar's island, the curved pergolas and pylons on both sides, and the parked cars
   G.disc(AX - .5, -290, 6.5, 2); for (const a of [-1, 1]) { for (let q = -.6; q < 1.18; q += .03) { const r = q < .66 ? 32 : 30, x = a * Math.cos(q) * r, z = 226 - Math.sin(q) * r; G.disc(AX - .5 - x, -60 - z, q < .66 ? 2.6 : 1.7, 2); } box(AX - .5 - a * 13.6, -60 + 22, AX - .5 - a * 9, -60 + 23.5, 2); }

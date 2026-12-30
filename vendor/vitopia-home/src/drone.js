@@ -2,12 +2,16 @@ import * as THREE from 'three';
 
 /* The hoverboard drone: a deck to stand on, carried by four fans in their rings. The top of the deck is at y = 0 and it flies towards +z. */
 export const DECK = .24;   // the deck above the ground when it stands on its rails
-const deckPicture = () => {   // the grip: fine grain, edge lines, arrows ahead and the festival's name
+const deckPicture = () => {   // the grip: fine grain, edge lines, arrows ahead and a rangoli: a lotus in the middle, a bud before and behind it
   const c = document.createElement('canvas'), x = c.getContext('2d'), W = c.width = 512, H = c.height = 1400; x.fillStyle = '#1b2028'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 9000; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,255,.055)' : 'rgba(0,0,0,.2)'; x.fillRect((i * 7919) % W, (i * 104729 >> 3) % H, 3, 3); }
   x.strokeStyle = '#ffa928'; x.lineWidth = 9; x.beginPath(); x.roundRect?.(34, 40, W - 68, H - 80, 170); x.stroke(); x.strokeStyle = 'rgba(53,224,207,.9)'; x.lineWidth = 4; x.beginPath(); x.roundRect?.(52, 58, W - 104, H - 116, 154); x.stroke();
   x.lineWidth = 16; x.lineJoin = 'miter'; for (let i = 0; i < 3; i++) { x.strokeStyle = `rgba(255,169,40,${1 - i * .28})`; x.beginPath(); x.moveTo(176, 1210 - i * 46); x.lineTo(256, 1262 - i * 46); x.lineTo(336, 1210 - i * 46); x.stroke(); }
-  x.translate(W / 2, H / 2 - 20); x.rotate(-Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff6e6'; x.font = "400 176px 'Lilita One', Georgia, serif"; x.fillText('VITopia', 0, -34); x.fillStyle = '#35e0cf'; x.font = "400 74px 'Lilita One', Georgia, serif"; x.fillText('2027', 0, 92);
+  // n petals round the middle, from r0 out to r1, w wide
+  const petals = (n, r0, r1, w, line, fill, thick = 5, turn = 0) => { for (let i = 0; i < n; i++) { x.save(); x.rotate((i + turn) * Math.PI * 2 / n); x.beginPath(); x.moveTo(0, -r0); x.bezierCurveTo(w, -r0 - (r1 - r0) * .35, w * .7, -r0 - (r1 - r0) * .75, 0, -r1); x.bezierCurveTo(-w * .7, -r0 - (r1 - r0) * .75, -w, -r0 - (r1 - r0) * .35, 0, -r0); x.fillStyle = fill; x.fill(); x.strokeStyle = line; x.lineWidth = thick; x.stroke(); x.restore(); } };
+  const dots = (n, r, size, c, turn = 0) => { x.fillStyle = c; for (let i = 0; i < n; i++) { const a = (i + turn) * Math.PI * 2 / n; x.beginPath(); x.arc(Math.sin(a) * r, -Math.cos(a) * r, size, 0, 7); x.fill(); } }, A = '#ffa928', T = '#35e0cf', P = '#ff5a8a', C = '#fff6e6';
+  x.save(); x.translate(W / 2, H / 2 - 30); petals(8, 60, 178, 62, T, 'rgba(53,224,207,.16)', 6, .5); petals(8, 40, 150, 54, A, '#3a2a1c', 7); petals(8, 52, 112, 26, P, 'rgba(255,90,138,.55)', 4); dots(8, 172, 8, C); dots(16, 196, 4.5, A, .5); petals(8, 0, 50, 22, C, A, 4, .5); dots(1, 0, 13, P); x.restore();
+  for (const s of [-1, 1]) { x.save(); x.translate(W / 2, H / 2 - 30 + s * 262); if (s > 0) x.rotate(Math.PI); for (const [q, l, w, c, f] of [[-1.05, 92, 30, T, 'rgba(53,224,207,.16)'], [1.05, 92, 30, T, 'rgba(53,224,207,.16)'], [-.55, 118, 34, P, 'rgba(255,90,138,.4)'], [.55, 118, 34, P, 'rgba(255,90,138,.4)'], [0, 142, 38, A, '#3a2a1c']]) { x.save(); x.rotate(q); petals(1, 0, l, w, c, f, 6); x.restore(); } x.fillStyle = C; for (const [y, k] of [[-166, 7], [-188, 5], [-206, 3.5]]) { x.beginPath(); x.arc(0, y, k, 0, 7); x.fill(); } x.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 };
 export function makeDrone(lite) {

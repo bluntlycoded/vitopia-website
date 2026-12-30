@@ -257,7 +257,7 @@ export const STEPS = [['Find your event', 'Pick it on the Sports Arena or Dance 
 /* VIDEOS. Paste a YouTube video id (the part after watch?v=) and redeploy.
    song:       plays on the site after "Click here to enter", with a mute button (VIT-AP's VITopia film)
    vasudaikam: opens when someone goes to the Vasudaikam page; empty shows a 'coming soon' card
-   stage:      an MP4 file in public/ (for example '/video/dance.mp4') shown on the stage screen behind the flagpole */
+   stage:      an MP4 file in public/ (for example '/video/dance.mp4') shown on the stage screen */
 // YouTube ids (song, vasudaikam, dance) and an MP4 for the 3D stage's LED wall (stage).
 // dance: VIT-AP's VITopia 2026 aftermovie, always shown muted with the VITopia song as its music
 /* Inside the VITopia website these values come from its dashboard: the server passes them to applyData before it

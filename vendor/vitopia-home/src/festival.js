@@ -10,7 +10,7 @@ import { grab } from './grab.js';
 import { clearOfWalkways, SHED } from './real.js';
 
 /* VITopia on the real campus: the main stage and its crowd on the sports ground by the ladies' hostels,
-   the Vasudaikam rally coming down the avenue under festival banners, marquees and the national flag on the plaza
+   the Vasudaikam rally coming down the avenue under festival banners, marquees on the plaza
    in front of the Central Block,
    the fountain, the main gate with the name pillar on the entrance island, and cars in the two car parks.
    Units are metres: x east, y up, z south; the avenue runs
@@ -66,12 +66,8 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
     // marquees round the plaza lawns
     const tent = (x, z, c) => { const m = std(c, { side: THREE.DoubleSide, roughness: .7 }); for (const a of [-1, 1]) for (const b of [-1, 1]) put(new THREE.CylinderGeometry(.05, .05, 2.6, 8), M.steel, x + a * 1.9, 1.3, z + b * 1.9); put(new THREE.ConeGeometry(2.85, 1.5, 4, 1, true).rotateY(Math.PI / 4), m, x, 3.3, z); for (const [a, b, r] of [[0, 2, 0], [0, -2, 0], [2, 0, Math.PI / 2], [-2, 0, Math.PI / 2]]) put(new THREE.PlaneGeometry(4, .45), m, x + a, 2.4, z + b, r); cube(3.2, .95, .8, M.kerb, x, .15, z + 1); };
     [[-46, 50, 0xe8347f], [-41, 57, 0xf2f0ea], [-35, 63, 0xf08a24], [46, 50, 0xf08a24], [41, 57, 0xf2f0ea], [35, 63, 0x2b7fa8], [-52, 43, 0x2b7fa8], [52, 43, 0xe8347f]].forEach(a => tent(...a));
-    // India's flag
-    put(new THREE.CylinderGeometry(.11, .22, 30, 16), M.white, 0, 15, 77); for (const [r, y] of [[.34, 30.1], [.46, 30.5], [.26, 31], [.12, 31.4]]) put(new THREE.SphereGeometry(r, 16, 12), M.gold, 0, y, 77);
   });
   if (VIDEOS.stage) { const v = Object.assign(document.createElement('video'), { src: VIDEOS.stage, muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous' }); v.addEventListener('playing', () => { const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace; ledM.map = vt; ledM.needsUpdate = true; }, { once: true }); v.play().catch(() => {}); }
-  const [fx, fz] = plazaAt(0, 77), tri = new THREE.Mesh(new THREE.PlaneGeometry(9, 6, 24, 4).translate(4.5, 0, 0), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8, map: canvasTex(480, 320, x => { x.fillStyle = '#ff9933'; x.fillRect(0, 0, 480, 107); x.fillStyle = '#fff'; x.fillRect(0, 107, 480, 106); x.fillStyle = '#138808'; x.fillRect(0, 213, 480, 107); x.strokeStyle = '#000080'; x.lineWidth = 4; x.beginPath(); x.arc(240, 160, 44, 0, 7); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; x.moveTo(240, 160); x.lineTo(240 + Math.cos(a) * 44, 160 + Math.sin(a) * 44); } x.stroke(); }) }));
-  tri.position.set(fx + .12, 26.8, fz); scene.add(tri); const tp = tri.geometry.attributes.position, tx = tp.array.slice();
 
   // ---- lamp posts with festival banners down both sides of the avenue
   const bann = ['#e8347f', '#f08a24', '#5b2a86'].map(c => new THREE.MeshStandardMaterial({ roughness: .8, envMapIntensity: 1.8, map: canvasTex(128, 320, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, c); g.addColorStop(1, '#2a1436'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.save(); x.translate(w / 2, h * .47); x.rotate(-Math.PI / 2); const im = mark.image, iw = 230; x.fillStyle = '#fff3df'; x.fillRect(-iw / 2 - 12, -48, iw + 24, 98); x.drawImage(im, -iw / 2, -iw * im.height / im.width / 2, iw, iw * im.height / im.width); x.restore(); }) }));
@@ -150,7 +146,7 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
   act(0, 4.7, 'idle', { y: DECK + .6 }); for (const s of [-1, 1]) { act(s * 8.5, 7.7, 'clap'); act(s * 5, 12.9, 'dance2'); act(s * 14.5, 8, 'idle'); }
   for (let i = 0; i < 10; i++) act(-20.25 + i * 4.5, 14.6 + (i % 2) * 1.2, i % 2 ? 'dance' : 'dance2', { tint: TOP[i % 2 ? 0 : 1] }); for (const [x, z, c] of [[0, TIP - 1.8, 'cheer'], [-4.6, TIP - 2.6, 'dance'], [4.6, TIP - 2.6, 'dance'], [0, 29, 'clap']]) act(x, z, c, { tint: TOP[x ? 0 : 4] });
   for (const x of [-2, .6, 2.6]) { const [X, Z] = stageAt(x, DESK + .6); person(X, Z, 0, 'idle', { y: .5 }); }
-  // the Vasudaikam rally comes down the avenue towards the flag in loose rows, flags up
+  // the Vasudaikam rally comes down the avenue towards the plaza in loose rows, flags up
   const walkers = [], N0 = -246, N1 = -157, LEN = N0 - N1;
   for (let i = 0; i < 234 * dens; i++) { const r = Math.floor(i / 6), x = AX + (i % 6 - 2.5) * 1.9 + (rand() - .5) * .7; walkers.push(path(x, N0, x, N1, 'stroll', (r * 2.28 / dens + rand() * 1.1) % -LEN, { tint: TOP[(r * 3 + (i % 2)) % 10], rate: 1 })); }
   for (let i = 0; i < 46 * dens; i++) { const s = i % 2 ? 1 : -1, u = rand() > .5, x = AX + s * (10 + rand() * 1.4); path(x, u ? N1 : N0, x, u ? N0 : N1, rand() > .5 ? 'walk' : 'stroll', rand() * -LEN, { y: .18 }); }
@@ -192,7 +188,6 @@ export async function buildFestival(scene, { lite, sun, aniso, alive, lots = [] 
       uT.value = t; field.update(t, cam, api.scale); crowd.scale = api.scale; stage.update(t); crowd.update(t, cam);
       for (let i = 0; i < FL; i++) { const p = walkers[Math.floor(i * walkers.length / FL)]; const hide = crowd.you && Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < 9 ? 60 : 0; dm.position.set(p.x - .32, 1.95 + .1 - hide, p.z - .2); dm.updateMatrix(); poles.setMatrixAt(i, dm.matrix); dm.position.y = 2.95 - hide; dm.updateMatrix(); flags.setMatrixAt(i, dm.matrix); }
       flags.instanceMatrix.needsUpdate = poles.instanceMatrix.needsUpdate = true;
-      if (cam.position.distanceTo(tri.position) < 400) { for (let i = 0; i < tp.count; i++) tp.setZ(i, Math.sin(t * 3.4 - tx[i * 3] * .9 + tx[i * 3 + 1] * .3) * .07 * tx[i * 3]); tp.needsUpdate = true; tri.geometry.computeVertexNormals(); }
     },
   };
   return api;
