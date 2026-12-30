@@ -20,11 +20,11 @@ export async function restore(run, data) {
   const users = Number((await run("select count(*)::int as n from auth.users"))[0].n); if (users) throw new Error(`This database has ${users} accounts. Restore only into an empty one.`);
   const here = new Map((await run(TABLES)).map((r) => [r.t, r.cols])), names = Object.keys(data.tables), odd = names.filter((t) => !here.has(t)); if (odd.length) throw new Error(`Missing here: ${odd.join(", ")}. Run the same migrations first.`);
   const steps = (l) => JSON.stringify([...l].sort()), old = data.tables["app.migrations"]; if (old && here.has("app.migrations")) { const now = (await run("select name from app.migrations")).map((r) => r.name); if (now.length && steps(now) !== steps(old.rows.map((r) => JSON.parse(r).name))) throw new Error("The migrations here are not the ones in the backup."); }
-  await run("select set_config('session_replication_role', 'replica', true)"); // no triggers while rows go in, so nothing is logged or refused twice
+  await run("set local session_replication_role = replica"); // no triggers while rows go in, so nothing is logged or refused twice. Supabase allows this as SET, not as set_config()
   for (const t of names) { await run(`delete from ${full(t)}`); }
   for (const t of names) { const { cols, rows } = data.tables[t], list = cols.filter((c) => here.get(t).includes(c)).map(q).join(", "); for (let i = 0; i < rows.length; i += 500) await run(`insert into ${full(t)}(${list}) overriding system value select ${list} from jsonb_populate_recordset(null::${full(t)}, $1::text::jsonb)`, [`[${rows.slice(i, i + 500).join()}]`]); }
   for (const s of await run("select s.oid::regclass::text as seq, d.refobjid::regclass::text as t, a.attname as c from pg_class s join pg_depend d on d.objid = s.oid and d.deptype in ('a','i') join pg_attribute a on a.attrelid = d.refobjid and a.attnum = d.refobjsubid where s.relkind = 'S' and s.relnamespace in ('public'::regnamespace, 'app'::regnamespace)")) await run(`select setval('${s.seq}', greatest((select max(${q(s.c)}) from ${s.t}), 1))`);
-  await run("select set_config('session_replication_role', 'origin', true)");
+  await run("set local session_replication_role = origin");
   return counts(run, names);
 }
 export async function counts(run, names) { const o = {}; for (const t of names) o[t] = Number((await run(`select count(*)::int as n from ${full(t)}`))[0].n); return o; }
