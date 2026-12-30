@@ -30,7 +30,7 @@ export async function EventListing({ params, grouping, title, lead, rasa, note, 
     <div className="page">{extra}
       {halves && <nav className="halves" aria-label="Prime events and the VITopia Carnival">{HALVES.map((h) => { const n = filterEvents(all, site.categories, h.grouping, {}).length;
         return <SiteLink key={h.href} href={h.href} aria-current={h.grouping === grouping ? "page" : undefined}><b>{h.label}</b><span>{h.about}</span><small>{n ? `${n} ${n === 1 ? "event" : "events"}` : "Will be announced soon"}</small></SiteLink>; })}</nav>}
-      {note && <p className="listing-note">{note}</p>}
+      {note && <div className="listing-note">{note}</div>}
       {old.length > 0 && <p className="archive-note">{old.length === inGroup.length ? `These are the ${from} events.` : `The ${kinds} events here are from ${from}.`} The {site.current?.name} events will be listed here once they are confirmed.</p>}
       {inGroup.length === 0 ? <Notice title="Will be announced soon" body={`${name} for ${site.current?.name ?? "the next edition"} will be listed here once they are confirmed.`} action={<SiteLink className="btn" href="/events">See all events</SiteLink>} />
         : <EventFilters categories={cats} divisions={grouping === "sports" || grouping === null} count={events.length}>

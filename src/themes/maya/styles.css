@@ -219,3 +219,4 @@ main a[href^="mailto:"]:not(.contact a) { padding-block: .65rem; }
 .site[data-theme="maya"] .page > .merch-teaser { margin-top: clamp(1rem, 3vw, 3rem); }
 .copyright a { display: inline-block; padding-block: .3rem; }
 [data-theme="maya"] .tagline { color: #68e6da; }
+[data-theme="maya"] .listing-note { --note-ink: #68e6da; }
