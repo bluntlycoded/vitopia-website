@@ -3,7 +3,7 @@ export const SPORTS = ["cricket", "football", "volleyball", "basketball", "khokh
 export type Sport = (typeof SPORTS)[number];
 const BY_TITLE: [RegExp, Sport][] = [
   [/cricket/i, "cricket"], [/foot ?ball|futsal|soccer/i, "football"], [/volley/i, "volleyball"], [/basket/i, "basketball"], [/kho/i, "khokho"], [/kabaddi/i, "kabaddi"], [/throw ?ball/i, "throwball"],
-  [/badminton/i, "badminton"], [/table tennis|ping/i, "tabletennis"], [/tennis/i, "tennis"], [/chess/i, "chess"], [/relay/i, "relay"], [/triple jump/i, "triplejump"], [/jump/i, "longjump"],
+  [/ball ?badminton/i, "tennis"] /* racquets and a yellow woollen ball, no shuttlecock */, [/badminton/i, "badminton"], [/table tennis|ping/i, "tabletennis"], [/tennis/i, "tennis"], [/chess/i, "chess"], [/relay/i, "relay"], [/triple jump/i, "triplejump"], [/jump/i, "longjump"],
   [/hockey/i, "hockey"], [/hand ?ball/i, "handball"], [/karate|judo/i, "karate"], [/taekwondo/i, "taekwondo"], [/yoga/i, "yoga"],
   [/shot ?put/i, "shotput"], [/discus|javelin|hammer/i, "discus"], [/lift|strength|weight/i, "lifting"], [/met(re|er)|sprint|\brun|marathon|\d ?m\b/i, "sprint"],
 ];

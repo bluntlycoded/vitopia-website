@@ -122,7 +122,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
     return { ...c, mesh, u, x0: (x0 + x1) / 2 };
   });
   const ballU = { uT: { value: 0 }, uO: { value: 1 } };
-  const ball = new THREE.Mesh(new THREE.PlaneGeometry(88, 88), new THREE.ShaderMaterial({ ...flat, uniforms: ballU, defines: defines('ball', look), vertexShader: uvVert, fragmentShader: ballFrag }));
+  const ball = new THREE.Mesh(new THREE.PlaneGeometry(88 * 1.4, 88 * 1.4), new THREE.ShaderMaterial({ ...flat, uniforms: ballU, defines: defines('ball', look), vertexShader: uvVert, fragmentShader: ballFrag }));
   ball.renderOrder = cast[0]?.order === undefined ? 24 : cast[0].mesh.renderOrder + 1; cast[0]?.mesh.add(ball);
 
   scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x3f5f80, 2.4));

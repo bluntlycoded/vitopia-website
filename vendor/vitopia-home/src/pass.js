@@ -1,7 +1,7 @@
 // Draws the visitor's pass on a canvas from the same artwork as the site.
 const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 let art;
-const load = () => (art ??= Promise.all(['pB_2k', 'hero_ball5', 'hero_girl', 'hero_dancer3', 'logo'].map(n => img(`/art/${n}.webp`)).concat(document.fonts.load('700 40px "Roboto Condensed Variable"'))));
+const load = () => (art ??= Promise.all(['pB_2k', 'hero_ball6', 'hero_girl', 'hero_dancer4', 'logo'].map(n => img(`/art/${n}.webp`)).concat(document.fonts.load('700 40px "Roboto Condensed Variable"'))));
 export const TRACKS = { 'All access': '#83ebe0', Sports: '#f7b13c', Stage: '#87afe3', Vasudaikam: '#ffbe3c' };
 const hash = s => { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return (h ^ (h >>> 16)) >>> 0; };
 export const passId = (name, track) => { const h = hash((name || 'guest').trim().toLowerCase() + '|' + track).toString(36).toUpperCase().padStart(7, '0'); return `VIT27-${h.slice(0, 4)}-${h.slice(4, 7)}`; };

@@ -3,9 +3,9 @@
 import fs from "node:fs";
 import sharp from "sharp";
 
-const Q = { poster: 72, poster_1k: 74, "flaglogo-2027": 72, hero_dancer3: 80, hero_ball5: 68, hero_girl: 70, "mark-2027": 80 };
+const Q = { poster: 72, poster_1k: 74, "flaglogo-2027": 72, hero_dancer4: 80, hero_ball6: 68, hero_girl: 70, "mark-2027": 80 };
 // smaller copies, [from, width, quality]: the people for phones and small laptops, the logo at twice the size it is shown
-const LESS = { hero_ball5_m: ["hero_ball5", 340, 78], hero_girl_m: ["hero_girl", 410, 78], hero_dancer3_m: ["hero_dancer3", 580, 78], "mark-2027_s": ["mark-2027", 400, 82] };
+const LESS = { hero_ball6_m: ["hero_ball6", 520, 78], hero_girl_m: ["hero_girl", 410, 78], hero_dancer4_m: ["hero_dancer4", 720, 78], "mark-2027_s": ["mark-2027", 400, 82] };
 const kb = (n) => Math.round(n / 1024); let was = 0, now = 0;
 for (const [name, quality] of Object.entries(Q)) {
   const src = fs.readFileSync(`public/art/${name}.webp`), out = await sharp(src).avif({ quality, effort: 7, chromaSubsampling: "4:4:4" }).toBuffer();

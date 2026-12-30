@@ -85,7 +85,13 @@ export const ballFrag = /* glsl */`
 precision highp float; varying vec2 vUv; uniform float uT, uO;
 ${show}
 void main(){
-  vec2 q = vUv * 2. - 1.; float r = length(q); if (r > 1.) discard;
+  vec2 q = (vUv * 2. - 1.) * 1.4; float r = length(q), ring = 0.;   // the square is 1.4 times the ball: room for the rings of its spin
+#if LOOK == 1
+  vec2 e = vec2(q.x + q.y * .06, q.y + q.x * .06 + .05); float turn = atan(e.y / .26, e.x), swing = .5 + .5 * sin(turn * 2. + uT * 5.);
+  ring = (1. - smoothstep(.0, .035, abs(length(e / vec2(1.34, .27)) - 1.))) * .75 + (1. - smoothstep(.0, .03, abs(length((e + vec2(0., .07)) / vec2(1.24, .25)) - 1.))) * .45;
+  ring *= (.25 + .75 * swing) * mix(1., step(1., r), step(0., e.y));   // the far half goes behind the ball
+#endif
+  if (r > 1.) { if (ring < .01) discard; gl_FragColor = vec4(vec3(1., .95, .88), ring * uO * .7); return; }
   vec3 n = vec3(q, sqrt(max(0., 1. - r * r)));
   float ti = .42; vec3 s = vec3(n.x * cos(ti) - n.y * sin(ti), n.x * sin(ti) + n.y * cos(ti), n.z);
   float a = uT * 3.; s = vec3(s.x * cos(a) + s.z * sin(a), s.y, -s.x * sin(a) + s.z * cos(a));
@@ -94,6 +100,9 @@ void main(){
   float li = dot(n, normalize(vec3(-.45, .65, .6)));
   vec3 c = mix(vec3(.68, .27, .10), vec3(.93, .47, .15), smoothstep(.05, .45, li));
   c = mix(c, vec3(1., .68, .32), smoothstep(.82, .96, li));
+#if LOOK == 1
+  c *= 1. + .17 * sin(s.x * 64.) * sin(s.y * 64.) * sin(s.z * 64. + 1.);   // the grain of the leather
+#endif
   float g = luma(c); vec3 side = mix(TEAL, PINK, step(q.x, 0.));
 #if LOOK == 1 || LOOK == 5 || LOOK == 9
   c = mix(LOOK == 5 ? night(c) * 1.1 : lit(c), vec3(.10, .04, .12), max(seam, rim * .6)) + side * smoothstep(.80, .98, r) * .55;
@@ -108,5 +117,6 @@ void main(){
 #elif LOOK == 8
   c = mix(NAVY * 1.2, GOLD, max(seam, rim));
 #endif
+  c = mix(c, vec3(1., .93, .84), min(1., ring * .55));
   gl_FragColor = vec4(c, o * (1. - smoothstep(.97, 1., r)));
 }`;

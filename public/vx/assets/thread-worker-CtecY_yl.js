@@ -56,7 +56,13 @@ void main(){
 precision highp float; varying vec2 vUv; uniform float uT, uO;
 ${v}
 void main(){
-  vec2 q = vUv * 2. - 1.; float r = length(q); if (r > 1.) discard;
+  vec2 q = (vUv * 2. - 1.) * 1.4; float r = length(q), ring = 0.;   // the square is 1.4 times the ball: room for the rings of its spin
+#if LOOK == 1
+  vec2 e = vec2(q.x + q.y * .06, q.y + q.x * .06 + .05); float turn = atan(e.y / .26, e.x), swing = .5 + .5 * sin(turn * 2. + uT * 5.);
+  ring = (1. - smoothstep(.0, .035, abs(length(e / vec2(1.34, .27)) - 1.))) * .75 + (1. - smoothstep(.0, .03, abs(length((e + vec2(0., .07)) / vec2(1.24, .25)) - 1.))) * .45;
+  ring *= (.25 + .75 * swing) * mix(1., step(1., r), step(0., e.y));   // the far half goes behind the ball
+#endif
+  if (r > 1.) { if (ring < .01) discard; gl_FragColor = vec4(vec3(1., .95, .88), ring * uO * .7); return; }
   vec3 n = vec3(q, sqrt(max(0., 1. - r * r)));
   float ti = .42; vec3 s = vec3(n.x * cos(ti) - n.y * sin(ti), n.x * sin(ti) + n.y * cos(ti), n.z);
   float a = uT * 3.; s = vec3(s.x * cos(a) + s.z * sin(a), s.y, -s.x * sin(a) + s.z * cos(a));
@@ -65,6 +71,9 @@ void main(){
   float li = dot(n, normalize(vec3(-.45, .65, .6)));
   vec3 c = mix(vec3(.68, .27, .10), vec3(.93, .47, .15), smoothstep(.05, .45, li));
   c = mix(c, vec3(1., .68, .32), smoothstep(.82, .96, li));
+#if LOOK == 1
+  c *= 1. + .17 * sin(s.x * 64.) * sin(s.y * 64.) * sin(s.z * 64. + 1.);   // the grain of the leather
+#endif
   float g = luma(c); vec3 side = mix(TEAL, PINK, step(q.x, 0.));
 #if LOOK == 1 || LOOK == 5 || LOOK == 9
   c = mix(LOOK == 5 ? night(c) * 1.1 : lit(c), vec3(.10, .04, .12), max(seam, rim * .6)) + side * smoothstep(.80, .98, r) * .55;
@@ -79,5 +88,6 @@ void main(){
 #elif LOOK == 8
   c = mix(NAVY * 1.2, GOLD, max(seam, rim));
 #endif
+  c = mix(c, vec3(1., .93, .84), min(1., ring * .55));
   gl_FragColor = vec4(c, o * (1. - smoothstep(.97, 1., r)));
-}`,x={ball:`hero_ball5`,girl:`hero_girl`,dancer:`hero_dancer3`},S=(e,t=1)=>({cast:d(t).map(t=>`${x[t]}${e?`_m`:``}`),wide:e?`night_2k`:`night`,up:`night-up`}),C={imageOrientation:`flipY`,premultiplyAlpha:`none`,colorSpaceConversion:`none`},w=(e,t)=>postMessage({part:e,...t}),T={};let E=null,D=null,O=null,k=null;const A={scene:{async open({canvas:e,reduced:t,env:n,size:r,hidden:i}){Object.assign(T,{size:r,hidden:i,audio:null,seen:!0,pointer:null}),E=n;let a=S(n.small,n.people);c([r.w/Math.max(1,r.h)<1.15?a.up:a.wide,...a.cast],C);for(let t of[`webglcontextlost`,`webglcontextrestored`])e.addEventListener(t,()=>w(`scene`,{does:t}));let{createScene:o}=await import(`./scene-5MDHhr74.js`);D=await o(e,{reduced:t,getAudio:()=>T.audio,env:{...E,size:()=>T.size,hidden:()=>T.hidden,onPointer:e=>{T.move=e},onVisible:e=>{T.see=e,e(T.seen)},onResize:e=>{k=e}},onFrame(e){w(`scene`,{does:`frame`,shows:e})}})},size(e){T.size=e,k?.()},pointer(e){T.move?.(...e)},seen(e){T.seen=e,T.see?.(e)},hidden(e){T.hidden=e},audio(e){T.audio=e},start:()=>{D.start(),k?.()},sleep:e=>D.sleep(e)},flight:{async open({canvas:e,...t}){O=await(await import(`./flight-CYikUWIu.js`)).createFlight(e,t)},size:e=>O?.size(...e),still:()=>O.still(),fly:async()=>{await O.fly()},halt:()=>O?.halt(),tidy:()=>{O?.tidy(),O=null}}};addEventListener(`message`,async({data:{part:e,does:t,value:n,n:r}})=>{try{await A[e][t](n),r&&w(e,{re:r})}catch(n){r?w(e,{re:r,error:String(n?.message??n)}):console.warn(`3D`,e,t,n)}});let j=!1,M=null;try{let e=e=>typeof requestAnimationFrame==`function`?new OffscreenCanvas(1,1).getContext(`webgl2`,e):null,t=e({failIfMajorPerformanceCaveat:!0}),n=t??e();(j=!!n)&&(M=r(t)),n?.getExtension(`WEBGL_lose_context`)?.loseContext()}catch{}postMessage({able:j,chip:M}),j&&import(`./scene-5MDHhr74.js`).catch(()=>{});export{p as a,d as c,l as d,g as i,_ as l,S as n,b as o,f as r,y as s,C as t,h as u};
+}`,x={ball:`hero_ball6`,girl:`hero_girl`,dancer:`hero_dancer4`},S=(e,t=1)=>({cast:d(t).map(t=>`${x[t]}${e?`_m`:``}`),wide:e?`night_2k`:`night`,up:`night-up`}),C={imageOrientation:`flipY`,premultiplyAlpha:`none`,colorSpaceConversion:`none`},w=(e,t)=>postMessage({part:e,...t}),T={};let E=null,D=null,O=null,k=null;const A={scene:{async open({canvas:e,reduced:t,env:n,size:r,hidden:i}){Object.assign(T,{size:r,hidden:i,audio:null,seen:!0,pointer:null}),E=n;let a=S(n.small,n.people);c([r.w/Math.max(1,r.h)<1.15?a.up:a.wide,...a.cast],C);for(let t of[`webglcontextlost`,`webglcontextrestored`])e.addEventListener(t,()=>w(`scene`,{does:t}));let{createScene:o}=await import(`./scene-CMR0Zggh.js`);D=await o(e,{reduced:t,getAudio:()=>T.audio,env:{...E,size:()=>T.size,hidden:()=>T.hidden,onPointer:e=>{T.move=e},onVisible:e=>{T.see=e,e(T.seen)},onResize:e=>{k=e}},onFrame(e){w(`scene`,{does:`frame`,shows:e})}})},size(e){T.size=e,k?.()},pointer(e){T.move?.(...e)},seen(e){T.seen=e,T.see?.(e)},hidden(e){T.hidden=e},audio(e){T.audio=e},start:()=>{D.start(),k?.()},sleep:e=>D.sleep(e)},flight:{async open({canvas:e,...t}){O=await(await import(`./flight-CYikUWIu.js`)).createFlight(e,t)},size:e=>O?.size(...e),still:()=>O.still(),fly:async()=>{await O.fly()},halt:()=>O?.halt(),tidy:()=>{O?.tidy(),O=null}}};addEventListener(`message`,async({data:{part:e,does:t,value:n,n:r}})=>{try{await A[e][t](n),r&&w(e,{re:r})}catch(n){r?w(e,{re:r,error:String(n?.message??n)}):console.warn(`3D`,e,t,n)}});let j=!1,M=null;try{let e=e=>typeof requestAnimationFrame==`function`?new OffscreenCanvas(1,1).getContext(`webgl2`,e):null,t=e({failIfMajorPerformanceCaveat:!0}),n=t??e();(j=!!n)&&(M=r(t)),n?.getExtension(`WEBGL_lose_context`)?.loseContext()}catch{}postMessage({able:j,chip:M}),j&&import(`./scene-CMR0Zggh.js`).catch(()=>{});export{p as a,d as c,l as d,g as i,_ as l,S as n,b as o,f as r,y as s,C as t,h as u};
