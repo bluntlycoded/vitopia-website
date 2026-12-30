@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import type { ThemeConfig } from "@/lib/theme/config";
 import type { ThemeSlug } from "@/lib/theme/definitions";
 
@@ -26,9 +26,9 @@ export function SiteLink({ href, ...rest }: Omit<ComponentProps<typeof Link>, "h
   const { base } = useSite();
   return <Link href={href.startsWith("/") ? base + href : href} {...rest} />;
 }
-export function NavLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+export function NavLink({ href, children, className, style }: { href: string; children: ReactNode; className?: string; style?: CSSProperties }) {
   const path = useSitePath();
   // the non-prime events are the other half of the culturals
   const active = path === href || path.startsWith(href + "/") || (href === "/culturals" && path === "/non-prime");
-  return <SiteLink href={href} className={className} aria-current={active ? "page" : undefined}>{children}</SiteLink>;
+  return <SiteLink href={href} className={className} style={style} aria-current={active ? "page" : undefined}>{children}</SiteLink>;
 }

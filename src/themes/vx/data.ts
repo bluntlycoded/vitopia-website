@@ -45,7 +45,7 @@ export function homeData(site: Site) {
   if (f?.sports && f.from && f.to && current?.starts_at) {
     const both = (a: string, b: string) => istDay(a) === istDay(b) ? day(a) : istDay(a).slice(0, 7) === istDay(b).slice(0, 7) ? `${day(a)}–${day(b)}` : `${day(a, true)} – ${day(b)}`, end = current.ends_at ?? current.starts_at, mon = (iso: string) => part(iso, { month: "short" });
     out.KEYDATES = [{ kind: "sport", go: "/sports", title: "Sports", days: both(f.from, f.to), month: mon(f.to), long: f.sports, says: `${(out.COUNTS as { sports: [number, string] }).sports.join("")} events on the VIT-AP grounds and courts`, pose: figureText("kicker") },
-      { kind: "fest", go: "/schedule", title: "Main festival", days: both(current.starts_at, end), month: mon(end), long: f.main, says: "Culturals, Vasudaikam and the pro shows", pose: figureText("dancer") }];
+      { kind: "fest", go: "/schedule", title: "Culturals", days: both(current.starts_at, end), month: mon(end), long: f.main, says: "With Vasudaikam and the pro shows", pose: figureText("dancer") }];
   }
   const own = site.schedule.filter((s) => s.edition_id === current?.id);
   out.SHOWS = groupByDay(own.filter((s) => s.kind === "pro_show"));

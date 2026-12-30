@@ -10,7 +10,8 @@ import { readThemeConfig, type ThemeConfig } from "@/lib/theme/config";
 import { DEFAULT_THEME, isThemeSlug, type ThemeSlug } from "@/lib/theme/definitions";
 import type { ContentBundle, Edition, FestEvent, Media } from "@/types/content";
 import { resolveRegistration, type Registration } from "@/lib/registration";
-import { generalSchema, homepageSchema, type General, type Homepage } from "./settings";
+import { MENU_PAGES } from "@/lib/navigation";
+import { generalSchema, homepageSchema, menuSchema, type General, type Homepage } from "./settings";
 import { eventsOnShow } from "./queries";
 import { order, SQL, table } from "@/lib/database/query";
 
@@ -73,6 +74,8 @@ export interface Site extends ContentBundle {
   theme: ThemeSlug; config: ThemeConfig; themeVersion: number; contentVersion: number;
   preview: boolean; base: string;
   general: General; homepage: Homepage;
+  /** Addresses of the pages the menus leave out: see menus() in lib/navigation. */
+  hiddenPages: string[];
   /** The edition being promoted. Its dates may not be known yet. */
   current: Edition | null;
   /** The edition whose programme is on show: the current one once it has events, else the most recent that does. */
@@ -101,13 +104,15 @@ export const getSite = cache(async (): Promise<Site> => {
   const setting = (key: string) => bundle.settings.find((s) => s.key === key)?.value ?? {};
   const general = generalSchema.safeParse(setting("general")).data ?? generalSchema.parse({});
   const homepage = homepageSchema.safeParse(setting("homepage")).data ?? homepageSchema.parse({});
+  const inMenus = menuSchema.safeParse(setting("menu")).data ?? menuSchema.parse({});
+  const hiddenPages = MENU_PAGES.filter((p) => !inMenus[p.key]).map((p) => p.href);
   const current = bundle.editions.find((e) => e.id === state.currentEditionId) ?? bundle.editions[0] ?? null;
   const has = (e: Edition | null) => !!e && bundle.events.some((x) => x.edition_id === e.id);
   const programme = has(current) ? current : bundle.editions.find((e) => has(e)) ?? current;
   const now = Date.now();
   const during = !!current?.dates_confirmed && !!current.starts_at && now >= +new Date(current.starts_at) && now <= +new Date(current.ends_at ?? current.starts_at);
   const live = general.liveMode === "on" || (general.liveMode === "auto" && during);
-  return { ...bundle, theme, config: readThemeConfig(config), themeVersion: state.themeVersion, contentVersion: state.contentVersion, preview, base: preview ? `/preview/${theme}` : "", general, homepage, current, programme, live, liveMode: general.liveMode, closed: state.closed && !preview };
+  return { ...bundle, theme, config: readThemeConfig(config), themeVersion: state.themeVersion, contentVersion: state.contentVersion, preview, base: preview ? `/preview/${theme}` : "", general, homepage, hiddenPages, current, programme, live, liveMode: general.liveMode, closed: state.closed && !preview };
 });
 
 /* ---------- lookups shared by every theme ---------- */

@@ -207,7 +207,7 @@ export async function loadSports2027(): Promise<Result> {
 }
 
 /* ---------- settings and registration ---------- */
-export async function saveSetting(key: "homepage" | "general", values: FormValues): Promise<Result> {
+export async function saveSetting(key: keyof typeof SETTINGS, values: FormValues): Promise<Result> {
   return run(async () => {
     if (!Object.hasOwn(SETTINGS, key)) return bad("Unknown setting.");
     const user = await authorise(key === "homepage" ? "homepage" : "settings");

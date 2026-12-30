@@ -1,4 +1,5 @@
 import type { Area } from "@/lib/auth/permissions";
+import { MENU_PAGES } from "@/lib/navigation";
 
 export type RefKind = "edition" | "category" | "event" | "artist" | "contact";
 export interface Field {
@@ -112,6 +113,7 @@ export const HOMEPAGE_FIELDS: Field[] = [
   { name: "heroLead", label: "Introduction", type: "textarea", max: 300, wide: true }, { name: "aboutTitle", label: "About title", type: "text", max: 120 }, { name: "aboutBody", label: "About text", type: "textarea", max: 2000, wide: true },
   { name: "showCountdown", label: "Countdown and dates", type: "bool" }, { name: "showSports", label: "Sports", type: "bool" }, { name: "showCulturals", label: "Culturals", type: "bool" }, { name: "showArtists", label: "Artists", type: "bool" }, { name: "showEditions", label: "Previous editions", type: "bool" }, { name: "showGallery", label: "Gallery", type: "bool" }, { name: "showMerch", label: "Merchandise", type: "bool" }, { name: "sponsorsShown", label: "Sponsors, here and on their own page", type: "bool" },
 ];
+export const MENU_FIELDS: Field[] = MENU_PAGES.map((p) => ({ name: p.key, label: p.label, type: "bool", help: p.key === "registration" ? `${p.href}, with the Register buttons in the top bar and the phone bar` : p.href }));
 export const GENERAL_FIELDS: Field[] = [
   { name: "siteName", label: "Site name", type: "text", required: true, max: 60 }, { name: "liveMode", label: "Live festival mode", type: "select", options: opts({ auto: "Automatic, during confirmed dates", on: "On", off: "Off" }), help: "Shows what is on now and next at the top of every page." },
   { name: "seoDescription", label: "Description for search engines", type: "textarea", max: 300, wide: true }, { name: "smoothScroll", label: "Smooth scrolling on computers", type: "bool" },

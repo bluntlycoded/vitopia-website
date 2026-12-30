@@ -9,7 +9,7 @@ import { MerchShelf } from "@/components/shared/Merch";
 import { MenuDialog } from "@/components/shared/MenuDialog";
 import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
-import { NAV_MAIN, NAV_MENU, NAV_MORE } from "@/lib/navigation";
+import { menus } from "@/lib/navigation";
 import { slotTime } from "@/lib/content/queries";
 import { formatIst } from "@/lib/time";
 import type { Artist, FestEvent, Rasa } from "@/types/content";
@@ -29,20 +29,20 @@ const Divider = () => <svg className="nr-divider" viewBox="0 0 320 24" aria-hidd
 const Shell: ThemeKit["Shell"] = ({ site, children }) => (
   <Stage>
     <header className="nr-top">
-      <nav aria-label="Main">{NAV_MAIN.slice(0, 3).map((n) => <NavLink key={n.href} href={n.href}>{n.label}</NavLink>)}</nav>
+      <nav aria-label="Main">{menus(site.hiddenPages).main.slice(0, 3).map((n) => <NavLink key={n.href} href={n.href}>{n.label}</NavLink>)}</nav>
       <div className="nr-arch"><SiteLink href="/" aria-label="VITopia home"><VitopiaLogo priority /></SiteLink><UniversityLogo site={site} /></div>
-      <nav aria-label="Main, continued">{NAV_MAIN.slice(3).map((n) => <NavLink key={n.href} href={n.href}>{n.label}</NavLink>)}</nav>
-      <SiteLink href="/registration" className="btn nr-reg">Register</SiteLink>
+      <nav aria-label="Main, continued">{menus(site.hiddenPages).main.slice(3).map((n) => <NavLink key={n.href} href={n.href}>{n.label}</NavLink>)}</nav>
+      {menus(site.hiddenPages).on({ href: "/registration" }) && <SiteLink href="/registration" className="btn nr-reg">Register</SiteLink>}
       <MenuDialog decoration={<div className="nr-menu-curtain" aria-hidden><i /><i /></div>}>
-        <ul className="menu-main">{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}><Emblem id={n.rasa} />{n.label}</NavLink></li>)}</ul>
-        {NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}
+        <ul className="menu-main">{menus(site.hiddenPages).menu.map((n) => <li key={n.href}><NavLink href={n.href}><Emblem id={n.rasa} />{n.label}</NavLink></li>)}</ul>
+        {menus(site.hiddenPages).more.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}
       </MenuDialog>
     </header>
     <Announcements site={site} /><LiveStrip site={site} />
     <main id="main">{children}</main>
     <footer className="nr-foot"><Toran />
       <div className="nr-foot-in"><div className="nr-foot-brand"><VitopiaLogo /><UniversityLogo site={site} /><p>Amaravati, Andhra Pradesh, India</p></div>
-        {NAV_MORE.map((g) => <nav key={g.title} aria-label={g.title}><h2>{g.title}</h2>{g.items.map((n) => <SiteLink key={n.href} href={n.href}>{n.label}</SiteLink>)}</nav>)}<Socials site={site} /><Copyright site={site} /></div>
+        {menus(site.hiddenPages).more.map((g) => <nav key={g.title} aria-label={g.title}><h2>{g.title}</h2>{g.items.map((n) => <SiteLink key={n.href} href={n.href}>{n.label}</SiteLink>)}</nav>)}<Socials site={site} /><Copyright site={site} /></div>
     </footer>
   </Stage>
 );

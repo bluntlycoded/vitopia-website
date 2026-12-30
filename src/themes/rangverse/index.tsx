@@ -10,7 +10,7 @@ import { MerchShelf } from "@/components/shared/Merch";
 import { MenuDialog } from "@/components/shared/MenuDialog";
 import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, editionOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
-import { NAV_MAIN, NAV_MENU, NAV_MORE } from "@/lib/navigation";
+import { menus } from "@/lib/navigation";
 import { resolveColors } from "@/lib/theme/config";
 import { slotTime } from "@/lib/content/queries";
 import { formatIst } from "@/lib/time";
@@ -24,11 +24,11 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => (
   <>
     <header className="rv-bar">
       <div className="rv-patch"><SiteLink href="/" aria-label="VITopia home"><VitopiaLogo priority /></SiteLink><UniversityLogo site={site} className="rv-uni" /></div>
-      <nav aria-label="Main">{NAV_MAIN.map((n) => <NavLink key={n.href} href={n.href}>{n.label}</NavLink>)}</nav>
-      <SiteLink href="/registration" className="btn rv-reg">Register</SiteLink>
+      <nav aria-label="Main">{menus(site.hiddenPages).main.map((n) => <NavLink key={n.href} href={n.href}>{n.label}</NavLink>)}</nav>
+      {menus(site.hiddenPages).on({ href: "/registration" }) && <SiteLink href="/registration" className="btn rv-reg">Register</SiteLink>}
       <MenuDialog>
-        <ul className="menu-main">{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>
-        {NAV_MORE.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}
+        <ul className="menu-main">{menus(site.hiddenPages).menu.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul>
+        {menus(site.hiddenPages).more.map((g) => <section key={g.title}><h2>{g.title}</h2><ul>{g.items.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}</ul></section>)}
       </MenuDialog>
     </header>
     <Announcements site={site} /><LiveStrip site={site} />
@@ -37,7 +37,7 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => (
       <PaintEdge /><VineBorder />
       <div className="rv-foot-in">
         <div className="rv-foot-brand"><VitopiaLogo /><UniversityLogo site={site} /><p>Amaravati, Andhra Pradesh, India</p></div>
-        {NAV_MORE.map((g) => <nav key={g.title} aria-label={g.title}><h2>{g.title}</h2>{g.items.map((n) => <SiteLink key={n.href} href={n.href}>{n.label}</SiteLink>)}</nav>)}
+        {menus(site.hiddenPages).more.map((g) => <nav key={g.title} aria-label={g.title}><h2>{g.title}</h2>{g.items.map((n) => <SiteLink key={n.href} href={n.href}>{n.label}</SiteLink>)}</nav>)}
         <Socials site={site} /><Copyright site={site} />
       </div>
     </footer>

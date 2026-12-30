@@ -7,14 +7,14 @@ import { useMemo } from "react";
 import { useForm, type Control, type UseFormReturn } from "react-hook-form";
 import { deleteRecord, saveRecord, saveRegistration, saveSetting, type Result } from "@/app/admin/actions";
 import type { MediaRow, Options } from "@/lib/admin/data";
-import { GENERAL_FIELDS, HOMEPAGE_FIELDS, REGISTRATION_FIELDS, resource, type Field } from "@/lib/admin/resources";
+import { GENERAL_FIELDS, HOMEPAGE_FIELDS, MENU_FIELDS, REGISTRATION_FIELDS, resource, type Field } from "@/lib/admin/resources";
 import { registrationSchema, schemaFor, slugify, type FormValues } from "@/lib/admin/schema";
 import { formatIst, istToUtc } from "@/lib/time";
 import { ActionButton, useAsks, useToast, useViewOnly } from "./Chrome";
 import { MediaPicker } from "./MediaPicker";
 
-export type Target = { kind: "record"; resource: string; id: string | null; seen: string | null } | { kind: "setting"; key: "homepage" | "general" } | { kind: "registration"; eventId: string | null };
-const fieldsFor = (t: Target): Field[] => (t.kind === "record" ? resource(t.resource)!.fields : t.kind === "registration" ? REGISTRATION_FIELDS : t.key === "homepage" ? HOMEPAGE_FIELDS : GENERAL_FIELDS);
+export type Target = { kind: "record"; resource: string; id: string | null; seen: string | null } | { kind: "setting"; key: "homepage" | "general" | "menu" } | { kind: "registration"; eventId: string | null };
+const fieldsFor = (t: Target): Field[] => (t.kind === "record" ? resource(t.resource)!.fields : t.kind === "registration" ? REGISTRATION_FIELDS : { homepage: HOMEPAGE_FIELDS, general: GENERAL_FIELDS, menu: MENU_FIELDS }[t.key]);
 
 interface Props { target: Target; values: FormValues; options?: Options; media?: MediaRow[]; view?: string; back?: string }
 export function RecordForm(p: Props) { return useViewOnly() ? <Sheet {...p} /> : <Editor {...p} />; }

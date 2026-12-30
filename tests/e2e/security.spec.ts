@@ -46,7 +46,7 @@ test("a private address and a made-up one get the same answer, which names no fo
 test("a link that no longer works says nothing about who sends such links", async ({ request }) => { for (const q of ["", "?token_hash=x&type=invite", "?code=x"]) { const r = await request.get(`/auth/confirm${q}`), t = await r.text(); expect(r.status()).toBe(410); expect(t).toContain("does not work any more"); expect(t).not.toMatch(/admin|expired|already used|invitation/i); } });
 test("the dashboard can be kept as an app on a phone, and the public site does not name its address", async ({ page, request }) => {
   await page.goto("/vitapadmins/login"); const at = await page.locator("link[rel=manifest]").getAttribute("href"); expect(at).toBe("/vitapadmins/app.webmanifest");
-  const r = await request.get(at!), app = await r.json(); expect(r.headers()["content-type"]).toContain("application/manifest+json"); expect(app).toMatchObject({ start_url: "/vitapadmins", scope: "/vitapadmins", display: "standalone" });
+  const r = await request.get(at!), app = await r.json(); expect(r.headers()["content-type"]).toContain("application/manifest+json"); expect(app).toMatchObject({ id: "/vitapadmins", start_url: "/vitapadmins/live", scope: "/vitapadmins", display: "standalone" });
   for (const i of app.icons as { src: string; sizes: string }[]) { const pic = await request.get(i.src); expect(pic.status(), i.src).toBe(200); expect(`${(await pic.body()).readUInt32BE(16)}x${(await pic.body()).readUInt32BE(20)}`).toBe(i.sizes); }
   expect((await request.get("/admin/app.webmanifest")).status()).toBe(404); expect(await (await request.get("/")).text()).not.toContain("vitapadmins");
 });

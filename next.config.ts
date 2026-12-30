@@ -10,6 +10,7 @@ const config: NextConfig = {
   agentRules: false,
   serverExternalPackages: ["@electric-sql/pglite", "sharp", "postgres"],
   outputFileTracingIncludes: { "/*": ["./supabase/**/*.sql"] },
+  outputFileTracingExcludes: { "/*": ["./public/brand/*.pdf"] }, // the share picture reads its logos from that folder, which would pack the 35 MB brochure into the server too
   images: {
     unoptimized: process.env.VITOPIA_BACKEND?.trim() === "aws", // Amplify's resizer now and then fails on a size nobody has asked for yet. Only the two logos go through it, and they are small
     formats: ["image/avif", "image/webp"],
@@ -42,6 +43,7 @@ const config: NextConfig = {
       { source: "/:dir(vx/assets|song)/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/:dir(brand|art)/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
       { source: "/Rules-Regulations.pdf", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }, // the 2026 rule book, at the address it always had. Left out by search engines like the site itself (testAddress in src/lib/csp.ts)
+      { source: "/brand/:file(.*\\.pdf)", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }, // the sponsorship brochure, for the same reason
       ...["", "/:portal"].map((at) => ({ source: `${at}/staff/:path*`, headers: [{ key: "Permissions-Policy", value: SENSORS.replace("camera=()", "camera=(self)") }] })), // the ticket scanner uses the camera
     ];
   },

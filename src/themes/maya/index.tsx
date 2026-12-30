@@ -14,7 +14,7 @@ import { ModeSwitch } from "@/components/shared/ModeSwitch";
 import { LIGHT_MODE } from "@/lib/theme/mode";
 import { NavLink, SiteLink } from "@/components/shared/SiteContext";
 import { categoryOf, mediaOf, programmeEvents, registrationFor } from "@/lib/content/site";
-import { NAV_MAIN, NAV_MENU, NAV_MORE } from "@/lib/navigation";
+import { menus, NAV_MAIN, NAV_MENU } from "@/lib/navigation";
 import { resolveColors } from "@/lib/theme/config";
 import { formatIst } from "@/lib/time";
 import type { Artist } from "@/types/content";
@@ -45,18 +45,20 @@ const follow = (g: { instagram: string; facebook: string; linkedin: string; yout
 
 /** The pages named in the top bar itself where there is room, on either side of the logo; the side menu and the Menu button have the rest. */
 const BAR = [[["/about", "About"], ["/team", "Team"], ["/sponsors", "Sponsors"], ["/merchandise", "Merch"]], [["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/contact", "Contact"]]].map((side) => side.map(([href, label]) => ({ href: href!, label: label! })));
-const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
+/** Where a side menu with fewer than its six pages puts each: on the same circle, as far apart, and in the middle of it (the six have their places in styles.css). */
+const onDial = (i: number, n: number) => { const y = 260 + (i - (n - 1) / 2) * 88.4; return { top: `${y}px`, left: `${(Math.sqrt(160_000 - (y - 260) ** 2) - 303.2).toFixed(1)}px` }; };
+const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config), { on, main, menu, more } = menus(site.hiddenPages), bar = BAR.map((side) => side.filter(on)); return (
   <><Haptics /><Press /><LettersRoll /><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
     <header className="my-top"><i className="my-bar" aria-hidden />
       <div className="my-side"><a className="my-uni" href={site.general.universityUrl} target="_blank" rel="noopener noreferrer">{(["vitap", "vitap_red"] as const).map((f) => <Image key={f} src={`/art/${f}.webp`} alt="VIT-AP University" width={480} height={128} sizes="160px" />)}</a>{isVxHome(site) && <RadioButton />}
-        <nav className="my-links" aria-label="About the festival">{BAR[0]!.map(({ href, label }) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav></div>
+        {bar[0]!.length > 0 && <nav className="my-links" aria-label="About the festival">{bar[0]!.map(({ href, label }) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>}</div>
       <HomeLink label="VITopia home" className="my-brand"><Image src="/art/mark-2027-top.webp" alt="VITopia" width={300} height={118} unoptimized preload fetchPriority="high" decoding="sync" /></HomeLink>
-      <div className="my-side"><nav className="my-links" aria-label="Your visit">{BAR[1]!.map(({ href, label }) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>
-      <SiteLink href="/registration" className="btn my-reg">Register</SiteLink>{LIGHT_MODE && <ModeSwitch dark={c.bg} />}
-      <MenuDialog icon={<MenuIcon />} decoration={<BeatRing />}><HomeLink label="VITopia home" className="my-brand"><Image src="/art/mark-2027-top.webp" alt="VITopia" width={300} height={118} unoptimized /></HomeLink><ul className="menu-main"><li><HomeLink>Home</HomeLink></li>{NAV_MENU.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{isVxHome(site) && <li className="menu-phone"><RadioButton text /></li>}</ul>{NAV_MORE.map((g) => <Fold key={g.title} as="section" title={g.title}><ul>{g.items.filter((n) => !NAV_MENU.some((m) => m.href === n.href)).map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{g.title === "VITopia" && isVxHome(site) && <li className="menu-wide"><RadioButton text /></li>}</ul></Fold>)}</MenuDialog></div></header>
-    <nav className="my-orbit" aria-label="Main">{NAV_MAIN.map((n, i) => <NavLink key={n.href} href={n.href} className={`o${i}`}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>
+      <div className="my-side">{bar[1]!.length > 0 && <nav className="my-links" aria-label="Your visit">{bar[1]!.map(({ href, label }) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>}
+      {on({ href: "/registration" }) && <SiteLink href="/registration" className="btn my-reg">Register</SiteLink>}{LIGHT_MODE && <ModeSwitch dark={c.bg} />}
+      <MenuDialog icon={<MenuIcon />} decoration={<BeatRing />}><HomeLink label="VITopia home" className="my-brand"><Image src="/art/mark-2027-top.webp" alt="VITopia" width={300} height={118} unoptimized /></HomeLink><ul className="menu-main"><li><HomeLink>Home</HomeLink></li>{menu.map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{isVxHome(site) && <li className="menu-phone"><RadioButton text /></li>}</ul>{more.map((g) => <Fold key={g.title} as="section" title={g.title}><ul>{g.items.filter((n) => !NAV_MENU.some((m) => m.href === n.href)).map((n) => <li key={n.href}><NavLink href={n.href}>{n.label}</NavLink></li>)}{g.title === "VITopia" && isVxHome(site) && <li className="menu-wide"><RadioButton text /></li>}</ul></Fold>)}</MenuDialog></div></header>
+    {main.length > 0 && <nav className="my-orbit" aria-label="Main">{main.map((n, i) => <NavLink key={n.href} href={n.href} {...(main.length < NAV_MAIN.length ? { style: onDial(i, main.length) } : { className: `o${i}` })}><i aria-hidden /><span>{n.label}</span></NavLink>)}</nav>}
     {isVxHome(site) && <nav className="my-orbit my-orbit-r" aria-label="Follow VITopia">{follow(site.general).map(([n, u], i) => <a key={n} href={u} target="_blank" rel="noopener noreferrer" className={`o${i + 1}`}><i aria-hidden /><span>{n}</span></a>)}</nav>}
-    <Dock />
+    <Dock hidden={site.hiddenPages} />
     <div className="my-main"><Announcements site={site} /><LiveStrip site={site} /><main id="main">{children}</main>
       <Foot site={site} /></div></>); };
 

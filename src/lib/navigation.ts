@@ -21,4 +21,11 @@ export const NAV_MORE: { title: string; items: NavItem[] }[] = [
     { href: "/faqs", label: "FAQs", rasa: "karuna" }, { href: "/contact", label: "Contact", rasa: "karuna" } ] },
 ];
 export const NAV_ALL = [...NAV_MENU, ...NAV_MORE.flatMap((g) => g.items)];
+/** Every page the menus name, once. Each has a switch in the dashboard (Menu bar). */
+export const MENU_PAGES = NAV_ALL.filter((n, i) => NAV_ALL.findIndex((m) => m.href === n.href) === i).map((n) => ({ ...n, key: n.href.slice(1) }));
+/** The menus without the pages that are switched off there. Such a page still opens from its link: only the menus leave it out. */
+export function menus(hidden: readonly string[]) {
+  const on = (n: { href: string }) => !hidden.includes(n.href);
+  return { on, main: NAV_MAIN.filter(on), menu: NAV_MENU.filter(on), more: NAV_MORE.map((g) => ({ ...g, items: g.items.filter(on) })).filter((g) => g.items.length) };
+}
 export const rasaForPath = (path: string): Rasa => (path === "/" ? "shringara" : NAV_ALL.find((n) => path === n.href || path.startsWith(n.href + "/"))?.rasa ?? "shanta");

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MENU_PAGES } from "@/lib/navigation";
 import { isSafeLink } from "@/lib/validation/portal-url";
 
 const link = z.string().trim().max(500).refine(isSafeLink, "Use an https:// link or a path on this site");
@@ -21,6 +22,8 @@ export const generalSchema = z.object({
   instagram: link.default(""), facebook: link.default(""), linkedin: link.default(""), x: link.default(""), youtube: link.default(""),
   universityUrl: link.default("https://vitap.ac.in/"), mapUrl: link.default(""), rulebookUrl: link.default(""), campusMapImage: link.default(""),
 });
+/** Which pages the menus name. A page that is new, or was never switched, is in them. */
+export const menuSchema = z.object(Object.fromEntries(MENU_PAGES.map((p) => [p.key, z.boolean().default(true)])));
 export type Homepage = z.infer<typeof homepageSchema>;
 export type General = z.infer<typeof generalSchema>;
-export const SETTINGS = { homepage: homepageSchema, general: generalSchema } as const;
+export const SETTINGS = { homepage: homepageSchema, general: generalSchema, menu: menuSchema } as const;
