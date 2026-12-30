@@ -253,6 +253,12 @@ export function VxStage({ start: first }: { start: boolean }) {
   useEffect(() => { if (!home) heroMark(false); return () => heroMark(false); }, [home]);
   // the home page's keyboard focus starts inside the frame
   useEffect(() => { if (home && shown) frame.current?.focus({ preventScroll: true }); }, [home, shown]);
+  // a home page that arrived before this script did has already said so: without this its still painting would stay behind it for good
+  useEffect(() => {
+    if (!wait || !shown) return;
+    const look = () => { try { const d = frame.current?.contentDocument; if (d && d.readyState === "complete" && d.URL !== "about:blank") setWait(false); } catch { /* not ours to read yet */ } };
+    const first = requestAnimationFrame(look), again = setInterval(look, 500); return () => { cancelAnimationFrame(first); clearInterval(again); };
+  }, [wait, shown]);
   // the home page scrolls in its frame: scrolling keys pressed while the keyboard is on the menus around it are handed on
   useEffect(() => {
     if (!home) return;
