@@ -39,6 +39,8 @@ const scriptCode = async () => (await headers()).get("x-nonce") ?? undefined;
 const coded = (html: string, nonce: string | undefined) => (nonce ? html.replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`) : html);
 
 /** That page's own markup, built from the dashboard's data, each top-level element straight inside <main> as its styles expect. */
+/** The logo that flies in with the opening is asked for early, but only by a page that will show the opening: once per visit, and never for people who ask for less movement. */
+const FLAG = `try{if(!sessionStorage.getItem("vx:intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.type="image/avif";l.crossOrigin="anonymous";l.href="/art/flaglogo-2027.avif";document.head.append(l)}}catch{}`;
 export async function VxHome({ site }: { site: Site }) {
   const nonce = await scriptCode();
   const { homepage: h, current } = site, data = homeData(site);
@@ -63,7 +65,7 @@ export async function VxHome({ site }: { site: Site }) {
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <link rel="modulepreload" href={M.js} />
     <link rel="modulepreload" href={M.intro} />
-    <link rel="preload" as="fetch" type="image/avif" crossOrigin="anonymous" href="/art/flaglogo-2027.avif" />
+    <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FLAG }} suppressHydrationWarning />
     <link rel="preload" as="image" type="image/avif" href={stills("/art/night-wide.avif")} media="(min-aspect-ratio: 23/20)" />
     <link rel="preload" as="image" type="image/avif" href={stills("/art/night-tall.avif")} media="(max-aspect-ratio: 23/20)" />
     <style nonce={nonce} suppressHydrationWarning>{CSS + CSS_NO_SVH}</style>

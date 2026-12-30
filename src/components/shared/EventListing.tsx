@@ -12,7 +12,7 @@ const HALVES: { grouping: Grouping; href: string; label: string; about: string }
   { grouping: "cultural_non_prime", href: "/non-prime", label: "VITopia Carnival", about: "The informal events around them" },
 ];
 
-export async function EventListing({ params, grouping, title, lead, rasa, extra, after }: { params: Record<string, string | string[] | undefined>; grouping: Grouping | null; title: string; lead?: string; rasa: Rasa; extra?: ReactNode; after?: ReactNode }) {
+export async function EventListing({ params, grouping, title, lead, rasa, extra, after }: { params: Record<string, string | string[] | undefined>; grouping: Grouping | null; title: string; lead?: ReactNode; rasa: Rasa; extra?: ReactNode; after?: ReactNode }) {
   const site = await getSite();
   const { PageHead, EventGrid, Notice } = themeKit(site.theme);
   const all = programmeEvents(site);

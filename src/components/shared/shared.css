@@ -206,3 +206,6 @@ li:nth-child(4n+2) .pcap { --lit: #ffbf50; } li:nth-child(4n+3) .pcap { --lit: #
 
 /* a long press on a picture offers nothing to save (with lib/keep-pictures) */
 .site :is(img, picture, video, canvas) { -webkit-touch-callout: none; -webkit-user-drag: none; } .site :is(a, button, figure):has(img, picture) { -webkit-touch-callout: none; }
+
+/* a line of its own under the name of a page, such as the VITopia Carnival's */
+.site .tagline { display: block; font-size: clamp(1.35rem, 2.6vw, 2rem); line-height: 1.25; font-weight: 700; color: inherit; text-wrap: balance; }
