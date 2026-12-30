@@ -124,7 +124,7 @@ table { width: 100%; border-collapse: collapse; } th, td { text-align: left; pad
 
 /* 3D campus */
 .cload { position: absolute; z-index: 1; inset: 0; max-width: none; display: grid; place-content: center; font-size: 1.4rem; font-weight: 600; text-shadow: 0 2px 12px rgba(10, 22, 38, .9); background: url(/art/campus_wide.webp) 50% 50% / cover #6f86a8; transition: opacity .6s; } .cload.gone { opacity: 0; pointer-events: none; }
-.cload::after { content: ""; width: 220px; height: 6px; margin: 14px auto 0; border-radius: 3px; background: linear-gradient(var(--amber), var(--amber)) 0 0 / calc(var(--p, .03) * 100%) 100% no-repeat #0a1421; transition: background-size .25s; } @media (max-aspect-ratio: 1) { .cload { background-image: url(/art/campus_tall.webp); } }
+.cload::after { content: ""; width: 220px; height: 6px; margin: 14px auto 0; border-radius: 3px; background: linear-gradient(var(--amber), var(--amber)) 0 0 / calc(var(--p, .03) * 100%) 100% no-repeat #0a1421; transition: background-size .25s; } @media (max-aspect-ratio: 1) { .cload { background-image: url(/art/campus_tall.webp); place-content: start center; padding-top: 165px; } }
 .campus { position: relative; height: 100svh; min-height: 520px; overflow: hidden; background: #5aa39c; } main > section.campus { padding: 0 !important; }
 .campus canvas { width: 100%; height: 100%; cursor: grab; }
 .campus { background: #a9b8c4 url(/campus3d/render.webp) center / cover no-repeat; } .lite .campus { background-image: url(/campus3d/render_m.webp); }

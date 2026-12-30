@@ -213,3 +213,8 @@ main a[href^="mailto:"]:not(.contact a) { padding-block: .65rem; }
 .my-dock .dk { display: grid; place-items: center; width: 48px; height: 30px; margin-bottom: 1px; clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%); transition: background-color .25s; } .my-dock .di { width: 25px; height: 25px; transition: transform .25s cubic-bezier(.3, 1.5, .5, 1); }
 .my-dock a[aria-current] .dk { background: var(--primary); color: var(--on-primary, #090b25); --gem: var(--bg); } .my-dock a[aria-current] .k { stroke: var(--primary); } .my-dock a:active .di { transform: scale(.86) rotate(-8deg); }
 .my-top .menu-btn .di { width: 28px; height: 28px; }
+
+/* wide screens: all the days of the schedule in one row */
+@media (min-width: 1000px) { .filters-chips .chips[data-key="day"] { display: flex; flex-wrap: wrap; gap: .4rem; } .filters-chips .chips[data-key="day"] button { flex: 1 1 58px; min-width: 0; max-width: 84px; margin: 0; padding-inline: .2rem; } }
+.site[data-theme="maya"] .page > .merch-teaser { margin-top: clamp(1rem, 3vw, 3rem); }
+.copyright a { display: inline-block; padding-block: .3rem; }

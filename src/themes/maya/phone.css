@@ -41,7 +41,7 @@
 
     /* titles in the middle; the text under them set to both edges, its last line in the middle too. Answers to questions end where they began */
     & .my-head, & .year-block > h2 { text-align: center; } & .my-head { justify-items: center; } & .sheet > h2 { justify-self: center; justify-content: center; text-align: center; }
-    & :is(.my-head p, .sheet > p, .archive-note) { text-align: justify; text-align-last: center; text-wrap: wrap; } & .sheet > :is(p, .btn, .actions, .logo-plate) { justify-self: center; } & .sheet > .actions { justify-content: center; } & .filter-count.filter-count { text-align: center; justify-self: center; } & .qa details p { text-align: justify; }
+    & :is(.sheet > p:not(:has(a)), .archive-note) { text-align: justify; text-align-last: center; text-wrap: wrap; } & .sheet > :is(p, .btn, .actions, .logo-plate) { justify-self: center; } & .sheet > .actions { justify-content: center; } & .filter-count.filter-count { text-align: center; justify-self: center; } & .qa details p { text-align: justify; }
 
     /* event cards: a shorter picture, the facts on one line each, and Men and Women side by side, so the cards of a row are alike */
     & .mcs { gap: 1.9rem; } & .mcs > section { gap: .8rem; } & .mcs > section > header { gap: .1rem; } & .mcs > section > header h3 { font-size: 1.55rem; } & .mcs > section > header p { font-size: .92rem; opacity: .85; }
@@ -83,3 +83,9 @@
 
 /* the radio: in the top bar on wide screens and in the VITopia group of the menu; on phones, where that group is folded, straight in the menu's own list */
 .menu-phone { display: none; } @media (max-width: 760px) { .menu .menu-phone { display: list-item; } .menu .menu-wide { display: none; } .site[data-theme="maya"] .menu-phone .menu-radio { width: 100%; min-height: 48px; padding: 0; text-align: left; font: 700 calc(1.6rem * var(--heading-scale))/1.15 var(--font-body), system-ui, sans-serif; } }
+
+/* phones: a short text under a title stands in the middle, without the wide gaps that filling its lines would leave; a notice stands in the middle too, like the title over it */
+@media (max-width: 760px) {
+  .site[data-theme="maya"] :is(.my-head p, .sheet > p:has(a)) { text-align: center; text-wrap: balance; }
+  .site[data-theme="maya"] .page > .my-notice > div { justify-items: center; text-align: center; } .site[data-theme="maya"] .page > .my-notice p { text-align: center; text-wrap: balance; }
+}

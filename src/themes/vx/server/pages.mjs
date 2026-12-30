@@ -1135,7 +1135,7 @@ var past2026_default = [
 	{
 		"f": "7060",
 		"kind": "show",
-		"cap": "The main stage on the first night, 22 Feb",
+		"cap": "The main stage on day 1, 22 Feb",
 		"alt": "Beams of light over the main stage and a full ground"
 	},
 	{
@@ -1147,7 +1147,7 @@ var past2026_default = [
 	{
 		"f": "9509",
 		"kind": "show",
-		"cap": "First night, 22 Feb",
+		"cap": "Day 1, 22 Feb",
 		"alt": "A singer at the edge of the stage facing thousands of people"
 	},
 	{
@@ -1159,7 +1159,7 @@ var past2026_default = [
 	{
 		"f": "3230",
 		"kind": "show",
-		"cap": "Fire and confetti on the second night, 23 Feb",
+		"cap": "Fire and confetti on day 2, 23 Feb",
 		"alt": "Flames and confetti across the whole main stage"
 	},
 	{
@@ -1177,13 +1177,13 @@ var past2026_default = [
 	{
 		"f": "6699",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "Three dancers in red and white skirts under purple light"
 	},
 	{
 		"f": "7456",
 		"kind": "show",
-		"cap": "The last night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "Fire and confetti over the crowd"
 	},
 	{
@@ -1195,19 +1195,19 @@ var past2026_default = [
 	{
 		"f": "0783",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "A singer and a guitarist in front of a glowing heart"
 	},
 	{
 		"f": "9891",
 		"kind": "show",
-		"cap": "Phone lights on the first night, 22 Feb",
+		"cap": "Phone lights on day 1, 22 Feb",
 		"alt": "Thousands of phone lights in the dark ground"
 	},
 	{
 		"f": "4796",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "Dancers in red and gold on the main stage"
 	},
 	{
@@ -1219,13 +1219,13 @@ var past2026_default = [
 	{
 		"f": "1920",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "Three performers seen from behind, facing a sea of lights"
 	},
 	{
 		"f": "7424",
 		"kind": "show",
-		"cap": "First night, 22 Feb",
+		"cap": "Day 1, 22 Feb",
 		"alt": "The VITopia 2026 logo on the screens behind a singer"
 	},
 	{
@@ -1237,7 +1237,7 @@ var past2026_default = [
 	{
 		"f": "2833",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "A singer in white with dancers in red on both sides"
 	},
 	{
@@ -1249,13 +1249,13 @@ var past2026_default = [
 	{
 		"f": "6683",
 		"kind": "show",
-		"cap": "Fireworks on the first night, 22 Feb",
+		"cap": "Fireworks on day 1, 22 Feb",
 		"alt": "Fireworks above the main stage"
 	},
 	{
 		"f": "4144",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "Three singers in violet light"
 	},
 	{
@@ -1267,13 +1267,13 @@ var past2026_default = [
 	{
 		"f": "6856",
 		"kind": "show",
-		"cap": "First night, 22 Feb",
+		"cap": "Day 1, 22 Feb",
 		"alt": "A band on the main stage under red and white lights"
 	},
 	{
 		"f": "5255",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "Two dancers in silhouette against yellow light"
 	},
 	{
@@ -1285,13 +1285,13 @@ var past2026_default = [
 	{
 		"f": "3509",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "Five musicians seated with guitars in falling confetti"
 	},
 	{
 		"f": "4651",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "A band seen from behind, facing the crowd"
 	},
 	{
@@ -1303,13 +1303,13 @@ var past2026_default = [
 	{
 		"f": "7043",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "Dancers in front of bright white lights"
 	},
 	{
 		"f": "8596",
 		"kind": "show",
-		"cap": "First night, 22 Feb",
+		"cap": "Day 1, 22 Feb",
 		"alt": "A singer in yellow beams in front of a red screen"
 	},
 	{
@@ -1321,19 +1321,19 @@ var past2026_default = [
 	{
 		"f": "2440",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "White smoke columns around the main stage"
 	},
 	{
 		"f": "5940",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "A dancer in a mirrored skirt with a troupe in red"
 	},
 	{
 		"f": "9348",
 		"kind": "show",
-		"cap": "First night, 22 Feb",
+		"cap": "Day 1, 22 Feb",
 		"alt": "A singer in front of red and orange smoke"
 	},
 	{
@@ -1345,13 +1345,13 @@ var past2026_default = [
 	{
 		"f": "1313",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "A band in pastel suits in front of a wall of fire"
 	},
 	{
 		"f": "7087",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "A dance troupe under pink smoke"
 	},
 	{
@@ -1363,61 +1363,61 @@ var past2026_default = [
 	{
 		"f": "0726",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "The crowd in front of the stage and a red heart of lights"
 	},
 	{
 		"f": "4781",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "Dancers in gold with their arms raised"
 	},
 	{
 		"f": "2229",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "Two singers between dancers in silhouette"
 	},
 	{
 		"f": "7721",
 		"kind": "show",
-		"cap": "First night, 22 Feb",
+		"cap": "Day 1, 22 Feb",
 		"alt": "A singer and a violinist in blue beams"
 	},
 	{
 		"f": "1434",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "A singer in white with open arms"
 	},
 	{
 		"f": "5356",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "Two dancers in the same high kick"
 	},
 	{
 		"f": "9241",
 		"kind": "show",
-		"cap": "First night, 22 Feb",
+		"cap": "Day 1, 22 Feb",
 		"alt": "A singer in blue light with palm trees on the screens"
 	},
 	{
 		"f": "6608",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "A dancer in red and white in front of a blue screen"
 	},
 	{
 		"f": "1208",
 		"kind": "show",
-		"cap": "Second night, 23 Feb",
+		"cap": "Day 2, 23 Feb",
 		"alt": "A band on stage taking a picture with the crowd"
 	},
 	{
 		"f": "5272",
 		"kind": "show",
-		"cap": "Third night, 24 Feb",
+		"cap": "Day 3, 24 Feb",
 		"alt": "Two dancers in red against yellow light"
 	}
 ];
