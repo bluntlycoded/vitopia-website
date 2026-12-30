@@ -38,3 +38,6 @@
 @media (max-width: 339px) { .mc-list { grid-template-columns: minmax(0, 1fr); } .mc { grid-column: auto; } }
 @media (prefers-reduced-motion: reduce) { .mc, .mc-art > canvas { transition: none; } .mc:hover { translate: none; } }
 html[data-mode="light"] [data-theme="maya"] .mc-art { --ink: #F1ECFF !important; --bg: #0a0a26 !important; --primary: #EBC36B !important; --secondary: #642BFF !important; --accent: #00E5D4 !important; --highlight: #D946EF !important; }
+
+/* phones: the row of categories fades out at the edge, so a half-seen name reads as "there is more", and its end scrolls clear of the fade */
+@media (max-width: 700px) { .mc-jump { scroll-snap-type: x proximity; scroll-padding-inline: var(--pad); padding-right: 52px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000); } .mc-jump a { scroll-snap-align: start; } }

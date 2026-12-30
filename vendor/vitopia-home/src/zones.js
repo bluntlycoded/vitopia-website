@@ -17,7 +17,7 @@ const rupees = n => '₹' + n.toLocaleString('en-IN');
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const head = t => `<div class="rule"><h2>${t}</h2></div>`;
 const hero = (h, p, btns = '') => `<section class="hero zhero"><div class="htext"><h1>${h}</h1><p>${p}</p>${btns ? `<div class="btns">${btns}</div>` : ''}</div></section>`;
-const out = (href, label, cls = '') => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener">${label}</a>`;
+const out = (href, label, cls = '') => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
 // ---------- every event in one list
 const ICONS = {
@@ -42,7 +42,7 @@ const card = (e, i = 0) => `<li class="xcard" data-id="${e.id}" data-side="${e.s
   <div class="xt"><small>${e.cat}</small><h3>${e.name}</h3><p>${e.open === 'Everyone' ? 'Open to all' : e.open} · ${e.squad}</p></div>
   <dl>${e.fee ? `<div><dt>Fee (2026)</dt><dd>${rupees(e.fee)}</dd></div>` : ''}<div><dt>Dates (2026)</dt><dd>${e.dates}</dd></div></dl>
   <div class="xact"><button type="button" class="xsave" data-save="${e.id}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/></svg><span>Save</span></button>
-  <a class="xreg" href="${D.LINKS.internal}" target="_blank" rel="noopener" aria-label="Register for ${e.name}">Register <b aria-hidden="true">↗</b></a></div></li>`;
+  <a class="xreg" href="${D.LINKS.internal}" target="_blank" rel="noopener noreferrer" aria-label="Register for ${e.name}">Register <b aria-hidden="true">↗</b></a></div></li>`;
 
 const seg = (label, key, opts) => `<div class="xseg" role="group" aria-label="${label}">${opts.map(([v, t], i) => `<button type="button" data-${key}="${v}" aria-pressed="${!i}">${t}</button>`).join('')}</div>`;
 export const explorer = (side = 'all', title = 'Find your event') => `<section class="wrap explorer" id="explore" data-explore="${side}">${head(title)}
@@ -68,7 +68,7 @@ export const stages = () => `<section class="stages" id="categories" style="--n:
     <div class="svis"><div class="sart" style="${crop(g.art, 4 / 3)}"></div><div class="sbeam" aria-hidden="true"><i></i><i></i></div><div class="sarch" aria-hidden="true">${fig(g.fig)}</div><div class="sfloor" aria-hidden="true"></div></div>
     <div class="stx"><small>${String(i + 1).padStart(2, '0')} / ${String(D.STAGE.length).padStart(2, '0')} · ${g.note}</small><h2>${g.title}</h2><p class="sbl">${g.blurb}</p>
       <ul>${g.rows.map(([n, e, d]) => `<li><b>${n}</b><span>${e}</span><i>${d}</i></li>`).join('')}</ul>
-      <div class="btns"><a class="btn" href="${D.LINKS.internal}" target="_blank" rel="noopener">Register</a><a class="btn ghost" href="/events">All events</a></div></div></article>`).join('')}</div>
+      <div class="btns"><a class="btn" href="${D.LINKS.internal}" target="_blank" rel="noopener noreferrer">Register</a><a class="btn ghost" href="/events">All events</a></div></div></article>`).join('')}</div>
   <div class="sdots" aria-hidden="true">${D.STAGE.map((g, i) => `<i data-dot="${i}"><span>${g.title}</span></i>`).join('')}</div></div></section>
 <p class="wrap note">Categories and dates are from the 2026 edition (culturals ran from 17 February). 2027 slots are still to be published.</p>`;
 
@@ -95,14 +95,14 @@ const schedule = () => hero('Schedule', `${D.DATES}. All times are in Indian Sta
 
 const lineup = h => `<div class="lyear" data-rise><h2 class="ly">VITopia ${h.year}</h2><p class="lsub">${h.text}</p>
   ${h.nights.map(([d, acts]) => `<h3 class="lday">✦ ${d}</h3><ul class="lnames">${acts.map(([n, r], k) => `<li class="${k ? '' : 'top'}"><b>${n}</b><span>${r}</span></li>`).join('')}</ul>`).join('')}
-  <a class="lsite" href="${h.href}" target="_blank" rel="noopener">Visit the ${h.year} festival site ↗</a></div>`;
+  <a class="lsite" href="${h.href}" target="_blank" rel="noopener noreferrer">Visit the ${h.year} festival site ↗</a></div>`;
 const artists = () => hero('Artists', 'VITopia 2027 line-up: coming soon. Until then, here is who played before.', '<a class="btn" href="#past">Past line-ups</a><a class="btn ghost" href="/stage#nights">The pro-show nights</a>')
   + `<section class="wrap lineups2"><div class="lyear soon2"><h2 class="ly">VITopia 2027</h2><p class="lbig">Line-up coming soon</p><p class="lsub">Artists will be announced here. ${D.SHOWS.length} pro-show nights, ${D.DATES}.</p></div>
   <div id="past">${D.HISTORY.map(lineup).join('')}</div></section>`;
 
 const editionsPage = () => hero('Previous editions', 'Four festivals, from P. V. Sindhu at the sports meet to three nights with Darshan Raval.', '<a class="btn" href="#years">The years</a><a class="btn ghost" href="/artists">All artists</a>')
   + `<section class="wrap" id="years">${head('The years')}${editions('ped')}</section>
-  <section class="wrap"><ol class="tline big">${D.HISTORY.map((h, i) => `<li data-rise style="--i:${i}"><time>${h.year}</time><b>VITopia ${h.year}</b><span>${h.text}</span><a href="${h.href}" target="_blank" rel="noopener">Visit the ${h.year} site ↗</a></li>`).join('')}</ol></section>`;
+  <section class="wrap"><ol class="tline big">${D.HISTORY.map((h, i) => `<li data-rise style="--i:${i}"><time>${h.year}</time><b>VITopia ${h.year}</b><span>${h.text}</span><a href="${h.href}" target="_blank" rel="noopener noreferrer">Visit the ${h.year} site ↗</a></li>`).join('')}</ol></section>`;
 
 const faqs = () => hero('FAQs', 'Answers to what people ask before they come.', '<a class="btn" href="/contact">Ask us something else</a>')
   + `<section class="wrap faq fgroups">${[['General', [0, 1]], ['Registration', [2, 3, 5]], ['Events', [6]], ['Stay and travel', [4, 7]]].map(([g, ix]) => `<h2>${g}</h2><div>${ix.filter(i => D.FAQ[i]).map(i => `<details><summary><i>${String(i + 1).padStart(2, '0')}</i>${D.FAQ[i][0]}</summary><p>${D.FAQ[i][1]}</p></details>`).join('')}</div>`).join('')}

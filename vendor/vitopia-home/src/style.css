@@ -129,7 +129,7 @@ table { width: 100%; border-collapse: collapse; } th, td { text-align: left; pad
 .campus canvas { width: 100%; height: 100%; cursor: grab; }
 .campus { background: #a9b8c4 url(/campus3d/render.webp) center / cover no-repeat; } .lite .campus { background-image: url(/campus3d/render_m.webp); }
 .btag { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .3s; white-space: nowrap; font-size: .8rem; font-weight: 650; padding: 3px 9px; border-radius: 7px; background: #121921; color: #fff8ea; border: 1px solid rgba(255, 255, 255, .22); } .btag.on { visibility: visible; opacity: 1; } .campus canvas:active { cursor: grabbing; }
-.ctext { position: absolute; left: max(26px, calc(50% - 860px)); top: 128px; pointer-events: none; text-shadow: 0 2px 10px rgba(13, 28, 47, .75); } .ctext h1 { font-size: clamp(2rem, 3.4vw, 3.2rem); } .ctext p { margin-top: 8px; font-size: 1.1rem; max-width: 34ch; }
+.ctext { position: absolute; left: max(26px, calc(50% - 860px)); top: 128px; pointer-events: none; text-shadow: 0 2px 10px rgba(13, 28, 47, .75); } .ctext h2 { font-size: clamp(2rem, 3.4vw, 3.2rem); } .ctext p { margin-top: 8px; font-size: 1.1rem; max-width: 34ch; }
 .campus::before { content: ""; position: absolute; z-index: 1; inset: 0 auto auto 0; width: min(760px, 100%); height: 340px; pointer-events: none; background: none; }
 .ctext, .flag, .stops { z-index: 2; }
 .flag { position: absolute; left: 0; top: 0; visibility: hidden; text-decoration: none; white-space: nowrap; font-weight: 650; text-transform: uppercase; padding: 7px 14px; border-radius: 9px; background: #182535; border: 2px solid var(--ac); translate: -50% -100%; } .flag.on { visibility: visible; } .flag:hover { background: #314969; }
@@ -628,7 +628,7 @@ html.light .nav .brand, html.light .nav .uni { background: transparent; }
 
 /* no shading over the paintings: the hero words carry their own shadow instead */
 .zhero .htext p, .ctext p { text-shadow: 0 2px 4px #05090f, 0 0 18px #05090f, 0 0 2px #05090f; }
-.zhero .htext h1, .ctext h1 { text-shadow: none; filter: drop-shadow(0 2px 2px #05090f) drop-shadow(0 0 10px #05090f); }
+.zhero .htext h1, .ctext h2 { text-shadow: none; filter: drop-shadow(0 2px 2px #05090f) drop-shadow(0 0 10px #05090f); }
 html:not(.light) .nav .brand img, html:not(.light) .nav .uni img { filter: drop-shadow(0 1px 1px #05090f) drop-shadow(0 0 8px #05090f); }
 
 /* phones held upright: the first screen fills the space between the bar at the top and the one at the bottom */
@@ -720,3 +720,5 @@ html.light .touch.touch * { text-shadow: none !important; }
 
 /* on this computer only: the ten looks of the people side by side (main.js, ?people=1) */
 .ptrial { position: fixed; z-index: 60; left: 50%; top: 84px; translate: -50% 0; display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: #11182c; } .ptrial a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff4df; font: 700 14px/1 sans-serif; text-decoration: none; } .ptrial a[aria-current] { background: #ffbf50; color: #11182c; }
+/* the way out of the walk while it is still loading: walk.css, with the look of its own button, comes only with the walk */
+.campus > .wquit { position: absolute; z-index: 70; top: clamp(10px, 2.4vmin, 22px); right: clamp(10px, 2.4vmin, 22px); min-height: 46px; padding: 0 16px; border: 2px solid #101720; border-radius: 23px; background: #ffb43c; color: #101720; font-weight: 700; } .campus > .wquit:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

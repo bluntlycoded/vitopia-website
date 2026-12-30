@@ -68,7 +68,7 @@ export async function VxHome({ site }: { site: Site }) {
     <style nonce={nonce} suppressHydrationWarning>{CSS + CSS_NO_SVH}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(stills(M.before), nonce) }} suppressHydrationWarning />
     <script nonce={nonce} dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
-    <main id="page" tabIndex={-1} data-ssr="" data-people={PEOPLE} suppressHydrationWarning>
+    <main id="page" role="region" aria-label="VITopia home page" tabIndex={-1} data-ssr="" data-people={PEOPLE} suppressHydrationWarning>
       {parts.flatMap((s, i) => {
         if (hasClass(s, "guest")) return [ours.merch];   // the merchandise stands in the place of their guest teaser
         const el = createElement(s.tag, { key: i, ...s.props, suppressHydrationWarning: true, dangerouslySetInnerHTML: { __html: s.html } });
@@ -219,11 +219,14 @@ export async function VxCampus({ site }: { site: Site }) {
   return <>
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <style nonce={nonce} suppressHydrationWarning>{`#nav,.nav,footer,#foot,.marquee,#song,.siderail,.socials,.radio,.totop,.mode,#intro,.intro,.skip,.note.camp,.note.cfact{display:none!important}
-html,body{background:#0b1622!important}main#page{padding:0!important;margin:0!important}.campus{height:100svh!important;min-height:0!important}
+html,body{background:#0b1622!important}#page{padding:0!important;margin:0!important}#page>section.campus{padding:0!important}html,body{overflow:hidden!important}.campus{height:100svh!important;min-height:0!important}
+/* the places stand in rows of whole names: none is cut off at the edge */.stops{align-items:flex-end;justify-content:center;width:calc(100% - 24px);max-width:none}.stops>.cside{flex:none}.stops>div:first-child{flex:0 1 auto;flex-wrap:wrap;justify-content:center;overflow:visible;padding-right:6px!important;-webkit-mask:none!important;mask:none!important}
+@media (min-width:641px) and (max-width:1580px){.stops>div:first-child button{padding:0 11px;font-size:.92rem}}
+@media (max-width:640px){.stops{align-items:stretch}.stops>div:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.stops>div:first-child button{min-width:0;padding:0 4px;font-size:.8rem;line-height:1.1;white-space:normal}}
 /* no top bar in this frame: the words start at its top. The line about each place stands under the map, on the page itself (CampusPlace.tsx) */.ctext{top:22px!important}
-/* small phones, and phones held sideways: smaller words, so they stay clear of the buttons and the picture */@media (max-height:430px){.ctext{top:14px!important;left:18px;right:14px}.ctext :is(h1,p){width:fit-content}.ctext h1{font-size:1.5rem}.ctext p{margin-top:4px;font-size:.9rem;line-height:1.35;max-width:none}}`}</style>
+/* small phones, and phones held sideways: smaller words, so they stay clear of the buttons and the picture */@media (max-height:430px){.ctext{top:14px!important;left:18px;right:14px}.ctext :is(h2,p){width:fit-content}.ctext h2{font-size:1.5rem}.ctext p{margin-top:4px;font-size:.9rem;line-height:1.35;max-width:none}}`}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(stills(M.before), nonce) }} suppressHydrationWarning />
-    <main id="page" tabIndex={-1} aria-label="The campus in 3D" suppressHydrationWarning />
+    <section id="page" tabIndex={-1} aria-label="The campus in 3D" suppressHydrationWarning />
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: keepWhole(M.after) }} suppressHydrationWarning />
     <script type="application/json" id="vx-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
     <Haptics />

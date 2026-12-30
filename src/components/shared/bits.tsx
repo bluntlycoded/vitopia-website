@@ -25,7 +25,7 @@ export function Photo({ media, sizes, priority = false, className }: { media: Me
 export function RegisterLink({ site, event, reg, className = "btn" }: { site: Site; event?: FestEvent; reg?: Registration; className?: string }) {
   const r = reg ?? registrationFor(site, event);
   if (r.state !== "open") return <span className={`${className} btn-off`} data-state={r.state}>{r.label}</span>;
-  return <a className={className} href={`/go/register${event ? `/${event.slug}` : ""}${site.preview ? "?preview" : ""}`} rel="nofollow noopener" target="_blank">Register on the Events Portal<span className="sr-only"> (opens in a new tab)</span></a>;
+  return <a className={className} href={`/go/register${event ? `/${event.slug}` : ""}${site.preview ? "?preview" : ""}`} rel="nofollow noopener" referrerPolicy="same-origin" target="_blank">Register on the Events Portal<span className="sr-only"> (opens in a new tab)</span></a>;
 }
 export function EventFacts({ site, event }: { site: Site; event: FestEvent }) {
   const old = editionOf(site, event.edition_id);
@@ -47,7 +47,7 @@ export function EventBody({ site, event }: { site: Site; event: FestEvent }) {
     {event.summary && <p className="lead">{event.summary}</p>}
     <Paragraphs text={event.description} />
     {event.rules && <><h2>Rules</h2><Paragraphs text={event.rules} /></>}
-    {site.general.rulebookUrl && <p><a href={site.general.rulebookUrl} target="_blank" rel="noopener">Open the official rule book (PDF)</a></p>}
+    {site.general.rulebookUrl && <p><a href={site.general.rulebookUrl} target="_blank" rel="noopener noreferrer">Open the official rule book (PDF)</a></p>}
   </>;
 }
 export const related = (site: Site, event: FestEvent) => site.events.filter((e) => e.category_id === event.category_id && e.edition_id === event.edition_id && e.id !== event.id).slice(0, 3);
@@ -63,5 +63,5 @@ export function VitopiaLogo({ className = "", priority = false }: { className?: 
 /** The year follows the current edition, so it moves on by itself when the next one is set. */
 export const Copyright = ({ site }: { site: Site }) => <p className="copyright">© {site.current?.year ?? site.programme?.year} VITopia, VIT-AP University. All rights reserved. <SiteLink href="/privacy">Privacy</SiteLink></p>;
 export function UniversityLogo({ site, className = "" }: { site: Site; className?: string }) {
-  return <a href={site.general.universityUrl} target="_blank" rel="noopener" className={`logo-plate ${className}`}><Image src="/brand/vitap-university.webp" alt="VIT-AP University" width={1000} height={267} sizes="200px" /></a>;
+  return <a href={site.general.universityUrl} target="_blank" rel="noopener noreferrer" className={`logo-plate ${className}`}><Image src="/brand/vitap-university.webp" alt="VIT-AP University" width={1000} height={267} sizes="200px" /></a>;
 }

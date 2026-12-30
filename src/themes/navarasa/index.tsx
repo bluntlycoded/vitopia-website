@@ -122,7 +122,7 @@ const Gallery: ThemeKit["Gallery"] = ({ site, items }) => (
   <ul className="nr-gallery">{items.map((g) => { const m = mediaOf(site, g.media_id); return m && <li key={g.id}><figure><Photo media={m} sizes="(max-width: 640px) 100vw, 33vw" /><figcaption>{[g.caption || m.alt, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")}</figcaption></figure></li>; })}</ul>
 );
 const Sponsors: ThemeKit["Sponsors"] = ({ site, sponsors }) => (
-  <ul className="nr-sponsors">{sponsors.map((s) => { const m = mediaOf(site, s.logo_id); return <li key={s.id} data-tier={s.tier}><a href={s.url || undefined} target="_blank" rel="noopener sponsored">{m ? <Photo media={m} sizes="220px" /> : <strong>{s.name}</strong>}<span>{s.tier} partner</span></a></li>; })}</ul>
+  <ul className="nr-sponsors">{sponsors.map((s) => { const m = mediaOf(site, s.logo_id); return <li key={s.id} data-tier={s.tier}><a href={s.url || undefined} target="_blank" rel="noopener noreferrer sponsored">{m ? <Photo media={m} sizes="220px" /> : <strong>{s.name}</strong>}<span>{s.tier} partner</span></a></li>; })}</ul>
 );
 const Editions: ThemeKit["Editions"] = ({ editions }) => (
   <ol className="nr-editions">{editions.map((e, i) => <li key={e.id}><SiteLink href={`/editions/${e.slug}`} style={{ "--c": RASAS[(i * 2 + 1) % 9]!.shade } as React.CSSProperties}><b>{e.year}</b><span className="sr-only">{e.name}</span><p>{e.highlights.split("\n").slice(0, 3).join(", ")}</p></SiteLink></li>)}</ol>

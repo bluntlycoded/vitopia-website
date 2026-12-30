@@ -256,7 +256,7 @@ function Close({ d, list, place, play, full, go, pick }: { d: Design; list: Desi
   const letGo = () => { const v = s.current; if (!v.held) return; v.held = false; v.lean = 0; v.to = rest(v.turn, GLIDE); setBack(Math.cos(v.to - TILT) < 0); };
   const step = (n: number) => { const next = list[(at + n + list.length) % list.length]!, v = s.current; v.to = v.turn.at = home(next) + TILT; v.turn.speed = 0; setBack(!!next.back); go(next.id); };
   return <Sheet label={capital(named(d))} close={() => go(null)} className="vt-close">
-    {whole || sent ? <a className="vt-sent" href={picture} target="_blank" rel="noopener" aria-label={`${capital(named(d))}, ${part && !sent ? `only the ${KIND[d.kind].one} part of the picture` : "the picture as it was sent"}. Open it in full size`}>
+    {whole || sent ? <a className="vt-sent" href={picture} target="_blank" rel="noopener noreferrer" aria-label={`${capital(named(d))}, ${part && !sent ? `only the ${KIND[d.kind].one} part of the picture` : "the picture as it was sent"}. Open it in full size`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- resized by the site itself */}
       <img key={picture} src={pictureUrl(picture, CLOSE)} alt="" /></a> : <div className="vt-turn" role="img" aria-label={`${capital(named(d))}, ${back ? "back" : "front"}`} onPointerDown={(e) => { const v = s.current; v.held = true; v.to = v.turn.at; v.x = e.clientX; v.y = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const v = s.current; if (!v.held) return; v.to += (e.clientX - v.x) * 0.011; v.lean = Math.max(-0.5, Math.min(0.5, v.lean + (e.clientY - v.y) * 0.004)); v.x = e.clientX; v.y = e.clientY; }} onPointerUp={letGo} onPointerCancel={letGo}>
@@ -273,7 +273,7 @@ function Gate({ board, kind, me, base, bad }: { board: Board; kind: Kind; me: Me
     {board.ready ? <><p>Use your @vitap.ac.in or @vitapstudent.ac.in Google account. You sign in once for both votes, and vote once in each.</p>
       {bad && <p className="vt-bad" role="alert">{bad}</p>}
       <a className="vt-b" href={`${base}/google`}>Continue with Google</a></> : <p>Voting is not switched on yet.</p>}
-    {me.privacy && <p className="vt-fine"><a href={me.privacy} target="_blank" rel="noopener">What we keep about you</a></p>}</section>;
+    {me.privacy && <p className="vt-fine"><a href={me.privacy} target="_blank" rel="noopener noreferrer">What we keep about you</a></p>}</section>;
 }
 const Waiting = () => <ol className="vt-spots" aria-hidden>{[1, 2, 3].map((n) => <li key={n} data-place={n} data-lit><span className="vt-beam" /><span className="vt-pool" /><span className="vt-spot"><span className="vt-ghost"><span>?</span></span></span><span className="vt-tag"><b>{PLACES[n - 1]}</b></span></li>)}</ol>;
 

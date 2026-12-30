@@ -1,18 +1,12 @@
-/* The bottom bar's five places (Dock.tsx). On phones the middle one also holds Home, waiting below the screen: on every page but the home page it stands there, the open page's tab sinks, and the tabs between that one and the middle move over by a place. What waits is out of reach of the keyboard too. */
-.dock-slot { display: contents; } .my-dock .dock-home { display: none; }
+/* The bottom bar's five places (Dock.tsx), the same on every page. On phones the place of the open page rises out of the bar as a gold circle; the others stay in it. */
 @media (max-width: 760px) {
-  .my-dock .dock-slot { display: grid; flex: 1 1 0; min-width: 0; } .my-dock.my-dock .dock-slot > a { grid-area: 1 / 1; min-width: 0; white-space: nowrap; }
-  .my-dock.my-dock .dock-slot > a { transition: transform .44s .12s cubic-bezier(.25, 1.4, .45, 1), opacity .14s .12s linear, visibility 0s; }
-  .my-dock.my-dock .dock-slot > .dock-home, .my-dock.my-dock .dock-slot[data-out] > a:not(.dock-home) { opacity: 0; visibility: hidden; transform: translateY(100px); transition: transform .28s ease-in, opacity .14s .14s linear, visibility 0s .28s; }
-  .my-dock.my-dock .dock-slot > .dock-home { display: grid; }
-  .my-dock.my-dock .dock-slot[data-move="left"] > a:not(.dock-home) { transform: translateX(-100%); } .my-dock.my-dock .dock-slot[data-move="right"] > a:not(.dock-home) { transform: translateX(100%); }
-  .my-dock.my-dock .dock-slot[data-home] > .dock-home { opacity: 1; visibility: inherit; transform: none; transition: transform .44s .12s cubic-bezier(.25, 1.4, .45, 1), opacity .14s .12s linear, visibility 0s; }
-  .my-dock .dock-home i { display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; margin-top: -24px; border-radius: 50%; background: var(--primary); color: var(--bg); box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--primary); }
-  .my-dock .dock-home:focus-visible { outline: none; } .my-dock .dock-home:focus-visible i { outline: 3px solid var(--text, currentColor); outline-offset: 6px; }
+  .my-dock.my-dock a { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+  .my-dock.my-dock a .dk { transition: margin .3s cubic-bezier(.25, 1.4, .45, 1), background-color .2s; }
+  .my-dock.my-dock a[aria-current] .dk { box-sizing: border-box; width: 44px; height: 44px; margin-top: -24px; clip-path: none; border-radius: 50%; background: var(--primary); color: var(--bg); box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--primary); }
 }
-/* Home stands above the bar: on narrow phones the opened song pill would reach it, so the song keeps a little higher */
-@media (max-width: 374px) { .site:has(.dock-slot[data-home]) .vx-song { bottom: calc(var(--bar-h, calc(52px + .4rem)) + env(safe-area-inset-bottom) + 1.55rem); } }
-@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .my-dock.my-dock .dock-slot > a, .my-dock.my-dock .dock-slot > .dock-home, .my-dock.my-dock .dock-slot[data-out] > a:not(.dock-home), .my-dock.my-dock .dock-slot[data-home] > .dock-home { transition: none; } }
+/* the raised place stands above the bar: on narrow phones the opened song pill would reach it, so the song keeps a little higher */
+@media (max-width: 374px) { .site:has(.my-dock [aria-current]) .vx-song { bottom: calc(var(--bar-h, calc(52px + .4rem)) + env(safe-area-inset-bottom) + 1.55rem); } }
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .my-dock.my-dock a .dk { transition: none; } }
 
 /* The song pill, the same on phones and on wide screens: a small record (song_label.webp is cut from song_disc.webp), its name, and a gold Play or Pause behind a slanted gold line. How it opens, tucks and follows a finger on phones is in vx/stage.css; on wide screens it stands open (below). */
 [data-theme="maya"] .vx-song.vx-song { background: #11182c; border: 1.5px solid #ffbf50; box-shadow: 0 6px 16px #0009; color: #fff4df; }

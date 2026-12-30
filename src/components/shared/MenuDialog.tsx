@@ -20,7 +20,7 @@ export function MenuDialog({ children, label = "Menu", icon, decoration }: { chi
     <>
       <button type="button" className="menu-btn" aria-haspopup="dialog" onClick={() => ref.current?.showModal()}>{icon ?? <Menu size={22} aria-hidden />}<span>{label}</span></button>
       <dialog ref={ref} className="menu" aria-label="Site navigation" data-lenis-prevent onCancel={(e) => { e.preventDefault(); shut(); }} onClick={(e) => { if (e.target === ref.current || (e.target as HTMLElement).closest("a, [data-close-menu]")) shut(); }}>
-        {decoration}
+        {decoration && <div className="menu-deco" aria-hidden>{decoration}</div>}
         <button type="button" className="menu-close" onClick={shut}><X size={24} aria-hidden /><span>Close</span></button>
         <div className="menu-body">{children}</div>
       </dialog>

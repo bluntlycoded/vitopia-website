@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const { general, preview } = await getSite(), path = (await headers()).get("x-vitopia-path");
   // absolute: the root layout would add the site's name a second time. The canonical address joins the copies of a page (other domains, filtered lists) into one
-  return { title: { absolute: `${general.siteName}, VIT-AP University`, template: `%s | ${general.siteName}` }, ...(path && { alternates: { canonical: path } }), description: general.seoDescription, openGraph: { siteName: general.siteName, type: "website", locale: "en_IN" }, twitter: { card: "summary_large_image" }, ...(preview && { robots: { index: false } }) };
+  return { title: { absolute: `${general.siteName}, VIT-AP University`, template: `%s | ${general.siteName}` }, ...(path && { alternates: { canonical: path } }), description: general.seoDescription, openGraph: { siteName: general.siteName, type: "website", locale: "en_IN", ...(path && { url: path }) }, twitter: { card: "summary_large_image" }, ...(preview && { robots: { index: false } }) };
 }
 export async function generateViewport(): Promise<Viewport> {
   const s = await getSite();

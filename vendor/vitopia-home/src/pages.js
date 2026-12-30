@@ -35,7 +35,7 @@ const zoneHero = (key, extra = '') => `<section class="hero zhero"><div class="h
 
 const home = () => `
 <section class="hero home" id="hero">
-  <h1 class="skytitle">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
+  <h1 class="skytitle" aria-level="2">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
   <p class="skysay" id="countdown" data-count="short" role="timer">--D : --H : --M</p>
 </section>
 <section class="wrap about" id="about" aria-labelledby="abouth">${head('<span id="abouth">About VITopia</span>')}
@@ -72,7 +72,7 @@ const board = (groups, cols, row) => groups.map(g => `
 const bill = () => `<ol class="bill soon">${D.SHOWS.map((s, i) => `<li style="--i:${i}"><span>${s.day}<i>${s.date}, ${s.time}</i></span><div class="q" aria-hidden="true">?</div><h3>${s.name}</h3><p>${s.genre}</p></li>`).join('')}</ol><p class="note">${D.SHOWS_NOTE}</p>`;
 const cta = (title, text, btns) => `<section class="cta"><div class="wrap"><h2>${title}</h2><p>${text}</p><div class="btns">${btns}</div></div></section>`;
 const onward = k => `<section class="wrap onward">${head('Next zone')}<div class="zgrid two">${zoneCards(k)}</div></section>`;
-const out = (href, label, cls = '') => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener">${label}</a>`;
+const out = (href, label, cls = '') => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
 const sports = () => zoneHero('sports', `<div class="btns"><a class="btn" href="#book">Book sports passes</a>${out(D.LINKS.rules, 'Rule book (PDF)', 'ghost')}</div>`)
   + sportsTop() + explorer('sports', 'Every sport')
@@ -88,8 +88,8 @@ const vasudaikam = () => zoneHero('vasudaikam', `<div class="btns"><a class="btn
   + rallyPage() + vasuMore() + onward('vasudaikam');
 
 const passes = () => `<section class="hero zhero"><div class="htext"><h1>Passes</h1><p>Register on the VIT-AP events portal, then make a pass to share.</p></div></section>
-<section class="wrap doors"><a href="${D.LINKS.internal}" target="_blank" rel="noopener"><h2>VIT-AP students</h2><p>For everyone enrolled on the Amaravati campus.</p><b>Open the portal</b></a>
-  <a href="${D.LINKS.external}" target="_blank" rel="noopener"><h2>Other colleges</h2><p>Register as an external participant.</p><b>Open the portal</b></a></section>
+<section class="wrap doors"><a href="${D.LINKS.internal}" target="_blank" rel="noopener noreferrer"><h2>VIT-AP students</h2><p>For everyone enrolled on the Amaravati campus.</p><b>Open the portal</b></a>
+  <a href="${D.LINKS.external}" target="_blank" rel="noopener noreferrer"><h2>Other colleges</h2><p>Register as an external participant.</p><b>Open the portal</b></a></section>
 <section class="wrap">${head('How registration works')}<ol class="howto">${D.STEPS.map(([t, x]) => `<li><b>${t}</b><span>${x}</span></li>`).join('')}</ol>
   <p class="note">This website never takes payments and never asks for your university login.</p></section>
 <section class="wrap maker"><div><h2>Make your pass</h2><p>It is drawn on this device and nothing is sent anywhere. It is a keepsake: entry is by portal registration.</p>
@@ -127,7 +127,7 @@ const partnerTrain = () => {
   const cars = (D.SPONSORS.length ? D.SPONSORS : D.OPEN_SLOTS.map(tier => ({ tier, open: true }))).map((s, i) => {
     const body = s.logo ? `<img src="${esc(s.logo)}" alt="${esc(s.name)}" loading="lazy">` : `<b>${esc(s.open ? 'Your brand here' : s.name)}</b>`;
     const href = s.open ? '#partner' : s.url;
-    return `<li class="car${s.open ? ' open' : ''}" style="--i:${i}">${href ? `<a href="${esc(href)}"${s.open ? '' : ' target="_blank" rel="noopener"'}>` : '<div>'}<span>${esc(s.tier || 'Partner')}</span>${body}${href ? '</a>' : '</div>'}<i class="wl"></i><i class="wr"></i></li>`;
+    return `<li class="car${s.open ? ' open' : ''}" style="--i:${i}">${href ? `<a href="${esc(href)}"${s.open ? '' : ' target="_blank" rel="noopener noreferrer"'}>` : '<div>'}<span>${esc(s.tier || 'Partner')}</span>${body}${href ? '</a>' : '</div>'}<i class="wl"></i><i class="wr"></i></li>`;
   }).join('');
   const engine = '<li class="engine" aria-hidden="true"><div><span>VITopia</span><b>Express</b></div><i class="wl"></i><i class="wr"></i></li>';
   const set = hidden => `<ul class="cars"${hidden ? ' aria-hidden="true" inert' : ' aria-label="Partners"'}>${engine}${cars}</ul>`;
@@ -157,11 +157,11 @@ const contact = () => `<section class="hero zhero"><div class="htext"><h1>Contac
 <section class="wrap maker msg"><div><h2>Send a message</h2><p>This opens your email app with the message filled in.</p></div><form id="mail"><label for="ms">Subject</label><select id="ms" name="subject"><option>General question</option><option>Registration issue</option><option>Sponsorship</option><option>Technical support</option></select><label for="mb">Message</label><textarea id="mb" name="body" rows="5" required></textarea><button class="btn">Write the email</button></form></section>`;
 
 const campus = () => `<section class="campus"><canvas id="campus" role="img" aria-label="A 3D model of the whole VIT-AP campus in morning sun, built from map data. Drag to look around."></canvas>
-  <p class="cload" role="status">Loading the campus</p><div class="ctext"><h1>The campus in 3D</h1><p><span class="nw">Drag to look around.</span> <span class="nw">Pick a place to fly there.</span></p></div>
+  <p class="cload" role="status">Loading the campus</p><div class="ctext"><h2>The campus in 3D</h2><p><span class="nw">Drag to look around.</span> <span class="nw">Pick a place to fly there.</span></p></div>
   ${['sports', 'stage', 'vasudaikam'].map(k => `<a class="flag" href="${Z[k].path}" data-flag="${k}" style="--ac:${Z[k].accent}">${Z[k].name}</a>`).join('')}
   <div class="stops"><div role="group" aria-label="Fly to">${Object.entries(STOPS).map(([k, n]) => `<button type="button" data-stop="${k}" aria-pressed="${k === 'overview'}">${n}</button>`).join('')}</div><div class="cside"><div><button type="button" class="cwalk" data-walk><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4M8 22l2.5-6L9 12.5V8.5l4-1.5 2 3.5 3 1M12.5 14l2.5 3 1 5M9 8.5 6.500 10 6 13"/></svg>Walk the campus</button></div><div role="group" aria-label="Zoom"><button type="button" data-zoom=".75" aria-label="Zoom in">+</button><button type="button" data-zoom="1.33" aria-label="Zoom out">−</button></div></div></div></section>
 <p class="wrap note cfact" aria-live="polite">${keep(D.PLACES.overview)}</p>
-<p class="wrap note camp">Modelled in Blender from OpenStreetMap footprints, roads and courts (© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL) and checked against Google Earth imagery. Heights follow mapped floor counts; where none is mapped they are estimated. The stage, crowd, rally, gate and cars are illustrative. People: Microsoft Rocketbox. Trees: EZ-Tree. Sky and ground textures: Poly Haven. <a href="${D.LINKS.map}" target="_blank" rel="noopener">Directions on Google Maps</a></p>`;
+<p class="wrap note camp">Modelled in Blender from OpenStreetMap footprints, roads and courts (© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, ODbL) and checked against Google Earth imagery. Heights follow mapped floor counts; where none is mapped they are estimated. The stage, crowd, rally, gate and cars are illustrative. People: Microsoft Rocketbox. Trees: EZ-Tree. Sky and ground textures: Poly Haven. <a href="${D.LINKS.map}" target="_blank" rel="noopener noreferrer">Directions on Google Maps</a></p>`;
 
 export const PAGES = { home, campus, sports, stage, vasudaikam, passes, merch, contact, team, sponsors, accommodation, ...NEWPAGES };
 export const slots = i => `<ol class="slots">${D.SCHEDULE[i].slots.map(([t, n, v, z]) => `<li style="--ac:${Z[z]?.accent || 'var(--cream)'}"><time>${t}</time><b>${n}</b><span>${v}</span>${!Z[z] ? '<i>Everyone</i>' : Z[z].path ? `<a href="${Z[z].path}">${Z[z].name}</a>` : `<i>${Z[z].name}</i>`}</li>`).join('')}</ol>`;
@@ -169,5 +169,5 @@ export const footer = () => `<div class="marquee" aria-hidden="true"><div>${`<sp
 <div class="wrap fgrid"><div><picture><source type="image/avif" srcset="/art/mark-2027_s.avif"><img src="/art/mark-2027.webp" alt="VITopia" width="180" height="71" loading="lazy"></picture><p>The annual sports and cultural festival of VIT-AP University, Amaravati.</p><address>VIT-AP University<br>${D.UNI.address}<br><a href="mailto:${D.UNI.mail}">${D.UNI.mail}</a></address><p class="fconv">${D.CONVENOR.role}<br>${D.CONVENOR.name ? `<b>${D.CONVENOR.name}</b><br>` : ''}<a href="mailto:${D.CONVENOR.mail}">${D.CONVENOR.mail}</a></p><p class="fcopy">© ${D.START.getFullYear()} VITopia, VIT-AP University. All rights reserved.</p></div>
   <nav aria-label="Explore"><h2>Explore</h2><a href="/sports">Sports Arena</a><a href="/stage">Dance &amp; Stage</a><a href="/vasudaikam">Vasudaikam</a><a href="/campus">Campus in 3D</a><a href="/accommodation">Accommodation</a><a href="/merchandise">Merchandise</a><a href="/sponsors">Sponsorship</a><a href="/team">The team</a></nav>
   <nav aria-label="Festival"><h2>Festival</h2><a href="/events">All events</a><a href="/schedule">Schedule</a><a href="/artists">Artists</a><a href="/editions">Previous editions</a><a href="/gallery">Gallery</a><a href="/about">About VITopia</a><a href="/itinerary">My itinerary</a></nav>
-  <nav aria-label="Help"><h2>Help</h2><a href="/passes">Passes</a><a href="/faqs">FAQs</a><a href="/travel">Getting here</a><a href="/contact">Contact</a><a href="${D.LINKS.rules}" target="_blank" rel="noopener">Rule book (PDF)</a><a href="${D.LINKS.map}" target="_blank" rel="noopener">Find the campus</a><a href="${D.UNI.site}" target="_blank" rel="noopener">VIT-AP University</a></nav>
-  <nav aria-label="Follow"><h2>Follow</h2><a href="${D.LINKS.instagram}" target="_blank" rel="noopener">Instagram</a><a href="${D.LINKS.facebook}" target="_blank" rel="noopener">Facebook</a><a href="${D.LINKS.linkedin}" target="_blank" rel="noopener">LinkedIn</a><a href="${D.LINKS.youtube}" target="_blank" rel="noopener">YouTube</a></nav></div>`;
+  <nav aria-label="Help"><h2>Help</h2><a href="/passes">Passes</a><a href="/faqs">FAQs</a><a href="/travel">Getting here</a><a href="/contact">Contact</a><a href="${D.LINKS.rules}" target="_blank" rel="noopener noreferrer">Rule book (PDF)</a><a href="${D.LINKS.map}" target="_blank" rel="noopener noreferrer">Find the campus</a><a href="${D.UNI.site}" target="_blank" rel="noopener noreferrer">VIT-AP University</a></nav>
+  <nav aria-label="Follow"><h2>Follow</h2><a href="${D.LINKS.instagram}" target="_blank" rel="noopener noreferrer">Instagram</a><a href="${D.LINKS.facebook}" target="_blank" rel="noopener noreferrer">Facebook</a><a href="${D.LINKS.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="${D.LINKS.youtube}" target="_blank" rel="noopener noreferrer">YouTube</a></nav></div>`;

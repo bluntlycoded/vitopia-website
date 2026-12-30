@@ -213,9 +213,13 @@ function initCampus() {
     if (dead) return c.dispose();
     bar.classList.add('gone'); setTimeout(() => bar.remove(), 700);
     // walking the campus fills the screen: inside the website the page around this frame makes the frame that large (CampusPlace.tsx)
-    const tell = on => { if (window.parent !== window) window.parent.postMessage({ vxWalk: on }, location.origin); }, goBtn = $('[data-walk]'); let on = null, asked = false;
-    const walk = async () => { if (asked) return; asked = true; goBtn.disabled = true; tell(true); try { on = await c.walk({ from: $('[data-stop][aria-pressed=true]')?.dataset.stop, names: Object.fromEntries($$('[data-stop]').map(s => [s.dataset.stop, s.textContent])), facts: Object.fromEntries(Object.entries(PLACES).map(([k, s]) => [k, keep(s)])), left(near) { on = null; asked = false; goBtn.disabled = false; tell(false); if (dead) return; pickStop(near || 'overview'); goBtn.focus({ preventScroll: true }); } }); } catch (e) { console.warn('the walk could not start', e); asked = false; goBtn.disabled = false; tell(false); } };
-    const back = e => { if (e.origin === location.origin && e.source === window.parent && e.data?.vxWalk === false) on?.leave(); }; addEventListener('message', back); cleanup.push(() => removeEventListener('message', back));
+    const tell = on => { if (window.parent !== window) window.parent.postMessage({ vxWalk: on }, location.origin); }, goBtn = $('[data-walk]'); let on = null, asked = false, quit = false;
+    // from the first moment there is a way out, also while the walk is still loading: a button, and Escape (walk.js has its own from then on)
+    const out = document.createElement('button'); out.type = 'button'; out.className = 'wquit'; out.setAttribute('aria-label', 'Exit walk mode'); out.textContent = matchMedia('(any-pointer: coarse)').matches ? 'Exit walk mode' : 'Exit walk mode (Esc)';
+    const quitNow = () => { if (on) return on.leave(); if (!asked || quit) return; quit = true; out.remove(); tell(false); goBtn.focus({ preventScroll: true }); }, esc = e => { if (e.key === 'Escape' && asked && !on) { e.preventDefault(); quitNow(); } };
+    out.onclick = quitNow; addEventListener('keydown', esc); cleanup.push(() => removeEventListener('keydown', esc));
+    const walk = async () => { if (asked) return; asked = true; quit = false; goBtn.disabled = true; tell(true); box.append(out); try { on = await c.walk({ from: $('[data-stop][aria-pressed=true]')?.dataset.stop, names: Object.fromEntries($$('[data-stop]').map(s => [s.dataset.stop, s.textContent])), facts: Object.fromEntries(Object.entries(PLACES).map(([k, s]) => [k, keep(s)])), left(near) { on = null; asked = false; goBtn.disabled = false; tell(false); if (dead) return; pickStop(near || 'overview'); goBtn.focus({ preventScroll: true }); } }); out.remove(); if (quit) on?.leave(); } catch (e) { console.warn('the walk could not start', e); out.remove(); asked = false; goBtn.disabled = false; tell(false); } };
+    const back = e => { if (e.origin === location.origin && e.source === window.parent && e.data?.vxWalk === false) quitNow(); }; addEventListener('message', back); cleanup.push(() => removeEventListener('message', back));
     const pickStop = k => { const b = $(`[data-stop="${k}"]`); if (!b) return; $$('[data-stop]').forEach(s => s.setAttribute('aria-pressed', s === b)); b.parentElement.scrollTo({ left: b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' }); c.flyTo(k); $('.cfact').innerHTML = keep(PLACES[k] ?? ''); if (window.parent !== window) window.parent.postMessage({ vxPlace: k }, location.origin); /* inside the website the line about the place stands under the map (CampusPlace.tsx) */ };
     box.addEventListener('click', e => { const b = e.target.closest('.stops button'); if (!b) return; if ('walk' in b.dataset) return void walk(); if (b.dataset.zoom) return c.zoom(+b.dataset.zoom); pickStop(b.dataset.stop); });
     const pressed = asked1 && 'walk' in asked1.dataset;
@@ -261,6 +265,8 @@ const wake = () => { opening = false; scene?.sleep(current().view !== 'home' || 
 let away = false;
 try { if (window.frameElement?.hasAttribute('data-away')) { away = true; lenis?.stop(); } } catch {}
 window.__vxRadio = () => openRadio(true);
+// a scrolling key pressed while the keyboard is on the site around this page (Stage.tsx)
+window.__vxKey = key => { const h = innerHeight * .9, by = { ArrowDown: 90, ArrowUp: -90, PageDown: h, ' ': h, PageUp: -h }[key]; scrollTo(key === 'Home' ? 0 : key === 'End' ? document.documentElement.scrollHeight - innerHeight : Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, scrollY + (by ?? 0)))); };
 window.__vxAway = (on) => { away = on; $('.burger').setAttribute('aria-expanded', 'false'); scene?.sleep(on || opening || current().view !== 'home'); if (on) lenis?.stop(); else { lenis?.start(); scrollTo(0); } };
 // the song's disc covers the whole screen: the painting rests behind it
 window.__vxRest = (on) => { scene?.sleep(on || opening || away || current().view !== 'home'); };

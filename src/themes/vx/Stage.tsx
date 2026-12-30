@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { going } from "@/components/shared/Offline";
 import { useSitePath } from "@/components/shared/SiteContext";
+import { stills } from "./people";
 import { SongDisc } from "./SongDisc";
 
 /*
@@ -193,7 +194,7 @@ export function SongDock() {
     <div className="vx-grab" aria-hidden onClick={through} />
     <button type="button" className="vx-open" aria-label="VITopia song: open the player" aria-haspopup="dialog" onClick={press}>
       <span className="vx-eq" aria-hidden><i /><i /><i /><i /></span><b>VITopia song</b></button>
-    <button type="button" aria-pressed={s.playing} disabled={s.held} onClick={() => song.toggle()}>{s.held ? "Radio on" : s.playing ? "Pause" : "Play"}</button>
+    <button type="button" aria-label={s.held ? "VITopia song: the radio is on" : s.playing ? "Pause the VITopia song" : "Play the VITopia song"} aria-pressed={s.playing} disabled={s.held} onClick={() => song.toggle()}>{s.held ? "Radio on" : s.playing ? "Pause" : "Play"}</button>
   </section>
     {disc && <SongDisc from={disc.from} playing={s.playing} held={s.held} onToggle={song.toggle} volume={canSet() ? s.volume : null} onVolume={song.volume} onClose={() => setDisc(null)} progress={progress} position={position} />}</>;
 }
@@ -203,7 +204,7 @@ declare global { interface Window { __vx?: { go(href: string, zone?: string): vo
 const FADE = 700;
 export function VxStage({ start: first }: { start: boolean }) {
   const path = useSitePath(), router = useRouter(), home = path === "/";
-  const [shown, setShown] = useState(first), [fading, setOut] = useState(false), [gone, setAway] = useState(!first), [zoom, setZoom] = useState(false), [radio, setRadio] = useState(false), frame = useRef<HTMLIFrameElement>(null);
+  const [shown, setShown] = useState(first), [fading, setOut] = useState(false), [gone, setAway] = useState(!first), [zoom, setZoom] = useState(false), [radio, setRadio] = useState(false), [wait, setWait] = useState(true), frame = useRef<HTMLIFrameElement>(null);
   // on the home page the frame is always there: the timer below can end just as the visitor comes back, and its "put away" would then arrive last and leave an empty page
   const out = fading && !home, away = gone && !home;
   useEffect(() => {
@@ -252,6 +253,16 @@ export function VxStage({ start: first }: { start: boolean }) {
   useEffect(() => { if (!home) heroMark(false); return () => heroMark(false); }, [home]);
   // the home page's keyboard focus starts inside the frame
   useEffect(() => { if (home && shown) frame.current?.focus({ preventScroll: true }); }, [home, shown]);
+  // the home page scrolls in its frame: scrolling keys pressed while the keyboard is on the menus around it are handed on
+  useEffect(() => {
+    if (!home) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !["End", "Home", "PageDown", "PageUp", "ArrowDown", "ArrowUp", " "].includes(e.key)) return;
+      const on = e.target as Element | null; if (document.querySelector("dialog[open]") || on?.closest?.("input, select, textarea, [contenteditable], [role=slider]") || (e.key === " " && on?.closest?.("a, button, summary"))) return;
+      try { const go = (frame.current?.contentWindow as (Window & { __vxKey?: (k: string) => void }) | null)?.__vxKey; if (go) { e.preventDefault(); go(e.key); } } catch { /* not loaded yet */ }
+    };
+    addEventListener("keydown", key); return () => removeEventListener("keydown", key);
+  }, [home]);
   // VITopia Radio was asked for, perhaps on another page: it opens once the home page is there
   useEffect(() => {
     if (!radio || !home) return;
@@ -262,6 +273,6 @@ export function VxStage({ start: first }: { start: boolean }) {
     }, 120); return () => clearInterval(t);
   }, [radio, home]);
   if (!shown) return null;
-  return <iframe ref={frame} className="vx-frame" data-out={out || undefined} data-away={away || undefined} data-zoom={zoom || undefined} src="/vx-home" title="VITopia 2027 home page"
-    aria-hidden={away || undefined} tabIndex={away ? -1 : undefined} onLoad={() => { try { const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null; hook(w); w?.__vxAway?.(away); } catch { /* ignore */ } }} />;
+  return <iframe ref={frame} className="vx-frame" data-out={out || undefined} data-away={away || undefined} data-zoom={zoom || undefined} data-wait={wait || undefined} style={{ "--wide": `url(${stills("/art/night-wide.avif")})`, "--tall": `url(${stills("/art/night-tall.avif")})` } as CSSProperties} src="/vx-home" title="VITopia 2027 home page"
+    aria-hidden={away || undefined} tabIndex={away ? -1 : undefined} onLoad={() => { setWait(false); try { const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null; hook(w); w?.__vxAway?.(away); } catch { /* ignore */ } }} />;
 }

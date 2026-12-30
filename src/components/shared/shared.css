@@ -92,7 +92,7 @@
 .site .logo-vitopia { width: auto; height: 100%; object-fit: contain; } .logo-plate { display: inline-block; background: #fffaf0; padding: .5rem .8rem; } .logo-plate img { display: block; width: auto; height: 40px; }
 
 /* menu */
-.menu { margin: 0; padding: 0; border: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; color: var(--ink); background: var(--bg); overflow-y: auto; overscroll-behavior: contain; } .menu::backdrop { background: #0009; } .menu[data-closing] { pointer-events: none; } .menu[data-closing]::backdrop { background: transparent; transition: background-color .4s; }
+.menu { margin: 0; padding: 0; border: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; color: var(--ink); background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; } .menu-deco { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .menu::backdrop { background: #0009; } .menu[data-closing] { pointer-events: none; } .menu[data-closing]::backdrop { background: transparent; transition: background-color .4s; }
 .menu-btn, .menu-close { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 1rem; } .menu-close { position: absolute; top: 1rem; right: var(--pad); z-index: 2; }
 .menu-body { position: relative; z-index: 1; padding: 5rem var(--pad) 3rem; display: grid; gap: 2rem; } .menu a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; } .menu-main a { font-family: var(--font-heading); font-size: calc(clamp(1.7rem, max(8vw, min(9.6vw, 2rem)), 4rem) * var(--heading-scale)); line-height: 1.15; } .menu section h2 { font-size: 1.05rem; opacity: .85; margin-bottom: .3rem; }
 /* the menu: one column on phones, the main names beside the lists on tablets, four columns from small laptops up; on a low screen everything
@@ -149,7 +149,7 @@
 html[data-going]::before { content: ""; position: fixed; z-index: 70; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, #6fe0d4, #ffc24d); transform-origin: 0 50%; transform: scaleX(0); animation: going 9s cubic-bezier(.1, .7, .2, 1) .15s forwards; pointer-events: none; }
 @keyframes going { to { transform: scaleX(.94); } }
 /* the choice boxes are drawn here, arrow included: Safari's own were white, with our white words on them */
-.site .filters.filters select, .site .sf-field.sf-field select { -webkit-appearance: none; appearance: none; padding-right: 1.9rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-size: 6px 6px; background-position: right 15px center, right 9px center; background-repeat: no-repeat; }
+.site .filters.filters select, .site .sf-field.sf-field select { -webkit-appearance: none; appearance: none; padding-right: 2.25rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-size: 6px 6px; background-position: right 15px center, right 9px center; background-repeat: no-repeat; }
 
 /* the culturals' two halves: a pair of wide buttons, the open one filled */
 .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } .halves a { display: grid; align-content: center; gap: .15rem; min-height: 44px; padding: .9rem 1.2rem; border: 2px solid var(--primary); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; transition: background-color .2s, color .2s; } .halves b { font-family: var(--font-heading); font-weight: 400; font-size: clamp(1.4rem, 3.4vw, 2rem); line-height: 1.1; } .halves small { font-size: .95em; font-weight: 600; }
@@ -174,3 +174,18 @@ li:nth-child(4n+2) .pcap { --lit: #ffbf50; } li:nth-child(4n+3) .pcap { --lit: #
 /* on a pinned print the plate fills the print's foot */
 .pp-row .pcap { margin: 0 -10px -14px; border-radius: 0 0 4px 4px; } .pp-row li:has(.pcap) { display: grid; } .pp-row li:has(.pcap) figure { display: flex; flex-direction: column; } .pp-row li .pcap { flex: 1; }
 @media (max-width: 700px) { .pp-row .pcap { margin: 0 -7px -10px; } }
+
+/* photographs opened large, on the page itself (Lightbox.tsx) */
+.lb-set { display: contents; }
+.lb { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #060816f2; color: #fff4df; } .lb::backdrop { background: #060816cc; }
+.lb figure { position: absolute; inset: 0; margin: 0; padding: max(4.5rem, env(safe-area-inset-top)) clamp(.75rem, 7vw, 6rem) max(1.25rem, env(safe-area-inset-bottom)); display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: .9rem; }
+.lb img { max-width: 100%; max-height: 100%; min-height: 0; width: auto; height: auto; align-self: center; object-fit: contain; border-radius: 6px; background: #11182c; }
+.lb figcaption { max-width: 60ch; text-align: center; font-size: 1.05rem; line-height: 1.4; color: #fff4df; } .lb figcaption small { display: block; opacity: .8; font-size: .9rem; }
+.lb button { position: absolute; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1.5px solid #ffbf50; border-radius: 50%; background: #11182c; color: #ffbf50; cursor: pointer; } .lb button:hover { background: #ffbf50; color: #11182c; } .lb button:focus-visible { outline: 3px solid #fff4df; outline-offset: 3px; }
+.lb .lb-shut { top: max(.8rem, env(safe-area-inset-top)); right: max(.8rem, env(safe-area-inset-right)); } .lb .lb-prev { left: max(.8rem, env(safe-area-inset-left)); top: calc(50% - 24px); } .lb .lb-next { right: max(.8rem, env(safe-area-inset-right)); top: calc(50% - 24px); }
+@media (max-width: 700px) { .lb figure { padding-inline: .5rem; padding-bottom: calc(5.2rem + env(safe-area-inset-bottom)); } .lb :is(.lb-prev, .lb-next) { top: auto; bottom: calc(1rem + env(safe-area-inset-bottom)); } .lb .lb-prev { left: calc(50% - 60px); } .lb .lb-next { right: calc(50% - 60px); } }
+/* the saved list while this device's own list is being read */
+.wait-lines { display: grid; gap: .8rem; width: 100%; } .wait-lines i { height: 3.2rem; border-radius: 10px; background: color-mix(in srgb, currentColor 12%, transparent); animation: wait-lines 1s ease-in-out infinite alternate; } @keyframes wait-lines { to { opacity: .45; } } @media (prefers-reduced-motion: reduce) { .wait-lines i { animation: none; } }
+
+/* the line that tells the pre-festival sports from the festival's own days */
+.site .days-note { margin: 0; max-width: 70ch; font-size: 1.05rem; line-height: 1.5; } @media (max-width: 760px) { .site .days-note { text-align: center; text-wrap: balance; font-size: 1rem; } }
