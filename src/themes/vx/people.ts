@@ -5,5 +5,7 @@
  * Night lights again, standing elsewhere: 11 Open middle, 12 Dancer in the middle, 13 Front row, 14 Small group on the lawn, 15 All to the right
  */
 export const PEOPLE: number = 1;
+/** Browsers keep a picture for a day under its name, so the still of look 1 has a new name since its hands were redrawn. */
+const FILE = PEOPLE === 1 ? "1b" : String(PEOPLE);
 /** The still painting, for the moment before the 3D and for devices without it, shows the same look. */
-export const stills = (html: string) => html.replaceAll("/art/night-wide.", `/art/people/${PEOPLE}-wide.`).replaceAll("/art/night-tall.", `/art/people/${PEOPLE}-tall.`);
+export const stills = (html: string) => html.replaceAll("/art/night-wide.", `/art/people/${FILE}-wide.`).replaceAll("/art/night-tall.", `/art/people/${FILE}-tall.`);
