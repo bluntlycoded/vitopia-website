@@ -440,7 +440,7 @@ test("the 2026 photographs load on the gallery, the pro shows and the culturals"
   await quietIntro(page);
   for (const path of ["/gallery", "/pro-shows", "/culturals"]) {
     await page.goto(path); const pics = page.locator('img[src^="/art/past26/"]'); expect(await pics.count(), path).toBeGreaterThan(7);
-    await pics.first().scrollIntoViewIfNeeded(); await expect.poll(() => pics.first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300); expect((await pics.first().getAttribute("alt"))!.length).toBeGreaterThan(10);
+    await pics.first().evaluate((i) => i.scrollIntoView({ block: "center" })); /* the gallery's photographs never stand still, which scrollIntoViewIfNeeded waits for */ await expect.poll(() => pics.first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300); expect((await pics.first().getAttribute("alt"))!.length).toBeGreaterThan(10);
   }
 });
 
