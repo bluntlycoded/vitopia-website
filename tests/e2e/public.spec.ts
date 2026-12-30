@@ -204,6 +204,6 @@ test("the team page has two buttons: patrons and convenors, and student coordina
 });
 test("an event's page has its past photos, and so has the pro shows' page", async ({ page }) => {
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();
-  await page.goto("/preview/maya/events/yoga-women-2026"); if ((await page.locator("h1").textContent())?.includes("Yoga")) await expect(page.locator(".pp")).toHaveCount(0); // no past photos: no empty section
+  await page.goto("/preview/maya/events/discus-throw-men-2026"); await expect(page.locator(".my-detail h1")).toBeVisible(); await expect(page.locator(".pp")).toHaveCount(0); // no past photographs: no empty section
   await page.goto("/preview/maya/events/kabaddi-women-2026"); await expect(page.locator(".pp h2")).toContainText("Kabaddi in past years"); await expect(page.locator(".pp li img").first()).toHaveAttribute("src", /art\/site26\/kabaddi|media/); await expect(page.locator(".pp li img.still").first()).toHaveAttribute("src", /ytimg/);
 });
