@@ -223,6 +223,16 @@ export async function showSponsors(show: boolean): Promise<Result> {
   const r = await saveSetting("homepage", { ...now, sponsorsShown: show === true });
   return r.ok && !r.waiting ? { ...r, message: show === true ? "Sponsors are on the website." : "Sponsors are hidden from the website." } : r;
 }
+/** The maintenance switch on the overview: for a Super Admin only. A setting of its own, so that saving the other settings never flips it. */
+export async function closeWebsite(close: boolean): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("settings");
+    return save(user, null, async (sql) => {
+      await sql(SQL`insert into public.site_settings(key, value) values ('maintenance', jsonb_build_object('on', $1::boolean)) on conflict (key) do update set value = excluded.value`, [close === true]);
+      return good(close === true ? "The website is under maintenance. Visitors see the coming soon screen." : "The website is open to visitors again.");
+    });
+  });
+}
 async function registrationNow(sql: Sql, eventId: string | null) { const [row] = await sql<Row>(SQL`select * from public.registration_settings where event_id is not distinct from $1::uuid`, [eventId]); return row ? toForm(REGISTRATION_FIELDS, row) : emptyValues(REGISTRATION_FIELDS); }
 export async function saveRegistration(eventId: string | null, values: FormValues): Promise<Result> {
   return run(async () => {

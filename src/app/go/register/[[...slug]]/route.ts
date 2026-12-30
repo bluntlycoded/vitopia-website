@@ -13,6 +13,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug?: s
   const event = slug ? site.events.find((e) => e.slug === slug) : undefined;
   // a path, not a full address: the visitor stays on whichever domain they came in on
   const back = (path: string) => new NextResponse(null, { status: 303, headers: { Location: path } });
+  if (site.closed) return back("/"); // under maintenance: the coming soon screen
   if (slug && !event) return back("/events");
   const reg = registrationFor(site, event);
   const url = parsePortalUrl(reg.url);

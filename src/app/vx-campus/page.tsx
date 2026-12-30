@@ -10,6 +10,6 @@ export const viewport: Viewport = { themeColor: "#243143", width: "device-width"
 /** Their 3D campus, shown in a frame on /campus-map. */
 export default async function Page() {
   const site = await getSite();
-  if (!isVxHome(site)) redirect("/campus-map");
+  if (site.closed || !isVxHome(site)) redirect("/campus-map");
   return <VxCampus site={site} />;
 }
