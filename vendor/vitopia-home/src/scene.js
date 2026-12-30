@@ -183,7 +183,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
 
     cast.forEach((c, i) => { c.u.uBeat.value = beat + i * .33; });
     const c0 = cast[0]?.u;
-    if (c0) ball.position.set(830 - 908 + Math.sin(t + .9) * c0.uSway.value, 836 - 588 + (Math.sin(t * 1.7) * .35 + Math.abs(Math.sin(beat * Math.PI)) * .65) * c0.uBob.value, 0);
+    if (c0) ball.position.set(830 - 908 + Math.sin(t + .9) * c0.uSway.value, 827.5 - 588 + (Math.sin(t * 1.7) * .35 + Math.abs(Math.sin(beat * Math.PI)) * .65) * c0.uBob.value, 0);
     ballU.uT.value = t;
 
     drones.forEach((g, i) => {

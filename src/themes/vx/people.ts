@@ -6,6 +6,6 @@
  */
 export const PEOPLE: number = 1;
 /** Browsers keep a picture for a day under its name, so the still of look 1 has a new name since its hands were redrawn. */
-const FILE = PEOPLE === 1 ? "1b" : String(PEOPLE);
+const FILE = PEOPLE === 1 ? "1c" : String(PEOPLE);
 /** The still painting, for the moment before the 3D and for devices without it, shows the same look. */
 export const stills = (html: string) => html.replaceAll("/art/night-wide.", `/art/people/${FILE}-wide.`).replaceAll("/art/night-tall.", `/art/people/${FILE}-tall.`);
