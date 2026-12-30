@@ -1492,7 +1492,7 @@ var editions = (id = "ed") => `<div class="eds" data-eds>
   <div class="edp" id="${id}p" role="tabpanel" aria-labelledby="${id}t0">${edPanel(0)}</div></div>`;
 var edPanel = (i) => {
 	const h = HISTORY[i];
-	return `<div class="edtop"><div class="edsay"><h3>VITopia ${h.year}</h3><p>${h.text}</p><p class="edgo">${h.page ? `<a class="edlink" href="${h.page}">More from ${h.year}</a>` : ""}${h.href ? `<a class="edlink" href="${h.href}" target="_blank" rel="noopener">The ${h.year} festival site</a>` : ""}</p></div><div class="nights">${nightsOf(h)}</div></div>${picsOf(h)}`;
+	return `<div class="edtop"><div class="edsay"><h3>VITopia ${h.year}</h3><p>${h.text}</p><p class="edgo">${h.page ? `<a class="edlink" href="${h.page}">More from ${h.year}</a>` : ""}${h.href ? `<a class="edlink" href="${h.href}" target="_blank" rel="noopener noreferrer">The ${h.year} festival site</a>` : ""}</p></div><div class="nights">${nightsOf(h)}</div></div>${picsOf(h)}`;
 };
 var guest = () => `<section class="guest" id="guest" aria-labelledby="guesth" style="--n:${GUESSES.length}">
   <div class="gpin">${ring("g1")}${ring("g2")}
@@ -1523,7 +1523,7 @@ var rupees$1 = (n) => "₹" + n.toLocaleString("en-IN");
 var slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 var head$1 = (t) => `<div class="rule"><h2>${t}</h2></div>`;
 var hero$1 = (h, p, btns = "") => `<section class="hero zhero"><div class="htext"><h1>${h}</h1><p>${p}</p>${btns ? `<div class="btns">${btns}</div>` : ""}</div></section>`;
-var out$1 = (href, label, cls = "") => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener">${label}</a>`;
+var out$1 = (href, label, cls = "") => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 var ICONS = {
 	"Team sports": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3v18M3 12h18M5.6 5.6c3.5 3.2 9.3 3.2 12.8 0M5.6 18.4c3.5-3.2 9.3-3.2 12.8 0\"/>",
 	"Racquet and board": "<ellipse cx=\"10\" cy=\"9\" rx=\"6\" ry=\"7\" transform=\"rotate(-35 10 9)\"/><path d=\"m14 13 7 7M6 6l8 6M7 12l6-7\"/><circle cx=\"19\" cy=\"5\" r=\"1.6\"/>",
@@ -1563,7 +1563,7 @@ var card$1 = (e, i = 0) => `<li class="xcard" data-id="${e.id}" data-side="${e.s
   <div class="xt"><small>${e.cat}</small><h3>${e.name}</h3><p>${e.open === "Everyone" ? "Open to all" : e.open} · ${e.squad}</p></div>
   <dl>${e.fee ? `<div><dt>Fee (2026)</dt><dd>${rupees$1(e.fee)}</dd></div>` : ""}<div><dt>Dates (2026)</dt><dd>${e.dates}</dd></div></dl>
   <div class="xact"><button type="button" class="xsave" data-save="${e.id}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/></svg><span>Save</span></button>
-  <a class="xreg" href="${LINKS.internal}" target="_blank" rel="noopener" aria-label="Register for ${e.name}">Register <b aria-hidden="true">↗</b></a></div></li>`;
+  <a class="xreg" href="${LINKS.internal}" target="_blank" rel="noopener noreferrer" aria-label="Register for ${e.name}">Register <b aria-hidden="true">↗</b></a></div></li>`;
 var seg = (label, key, opts) => `<div class="xseg" role="group" aria-label="${label}">${opts.map(([v, t], i) => `<button type="button" data-${key}="${v}" aria-pressed="${!i}">${t}</button>`).join("")}</div>`;
 var explorer = (side = "all", title = "Find your event") => `<section class="wrap explorer" id="explore" data-explore="${side}">${head$1(title)}
   <div class="xbar"><label class="xsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" placeholder="Search events" aria-label="Search events" autocomplete="off"></label>
@@ -1627,7 +1627,7 @@ var stages = () => `<section class="stages" id="categories" style="--n:${STAGE.l
     <div class="svis"><div class="sart" style="${crop(g.art, 4 / 3)}"></div><div class="sbeam" aria-hidden="true"><i></i><i></i></div><div class="sarch" aria-hidden="true">${fig(g.fig)}</div><div class="sfloor" aria-hidden="true"></div></div>
     <div class="stx"><small>${String(i + 1).padStart(2, "0")} / ${String(STAGE.length).padStart(2, "0")} · ${g.note}</small><h2>${g.title}</h2><p class="sbl">${g.blurb}</p>
       <ul>${g.rows.map(([n, e, d]) => `<li><b>${n}</b><span>${e}</span><i>${d}</i></li>`).join("")}</ul>
-      <div class="btns"><a class="btn" href="${LINKS.internal}" target="_blank" rel="noopener">Register</a><a class="btn ghost" href="/events">All events</a></div></div></article>`).join("")}</div>
+      <div class="btns"><a class="btn" href="${LINKS.internal}" target="_blank" rel="noopener noreferrer">Register</a><a class="btn ghost" href="/events">All events</a></div></div></article>`).join("")}</div>
   <div class="sdots" aria-hidden="true">${STAGE.map((g, i) => `<i data-dot="${i}"><span>${g.title}</span></i>`).join("")}</div></div></section>
 <p class="wrap note">Categories and dates are from the 2026 edition (culturals ran from 17 February). 2027 slots are still to be published.</p>`;
 var vasuMore = () => `<section class="wrap vjoin">${head$1("Bring your state")}
@@ -1668,11 +1668,11 @@ var schedule = () => hero$1("Schedule", `${DATES}. All times are in Indian Stand
   <section class="wrap">${head$1("How 2026 ran")}<ol class="tline">${SCHED_2026.map(([d, t, x], i) => `<li data-rise style="--i:${i}"><time>${d}</time><b>${t}</b><span>${x}</span></li>`).join("")}</ol></section>`;
 var lineup = (h) => `<div class="lyear" data-rise><h2 class="ly">VITopia ${h.year}</h2><p class="lsub">${h.text}</p>
   ${h.nights.map(([d, acts]) => `<h3 class="lday">✦ ${d}</h3><ul class="lnames">${acts.map(([n, r], k) => `<li class="${k ? "" : "top"}"><b>${n}</b><span>${r}</span></li>`).join("")}</ul>`).join("")}
-  <a class="lsite" href="${h.href}" target="_blank" rel="noopener">Visit the ${h.year} festival site ↗</a></div>`;
+  <a class="lsite" href="${h.href}" target="_blank" rel="noopener noreferrer">Visit the ${h.year} festival site ↗</a></div>`;
 var artists = () => hero$1("Artists", "VITopia 2027 line-up: coming soon. Until then, here is who played before.", "<a class=\"btn\" href=\"#past\">Past line-ups</a><a class=\"btn ghost\" href=\"/stage#nights\">The pro-show nights</a>") + `<section class="wrap lineups2"><div class="lyear soon2"><h2 class="ly">VITopia 2027</h2><p class="lbig">Line-up coming soon</p><p class="lsub">Artists will be announced here. ${SHOWS.length} pro-show nights, ${DATES}.</p></div>
   <div id="past">${HISTORY.map(lineup).join("")}</div></section>`;
 var editionsPage = () => hero$1("Previous editions", "Four festivals, from P. V. Sindhu at the sports meet to three nights with Darshan Raval.", "<a class=\"btn\" href=\"#years\">The years</a><a class=\"btn ghost\" href=\"/artists\">All artists</a>") + `<section class="wrap" id="years">${head$1("The years")}${editions("ped")}</section>
-  <section class="wrap"><ol class="tline big">${HISTORY.map((h, i) => `<li data-rise style="--i:${i}"><time>${h.year}</time><b>VITopia ${h.year}</b><span>${h.text}</span><a href="${h.href}" target="_blank" rel="noopener">Visit the ${h.year} site ↗</a></li>`).join("")}</ol></section>`;
+  <section class="wrap"><ol class="tline big">${HISTORY.map((h, i) => `<li data-rise style="--i:${i}"><time>${h.year}</time><b>VITopia ${h.year}</b><span>${h.text}</span><a href="${h.href}" target="_blank" rel="noopener noreferrer">Visit the ${h.year} site ↗</a></li>`).join("")}</ol></section>`;
 var faqs = () => hero$1("FAQs", "Answers to what people ask before they come.", "<a class=\"btn\" href=\"/contact\">Ask us something else</a>") + `<section class="wrap faq fgroups">${[
 	["General", [0, 1]],
 	["Registration", [
@@ -1804,7 +1804,7 @@ var zoneBig = () => [
 var zoneHero = (key, extra = "") => `<section class="hero zhero"><div class="htext"><h1>${Z[key].name}</h1><p>${Z[key].lead}</p>${extra}</div></section>`;
 var home = () => `
 <section class="hero home" id="hero">
-  <h1 class="skytitle">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
+  <h1 class="skytitle" aria-level="2">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
   <p class="skysay" id="countdown" data-count="short" role="timer">--D : --H : --M</p>
 </section>
 <section class="wrap about" id="about" aria-labelledby="abouth">${head("<span id=\"abouth\">About VITopia</span>")}
@@ -1835,13 +1835,13 @@ ${!SCHEDULE.length ? "" : `<section class="wrap" id="schedule">${head("Three day
 var bill = () => `<ol class="bill soon">${SHOWS.map((s, i) => `<li style="--i:${i}"><span>${s.day}<i>${s.date}, ${s.time}</i></span><div class="q" aria-hidden="true">?</div><h3>${s.name}</h3><p>${s.genre}</p></li>`).join("")}</ol><p class="note">${SHOWS_NOTE}</p>`;
 var cta = (title, text, btns) => `<section class="cta"><div class="wrap"><h2>${title}</h2><p>${text}</p><div class="btns">${btns}</div></div></section>`;
 var onward = (k) => `<section class="wrap onward">${head("Next zone")}<div class="zgrid two">${zoneCards(k)}</div></section>`;
-var out = (href, label, cls = "") => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener">${label}</a>`;
+var out = (href, label, cls = "") => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 var sports = () => zoneHero("sports", `<div class="btns"><a class="btn" href="#book">Book sports passes</a>${out(LINKS.rules, "Rule book (PDF)", "ghost")}</div>`) + sportsTop() + explorer("sports", "Every sport") + bookingSection() + cta("Bring your college", "Pick an event, fill a squad and register through the VIT-AP events portal.", "<a class=\"btn\" href=\"#book\">Book passes</a><a class=\"btn ghost\" href=\"/contact\">Ask the sports desk</a>") + onward("sports");
 var stage = () => zoneHero("stage", "<div class=\"btns\"><a class=\"btn\" href=\"/passes\">Register to perform</a><a class=\"btn ghost\" href=\"#nights\">See the pro-shows</a></div>") + stages() + `<section class="shows" id="nights"><div class="wrap">${head("After dark")}${bill()}</div></section><section class="wrap lineups" id="lineups">${head("Who played before")}${editions("sed")}</section>` + onward("stage");
 var vasudaikam = () => zoneHero("vasudaikam", `<div class="btns"><a class="btn" href="mailto:${CULTURAL_MAIL}?subject=${encodeURIComponent("Vasudaikam 2027: our state contingent")}">Enter your state</a><a class="btn ghost" href="#parade">Walk the rally</a></div>`) + rallyPage() + vasuMore() + onward("vasudaikam");
 var passes = () => `<section class="hero zhero"><div class="htext"><h1>Passes</h1><p>Register on the VIT-AP events portal, then make a pass to share.</p></div></section>
-<section class="wrap doors"><a href="${LINKS.internal}" target="_blank" rel="noopener"><h2>VIT-AP students</h2><p>For everyone enrolled on the Amaravati campus.</p><b>Open the portal</b></a>
-  <a href="${LINKS.external}" target="_blank" rel="noopener"><h2>Other colleges</h2><p>Register as an external participant.</p><b>Open the portal</b></a></section>
+<section class="wrap doors"><a href="${LINKS.internal}" target="_blank" rel="noopener noreferrer"><h2>VIT-AP students</h2><p>For everyone enrolled on the Amaravati campus.</p><b>Open the portal</b></a>
+  <a href="${LINKS.external}" target="_blank" rel="noopener noreferrer"><h2>Other colleges</h2><p>Register as an external participant.</p><b>Open the portal</b></a></section>
 <section class="wrap">${head("How registration works")}<ol class="howto">${STEPS.map(([t, x]) => `<li><b>${t}</b><span>${x}</span></li>`).join("")}</ol>
   <p class="note">This website never takes payments and never asks for your university login.</p></section>
 <section class="wrap maker"><div><h2>Make your pass</h2><p>It is drawn on this device and nothing is sent anywhere. It is a keepsake: entry is by portal registration.</p>
@@ -1880,7 +1880,7 @@ var partnerTrain = () => {
 	}))).map((s, i) => {
 		const body = s.logo ? `<img src="${esc(s.logo)}" alt="${esc(s.name)}" loading="lazy">` : `<b>${esc(s.open ? "Your brand here" : s.name)}</b>`;
 		const href = s.open ? "#partner" : s.url;
-		return `<li class="car${s.open ? " open" : ""}" style="--i:${i}">${href ? `<a href="${esc(href)}"${s.open ? "" : " target=\"_blank\" rel=\"noopener\""}>` : "<div>"}<span>${esc(s.tier || "Partner")}</span>${body}${href ? "</a>" : "</div>"}<i class="wl"></i><i class="wr"></i></li>`;
+		return `<li class="car${s.open ? " open" : ""}" style="--i:${i}">${href ? `<a href="${esc(href)}"${s.open ? "" : " target=\"_blank\" rel=\"noopener noreferrer\""}>` : "<div>"}<span>${esc(s.tier || "Partner")}</span>${body}${href ? "</a>" : "</div>"}<i class="wl"></i><i class="wr"></i></li>`;
 	}).join("");
 	const engine = "<li class=\"engine\" aria-hidden=\"true\"><div><span>VITopia</span><b>Express</b></div><i class=\"wl\"></i><i class=\"wr\"></i></li>";
 	const set = (hidden) => `<ul class="cars"${hidden ? " aria-hidden=\"true\" inert" : " aria-label=\"Partners\""}>${engine}${cars}</ul>`;
@@ -1937,7 +1937,7 @@ var contact = () => `<section class="hero zhero"><div class="htext"><h1>Contact<
 <section class="wrap people">${PEOPLE.map((g) => `<div><h2>${g.group}</h2><ul>${g.list.map(([n, r, m]) => `<li><b>${n}</b><span>${r}</span><a href="mailto:${m}">${m}</a></li>`).join("")}</ul></div>`).join("")}</section>
 <section class="wrap maker msg"><div><h2>Send a message</h2><p>This opens your email app with the message filled in.</p></div><form id="mail"><label for="ms">Subject</label><select id="ms" name="subject"><option>General question</option><option>Registration issue</option><option>Sponsorship</option><option>Technical support</option></select><label for="mb">Message</label><textarea id="mb" name="body" rows="5" required></textarea><button class="btn">Write the email</button></form></section>`;
 var campus = () => `<section class="campus"><canvas id="campus" role="img" aria-label="A 3D model of the whole VIT-AP campus in morning sun, built from map data. Drag to look around."></canvas>
-  <p class="cload" role="status">Loading the campus</p><div class="ctext"><h1>The campus in 3D</h1><p><span class="nw">Drag to look around.</span> <span class="nw">Pick a place to fly there.</span></p></div>
+  <p class="cload" role="status">Loading the campus</p><div class="ctext"><h2>The campus in 3D</h2><p><span class="nw">Drag to look around.</span> <span class="nw">Pick a place to fly there.</span></p></div>
   ${[
 	"sports",
 	"stage",
@@ -1945,7 +1945,7 @@ var campus = () => `<section class="campus"><canvas id="campus" role="img" aria-
 ].map((k) => `<a class="flag" href="${Z[k].path}" data-flag="${k}" style="--ac:${Z[k].accent}">${Z[k].name}</a>`).join("")}
   <div class="stops"><div role="group" aria-label="Fly to">${Object.entries(STOPS).map(([k, n]) => `<button type="button" data-stop="${k}" aria-pressed="${k === "overview"}">${n}</button>`).join("")}</div><div class="cside"><div><button type="button" class="cwalk" data-walk><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4M8 22l2.5-6L9 12.5V8.5l4-1.5 2 3.5 3 1M12.5 14l2.5 3 1 5M9 8.5 6.500 10 6 13"/></svg>Walk the campus</button></div><div role="group" aria-label="Zoom"><button type="button" data-zoom=".75" aria-label="Zoom in">+</button><button type="button" data-zoom="1.33" aria-label="Zoom out">−</button></div></div></div></section>
 <p class="wrap note cfact" aria-live="polite">${keep(PLACES.overview)}</p>
-<p class="wrap note camp">Modelled in Blender from OpenStreetMap footprints, roads and courts (© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL) and checked against Google Earth imagery. Heights follow mapped floor counts; where none is mapped they are estimated. The stage, crowd, rally, gate and cars are illustrative. People: Microsoft Rocketbox. Trees: EZ-Tree. Sky and ground textures: Poly Haven. <a href="${LINKS.map}" target="_blank" rel="noopener">Directions on Google Maps</a></p>`;
+<p class="wrap note camp">Modelled in Blender from OpenStreetMap footprints, roads and courts (© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, ODbL) and checked against Google Earth imagery. Heights follow mapped floor counts; where none is mapped they are estimated. The stage, crowd, rally, gate and cars are illustrative. People: Microsoft Rocketbox. Trees: EZ-Tree. Sky and ground textures: Poly Haven. <a href="${LINKS.map}" target="_blank" rel="noopener noreferrer">Directions on Google Maps</a></p>`;
 var PAGES = {
 	home,
 	campus,

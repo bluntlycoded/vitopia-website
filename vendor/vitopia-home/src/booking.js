@@ -59,7 +59,7 @@ export function initBooking(toast) {
     <ul>${b.events.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
     <p class="btot"><span>${esc(b.name)} · ${esc(b.college)}</span><b>${rupees(b.total)}</b></p>
     ${open ? `<p>Next: pay the entry fee on the events portal, then show this reference at the sports desk on ${DATES.split('–')[0]} February.</p>` : ''}
-    <div class="btns"><a class="btn" href="${LINKS[b.who] || LINKS.internal}" target="_blank" rel="noopener">Pay on the events portal</a><a class="btn ghost" href="${mail(b)}">Email the sports desk</a></div></article>`;
+    <div class="btns"><a class="btn" href="${LINKS[b.who] || LINKS.internal}" target="_blank" rel="noopener noreferrer">Pay on the events portal</a><a class="btn ghost" href="${mail(b)}">Email the sports desk</a></div></article>`;
   const list = () => { const s = saved(); mine.innerHTML = s.length ? `<h3>Your bookings on this device</h3>${s.slice(-3).reverse().map(b => card(b, false)).join('')}` : ''; };
   f.addEventListener('change', sync);
   f.addEventListener('submit', e => {

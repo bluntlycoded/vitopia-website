@@ -33,6 +33,6 @@ export function ComingSoon({ site }: { site: Site }) {
       {when && <p className="cs-when">{when}</p>}
       <p>VIT-AP University, Amaravati</p>
     </div>
-    <div className="cs-floor">{!!links.length && <p>{links.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener">{name}</a>)}</p>}</div>
+    <div className="cs-floor">{!!links.length && <p>{links.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer">{name}</a>)}</p>}</div>
   </main>;
 }

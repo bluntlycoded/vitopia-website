@@ -49,7 +49,7 @@ function turnWall(turn) {
 export const editions = (id = 'ed') => `<div class="eds" data-eds>
   <div class="discs" role="tablist" aria-label="Past editions">${HISTORY.map((h, i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-ed="${i}" style="--i:${i}"><b>${h.year}</b><span>${short(h)}</span></button>`).join('')}</div>
   <div class="edp" id="${id}p" role="tabpanel" aria-labelledby="${id}t0">${edPanel(0)}</div></div>`;
-const edPanel = i => { const h = HISTORY[i]; return `<div class="edtop"><div class="edsay"><h3>VITopia ${h.year}</h3><p>${h.text}</p><p class="edgo">${h.page ? `<a class="edlink" href="${h.page}">More from ${h.year}</a>` : ''}${h.href ? `<a class="edlink" href="${h.href}" target="_blank" rel="noopener">The ${h.year} festival site</a>` : ''}</p></div><div class="nights">${nightsOf(h)}</div></div>${picsOf(h)}`; };
+const edPanel = i => { const h = HISTORY[i]; return `<div class="edtop"><div class="edsay"><h3>VITopia ${h.year}</h3><p>${h.text}</p><p class="edgo">${h.page ? `<a class="edlink" href="${h.page}">More from ${h.year}</a>` : ''}${h.href ? `<a class="edlink" href="${h.href}" target="_blank" rel="noopener noreferrer">The ${h.year} festival site</a>` : ''}</p></div><div class="nights">${nightsOf(h)}</div></div>${picsOf(h)}`; };
 
 // "Who is the guest?": each question gets a silhouette in the arch, then the reveal
 export const guest = () => `<section class="guest" id="guest" aria-labelledby="guesth" style="--n:${GUESSES.length}">

@@ -1,5 +1,7 @@
 /* The home page's frame over the site, and the song card that stays on every page (src/themes/vx/Stage.tsx). */
 .vx-frame { position: fixed; top: 0; left: 0; z-index: 25; width: 100%; height: 100%; border: 0; display: block; background: transparent; color-scheme: dark; transition: opacity .7s ease; }
+/* until the home page has arrived its still painting stands in its place, by night and by day: never an empty screen */
+.vx-frame[data-wait]:not([data-out], [data-away]) { background: #0b1030 var(--wide) 50% 100% / cover no-repeat; } @media (max-aspect-ratio: 23/20) { .vx-frame[data-wait]:not([data-out], [data-away]) { background-image: var(--tall); } }
 .vx-frame[data-out] { opacity: 0; pointer-events: none; }
 .vx-frame[data-away] { opacity: 0; visibility: hidden; pointer-events: none; transition: none; }
 
@@ -7,7 +9,7 @@
 /* on the home page only the side menu, the phone bar, the song and the page transitions show over the frame */
 html:has(.vx-mark) { overflow: hidden; }
 /* the site's moving 3D sky stays behind it, seen through the page */
-.site:has(.vx-mark) > :is(.my-main, .skip) { visibility: hidden; }
+.site:has(.vx-mark) > :is(.my-main, .skip) { visibility: hidden; } .vx-mark { visibility: visible; } /* its title and text, unseen, are what is read out as the page's own */
 /* the drone show's own sky (.dusk in vendor/vitopia-home), over everything until the frame shows it; it gives way by itself if the frame never comes */
 .vx-cover { display: none; }
 html[data-vx-cover] .vx-cover { display: block; position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; background: #081a2e; animation: vx-uncover .4s 14s forwards; }
@@ -142,3 +144,5 @@ html.vx-walking { overflow: hidden; } html.vx-walking body > :not(:has(.vx-campu
 .vd-vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 24px; border: 0; background: #fff8ea; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); } .vd-vol input::-moz-range-thumb { width: 30px; height: 24px; border: 0; border-radius: 0; background: #fff8ea; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
 .vd[open] { gap: clamp(30px, 7svh, 76px); }
 @media (max-height: 520px) and (orientation: landscape) { .vd[open] { flex-direction: row; } }
+/* phones: the map is taller by what the rows of places need (VxCampus in Home.tsx) */
+@media (max-width: 680px) { html:not(.vx-walking) .vx-campus iframe { height: calc(clamp(250px, 100svh - 415px, 760px) + 150px); } }

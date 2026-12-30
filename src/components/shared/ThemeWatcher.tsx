@@ -54,7 +54,10 @@ export function ViewBeacon() {
   useEffect(() => { latest.current = pass; }, [pass]); // a new pass alone is not a new view
   useEffect(() => {
     if (preview || !latest.current || !pageAt(path)) return;
-    void fetch("/api/view", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, theme, pass: latest.current }) }).catch(() => {});
+    // a beacon outlives the page that sent it, so moving on quickly does not cancel it
+    const body = JSON.stringify({ path, theme, pass: latest.current });
+    let sent = false; try { sent = navigator.sendBeacon?.("/api/view", new Blob([body], { type: "application/json" })) ?? false; } catch { /* not allowed here: the plain request below */ }
+    if (!sent) void fetch("/api/view", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body }).catch(() => {});
   }, [path, theme, preview]);
   return null;
 }

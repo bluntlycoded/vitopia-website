@@ -24,7 +24,7 @@ export function CardArt({ art, playing = false }: { art: Sport | Act; playing?: 
       if (playing) play(); else if (!matchMedia("(hover: none)").matches && card.matches(":hover")) play();
     };
     const seen = new IntersectionObserver(([e]) => { if (e!.isIntersecting) { seen.disconnect(); void load(); } }, { rootMargin: "300px" });
-    const stop = () => { dead = true; seen.disconnect(); cancelAnimationFrame(frame); }; seen.observe(el); if (playing) return stop;
+    const stop = () => { dead = true; seen.disconnect(); cancelAnimationFrame(frame); }; if (el.getBoundingClientRect().top < innerHeight + 300) void load(); else seen.observe(el); // already in sight: drawn at once if (playing) return stop;
     card.addEventListener("pointerenter", play); card.addEventListener("pointerleave", rest); card.addEventListener("focusin", play); card.addEventListener("focusout", rest);
     return () => { stop(); card.removeEventListener("pointerenter", play); card.removeEventListener("pointerleave", rest); card.removeEventListener("focusin", play); card.removeEventListener("focusout", rest); };
   }, [art, moves, playing]);

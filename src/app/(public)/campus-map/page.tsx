@@ -14,9 +14,9 @@ export default async function Page() {
   return <><kit.PageHead site={site} title="Campus map" rasa="shanta" /><div className="page">
     {isVxHome(site) && <section className="vx-campus"><iframe src="/vx-campus" title="The VIT-AP campus in 3D. Drag to look around, or pick a place to fly there." allow="fullscreen" />
       <CampusPlace places={PLACES} />
-      <p>Built in Blender from OpenStreetMap footprints, roads and courts (© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL), checked against Google Earth imagery. The stage, crowd and cars are illustrative.</p></section>}
+      <p>Built in Blender from OpenStreetMap footprints, roads and courts (© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, ODbL), checked against Google Earth imagery. The stage, crowd and cars are illustrative.</p></section>}
     {campusMapImage ? <section className="sheet"><Photo media={{ id: "map", url: campusMapImage, alt: "Map of the VIT-AP campus showing festival venues", credit: "", width: 1600, height: 1100 }} sizes="90vw" /></section>
       : !isVxHome(site) && <kit.Notice title="Venue map coming soon" body="Use Google Maps to reach the campus gate." />}
-    <div className="actions">{mapUrl && <a className="btn" href={mapUrl} target="_blank" rel="noopener">Open in Google Maps</a>}<SiteLink className="btn btn-quiet" href="/transportation">How to get here</SiteLink></div>
+    <div className="actions">{mapUrl && <a className="btn" href={mapUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}<SiteLink className="btn btn-quiet" href="/transportation">How to get here</SiteLink></div>
   </div></>;
 }

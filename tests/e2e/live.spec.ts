@@ -72,7 +72,7 @@ test("Maya's campus map: the line about a place stands under the 3D map, and wal
   const admin = await bossPage(browser), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p); await activate(admin, "Maya");
   // the line about a place stands under the 3D map, not on it, and follows the button pressed in the map
   await p.goto("/campus-map"); const line = p.locator(".vx-place"), map = p.frameLocator(".vx-campus iframe"), pick = (k: string) => p.evaluate((vxPlace) => postMessage({ vxPlace }, location.origin), k);
-  await expect(line).toContainText("200 acres"); await expect(map.locator(".ctext h1")).toBeVisible({ timeout: 15_000 }); await expect(map.locator(".cfact")).toBeHidden();
+  await expect(line).toContainText("200 acres"); await expect(map.locator(".ctext h2")).toBeVisible({ timeout: 15_000 }); await expect(map.locator(".cfact")).toBeHidden();
   await pick("hostels"); await expect(line).toContainText("MH-1 to MH-7"); await pick("toString"); await expect(line).toContainText("MH-1 to MH-7");
   // walking the campus fills the screen; the phone's back button ends it on the same page
   // (without a graphics chip the map waits to be asked for; and Walk may be pressed while it is still loading)
@@ -113,7 +113,7 @@ test("the song is a circle while the page moves, and a pill only where it covers
   const song = page.locator(".vx-song"); await expect(async () => { await page.goto("/sports"); await expect(song).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 25_000 });
   const seen = new Set<string>();
   for (const y of [330, 500, 700, 1000, 1300, 1700, 2100, 2500, 3000, 3500, 4000, 1e6, 0]) {
-    await page.evaluate((to) => scrollTo({ top: to, behavior: "instant" }), y); await expect.poll(async () => (await song.boundingBox())!.width).toBeLessThan(60);
+    const moved = await page.evaluate((to) => { const was = scrollY; scrollTo({ top: to, behavior: "instant" }); return scrollY !== was; }, y); if (moved) await expect.poll(async () => (await song.boundingBox())!.width).toBeLessThan(60); // already at the end of a short page nothing moves, and the pill, clear of the last line there, stays
     await page.waitForTimeout(process.env.CI ? 2500 : 900); const box = (await song.boundingBox())!, wide = box.width > 60; seen.add(wide ? "pill" : "circle"); if (!wide) { expect(Math.round(box.width)).toBe(Math.round(box.height)); continue; }
     expect(await page.evaluate((b) => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), hit: string[] = []; while (w.nextNode()) { if (!w.currentNode.nodeValue!.trim() || w.currentNode.parentElement!.closest(".sr-only, .vx-song, .my-dock")) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); if ([...r.getClientRects()].some((c) => c.left < b.x + b.width && c.right > b.x && c.top < b.y + b.height && c.bottom > b.y)) hit.push(w.currentNode.nodeValue!); } return hit; }, box), `at ${y}`).toEqual([]);
   }
@@ -176,7 +176,7 @@ test("the opening is two seconds of the drone and then the film, once, and the s
   // the Sound button turns it on and off
   const sound = v.home.locator(".osound"), was = await sound.getAttribute("aria-pressed"); await sound.click(); await expect(sound).toHaveAttribute("aria-pressed", was === "true" ? "false" : "true"); if (was === "true") await sound.click(); expect(await clip.evaluate((f: HTMLVideoElement) => f.muted)).toBe(false);
   await clip.evaluate((f: HTMLVideoElement) => { f.currentTime = f.duration - 1; }); await expect(v.home.locator("#intro")).toHaveCount(0, { timeout: 20_000 }); await expect(v.home.locator("#hero")).toBeVisible();
-  await expect(v.page.locator(".vx-song").getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 10_000 }); await v.page.context().close();
+  await expect(v.page.locator(".vx-song").getByRole("button", { name: "Pause the VITopia song" })).toBeVisible({ timeout: 10_000 }); await v.page.context().close();
 });
 for (const [net, plays] of [["3g", true], ["2g", false]] as const) test(`the opening's film on a line the browser takes for ${net}: ${plays ? "it plays" : "straight in"}`, async ({ browser }) => {
   await mayaOn(browser); const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(), asked: string[] = []; page.on("request", (q) => { if (/opening(_m)?\.mp4/.test(q.url())) asked.push(q.url()); });
@@ -204,9 +204,9 @@ test("the song is this site's own file, asked for once somebody is there, and it
   await expect(v.film).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube|\/song\//.test(u))).toEqual([]);
   for (const n of ["flaglogo-2027", "hero_dancer", "night_2k", "night-wide"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
   await v.page.mouse.move(500, 400); await expect.poll(() => v.asked.some((u) => /\/song\/vitopia-\w+\.mp3$/.test(u))).toBe(true);
-  const song = v.page.locator(".vx-song"); await v.home.locator(".skipb").click({ force: true }); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 10_000 });
-  await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible();   // another page: it carries on
-  await song.getByRole("button", { name: "Pause", exact: true }).click(); await expect(song.getByRole("button", { name: "Play", exact: true })).toBeVisible(); await song.getByRole("button", { name: "Play", exact: true }).click(); await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  const song = v.page.locator(".vx-song"); await v.home.locator(".skipb").click({ force: true }); await expect(song.getByRole("button", { name: "Pause the VITopia song" })).toBeVisible({ timeout: 10_000 });
+  await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await expect(song.getByRole("button", { name: "Pause the VITopia song" })).toBeVisible();   // another page: it carries on
+  await song.getByRole("button", { name: "Pause the VITopia song" }).click(); await expect(song.getByRole("button", { name: "Play the VITopia song" })).toBeVisible(); await song.getByRole("button", { name: "Play the VITopia song" }).click(); await expect(song.getByRole("button", { name: "Pause the VITopia song" })).toBeVisible();
   expect(v.asked.filter((u) => /youtube\.com\/iframe_api/.test(u))).toEqual([]); await v.page.context().close(); await activate(await bossPage(browser), "Rangverse"); // as the tests below expect
 });
 test("only the active theme's code is downloaded", async ({ browser }) => {

@@ -16,8 +16,10 @@ export function CampusPlace({ places }: { places: Record<string, string> }) {
       if (d.vxWalk === false && walking) { show(false); if (history.state?.vxWalk) history.back(); }
     };
     const back = () => { if (walking && !history.state?.vxWalk) { show(false); frame?.contentWindow?.postMessage({ vxWalk: false }, location.origin); } };
-    addEventListener("message", hear); addEventListener("popstate", back);
-    return () => { removeEventListener("message", hear); removeEventListener("popstate", back); show(false); };
+    // Escape ends the walk also when the keyboard is on this page and not in the map
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && walking) { e.preventDefault(); frame?.contentWindow?.postMessage({ vxWalk: false }, location.origin); } };
+    addEventListener("message", hear); addEventListener("popstate", back); addEventListener("keydown", esc);
+    return () => { removeEventListener("message", hear); removeEventListener("popstate", back); removeEventListener("keydown", esc); show(false); };
   }, [places]);
   return <p className="vx-place" aria-live="polite">{whole(places[at])}</p>;
 }

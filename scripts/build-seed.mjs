@@ -129,7 +129,7 @@ insert("registration_settings", [{ event_id: null, status: "coming_soon", url: "
 const lineups = {
   2026: [["Mohana Bhogaraju", "Playback singer", 1, true], ["Hesham Abdul Wahab", "Music director", 1, true], ["DJ Notorious", "DJ", 1], ["Darshan Raval", "Singer", 2, true], ["Band Circles", "Band", 2], ["Band Macca", "Band", 2], ["DJ Teri Miko", "DJ", 2], ["Pineapple Express", "Band", 3, true], ["Mohan Sisters", "Live performers", 3], ["DJ Prithvi Sai", "DJ", 3]],
   2025: [["DJ Paroma", "DJ", 1], ["Band Swaraag", "Band", 1], ["Band Sehari", "Band", 1], ["Karthik", "Singer", 2, true], ["Shalmali Kholgade", "Playback singer", 2, true], ["Esha Singh", "Professional shooter", 2], ["DJ Yesh", "DJ", 2], ["Armaan Malik", "Singer", 3, true], ["Masala Coffee", "Band", 3, true], ["Abishek Kumar", "Stand-up comedian", 3], ["DJ NYK", "DJ", 3], ["DJ Mark", "DJ", 3]],
-  2024: [["Jonita Gandhi", "Singer", null, true], ["Salim–Sulaiman", "Music directors", null, true], ["Progressive Brothers", "DJ duo", null], ["Jammers", "Telugu band", null], ["Thaikkudam Bridge", "Multi-genre band", null, true], ["Nucleya", "DJ and producer", null, true]],
+  2024: [["Jonita Gandhi", "Singer", 2, true], ["Salim–Sulaiman", "Music directors", 2, true], ["Progressive Brothers", "DJ duo", 2], ["Jammers", "Telugu band", 1], ["Thaikkudam Bridge", "Multi-genre band", 1, true], ["Nucleya", "DJ and producer", 1, true]],
 };
 insert("artists", Object.entries(lineups).flatMap(([y, l]) => l.map(([name, role, day, head], i) => ({
   edition_id: edition(y), slug: slugify(`${name} ${y}`), name, role, day_number: day, is_headliner: !!head, is_revealed: true, sort: i + 1, ...pub,

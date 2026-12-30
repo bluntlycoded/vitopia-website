@@ -45,7 +45,7 @@ const Shell: ThemeKit["Shell"] = ({ site, children }) => (
 );
 export function Socials({ site, icons }: { site: Site; icons?: Record<string, ReactNode> }) {
   const links = ([["Instagram", site.general.instagram], ["Facebook", site.general.facebook], ["LinkedIn", site.general.linkedin], ["X", site.general.x], ["YouTube", site.general.youtube || "https://www.youtube.com/@VITAP"]] as const).filter(([, u]) => u);
-  return links.length ? <nav aria-label="Social media"><h2>Follow</h2>{links.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener">{icons ? <>{icons[n]}<span>{n}</span></> : n}</a>)}</nav> : null;
+  return links.length ? <nav aria-label="Social media"><h2>Follow</h2>{links.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener noreferrer">{icons ? <>{icons[n]}<span>{n}</span></> : n}</a>)}</nav> : null;
 }
 
 const Home: ThemeKit["Home"] = ({ site }) => {
@@ -148,7 +148,7 @@ const Gallery: ThemeKit["Gallery"] = ({ site, items }) => (
   <ul className="rv-gallery">{items.map((g) => { const m = mediaOf(site, g.media_id); return m && <li key={g.id}><figure><Photo media={m} sizes="(max-width: 640px) 100vw, 40vw" /><figcaption>{[g.caption || m.alt, m.credit && `Photo: ${m.credit}`].filter(Boolean).join(". ")}</figcaption></figure></li>; })}</ul>
 );
 const Sponsors: ThemeKit["Sponsors"] = ({ site, sponsors }) => (
-  <ul className="rv-sponsors">{sponsors.map((s) => { const m = mediaOf(site, s.logo_id); return <li key={s.id} data-tier={s.tier}><a href={s.url || undefined} target="_blank" rel="noopener sponsored">{m ? <Photo media={m} sizes="240px" /> : <strong>{s.name}</strong>}<span>{s.tier} partner</span></a></li>; })}</ul>
+  <ul className="rv-sponsors">{sponsors.map((s) => { const m = mediaOf(site, s.logo_id); return <li key={s.id} data-tier={s.tier}><a href={s.url || undefined} target="_blank" rel="noopener noreferrer sponsored">{m ? <Photo media={m} sizes="240px" /> : <strong>{s.name}</strong>}<span>{s.tier} partner</span></a></li>; })}</ul>
 );
 const Editions: ThemeKit["Editions"] = ({ editions }) => (
   <ol className="rv-editions">{editions.map((e) => <li key={e.id}><SiteLink href={`/editions/${e.slug}`}><b>{String(e.year).slice(2)}</b><div><h3>{e.name}</h3><p>{e.summary}</p></div></SiteLink></li>)}</ol>

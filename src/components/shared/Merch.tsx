@@ -22,7 +22,7 @@ export function MerchShelf({ site, items }: { site: Site; items: MerchItem[] }) 
   return <ul className="merch">{items.map((m, i) => { const img = mediaOf(site, m.image_id); return <li key={m.id} data-state={m.availability} style={{ "--n": i % 4 } as CSSProperties}>
     <div className="merch-stand"><i aria-hidden /><div className="merch-piece">{img ? <Photo media={img} sizes="(max-width: 640px) 80vw, 320px" /> : <Mark kind={m.kind} />}</div></div>
     <h3>{m.name}</h3><p className="merch-price">{m.price_label && <b>{m.price_label}</b>}<span>{STATE[m.availability]}</span></p>{m.description && <p>{m.description}</p>}{m.sizes && <p>Sizes: {m.sizes}</p>}
-    {m.availability === "available" && m.buy_url && <a className="btn" href={m.buy_url} target="_blank" rel="noopener">Order<span className="sr-only"> {m.name}, opens in a new tab</span></a>}</li>; })}</ul>;
+    {m.availability === "available" && m.buy_url && <a className="btn" href={m.buy_url} target="_blank" rel="noopener noreferrer">Order<span className="sr-only"> {m.name}, opens in a new tab</span></a>}</li>; })}</ul>;
 }
 /** Shown until something is released: a box that rattles and leaks light, and says nothing it does not know. */
 export function MerchTeaser({ edition, link = false }: { edition?: string; link?: boolean }) {
