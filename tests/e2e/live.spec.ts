@@ -332,7 +332,7 @@ test("a radio coordinator's update reaches the website, and they can do nothing 
   const p = await bossPage(browser); await p.goto("/vitapadmins/users"); await p.getByLabel("Name", { exact: true }).fill("Radio Person"); await p.getByLabel("Email", { exact: true }).fill("radio@vitopia.test"); await p.locator("form select[name=role]").selectOption("radio_coordinator"); await p.getByRole("button", { name: "Create account" }).click(); const pw = (await p.locator(".inline p > code").textContent())!;
   const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), r = await c.newPage(); await r.goto("/vitapadmins/login"); await r.getByLabel("Email").fill("radio@vitopia.test"); await r.getByLabel("Password").fill(pw); await r.getByRole("button", { name: "Sign in" }).click();
   await ownPassword(r, "six green kites 2027");
-  await expect(r).toHaveURL(/\/vitapadmins\/radio$/); await expect(r.locator("#adm-nav a")).toHaveText(["My requests", "Radio updates"]);
+  await expect(r).toHaveURL(/\/vitapadmins\/radio$/); await expect(r.locator("#adm-nav a")).toHaveText(["Live tracker", "My requests", "Radio updates"]);
   for (const s of ["announcements", "users", "media", "publishing", "homepage", "events", "sports-registration"]) { await r.goto(`/vitapadmins/${s}`); await expect(r.getByRole("heading", { level: 1 })).toHaveText("Not part of your role"); }
   await r.goto("/preview/maya"); await expect(r).toHaveURL("/");
   const feed = async () => (await (await browser.newContext()).request.get(`/radio/updates.json?t=${Date.now()}`)).json() as Promise<{ title: string; text: string; time: string }[]>;

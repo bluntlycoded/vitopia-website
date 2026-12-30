@@ -9,6 +9,6 @@ export default async function Page() {
   const kit = themeKit(site.theme);
   return <><kit.PageHead site={site} title="Sponsors" rasa="shringara" /><div className="page">
     {!site.homepage.sponsorsShown ? <kit.Notice title="Will be announced soon" body={<>The sponsors of {(site.current?.name ?? "VITOPIA").replace(/vitopia/i, "VITOPIA")} will be listed here.</>} /> : site.sponsors.length ? <kit.Sponsors site={site} sponsors={site.sponsors} /> : <kit.Notice title="Partners will be announced here" body={<>Want to be one of them? Write to the convenor at <a href="mailto:convenor.vitopia@vitap.ac.in">convenor.vitopia@vitap.ac.in</a>.</>} />}
-    <Partnership />
-  </div></>;
+  </div>
+  <Partnership /></>;
 }
