@@ -8,6 +8,7 @@ import { voteUrl } from "./address";
 import { forEachKind, KINDS, lightLook, type Kind } from "./kinds";
 import { withShape } from "./shapes";
 import { orderFor, seal, unseal, type Voter } from "./token";
+import { outOfTurn, turnsSchema, type Turn } from "./turns";
 import { SQL } from "@/lib/database/query";
 
 const secure = () => voteUrl()?.startsWith("https:") ?? true;
@@ -43,6 +44,17 @@ export async function human(pass: string): Promise<boolean> {
   } catch (e) { console.error("Turnstile:", e); return false; }
 }
 
+let slots: { until: number; got: Promise<Turn[]> } | undefined;
+/** The times of the batches, or none while every batch may vote together. Kept for five seconds, like the designs. */
+function turns(): Promise<Turn[]> {
+  if (slots && slots.until > Date.now()) return slots.got;
+  const got = asPublic((sql) => sql<{ value: unknown }>(SQL`select value from public.site_settings where key = 'vote_turns'`)).then(([row]) => { const t = row && turnsSchema.parse(row.value); return t?.on ? t.turns : []; });
+  slots = { until: Date.now() + 5000, got }; got.catch(() => { slots = undefined; });
+  return got;
+}
+/** The time of this voter's batch when that is not now, or null when they may vote. */
+export const waitsFor = async (who: Voter) => outOfTurn(who.email, await turns());
+
 export type Outcome = "counted" | "already" | "closed" | "picks" | "account";
 export const castVote = async (who: Voter, kind: Kind, picks: string[]) => (await asVoteDesk((sql) => sql<{ r: Outcome }>(SQL`select app.cast_shirt_vote($1, $2, $3::text::uuid[], $4) as r`, [who.id, who.email, `{${picks.join(",")}}`, kind])))[0]!.r;
 /** outs: who was swiped out of each fight. The order of the fights is ours, and the database works out the points. */
@@ -57,12 +69,12 @@ export async function myVotes(who: Voter): Promise<Record<Kind, string[] | null>
 export interface Shirt { id: string; kind: Kind; n: number; front: string; back: string | null; frontFit: Fit; backFit: Fit; shape?: Shape | null; original?: string | null }
 /** What anyone may know about a vote before signing in. */
 export interface Round { title: string; open: boolean; soon: boolean; opens: string | null; closes: string | null; ranked: boolean; announced: boolean; /** One design against another, instead of a top three. */ duel: boolean }
-export interface Board { ready: boolean; siteKey: string | null; votes: Record<Kind, Round> }
+export interface Board { ready: boolean; siteKey: string | null; votes: Record<Kind, Round>; /** When each batch votes. Empty: all together. */ turns: Turn[] }
 export async function board(): Promise<Board> {
   const ready = !missing().length;
-  const polls = await asPublic((sql) => sql<{ kind: Kind; title: string; is_open: boolean; opens_at: string | Date | null; closes_at: string | Date | null; ranked: boolean; show_results: boolean; duel: boolean }>(SQL`select kind, title, is_open, opens_at, closes_at, ranked, show_results, duel from public.shirt_polls where is_current`));
+  const [slots, polls] = await Promise.all([turns(), asPublic((sql) => sql<{ kind: Kind; title: string; is_open: boolean; opens_at: string | Date | null; closes_at: string | Date | null; ranked: boolean; show_results: boolean; duel: boolean }>(SQL`select kind, title, is_open, opens_at, closes_at, ranked, show_results, duel from public.shirt_polls where is_current`))]);
   const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null), now = Date.now();
-  return { ready, siteKey: env.turnstile()?.site ?? null, votes: forEachKind((k) => {
+  return { ready, siteKey: env.turnstile()?.site ?? null, turns: slots, votes: forEachKind((k) => {
     const p = polls.find((x) => x.kind === k), opens = iso(p?.opens_at ?? null), closes = iso(p?.closes_at ?? null), over = !!closes && Date.parse(closes) <= now, early = !!opens && Date.parse(opens) > now;
     const open = !!p?.is_open && !over && !early && ready, announced = !!p?.show_results;
     return { title: p?.title ?? "", open, soon: !!p?.is_open && early, opens, closes, ranked: p?.ranked ?? true, announced, duel: lightLook({ duel: !!p?.duel, open, announced }, backend() === "aws") };

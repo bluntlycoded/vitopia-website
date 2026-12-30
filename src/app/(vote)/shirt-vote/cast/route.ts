@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CAMPUS, clientIp, guard, limit, limitBulk } from "@/lib/auth/rate-limit";
 import { securityEvent } from "@/lib/security-log";
 import { KINDS } from "@/lib/vote/kinds";
-import { castFights, castVote, human, missing, ownPage, voter } from "@/lib/vote/server";
+import { castFights, castVote, human, missing, ownPage, voter, waitsFor } from "@/lib/vote/server";
 export const dynamic = "force-dynamic";
 const pass = z.string().max(2048), vote = z.enum(KINDS), ids = (least: number, most: number) => z.array(z.uuid()).min(least).max(most).refine((p) => new Set(p).size === p.length);
 /** A top three, or the fights of a 1 vs 1 round. The database takes only the kind that the round is. */
@@ -21,6 +21,7 @@ export async function POST(req: Request) {
   const text = await req.text();
   let ballot: z.infer<typeof Ballot>;
   try { if (text.length > 4000) throw 0; ballot = Ballot.parse(JSON.parse(text)); } catch { return say("picks", 400); }
+  try { if (await waitsFor(who)) return say("batch", 403); } catch (e) { console.error("Vote not saved:", e); return say("unsaved", 503); }
   if (!(await human(ballot.pass))) return say("human", 403);
   try { const r = "outs" in ballot ? await castFights(who, ballot.vote, ballot.outs) : await castVote(who, ballot.vote, ballot.picks); return say(r, { counted: 200, already: 409, closed: 409, picks: 400, account: 403 }[r]); }
   catch (e) { console.error("Vote not saved:", e); return say("unsaved", 503); }

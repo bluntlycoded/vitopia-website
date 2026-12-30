@@ -2,7 +2,7 @@
 import { Download } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { deleteShirtVote, downloadShirtResults, findShirtVoters, newShirtRound, saveShirtVote, shareShirtCounts } from "@/app/admin/actions";
+import { deleteShirtVote, downloadShirtResults, findShirtVoters, newShirtRound, saveShirtVote, saveVoteTurns, shareShirtCounts } from "@/app/admin/actions";
 import { formatIst } from "@/lib/time";
 import type { Kind } from "@/lib/vote/kinds";
 import { ActionButton, useToast, useViewOnly } from "./Chrome";
@@ -35,6 +35,17 @@ export function VoteSettings({ kind, p, duel, locked }: { kind: Kind; p: { title
     <div className="field"><label htmlFor="sv-c">Closes by itself (IST)</label><input id="sv-c" type="datetime-local" value={v.closes} onChange={(e) => setV({ ...v, closes: e.target.value })} /><small>Empty means when you press Close voting.</small></div>
     <div className="field wide">{duel ? <b>How votes count</b> : <label htmlFor="sv-r">How votes count</label>}{duel ? <p>One against one: each fight won is 1 point.</p> : <><select id="sv-r" disabled={locked} value={v.ranked ? "ranked" : "equal"} onChange={(e) => setV({ ...v, ranked: e.target.value === "ranked" })}><option value="ranked">1st gets 3 points, 2nd gets 2, 3rd gets 1</option><option value="equal">Every pick gets 1 point</option></select>{locked && <small>Locked, because voting has started.</small>}</>}</div></fieldset>
     <div className="row"><ActionButton className="main" disabled={JSON.stringify(v) === JSON.stringify(p)} run={() => saveShirtVote(kind, v)}>Save</ActionButton></div></div>;
+}
+interface Slot { batch: number | null; opens: string; closes: string }
+/** When each batch votes. The times are kept while the switch is off. */
+export function BatchTimes({ now }: { now: { on: boolean; turns: Slot[] } }) {
+  const [v, setV] = useState(now), put = (batch: number | null, part: Partial<Slot>) => setV({ ...v, turns: v.turns.map((t) => (t.batch === batch ? { ...t, ...part } : t)) });
+  return <div className="stack"><label className="check"><input type="checkbox" checked={v.on} onChange={(e) => setV({ ...v, on: e.target.checked })} /> Give each batch its own voting time</label>
+    {v.on && v.turns.map((t) => { const name = t.batch === null ? "Other batches" : `${t.batch} batch`, key = t.batch ?? "rest"; return <fieldset key={key} className="tools batch"><legend>{name}</legend>
+      <label>Starts (IST)<input type="datetime-local" value={t.opens} onChange={(e) => put(t.batch, { opens: e.target.value })} /></label>
+      <label>Ends (IST)<input type="datetime-local" value={t.closes} onChange={(e) => put(t.batch, { closes: e.target.value })} /></label></fieldset>; })}
+    {v.on && <p className="quiet">Leave an end empty and that batch can vote until voting closes. A batch you leave empty votes with the other batches. Staff with an @vitap.ac.in account can vote at any time.</p>}
+    <div className="row"><ActionButton className="main" disabled={JSON.stringify(v) === JSON.stringify(now)} run={() => saveVoteTurns(v)}>Save the times</ActionButton></div></div>;
 }
 export function NewRound({ kind, disabled }: { kind: Kind; disabled: boolean }) {
   const [t, setT] = useState("");
