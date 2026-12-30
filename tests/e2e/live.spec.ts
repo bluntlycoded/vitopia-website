@@ -202,7 +202,7 @@ test("coming back to the home page while it is still fading out never leaves it 
 test("the song is this site's own file, asked for once somebody is there, and it plays, pauses and carries on; pictures come once, in the small form", async ({ browser }) => {
   await mayaOn(browser); const v = await firstVisit(browser, { width: 1366, height: 768 });
   await expect(v.film).toBeAttached({ timeout: 60_000 }); await v.page.waitForTimeout(3000); expect(v.asked.filter((u) => /youtube|\/song\//.test(u))).toEqual([]);
-  for (const n of ["flaglogo-2027", "hero_dancer2", "night_2k", "night-wide"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
+  for (const n of ["flaglogo-2027", "hero_dancer3", "night_2k", "night-wide"]) expect(v.asked.filter((u) => u.endsWith(`/art/${n}.webp`)), n).toEqual([]); // the WebP is for browsers that cannot read AVIF
   await v.page.mouse.move(500, 400); await expect.poll(() => v.asked.some((u) => /\/song\/vitopia-\w+\.mp3$/.test(u))).toBe(true);
   const song = v.page.locator(".vx-song"); await v.home.locator(".skipb").click({ force: true }); await expect(song.getByRole("button", { name: "Pause the VITopia song" })).toBeVisible({ timeout: 10_000 });
   await v.home.locator('a[href="/schedule"], a[href="/sports"]').first().evaluate((a: HTMLElement) => a.click()); await expect(v.page).not.toHaveURL(/3100\/$/); await expect(song.getByRole("button", { name: "Pause the VITopia song" })).toBeVisible();   // another page: it carries on
