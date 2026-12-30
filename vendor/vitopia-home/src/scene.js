@@ -15,10 +15,10 @@ const picture = async name => {
 const W = 2576, H = 1061, SKY = -2600, FOV = 35, TAN = Math.tan((FOV / 2) * Math.PI / 180);
 const wx = x => x - W / 2, wy = y => H / 2 - y;
 const CAST = [
-  { key: 'ball', box: [759, 594.2, 1057, 1060.9], z: .07, sway: 5, bob: 9, sp: 1, near: 58 },
+  { key: 'ball', box: [759, 594.2, 1057, 1060.9], z: .07, sway: 5, bob: 9, sp: 1, near: 58, line: { wide: [880, 566, 1.5], tall: [985, 606, 1.22] } },
   { key: 'girl', box: [1106.9, 627.7, 1465.3, 1060.9], z: .12, sway: 3, bob: 4, sp: .7, near: 0 },
   { key: 'dancer', box: [1470, 364.2, 1977, 1060.9], z: .09, sway: 5, bob: 8, sp: .85, near: -60 },   // near: how much closer they stand on a tall screen
-];
+];   // line: [middle, top of the head, size], so the player stands in one row with the other two, as large as they are; his feet are under the edge, like theirs
 
 const uvVert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 const skyFrag = /* glsl */`
@@ -154,7 +154,9 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
     // a wide screen sees the picture as it is painted; a tall one fits the three people to its width and sees more of the sky
     const h = tall ? Math.min(3400, 1130 / aspect) : Math.min(vh < 720 ? 1200 : 1120, (W - 2 * M) / aspect), w = h * aspect;
     st.h = h; st.cy = H - 8 - h / 2; st.cx = W / 2 + 80 * Math.min(1, Math.max(0, (1700 - w) / 350));
-    home.x = wx(st.cx); home.y = wy(st.cy); home.d = h / 2 / TAN; cast.forEach(c => { c.mesh.userData.p.x = c.x0 + (tall ? c.near : 0); }); layoutPlaced();
+    home.x = wx(st.cx); home.y = wy(st.cy); home.d = h / 2 / TAN; cast.forEach(c => {
+      const { p } = c.mesh.userData, row = !PLACES[look] && look !== 9 && c.line?.[tall ? 'tall' : 'wide']; if (!row) { p.x = c.x0 + (tall ? c.near : 0); return; }
+      const [x, top, size] = row; p.x = x; p.y = top + (c.box[3] - c.box[1]) * size / 2; p.s = size; }); layoutPlaced();
     // the sky left for the lasers: under the bar at the top, between the menus at the sides, over the roof
     const k = vh / h, bar = tall && vw <= 760 ? 20 : vh < 500 ? 88 : 118, side = vw >= 1180 ? 225 : tall ? 16 : 40, v0 = st.cx - w / 2, top = st.cy - h / 2 + bar / k, foot = tall ? 200 : 352;
     show(tall ? 'up' : 'wide', tall ? st.cx : W / 2); drones.forEach((g, i) => { const { p } = g.userData; g.visible = !tall || h > 1500; [p.x, p.y] = tall ? [[930, 150], [1806, 96]][i] : p.at; }); layoutPlaced();
