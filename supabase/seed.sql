@@ -104,12 +104,12 @@ from public.events e join public.event_categories c on c.id = e.category_id;
 insert into public.registration_settings (event_id, status, url, note) values
   (null, 'coming_soon', 'https://events.vitap.ac.in/', 'Registration for the next edition has not opened yet.');
 insert into public.artists (edition_id, slug, name, role, day_number, is_headliner, is_revealed, sort, status) values
-  ((select id from public.festival_editions where year = 2024), 'jonita-gandhi-2024', 'Jonita Gandhi', 'Singer', null, true, true, 1, 'published'),
-  ((select id from public.festival_editions where year = 2024), 'salim-sulaiman-2024', 'Salim–Sulaiman', 'Music directors', null, true, true, 2, 'published'),
-  ((select id from public.festival_editions where year = 2024), 'progressive-brothers-2024', 'Progressive Brothers', 'DJ duo', null, false, true, 3, 'published'),
-  ((select id from public.festival_editions where year = 2024), 'jammers-2024', 'Jammers', 'Telugu band', null, false, true, 4, 'published'),
-  ((select id from public.festival_editions where year = 2024), 'thaikkudam-bridge-2024', 'Thaikkudam Bridge', 'Multi-genre band', null, true, true, 5, 'published'),
-  ((select id from public.festival_editions where year = 2024), 'nucleya-2024', 'Nucleya', 'DJ and producer', null, true, true, 6, 'published'),
+  ((select id from public.festival_editions where year = 2024), 'jonita-gandhi-2024', 'Jonita Gandhi', 'Singer', 2, true, true, 1, 'published'),
+  ((select id from public.festival_editions where year = 2024), 'salim-sulaiman-2024', 'Salim–Sulaiman', 'Music directors', 2, true, true, 2, 'published'),
+  ((select id from public.festival_editions where year = 2024), 'progressive-brothers-2024', 'Progressive Brothers', 'DJ duo', 2, false, true, 3, 'published'),
+  ((select id from public.festival_editions where year = 2024), 'jammers-2024', 'Jammers', 'Telugu band', 1, false, true, 4, 'published'),
+  ((select id from public.festival_editions where year = 2024), 'thaikkudam-bridge-2024', 'Thaikkudam Bridge', 'Multi-genre band', 1, true, true, 5, 'published'),
+  ((select id from public.festival_editions where year = 2024), 'nucleya-2024', 'Nucleya', 'DJ and producer', 1, true, true, 6, 'published'),
   ((select id from public.festival_editions where year = 2025), 'dj-paroma-2025', 'DJ Paroma', 'DJ', 1, false, true, 1, 'published'),
   ((select id from public.festival_editions where year = 2025), 'band-swaraag-2025', 'Band Swaraag', 'Band', 1, false, true, 2, 'published'),
   ((select id from public.festival_editions where year = 2025), 'band-sehari-2025', 'Band Sehari', 'Band', 1, false, true, 3, 'published'),
