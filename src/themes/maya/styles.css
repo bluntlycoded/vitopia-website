@@ -218,3 +218,4 @@ main a[href^="mailto:"]:not(.contact a) { padding-block: .65rem; }
 @media (min-width: 1000px) { .filters-chips .chips[data-key="day"] { display: flex; flex-wrap: wrap; gap: .4rem; } .filters-chips .chips[data-key="day"] button { flex: 1 1 58px; min-width: 0; max-width: 84px; margin: 0; padding-inline: .2rem; } }
 .site[data-theme="maya"] .page > .merch-teaser { margin-top: clamp(1rem, 3vw, 3rem); }
 .copyright a { display: inline-block; padding-block: .3rem; }
+[data-theme="maya"] .tagline { color: #68e6da; }
