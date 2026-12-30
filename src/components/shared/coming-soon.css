@@ -1,0 +1,33 @@
+/* The closed curtain that stands in for the website during maintenance (ComingSoon.tsx) */
+.cs { --gold: #ffc65c; --night: #110b2e; position: fixed; inset: 0; z-index: 60; overflow: hidden auto; display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; background: #1a0410; color: #fff4df; font-family: var(--font-roboto), system-ui, sans-serif; text-align: center; isolation: isolate; }
+.cs-curtain { position: fixed; inset: 0 -3vw 8svh; z-index: -3; display: flex; filter: drop-shadow(0 14px 14px rgb(0 0 0 / .7)); }
+/* each fold is lit from one side; the hem is a gold braid */
+.cs-curtain i { flex: 1 0 0; margin-inline: -1px; transform-origin: 50% 0; border-radius: 0 0 50% 50% / 0 0 14px 14px; border-bottom: 9px solid #c98a2c; background: linear-gradient(rgb(0 0 0 / .5), transparent 30% 78%, rgb(0 0 0 / .45)), linear-gradient(90deg, #3a0615, #7d1130 24%, #b31f45 42%, #8a1536 58%, #4a081c 84%, #2c0410); }
+.cs-swags { position: fixed; inset: 0 -2vw auto; z-index: -1; display: flex; height: clamp(54px, 11svh, 104px); filter: drop-shadow(0 8px 10px rgb(0 0 0 / .55)); }
+.cs-swags i { flex: 1 0 0; margin-inline: -7px; border-radius: 0 0 50% 50% / 0 0 100% 100%; border-bottom: 7px solid var(--gold); background: radial-gradient(120% 100% at 50% 0, transparent 38%, rgb(0 0 0 / .28) 39% 44%, transparent 46% 62%, rgb(0 0 0 / .24) 63% 68%, transparent 70%), linear-gradient(#5a0c24, #a81c41); }
+.cs-light { position: fixed; inset: 0; z-index: -2; pointer-events: none; mix-blend-mode: screen; }
+.cs-light i { position: absolute; top: -12svh; left: 12%; width: 0; height: 0; transform: rotate(-30deg); } .cs-light i + i { left: 88%; transform: rotate(30deg); }
+.cs-light i::before { content: ""; position: absolute; left: -26svh; top: 0; width: 52svh; height: 104svh; background: linear-gradient(rgb(255 226 160 / .42), rgb(255 214 150 / .1)); clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%); }
+.cs-light i::after { content: ""; position: absolute; left: -30svh; top: 88svh; width: 60svh; height: 34svh; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 224 168 / .62), rgb(255 190 130 / .26) 62%, transparent); }
+.cs-board { position: relative; box-sizing: border-box; width: min(88vw, 620px, 78svh); margin: clamp(76px, 15svh, 150px) 0 24px; padding: clamp(18px, 3.4svh, 34px) clamp(18px, 4vw, 44px) clamp(18px, 3svh, 30px); transform-origin: 50% -16svh; border: 3px solid var(--gold); border-radius: 18px; background: var(--night); box-shadow: 0 22px 44px rgb(0 0 0 / .5); }
+/* the ropes it hangs from, and the lamps round its edge */
+.cs-board::before { content: ""; position: absolute; left: 16%; right: 16%; bottom: 100%; height: 60svh; border-inline: 4px solid #d79a3c; z-index: -1; }
+.cs-board::after { content: ""; position: absolute; inset: 7px; border: 6px dotted var(--gold); border-radius: 12px; opacity: .85; pointer-events: none; }
+.cs-board img { display: block; width: 74%; height: auto; margin: 0 auto clamp(8px, 2svh, 18px); }
+.cs h1 { margin: 0 0 clamp(8px, 1.6svh, 14px); display: grid; gap: clamp(8px, 1.8svh, 16px); justify-items: center; } .cs h1 svg { width: 100%; height: auto; overflow: visible; } .cs h1 svg + svg { width: 67%; }
+.cs-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cs-off { fill: #3b2f73; } .cs-on { fill: #ffe9b0; stroke: #ff9d3c; stroke-width: .16; }
+.cs-board p { margin: 0; font-size: clamp(1rem, 2.3svh, 1.2rem); } .cs-board .cs-when { margin-top: clamp(10px, 2.2svh, 18px); font: 400 clamp(1.25rem, 3.4svh, 1.8rem)/1.2 var(--font-lilita), sans-serif; color: var(--gold); }
+.cs-floor { position: relative; box-sizing: border-box; width: 100%; min-height: 8svh; display: grid; place-items: center; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(#3a1d12, #1b0d0a); box-shadow: 0 -10px 30px rgb(255 190 110 / .22); }
+.cs-floor p { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 0; } .cs-floor a { padding: 6px 2px; color: #fff4df; text-underline-offset: 5px; } .cs-floor a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (max-height: 520px) { .cs-board { width: min(56vw, 400px); margin-top: 62px; padding-block: 16px; } .cs-board::after { border-width: 4px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cs-curtain i { animation: cs-sway 5.5s ease-in-out calc(var(--i) * -.62s) infinite alternate; }
+  .cs-light i { animation: cs-left 9s ease-in-out infinite alternate; } .cs-light i + i { animation-name: cs-right; animation-duration: 11s; }
+  .cs-board { animation: cs-hang 6s ease-in-out infinite alternate; } .cs-board::after { animation: cs-edge 1.2s steps(1) infinite; }
+  .cs-on { animation: cs-lamp 7s linear calc(var(--at) * 45ms) infinite backwards; }
+}
+@keyframes cs-sway { from { transform: skewX(-.7deg) scaleX(.98); } to { transform: skewX(.7deg) scaleX(1.03); } }
+@keyframes cs-left { from { transform: rotate(-6deg); } to { transform: rotate(-48deg); } } @keyframes cs-right { from { transform: rotate(44deg); } to { transform: rotate(4deg); } }
+@keyframes cs-hang { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } } @keyframes cs-edge { 50% { opacity: .4; } }
+@keyframes cs-lamp { 0% { fill: #3b2f73; stroke-opacity: 0; } 2%, 90% { fill: #ffe9b0; stroke-opacity: 1; } 92%, 100% { fill: #3b2f73; stroke-opacity: 0; } }

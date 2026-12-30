@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const s = await getSiteState();
-    return Response.json({ theme: s.theme, version: s.themeVersion, content: s.contentVersion }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ theme: s.theme, version: s.themeVersion, content: s.contentVersion, closed: s.closed }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ error: "unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }

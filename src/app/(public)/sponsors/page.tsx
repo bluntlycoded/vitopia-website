@@ -7,6 +7,6 @@ export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);
   return <><kit.PageHead site={site} title="Sponsors" rasa="shringara" /><div className="page">
-    {site.sponsors.length ? <kit.Sponsors site={site} sponsors={site.sponsors} /> : <kit.Notice title="Partners will be announced here" body={<>Want to be one of them? Write to the convenor at <a href="mailto:convenor.vitopia@vitap.ac.in">convenor.vitopia@vitap.ac.in</a>.</>} />}
+    {!site.homepage.sponsorsShown ? <kit.Notice title="Will be announced soon" body={<>The sponsors of {site.current?.name ?? "VITopia"} will be listed here.</>} /> : site.sponsors.length ? <kit.Sponsors site={site} sponsors={site.sponsors} /> : <kit.Notice title="Partners will be announced here" body={<>Want to be one of them? Write to the convenor at <a href="mailto:convenor.vitopia@vitap.ac.in">convenor.vitopia@vitap.ac.in</a>.</>} />}
   </div></>;
 }

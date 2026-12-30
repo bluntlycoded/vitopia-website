@@ -12,9 +12,9 @@ const EVERY = 15_000;
  */
 export function ThemeWatcher() {
   const router = useRouter();
-  const { version, content, live, preview, realtime } = useSite();
-  const seen = useRef({ version, content });
-  useEffect(() => { seen.current = { version, content }; }, [version, content]);
+  const { version, content, live, preview, realtime, closed = false } = useSite();
+  const seen = useRef({ version, content, closed });
+  useEffect(() => { seen.current = { version, content, closed }; }, [version, content, closed]);
 
   useEffect(() => {
     if (preview) return;
@@ -25,9 +25,9 @@ export function ThemeWatcher() {
       try {
         const r = await fetch("/api/theme-state", { cache: "no-store" });
         if (!r.ok) return;
-        const s = (await r.json()) as { version: number; content: number };
+        const s = (await r.json()) as { version: number; content: number; closed: boolean };
         // Programme edits only need to reach open tabs while the festival is live.
-        if (s.version !== seen.current.version || (live && s.content !== seen.current.content)) router.refresh();
+        if (s.version !== seen.current.version || s.closed !== seen.current.closed || (live && s.content !== seen.current.content)) router.refresh();
       } catch { /* offline: the "online" listener retries */ } finally { busy = false; }
     };
     const loop = () => { timer = window.setTimeout(async () => { await check(); if (!stop) loop(); }, EVERY + Math.random() * 3000); };

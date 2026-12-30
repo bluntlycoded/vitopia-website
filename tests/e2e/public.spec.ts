@@ -67,13 +67,13 @@ test("the phone bar keeps its five places and lights the open one, and a photogr
   await page.goto("/preview/maya/gallery"); const photo = page.locator("main a[data-shot]").first(), box = page.getByRole("dialog", { name: "Photograph" }), says = box.locator("figcaption"); await photo.click(); await expect(says).toContainText("1 of"); await page.keyboard.press("ArrowRight"); await expect(says).toContainText("2 of"); await box.getByRole("button", { name: "Previous photograph" }).click(); await expect(says).toContainText("1 of");
   await page.keyboard.press("Escape"); await expect(box).toHaveCount(0); await expect(photo).toBeFocused(); await expect(page).toHaveURL(/\/gallery$/); expect(problems).toEqual([]);
 });
-test("maya's home names the festival and keeps places for guests, merchandise and partners", async ({ page }) => {
-  await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toHaveCount(0); await expect(page.locator(".my-merch")).toContainText("coming soon"); await expect(page.locator(".my-partners")).toContainText("partners will be announced here"); await expect(page.locator(".hs .person")).toHaveCount(5); await expect(page.locator("#main")).not.toContainText("The voices of"); await expect(page.locator(".my-title .tl")).toHaveCount(9); await expect(page.locator(".my-chakra svg")).toHaveCount(1);
+test("maya's home names the festival and keeps places for guests and merchandise", async ({ page }) => {
+  await quietIntro(page); await page.goto("/preview/maya"); await expect(page.locator("h1")).toContainText("VITopia"); await expect(page.locator(".mg")).toHaveCount(0); await expect(page.locator(".my-merch")).toContainText("coming soon"); await expect(page.locator(".my-partners")).toHaveCount(0); await expect(page.locator(".hs .person")).toHaveCount(5); await expect(page.locator("#main")).not.toContainText("The voices of"); await expect(page.locator(".my-title .tl")).toHaveCount(9); await expect(page.locator(".my-chakra svg")).toHaveCount(1);
 });
 test("maya's opening keeps moving after visiting another page, even when lightened", async ({ page }) => {
   const moving = () => page.evaluate(() => document.querySelector(".hs")!.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
   await quietIntro(page); await page.goto("/preview/maya"); await expect.poll(moving).toBeGreaterThan(40);
-  await page.locator(".my-foot a[href$='/sponsors']").first().click(); await page.waitForURL("**/sponsors"); await page.goBack(); await page.waitForURL("**/preview/maya"); await expect.poll(moving).toBeGreaterThan(40);
+  await page.locator(".my-foot a[href$='/merchandise']").first().click(); await page.waitForURL("**/merchandise"); await page.goBack(); await page.waitForURL("**/preview/maya"); await expect.poll(moving).toBeGreaterThan(40);
   await page.evaluate(() => { document.documentElement.dataset.calm = "on"; }); await expect.poll(moving).toBeGreaterThan(40);
 });
 test.describe("visitors", () => {
@@ -127,24 +127,32 @@ test.describe("visitors", () => {
   test("copyright line is in the footer", async ({ page }) => { await page.goto("/about"); await expect(page.locator("footer")).toContainText("© 2027 VITopia, VIT-AP University. All rights reserved."); });
   test("share image and icons load", async ({ page, request }) => { await page.goto("/about"); const og = await page.locator("meta[property='og:image']").first().getAttribute("content"); const r = await request.get(new URL(og!).pathname); expect(r.status()).toBe(200); expect(r.headers()["content-type"]).toContain("image/png"); expect((await request.get("/brand/favicon.png")).status()).toBe(200); expect((await request.get("/sitemap.xml")).status()).toBe(200); });
 });
-test("the light and dark switch is remembered from page to page", async ({ page }) => {
-  await quietIntro(page); await page.goto("/preview/maya/sports"); const html = page.locator("html"), sw = page.getByRole("switch", { name: "Light mode" });
-  await expect(sw).toHaveAttribute("aria-checked", "false"); await sw.click(); await expect(html).toHaveAttribute("data-mode", "light"); await expect(sw).toHaveAttribute("aria-checked", "true");
-  await page.goto("/preview/maya/faqs"); await expect(html).toHaveAttribute("data-mode", "light");
-  await page.goto("/preview/maya/events/no-such-event"); await expect(page.locator("h1")).toContainText("left early"); await expect(html).toHaveAttribute("data-mode", "light");
-  await page.goto("/preview/maya/sports"); await sw.click(); await expect(html).toHaveAttribute("data-mode", "dark"); await page.goto("/preview/maya/faqs"); await expect(page.locator("h1")).toBeVisible(); await expect(html).not.toHaveAttribute("data-mode", "light");
+test("the site stays dark: there is no switch, and a light choice kept from before is not followed", async ({ page }) => {
+  await quietIntro(page); await page.addInitScript(() => localStorage.setItem("vitopia-theme", "light"));
+  for (const p of ["/preview/maya/sports", "/preview/maya/events/no-such-event"]) {
+    await page.goto(p); await expect(page.locator(".my-top")).toBeVisible(); await expect(page.locator("html")).not.toHaveAttribute("data-mode", "light"); await expect(page.locator("html")).not.toHaveClass(/\blight\b/); await expect(page.getByRole("switch", { name: "Light mode" })).toHaveCount(0);
+  }
 });
-test("the light and dark switch fits the bar at every width", async ({ page }) => {
+test("the schedule has its days one below the other on one line, without boxes, and says once that no venue is known", async ({ page }) => {
   await quietIntro(page);
-  for (const width of [280, 320, 390, 820, 1366, 1382, 1440, 1920]) {
+  for (const width of [320, 390, 820, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 800 }); await page.goto("/preview/maya/schedule"); await expect(page.locator(".sb-day").first()).toBeVisible();
+    const r = await page.evaluate(() => { const days = [...document.querySelectorAll(".sb-day")], b = days.map((e) => e.getBoundingClientRect()); return { days: days.length, boxes: days.filter((e) => { const c = getComputedStyle(e); return c.borderTopWidth !== "0px" || c.backgroundColor !== "rgba(0, 0, 0, 0)"; }).length, line: new Set(b.map((x) => Math.round(x.left))).size, apart: b.every((x, i) => !i || x.top >= b[i - 1]!.bottom), inside: [...document.querySelectorAll(".sb-day *:not(svg, svg *)")].every((e) => { const x = e.getBoundingClientRect(), d = e.closest(".sb-day")!.getBoundingClientRect(); return x.right <= d.right + 1 && x.left >= d.left - 1 && x.bottom <= d.bottom + 1; }), wide: document.documentElement.scrollWidth <= innerWidth, told: (document.querySelector("main")!.textContent!.match(/Venues? to be announced/g) ?? []).length, places: document.querySelectorAll(".sb-place h3").length }; });
+    expect(r.days, `at ${width}`).toBeGreaterThan(1); expect({ ...r, days: 0 }, `at ${width}`).toEqual({ days: 0, boxes: 0, line: 1, apart: true, inside: true, wide: true, told: r.places ? r.told : 1, places: r.places });
+  }
+});
+test("everything in the top bar fits at every width, with the logo in the middle", async ({ page }) => {
+  await quietIntro(page);
+  for (const width of [280, 320, 340, 341, 390, 430, 700, 760, 761, 820, 1024, 1366, 1380, 1381, 1440, 1520, 1521, 1920]) {
     await page.setViewportSize({ width, height: 800 }); await page.goto("/preview/maya/sports");
-    expect(await page.locator(".my-top").evaluate((bar) => { const r = [...bar.children].map((e) => e.getBoundingClientRect()).filter((b) => b.width).sort((a, b) => a.left - b.left); return r.every((b, i) => b.left >= 0 && b.right <= innerWidth && (!i || b.left >= r[i - 1]!.right - 1)); }), `at ${width}`).toBe(true);
+    expect(await page.locator(".my-top").evaluate((bar) => { const r = [...bar.querySelectorAll(".my-links a, .my-uni, .my-radio, .my-reg, .menu-btn, :scope > .my-brand")].map((e) => e.getBoundingClientRect()).filter((b) => b.width).sort((a, b) => a.left - b.left); return r.every((b, i) => b.left >= 0 && b.right <= innerWidth && (!i || b.left >= r[i - 1]!.right - 1)); }), `at ${width}`).toBe(true);
     expect((await page.locator(".my-brand img").first().boundingBox())!.width, `logo at ${width}`).toBeGreaterThan(70);
+    expect(await page.locator(".my-top > .my-brand").evaluate((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - document.documentElement.clientWidth / 2); }), `logo in the middle at ${width}`).toBeLessThan(1.5);
   }
 });
 test("the top bar has its six links in order, the guest page is gone, and the footer has the YouTube link", async ({ page }) => {
-  await quietIntro(page); await page.setViewportSize({ width: 1440, height: 900 }); await page.goto("/preview/maya/sports"); await expect(page.locator(".my-links a")).toHaveText(["About", "Sponsors", "Team", "Accommodation", "Transportation", "Contact"]); await expect(page.locator(".my-links")).toBeVisible();
-  await expect(page.locator("a[href$='/guest']")).toHaveCount(0); await page.goto("/guest"); await expect(page).toHaveURL(/\/pro-shows$/); await page.goto("/preview/maya/sports"); await expect(page.locator("footer").getByRole("link", { name: "YouTube" })).toHaveCount(1);
+  await quietIntro(page); await page.setViewportSize({ width: 1440, height: 900 }); await page.goto("/preview/maya/sports"); await expect(page.locator(".my-links a")).toHaveText(["About", "Sponsors", "Team", "Accommodation", "Transportation", "Contact"]); await expect(page.locator(".my-links")).toHaveCount(2); for (const side of await page.locator(".my-links").all()) await expect(side).toBeVisible();
+  await expect(page.locator("a[href$='/guest']")).toHaveCount(0); await page.locator(".my-links").getByRole("link", { name: "Sponsors" }).click(); await expect(page.locator("#main")).toContainText("Will be announced soon"); await page.goto("/guest"); await expect(page).toHaveURL(/\/pro-shows$/); await page.goto("/preview/maya/sports"); await expect(page.locator("footer").getByRole("link", { name: "YouTube" })).toHaveCount(1);
 });
 test("every page starts its title at one height, and the footer keeps the page's edges", async ({ page }) => {
   await quietIntro(page); await page.emulateMedia({ reducedMotion: "reduce" });
@@ -174,16 +182,6 @@ test.describe("phones", () => {
   test("no box is small enough to make an iPhone zoom the page", async ({ page }) => {
     await quietIntro(page); for (const p of ["/sports", "/events", "/culturals"]) { await page.goto(p); const first = page.locator(".filters select").first(); await expect(first).toBeHidden(); await page.getByRole("button", { name: "Filters", exact: true }).click(); await expect(first).toBeVisible(); for (const size of await page.locator("main input, main select").evaluateAll((all) => all.map((e) => parseFloat(getComputedStyle(e).fontSize)))) expect(size).toBeGreaterThanOrEqual(16); for (const look of await page.locator("main select").evaluateAll((all) => all.map((e) => getComputedStyle(e).appearance))) expect(look).toBe("none"); }
   });
-  test("the light and dark switch slides across, and does not jump", async ({ page }) => {
-    await quietIntro(page); await page.goto("/preview/maya/faqs"); const sw = page.getByRole("switch", { name: "Light mode" }); await expect(sw).toBeVisible(); await page.waitForLoadState("networkidle"); // it answers presses by now
-    // where the knob is halfway through its slide: counted from the animation itself, so a slow computer gives the same answer
-    const halfway = () => sw.evaluate(async (b: HTMLElement) => {
-      const was = document.documentElement.dataset.mode; b.click(); while (document.documentElement.dataset.mode === was) await new Promise((r) => setTimeout(r, 5));
-      const slide = b.getAnimations({ subtree: true }).find((a) => (a as CSSTransition).transitionProperty === "transform" && (a.effect as KeyframeEffect).pseudoElement === "::before"); if (!slide) return null;
-      slide.pause(); slide.currentTime = 110; const x = new DOMMatrix(getComputedStyle(b, "::before").transform).e; slide.finish(); return x;
-    });
-    for (const mode of ["light", "dark"]) { const x = await halfway(); await expect(page.locator("html")).toHaveAttribute("data-mode", mode); expect(x).toBeGreaterThan(2); expect(x).toBeLessThan(24); }
-  });
   test("losing the connection keeps the page, and the one asked for opens when it is back", async ({ page, context }) => {
     await quietIntro(page); await page.goto("/about"); await page.waitForLoadState("networkidle"); await context.setOffline(true);
     await page.locator("footer").getByRole("link", { name: "Accommodation" }).click(); await expect(page.locator(".offline")).toContainText("You are offline"); await expect(page).toHaveURL(/\/about$/); await expect(page.locator("h1")).toBeVisible();
@@ -195,9 +193,9 @@ test("a day's heading on the schedule never slides over its own event count", as
   await page.setViewportSize({ width: 1366, height: 768 }); await page.goto("/preview/maya/schedule");
   for (const y of [0, 500, 1100, 1700]) { await page.evaluate((top) => scrollTo(0, top), y); await page.waitForTimeout(150); expect(await page.locator(".sb-day > header > div").evaluateAll((all) => all.every((d) => { const h = d.querySelector("h2")!.getBoundingClientRect(), p = d.querySelector("p")?.getBoundingClientRect(); return !p || p.top >= h.bottom - 1; })), `scrolled ${y}`).toBe(true); }
 });
-test("the team page has its three sections, in order", async ({ page }) => {
-  await page.goto("/team"); await expect(page.locator("main .sheet h2")).toHaveText(["Team", "Faculty Coordinators", "Student Coordinators"]);
-  await expect(page.locator("main .sheet").nth(1).locator(".people li").first()).toContainText("onvenor"); await expect(page.getByText("Names will be listed here once they are confirmed.")).toHaveCount(2); // the sample data has the convenors only
+test("the team page has its two sections, in order, without the faculty for now", async ({ page }) => {
+  await page.goto("/team"); await expect(page.locator("main .sheet h2")).toHaveText(["Team", "Student Coordinators"]);
+  await expect(page.locator("main")).not.toContainText("onvenor"); await expect(page.getByText("Names will be listed here once they are confirmed.")).toHaveCount(2); // the sample data has the convenors only
 });
 test("an event's page has its past photos, and so has the pro shows' page", async ({ page }) => {
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();

@@ -8,6 +8,8 @@ import { pictureUrl, RACK } from "./pictures";
 export interface Look { kind: Kind; front: string; back: string | null; frontFit: Fit; backFit: Fit; shape?: Shape | null }
 /** fast: it is being turned, so every frame counts */
 export interface Pose { yaw: number; pitch?: number; lift?: number; time: number; roll?: number; zoom?: number; sway?: number; fast?: boolean }
+/** What a design's pictures are kept under. The kind counts too: a T-shirt and a hoodie can wear the same picture, and each needs its own model. */
+const named = (look: Look, w: number) => `${look.kind}|${look.front}|${w}`;
 /** The model of a T-shirt or a hoodie, wearing a designer's picture, or (once one is needed) plain cloth */
 interface Garment { photo: THREE.Mesh; cloth?: THREE.Mesh }
 interface Art { front: THREE.Texture | null; back: THREE.Texture | null; cloth: THREE.Color; backCloth: THREE.Color; bent: THREE.DataTexture | null; last: number }
@@ -165,7 +167,7 @@ export class Studio {
   /** Makes the drawing canvas as large as the largest shirt in use and no larger, since all of it is copied each time. */
   room(px: number) { if (px > 1 && this.canvas.width !== px) this.gl.setSize(px, px, false); }
   /** Whether the sharp picture has arrived. */
-  sharp(look: Look, w: number) { const a = this.art.get(`${look.front}|${w}`); return !!a && !(a instanceof Promise); }
+  sharp(look: Look, w: number) { const a = this.art.get(named(look, w)); return !!a && !(a instanceof Promise); }
   private async texture(url: string, w: number, exact: boolean) {
     const get = async (u: string) => { const r = await fetch(u, { headers: { Accept: ACCEPT } }); if (!r.ok) throw new Error(String(r.status)); return createImageBitmap(await r.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none" }); };
     const img = await get(pictureUrl(url, w));
@@ -175,7 +177,7 @@ export class Studio {
   }
   /** Fetches a shirt's pictures at the given width. The first call for each shirt takes a moment; after that it is instant. */
   load(look: Look, w: number): Promise<Art> {
-    const key = `${look.front}|${w}`, had = this.art.get(key);
+    const key = named(look, w), had = this.art.get(key);
     if (had) return Promise.resolve(had);
     const s = look.shape, p = Promise.all([this.texture(look.front, w, !!s), look.back ? this.texture(look.back, w, !!s) : null, s ? this.garment(look.kind) : (this.woven[look.kind] ??= this.weave(look.kind).catch((e) => { delete this.woven[look.kind]; throw e; }))]).then(([f, b]) => {
       const cloth = s ? raw(s.f.c) : (f.c ?? b?.c ?? new THREE.Color("#15151a")), a: Art = { front: f.t, back: b?.t ?? null, cloth, backCloth: s ? raw(s.b.c) : (b?.c ?? cloth), bent: null, last: performance.now() };
@@ -186,9 +188,9 @@ export class Studio {
   private trim() { const ready = [...this.art].filter((e): e is [string, Art] => !(e[1] instanceof Promise)).sort((a, b) => a[1].last - b[1].last); for (const [k, a] of ready.slice(0, Math.max(0, ready.length - 26))) { a.front?.dispose(); a.back?.dispose(); a.bent?.dispose(); this.art.delete(k); } }
   /** Draws one shirt and copies it to the canvas, which is given its new size (px) only now, since that empties it. False while its pictures are still coming. */
   draw(to: CanvasRenderingContext2D, look: Look, w: number, pose: Pose, px = to.canvas.width): boolean {
-    let a = this.art.get(`${look.front}|${w}`);
+    let a = this.art.get(named(look, w));
     if (!a) void this.load(look, w).catch(() => {});
-    if (!a || a instanceof Promise) a = this.art.get(`${look.front}|${RACK}`); // the smaller picture stands in until the sharp one arrives
+    if (!a || a instanceof Promise) a = this.art.get(named(look, RACK)); // the smaller picture stands in until the sharp one arrives
     if (!a || a instanceof Promise) return false;
     a.last = performance.now(); const width = px, height = px, u = this.u;
     if (this.canvas.width < width || this.canvas.height < height) this.gl.setSize(Math.max(width, this.canvas.width), Math.max(height, this.canvas.height), false);

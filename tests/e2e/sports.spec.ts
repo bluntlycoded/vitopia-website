@@ -82,3 +82,23 @@ test("players form a team, a coordinator confirms it, and each ticket works once
   await both.getByRole("button", { name: "Delete" }).click(); await boss.locator("dialog[open]").getByRole("button", { name: "Delete account" }).click(); await toast(boss, "also registered for sports"); await boss.reload(); await expect(both).toBeVisible();
   await boss.goto("/vitapadmins/activity"); await expect(boss.getByText(/Test Smashers, Test Doubles \(Men\)/).first()).toBeVisible(); expect(problems).toEqual([]); expect(staffProblems).toEqual([]);
 });
+
+test("under maintenance every visitor gets the coming soon screen, open pages included, and the dashboard brings the website back", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const admin = await bossPage(browser), visitor = await (await browser.newContext()).newPage(), problems = watch(visitor); await quietIntro(visitor); await visitor.goto("/schedule");
+  const soon = visitor.getByRole("heading", { level: 1, name: "VITopia 2027 is coming soon" }), card = admin.locator(".card").filter({ hasText: "The website is" });
+  await admin.goto("/vitapadmins"); await card.getByRole("button", { name: "Start maintenance" }).first().click(); await admin.getByRole("dialog").getByRole("button", { name: "Start maintenance" }).click(); await expect(card).toContainText("under maintenance", { timeout: 20_000 });
+  try {
+    await expect(soon).toBeVisible({ timeout: 25_000 }); // nobody reloaded
+    for (const path of ["/", "/team", "/events/chess"]) { await visitor.goto(path); await expect(soon).toBeVisible(); await expect(visitor.locator("nav, iframe")).toHaveCount(0); }
+    expect(new URL((await visitor.request.get("/vx-home")).url()).pathname).toBe("/"); expect((await visitor.request.get("/go/register", { maxRedirects: 0 })).headers().location).toBe("/");
+    for (const [width, height] of [[1440, 900], [1920, 1080], [1024, 768], [768, 1024], [390, 844], [320, 568], [844, 390]] as const) {
+      await visitor.setViewportSize({ width, height }); await visitor.goto("/");
+      expect(await visitor.locator(".cs-board").evaluate((e) => { const r = e.getBoundingClientRect(), s = e.parentElement!; return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && s.scrollWidth <= s.clientWidth; }), `${width}`).toBe(true);
+      if (process.env.SHOTS) { await visitor.waitForTimeout(4500); await visitor.screenshot({ path: `${process.env.SHOTS}/mt-${width}.png` }); }
+    }
+    if (process.env.SHOTS) await admin.screenshot({ path: `${process.env.SHOTS}/mt-admin.png` });
+    await admin.goto("/preview/maya"); await expect(admin.locator(".preview-flag")).toBeVisible(); // staff still see the website
+  } finally { await admin.goto("/vitapadmins"); await card.getByRole("button", { name: "Open the website" }).first().click(); await admin.getByRole("dialog").getByRole("button", { name: "Open the website" }).click(); await expect(card).toContainText("open to visitors", { timeout: 20_000 }); }
+  await expect(soon).toBeHidden({ timeout: 25_000 }); expect(problems).toEqual([]);
+});

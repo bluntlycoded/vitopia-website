@@ -13,9 +13,10 @@ import { generalSchema, homepageSchema, type General, type Homepage } from "./se
 import { eventsOnShow } from "./queries";
 import { order, SQL, table } from "@/lib/database/query";
 
-export interface SiteState { theme: ThemeSlug; config: unknown; themeVersion: number; contentVersion: number; currentEditionId: string | null }
+export interface SiteState { theme: ThemeSlug; config: unknown; themeVersion: number; contentVersion: number; currentEditionId: string | null; /** The public website is put away behind the coming soon screen. */ closed: boolean }
 
-const STATE_SQL = SQL`select t.slug as theme, ts.config, s.theme_version::int as "themeVersion", s.content_version::int as "contentVersion", s.current_edition_id as "currentEditionId"
+const STATE_SQL = SQL`select t.slug as theme, ts.config, s.theme_version::int as "themeVersion", s.content_version::int as "contentVersion", s.current_edition_id as "currentEditionId",
+  coalesce((select m.value->>'on' = 'true' from public.site_settings m where m.key = 'maintenance'), false) as closed
   from public.site_state s join public.themes t on t.id = s.active_theme_id left join public.theme_settings ts on ts.theme_id = t.id`;
 
 /** One tiny query per request. It is never cached, so every visitor gets the theme that is live right now. */
@@ -67,6 +68,8 @@ export interface Site extends ContentBundle {
   programme: Edition | null;
   live: boolean;
   liveMode: General["liveMode"];
+  /** Under maintenance. Never in a preview, so that staff can look at the website while it is away. */
+  closed: boolean;
 }
 
 export const getSite = cache(async (): Promise<Site> => {
@@ -93,7 +96,7 @@ export const getSite = cache(async (): Promise<Site> => {
   const now = Date.now();
   const during = !!current?.dates_confirmed && !!current.starts_at && now >= +new Date(current.starts_at) && now <= +new Date(current.ends_at ?? current.starts_at);
   const live = general.liveMode === "on" || (general.liveMode === "auto" && during);
-  return { ...bundle, theme, config: readThemeConfig(config), themeVersion: state.themeVersion, contentVersion: state.contentVersion, preview, base: preview ? `/preview/${theme}` : "", general, homepage, current, programme, live, liveMode: general.liveMode };
+  return { ...bundle, theme, config: readThemeConfig(config), themeVersion: state.themeVersion, contentVersion: state.contentVersion, preview, base: preview ? `/preview/${theme}` : "", general, homepage, current, programme, live, liveMode: general.liveMode, closed: state.closed && !preview };
 });
 
 /* ---------- lookups shared by every theme ---------- */

@@ -1,6 +1,8 @@
 import { Check, Circle } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { closeWebsite } from "@/app/admin/actions";
+import { ActionButton } from "@/components/admin/Chrome";
 import { Head } from "@/components/admin/server";
 import { currentEdition } from "@/lib/admin/data";
 import { can, canView, type Area } from "@/lib/auth/permissions";
@@ -33,6 +35,9 @@ export default async function Overview() {
     { area: "merchandise", done: n.merchandise! > 0, title: "Release the merchandise", note: line("merchandise", "items"), href: "/vitapadmins/merchandise" } ] : [];
   return <><Head title={`Hello, ${user.name.split(" ")[0]}`}>{user.role === "viewer" && <p>You can look at every page here, but not change anything.</p>}</Head>
     {waiting > 0 && <p className="note">{waiting === 1 ? "1 change is" : `${waiting} changes are`} waiting for your approval. <Link href="/vitapadmins/approvals">Go through {waiting === 1 ? "it" : "them"}</Link></p>}
+    {user.role === "super_admin" ? <section className="card row between"><p>{state.closed ? <>The website is <b>under maintenance</b>. Visitors see only “{ed?.name ?? "VITopia"} is coming soon”.</> : <>The website is <b>open to visitors</b>.</>}</p>
+      <ActionButton className={state.closed ? "main" : ""} run={closeWebsite.bind(null, !state.closed)} confirm={state.closed ? { title: "Open the website again?", body: "Visitors see the whole website again.", yes: "Open the website" } : { title: "Put the website under maintenance?", body: "Every page is replaced by the coming soon screen for all visitors, until you open the website again here. This dashboard, the merch voting page and the sports portal stay as they are.", yes: "Start maintenance" }}>{state.closed ? "Open the website" : "Start maintenance"}</ActionButton></section>
+      : state.closed && <p className="note">The website is under maintenance. Visitors see the coming soon screen.</p>}
     <dl className="stats"><div><dt>Live theme</dt><dd>{THEMES[state.theme].name}</dd></div><div><dt>Page views, last 7 days</dt><dd>{n.views!.toLocaleString("en-IN")}</dd></div><div><dt>Clicks to the Events Portal, last 7 days</dt><dd>{n.clicks!.toLocaleString("en-IN")}</dd></div></dl>
     {ed && <section className="card"><h2>Getting {ed.name} ready</h2>{can(user.role, "overview") && <p>Nothing about {ed.year} is filled in for you. Save what is not confirmed as a draft, and publish it when it is.</p>}<ul className="checklist">{steps.map((s) => <li key={s.title} data-done={s.done}>{s.done ? <Check size={20} aria-label="Done" /> : <Circle size={20} aria-label="To do" />}<div><b>{s.title}</b><span>{s.note}</span></div>{canView(user.role, s.area) ? <Link className="b" href={s.href}>Open</Link> : <span className="quiet">Not part of your role</span>}</li>)}</ul></section>}</>;
 }

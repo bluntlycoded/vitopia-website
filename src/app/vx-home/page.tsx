@@ -9,6 +9,6 @@ export const viewport: Viewport = { themeColor: "#243143", width: "device-width"
 
 export default async function Page() {
   const site = await getSite();
-  if (!isVxHome(site)) redirect("/");
+  if (site.closed || !isVxHome(site)) redirect("/");
   return <VxHome site={site} />;
 }

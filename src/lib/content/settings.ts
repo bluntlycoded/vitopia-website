@@ -9,7 +9,9 @@ export const homepageSchema = z.object({
   aboutTitle: z.string().trim().max(120).default("About VITopia"),
   aboutBody: z.string().trim().max(2000).default(""),
   showCountdown: z.boolean().default(true), showSports: z.boolean().default(true), showCulturals: z.boolean().default(true),
-  showArtists: z.boolean().default(true), showEditions: z.boolean().default(true), showGallery: z.boolean().default(true), showSponsors: z.boolean().default(true), showMerch: z.boolean().default(true),
+  showArtists: z.boolean().default(true), showEditions: z.boolean().default(true), showGallery: z.boolean().default(true), showMerch: z.boolean().default(true),
+  /** The sponsors on the home page and on their own page, which says "Will be announced soon" until then. A new name for the older showSponsors, which only knew the front page, so that sponsors stay hidden until somebody shows them. */
+  sponsorsShown: z.boolean().default(false),
 });
 export const generalSchema = z.object({
   siteName: z.string().trim().min(1).max(60).default("VITopia"),

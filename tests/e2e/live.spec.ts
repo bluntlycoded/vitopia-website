@@ -8,6 +8,8 @@ test.describe.configure({ mode: "serial" });
 const theme = (p: Page) => p.locator("[data-theme]");
 const toast = (p: Page, t: string | RegExp) => expect(p.locator(".toasts")).toContainText(t, { timeout: 20_000 });
 async function activate(p: Page, name: string) { await p.goto("/vitapadmins/themes"); const card = p.locator(".themes > li").filter({ hasText: name }); await card.getByRole("button", { name: "Activate", exact: true }).click(); await card.getByRole("dialog").getByRole("button", { name: `Activate ${name}` }).click(); await toast(p, "Every visitor now gets this theme"); }
+/** The switch on the dashboard's Sponsors page: it says what is true now, and the button does the other thing. */
+async function sponsors(p: Page, on: boolean) { await p.goto("/vitapadmins/sponsors"); const state = p.locator(".card").filter({ hasText: "Sponsors are" }); await expect(state).toBeVisible(); const press = state.getByRole("button", { name: on ? "Show sponsors" : "Hide sponsors" }); if (await press.count()) { await press.click(); await toast(p, on ? "Sponsors are on the website" : "Sponsors are hidden from the website"); } await expect(state).toContainText(on ? "on the website" : "hidden from the website"); }
 
 test("switching the theme reaches open tabs, new visitors and survives reloads", async ({ browser }) => {
   test.setTimeout(120_000);
@@ -27,18 +29,26 @@ test("switching the theme reaches open tabs, new visitors and survives reloads",
 test("Maya's home page: its sponsors hang side by side for people who ask for less motion, and its light and dark switch reaches the page around its frame", async ({ browser }) => {
   test.setTimeout(240_000);
   const admin = await bossPage(browser), p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage(); await quietIntro(p);
-  await activate(admin, "Maya"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), sw = p.locator(".my-top .mode-switch"), cards = home.locator(".vx-orbit li a");
-  await expect(cards.first()).toBeAttached({ timeout: 25_000 }); expect(await home.locator("main > *").evaluateAll((all) => all.findIndex((e) => e.matches(".vx-belt")) - all.findIndex((e) => e.id === "about"))).toBe(1); // right below About VITopia
+  await activate(admin, "Maya"); await p.addInitScript(() => localStorage.setItem("vitopia-theme", "light"));
+  // sponsors: their page only says "soon" while they are hidden, and the home page has them once the dashboard shows them
+  const text = async (path: string) => (await p.request.get(path)).text();
+  await sponsors(admin, false); await expect.poll(() => text("/sponsors")).toContain("Will be announced soon"); expect(await text("/vx-home")).not.toContain('class="vx-belt"'); expect(await text("/about")).toContain('href="/sponsors"');
+  await sponsors(admin, true); await expect.poll(() => text("/sponsors")).not.toContain("Will be announced soon"); expect(await text("/vx-home")).toContain('class="vx-belt"');
+  await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), cards = home.locator(".vx-orbit li a");
+  await expect(cards.first()).toBeAttached({ timeout: 25_000 }); expect(await home.locator("main > *").evaluateAll((all) => all.findIndex((e) => e.matches(".vx-belt")) - all.findIndex((e) => e.id === "about"))).toBe(2); // below About VITopia, after the photographs
+  await expect(home.locator("#about + .vx-wheel li img")).toHaveCount(12); // twelve ride at once; for people who ask for less motion they stand still
   const boxes = () => cards.evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })), first = await boxes(); await p.waitForTimeout(400); expect(await boxes()).toEqual(first); // standing still, inside the screen, none over another
   first.forEach(([l, t, r, b], i) => { expect(l!).toBeGreaterThanOrEqual(0); expect(r!).toBeLessThanOrEqual(390); first.slice(i + 1).forEach(([L, T, R, B]) => expect(l! >= R! || r! <= L! || t! >= B! || b! <= T!).toBe(true)); });
-  await expect(sw).toHaveAttribute("aria-checked", "false"); await sw.click(); await expect(sw).toHaveAttribute("aria-checked", "true"); await expect(home.locator("html")).toHaveClass(/light/); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
+  await expect(p.locator(".mode-switch")).toHaveCount(0); await expect(home.locator("html")).toHaveAttribute("data-mode", "dark"); await expect(home.locator(".nav .theme")).toBeHidden(); // light mode is put away: a light choice kept from before is not followed
   // a frame whose colour scheme differs from its page gets a solid sheet behind it, which would hide the sky
-  expect([await p.locator("iframe.vx-frame").evaluate((e) => getComputedStyle(e).colorScheme), await home.locator("html").evaluate((e) => getComputedStyle(e).colorScheme)]).toEqual(["light", "light"]);
+  expect(await p.locator("iframe.vx-frame").evaluate((e) => getComputedStyle(e).colorScheme)).toBe(await home.locator("html").evaluate((e) => getComputedStyle(e).colorScheme));
   // the painting has its height before the script arrives, and the menu is closed again after coming back
   expect(await (await p.request.get("/vx-home")).text()).toContain('dataset.view||="home"');
   // the radio opens where the social menu is, and on phones where the bottom bar is: they make room for it, then come back
   const radio = (on: boolean) => home.locator(on ? ".nav [data-radio]" : "#radio [data-close]").evaluate((e) => (e as HTMLElement).click()), was = p.viewportSize()!;
   await p.setViewportSize({ width: 1366, height: 640 }); await radio(true); await expect(home.locator("#radio")).toBeVisible(); await expect(p.locator(".my-orbit-r")).toBeHidden(); await expect(home.locator("#radio .rctl [data-play]")).toBeInViewport({ ratio: 1 });
+  // the top bar stays, and the radio ends below it
+  for (const [width, height] of [[1366, 640], [1440, 900], [1440, 800], [820, 1180], [844, 390], [390, 844], [390, 700], [320, 568]] as const) { await p.setViewportSize({ width, height }); await expect(p.locator(".menu-btn")).toBeVisible(); await expect.poll(async () => { const bar = (await p.locator(".my-top").boundingBox())!, panel = (await home.locator("#radio").boundingBox())!; return panel.y >= bar.y + bar.height && panel.y + panel.height <= height; }, { message: `radio at ${width}x${height}` }).toBe(true); }
   await p.setViewportSize({ width: 390, height: 844 }); await expect(p.locator(".my-dock")).toBeHidden(); await radio(false); await expect(p.locator(".my-dock")).toBeVisible();
   await p.setViewportSize({ width: 1366, height: 640 }); await expect(p.locator(".my-orbit-r")).toBeVisible();
   await p.setViewportSize(was);
@@ -54,7 +64,7 @@ test("Maya's home page: its sponsors hang side by side for people who ask for le
   await p.locator(".menu-btn").click(); await p.locator("dialog.menu").getByRole("button", { name: "VITopia", exact: true }).click(); await p.locator("dialog.menu").getByRole("button", { name: "VITopia Radio" }).click(); await expect(p).toHaveURL(/\/$/); await expect(p.locator("dialog.menu")).toBeHidden(); await expect(home.locator("#radio")).toBeVisible();
   for (const [width, height] of [[1366, 640], [667, 375], [360, 640], [390, 844]] as const) { await p.setViewportSize({ width, height }); await home.locator("#radio [data-close]").click({ trial: true, timeout: 15_000 }); }
   await radio(false); await p.setViewportSize(was);
-  await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible(); await expect(p.locator("html")).toHaveAttribute("data-mode", "light");
+  await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible();
   await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
 });
 test("Maya's campus map: the line about a place stands under the 3D map, and walking the campus fills the screen until the back button", async ({ browser }) => {
@@ -87,8 +97,8 @@ test("the wall of films and photos: a film is chosen, a photo opens large and tu
 });
 test("Home: the sponsors travel and can be paused, and Sports and Culturals stand inside the screen on a phone", async ({ browser }) => {
   test.setTimeout(240_000);
-  const admin = await bossPage(browser); await activate(admin, "Maya"); const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await quietIntro(p); await p.goto("/sports"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), run = home.locator(".vx-orbit li a").first(), at = () => run.evaluate((e) => { const q = e.getBoundingClientRect(); return [q.left, q.top].map(Math.round).join(); });
-  await expect(run).toBeAttached({ timeout: 25_000 }); await home.locator("#vxbelt").scrollIntoViewIfNeeded(); const a = await at(); await p.waitForTimeout(1200); expect(await at()).not.toBe(a); await home.locator(".vx-belt-stop input").evaluate((e: HTMLInputElement) => e.click()); 
+  const admin = await bossPage(browser); await activate(admin, "Maya"); await sponsors(admin, true); const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await quietIntro(p); await p.goto("/sports"); await p.goto("/"); const home = p.frameLocator("iframe.vx-frame"), run = home.locator(".vx-orbit li a").first(), at = () => run.evaluate((e) => { const q = e.getBoundingClientRect(); return [q.left, q.top].map(Math.round).join(); });
+  await expect(run).toBeAttached({ timeout: 25_000 }); await home.locator("#vxbelt").scrollIntoViewIfNeeded(); const a = await at(); await p.waitForTimeout(1200); expect(await at()).not.toBe(a); await home.locator(".vx-belt .vx-belt-stop input").evaluate((e: HTMLInputElement) => e.click()); 
   // counted in pictures drawn, not in time: a slow machine can draw nothing for half a second, which looks like standing still
   const still = () => run.evaluate(async (e) => { const where = () => { const q = e.getBoundingClientRect(); return `${Math.round(q.left)},${Math.round(q.top)}`; }, from = where(); for (let i = 0; i < 30; i++) { await new Promise((next) => requestAnimationFrame(next)); if (where() !== from) return false; } return true; });
   await expect.poll(still, { timeout: 60_000 }).toBe(true); expect(await still()).toBe(true);

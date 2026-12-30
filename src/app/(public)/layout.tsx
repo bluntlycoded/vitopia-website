@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { EffectsRuntime } from "@/components/effects/EffectsRuntime";
+import { ComingSoon } from "@/components/shared/ComingSoon";
 import { Offline } from "@/components/shared/Offline";
 import { SiteProvider, type SiteInfo } from "@/components/shared/SiteContext";
 import { ThemeWatcher, ViewBeacon } from "@/components/shared/ThemeWatcher";
@@ -44,8 +45,9 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const { theme, config } = site;
   const kit = themeKit(theme);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const info: SiteInfo = { theme, version: site.themeVersion, content: site.contentVersion, live: site.live, base: site.base, preview: site.preview, config, smoothScroll: site.general.smoothScroll, realtime: backend() === "supabase" && url && key ? { url, key } : null, pass: site.preview ? null : viewPass() };
+  const info: SiteInfo = { theme, version: site.themeVersion, content: site.contentVersion, live: site.live, base: site.base, preview: site.preview, config, smoothScroll: site.general.smoothScroll, realtime: backend() === "supabase" && url && key ? { url, key } : null, pass: site.preview || site.closed ? null : viewPass(), closed: site.closed };
   const vx = isVxHome(site), h = await headers(), atHome = h.get("x-vitopia-path") === "/", nonce = h.get("x-nonce") ?? undefined;
+  if (site.closed) return <SiteProvider value={info}><PageColour colour="#1a0410" nonce={nonce} /><ComingSoon site={site} /><ThemeWatcher /></SiteProvider>;
   const image = config.backgroundMode === "image" && config.backgroundImage ? `url("${encodeURI(config.backgroundImage)}")` : "none";
   return (
     <SiteProvider value={info}>
