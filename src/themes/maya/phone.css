@@ -68,7 +68,6 @@
 
     /* people: who they are on the left, one press away on the line below; every address is big enough for a thumb */
     & .contacts { gap: .2rem; } & .contact { padding-block: .55rem .2rem; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); } & .contact a { min-height: 44px; }
-    & .about-people { height: 9.5rem; }
   }
 }
 @media (max-width: 339px) { .site[data-theme="maya"] { & .my-gate { position: relative; right: auto; top: auto; margin-inline: auto; } & .my-detail > .my-glass > :is(.crumb, h1) { max-width: none; min-height: 0; } & .mc-list .mc .mc-in { grid-template: auto / 40% minmax(0, 1fr); } & .mc-list .mc .mc-art { aspect-ratio: auto; min-height: 130px; } & .mc-list .mc .mc-art > canvas { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: 100%; height: auto; aspect-ratio: 320 / 208; } } }
