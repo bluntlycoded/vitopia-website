@@ -67,7 +67,7 @@ const TRACK = `<svg class="ground" viewBox="0 0 1000 130" preserveAspectRatio="n
 const BOARDS = `<svg class="ground" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true"><path class="gfill" d="M0 0Q500 80 1000 0V90Q500 170 0 90Z"/><path class="grim" d="M0 90Q500 170 1000 90V104Q500 184 0 104Z"/></svg>`;
 const scene = (kind, title, list, root, buttons) => `<div class="scn ${kind}" data-rise><h2>${title}</h2><ul style="--n:${list.length}">${kind === 'on-track' ? TRACK : BOARDS}${list.map((g, i) => `<li${g.cat ? ` data-cat="${g.cat}"` : ''} style="--k:${((i + .5) / list.length * 2 - 1).toFixed(3)};--i:${i}"><a href="${g.href ?? root}"><span class="gfig">${g.pose ?? fig(g.fig ?? 'natak')}</span><b>${g.title}</b><i>${g.n ?? g.rows.length} ${(g.n ?? g.rows.length) === 1 ? 'event' : 'events'}</i><small>${g.names ?? g.rows.slice(0, 3).map(r => r[0]).join(', ')}</small></a></li>`).join('')}</ul><p>${buttons}</p></div>`;
 export const glance = () => `<section class="glance" id="glance">${ring('gl1')}
-  <div class="wrap scenes">${scene('on-track', 'Sports', SPORTS, '/sports', '<a class="btn" href="/sports">All sports</a>')}${scene('on-stage', 'Culturals', STAGE, '/stage', '<a class="btn" href="/stage">Prime</a><a class="btn ghost" href="/non-prime">Non-prime</a>')}</div></section>`;
+  <div class="wrap scenes">${scene('on-track', 'Sports', SPORTS, '/sports', '<a class="btn" href="/sports">All sports</a>')}${scene('on-stage', 'Culturals', STAGE, '/stage', '<a class="btn" href="/stage">Prime</a><a class="btn ghost" href="/non-prime">VITopia Carnival</a>')}</div></section>`;
 
 export function mountShowcase({ reduced }) {
   const offs = [];

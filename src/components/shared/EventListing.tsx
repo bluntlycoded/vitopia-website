@@ -9,7 +9,7 @@ import { SiteLink } from "./SiteContext";
 /** The two halves of the culturals, each on its own address, with a way across at the top of both. */
 const HALVES: { grouping: Grouping; href: string; label: string; about: string }[] = [
   { grouping: "cultural_prime", href: "/culturals", label: "Prime", about: "The headline competitions" },
-  { grouping: "cultural_non_prime", href: "/non-prime", label: "Non-prime", about: "The informal events around them" },
+  { grouping: "cultural_non_prime", href: "/non-prime", label: "VITopia Carnival", about: "The informal events around them" },
 ];
 
 export async function EventListing({ params, grouping, title, lead, rasa, extra, after }: { params: Record<string, string | string[] | undefined>; grouping: Grouping | null; title: string; lead?: string; rasa: Rasa; extra?: ReactNode; after?: ReactNode }) {
@@ -28,7 +28,7 @@ export async function EventListing({ params, grouping, title, lead, rasa, extra,
   return <>
     <PageHead site={site} title={title} lead={lead} rasa={rasa} />
     <div className="page">{extra}
-      {halves && <nav className="halves" aria-label="Prime and non-prime">{HALVES.map((h) => { const n = filterEvents(all, site.categories, h.grouping, {}).length;
+      {halves && <nav className="halves" aria-label="Prime events and the VITopia Carnival">{HALVES.map((h) => { const n = filterEvents(all, site.categories, h.grouping, {}).length;
         return <SiteLink key={h.href} href={h.href} aria-current={h.grouping === grouping ? "page" : undefined}><b>{h.label}</b><span>{h.about}</span><small>{n ? `${n} ${n === 1 ? "event" : "events"}` : "Not announced yet"}</small></SiteLink>; })}</nav>}
       {old.length > 0 && <p className="archive-note">{old.length === inGroup.length ? `These are the ${from} events.` : `The ${kinds} events here are from ${from}.`} The {site.current?.name} events will be listed here once they are confirmed.</p>}
       {inGroup.length === 0 ? <Notice title="Not announced yet" body={`${name} for ${site.current?.name ?? "the next edition"} will be listed here once they are confirmed.`} action={<SiteLink className="btn" href="/events">See all events</SiteLink>} />

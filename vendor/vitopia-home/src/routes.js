@@ -15,7 +15,7 @@ export const ROUTES = {
   '/artists': { view: 'artists', title: 'Artists | VITopia 2027', desc: 'The VITopia 2027 line-up, coming soon, and every artist who played before.' },
   '/editions': { view: 'editions', title: 'Previous editions | VITopia', desc: 'VITopia 2023 to 2026: who played and what happened.' },
   '/faqs': { view: 'faqs', title: 'FAQs | VITopia 2027', desc: 'Registration, events, stay and travel: questions about VITopia, answered.' },
-  '/about': { view: 'about', title: 'About VITopia | VITopia 2027', desc: 'What VITopia is, prime and non-prime events, and VIT-AP University.' },
+  '/about': { view: 'about', title: 'About VITopia | VITopia 2027', desc: 'What VITopia is, prime events and the VITopia Carnival, and VIT-AP University.' },
   '/travel': { view: 'travel', title: 'Getting here | VITopia 2027', desc: 'How to reach VIT-AP University, Amaravati, by air, train and road.' },
   '/gallery': { view: 'gallery', title: 'Gallery | VITopia 2027', desc: 'Films and photos from VITopia.' },
   '/contact': { view: 'contact', title: 'Contact | VITopia 2027', desc: 'Reach the VITopia coordinators.' },

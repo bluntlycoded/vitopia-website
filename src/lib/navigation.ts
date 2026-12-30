@@ -12,7 +12,7 @@ export const NAV_MAIN: NavItem[] = [
 export const NAV_MENU: NavItem[] = NAV_MAIN.flatMap((n) => n.href === "/about" ? [n, { href: "/team", label: "Team", rasa: "hasya" }] : [n]);
 export const NAV_MORE: { title: string; items: NavItem[] }[] = [
   { title: "Take part", items: [
-    { href: "/events", label: "All events", rasa: "veera" }, { href: "/non-prime", label: "Non-prime events", rasa: "hasya" },
+    { href: "/events", label: "All events", rasa: "veera" }, { href: "/non-prime", label: "VITopia Carnival", rasa: "hasya" },
     { href: "/artists", label: "Artists", rasa: "adbhuta" }, { href: "/registration", label: "Registration", rasa: "veera" }, { href: "/itinerary", label: "My itinerary", rasa: "shanta" } ] },
   { title: "Getting here", items: [
     { href: "/accommodation", label: "Accommodation", rasa: "karuna" }, { href: "/transportation", label: "Transportation", rasa: "karuna" }, { href: "/campus-map", label: "Campus map", rasa: "shanta" } ] },

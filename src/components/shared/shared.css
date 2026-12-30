@@ -203,3 +203,6 @@ li:nth-child(4n+2) .pcap { --lit: #ffbf50; } li:nth-child(4n+3) .pcap { --lit: #
 
 /* the line that tells the pre-festival sports from the festival's own days */
 .site .days-note { margin: 0; max-width: 70ch; font-size: 1.05rem; line-height: 1.5; } @media (max-width: 760px) { .site .days-note { text-align: center; text-wrap: balance; font-size: 1rem; } }
+
+/* a long press on a picture offers nothing to save (with lib/keep-pictures) */
+.site :is(img, picture, video, canvas) { -webkit-touch-callout: none; -webkit-user-drag: none; } .site :is(a, button, figure):has(img, picture) { -webkit-touch-callout: none; }

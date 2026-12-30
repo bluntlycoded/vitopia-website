@@ -183,7 +183,7 @@ export let FAQ = [
   ['Is the pass I make on this site my ticket?', 'No. It is a keepsake to share. Entry is by your registration on the events portal.'],
   ['Where do outstation participants stay?', 'In the campus hostels: ₹400 a day for a non-AC room or ₹500 a day for an AC room. See the Accommodation page.'],
   ['Can I pay on this website?', 'No. Registration and payment happen only on the official VIT-AP events portal. This site never takes payments and never asks for your university login.'],
-  ['What is the difference between prime and non-prime events?', 'Prime events are the headline competitions listed on the Sports Arena and Dance &amp; Stage pages. Non-prime events are the informal ones around them; they are listed once confirmed.'],
+  ['What is the difference between prime events and the VITopia Carnival?', 'Prime events are the headline competitions listed on the Sports Arena and Dance &amp; Stage pages. The VITopia Carnival holds the informal ones around them; they are listed once confirmed.'],
   ['How do I reach the campus?', 'Fly to Vijayawada (VGA) or take the train to Vijayawada Junction (BZA), then continue by road to Amaravati. See “Getting here” on the Accommodation page.'],
 ];
 
@@ -262,13 +262,13 @@ export const STEPS = [['Find your event', 'Pick it on the Sports Arena or Dance 
 // dance: VIT-AP's VITopia 2026 aftermovie, always shown muted with the VITopia song as its music
 /* Inside the VITopia website these values come from its dashboard: the server passes them to applyData before it
    builds the page, and the browser reads the same values from <script id="vx-data">. Anything not passed keeps the value above. */
-export let MARQUEE = null, DAYLIST = [['19', 'Fri'], ['20', 'Sat'], ['21', 'Sun']], COUNT_TITLE = 'Three days in February';
-const BASE = { START, DATES, DATES_SHORT, DAYS, COUNTS, SHOWS, SHOWS_NOTE, SCHEDULE, SCHEDULE_NOTE, HISTORY, FAQ, CONVENOR_MAIL, SPONSOR_MAIL, ABOUT, CONVENOR, MARQUEE, DAYLIST, COUNT_TITLE, SPORTS, STAGE, LINKS: { ...LINKS } };
+export let MARQUEE = null, DAYLIST = [['19', 'Fri'], ['20', 'Sat'], ['21', 'Sun']], COUNT_TITLE = 'Three days in February', KEYDATES = null;   // the days of the sports and of the festival, side by side
+const BASE = { START, DATES, DATES_SHORT, DAYS, COUNTS, SHOWS, SHOWS_NOTE, SCHEDULE, SCHEDULE_NOTE, HISTORY, FAQ, CONVENOR_MAIL, SPONSOR_MAIL, ABOUT, CONVENOR, MARQUEE, DAYLIST, COUNT_TITLE, KEYDATES, SPORTS, STAGE, LINKS: { ...LINKS } };
 export function applyData(o = {}) {
   const v = { ...BASE, ...o, LINKS: { ...BASE.LINKS, ...o.LINKS } };
   START = new Date(v.START); DATES = v.DATES; DATES_SHORT = v.DATES_SHORT; DAYS = v.DAYS; COUNTS = v.COUNTS; SHOWS = v.SHOWS; SHOWS_NOTE = v.SHOWS_NOTE;
   SCHEDULE = v.SCHEDULE; SCHEDULE_NOTE = v.SCHEDULE_NOTE; HISTORY = v.HISTORY; FAQ = v.FAQ; CONVENOR_MAIL = v.CONVENOR_MAIL; SPONSOR_MAIL = v.SPONSOR_MAIL;
-  ABOUT = v.ABOUT; CONVENOR = v.CONVENOR; MARQUEE = v.MARQUEE; DAYLIST = v.DAYLIST; COUNT_TITLE = v.COUNT_TITLE; SPORTS = v.SPORTS; STAGE = v.STAGE; Object.assign(LINKS, v.LINKS);
+  ABOUT = v.ABOUT; CONVENOR = v.CONVENOR; MARQUEE = v.MARQUEE; DAYLIST = v.DAYLIST; COUNT_TITLE = v.COUNT_TITLE; KEYDATES = v.KEYDATES; SPORTS = v.SPORTS; STAGE = v.STAGE; Object.assign(LINKS, v.LINKS);
 }
 if (typeof document !== 'undefined') { const el = document.getElementById('vx-data'); if (el) try { applyData(JSON.parse(el.textContent)); } catch (e) { console.warn('Festival data unreadable', e); } }
 

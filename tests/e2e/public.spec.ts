@@ -58,7 +58,7 @@ test("maya shows sports and culturals as cards, by category", async ({ page }) =
   await page.goto("/preview/maya/sports?division=women&q=badminton"); await expect(page.locator(".mc")).toHaveCount(1); await expect(page.locator(".mc-body li a")).toHaveCount(2); await expect(page.locator(".mc-jump")).toHaveCount(0);
   await page.goto("/preview/maya/culturals"); await expect(page.locator(".mcs section > header h3")).toHaveCount(5); expect(await page.locator(".mc-body li a").count()).toBe(await count());
   // the culturals have two halves, one press apart, under one heading
-  const half = (name: string) => page.locator(".halves").getByRole("link", { name: new RegExp("^" + name) }); await expect(half("Prime")).toHaveAttribute("aria-current", "page"); await half("Non-prime").click(); await expect(page).toHaveURL(/\/non-prime$/); await expect(half("Non-prime")).toHaveAttribute("aria-current", "page"); await expect(page.locator("h1")).toHaveText("Cultural non-prime events"); await expect(page.locator(".my-orbit [aria-current]")).toHaveText("Culturals"); await half("Prime").click(); await expect(page).toHaveURL(/\/culturals$/);
+  const half = (name: string) => page.locator(".halves").getByRole("link", { name: new RegExp("^" + name) }); await expect(half("Prime")).toHaveAttribute("aria-current", "page"); await half("VITopia Carnival").click(); await expect(page).toHaveURL(/\/non-prime$/); await expect(half("VITopia Carnival")).toHaveAttribute("aria-current", "page"); await expect(page.locator("h1")).toHaveText("VITopia Carnival"); await expect(page.locator(".my-orbit [aria-current]")).toHaveText("Culturals"); await half("Prime").click(); await expect(page).toHaveURL(/\/culturals$/);
   expect(problems).toEqual([]);
 });
 test("the phone bar keeps its five places and lights the open one, and a photograph opens on the page itself", async ({ page }) => {
@@ -206,4 +206,9 @@ test("an event's page has its past photos, and so has the pro shows' page", asyn
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();
   await page.goto("/preview/maya/events/discus-throw-men-2026"); await expect(page.locator(".my-detail h1")).toBeVisible(); await expect(page.locator(".pp")).toHaveCount(0); // no past photographs: no empty section
   await page.goto("/preview/maya/events/kabaddi-women-2026"); await expect(page.locator(".pp h2")).toContainText("Kabaddi in past years"); await expect(page.locator(".pp li img").first()).toHaveAttribute("src", /art\/site26\/kabaddi|media/); await expect(page.locator(".pp li img.still").first()).toHaveAttribute("src", /ytimg/);
+});
+
+test("a picture has no menu to save it, while words and links keep theirs", async ({ page }) => {
+  const menu = (selector: string) => page.locator(selector).first().evaluate((el) => !el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
+  await page.goto("/gallery"); await expect.poll(() => menu("main img")).toBe(true); expect(await menu("h1")).toBe(false);
 });

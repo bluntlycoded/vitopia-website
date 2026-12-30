@@ -134,3 +134,6 @@ a.du-send { margin-top: .5rem; } .du-page .vt-lock { animation-delay: .1s; } div
 @media (hover: hover) { .du-page .vt-kinds a:not([aria-current]):hover { --face: #ffe9bd; translate: 0 -2px; } } .du-page .vt-kinds a:active { translate: 0 2px; } .du-page .vt-kinds a:focus-visible { box-shadow: none; outline: 3px solid var(--two); outline-offset: 5px; }
 @media (max-width: 760px), (max-height: 560px) { .du-page .vt-kinds :is(a, a:hover, a[aria-current], .vt-later) { min-height: 46px; font-size: 1.02rem; } .du-page .vt-kinds i { width: 27px; height: 27px; } }
 .du-times { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; width: min(26rem, 88vw); } .du-times li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; text-align: left; } .du-times span { color: var(--quiet); font-weight: 600; }
+
+/* a long press on a picture offers nothing to save (with lib/keep-pictures) */
+.vt :is(img, picture, video, canvas) { -webkit-touch-callout: none; -webkit-user-drag: none; } .vt :is(a, button, figure):has(img, picture) { -webkit-touch-callout: none; }

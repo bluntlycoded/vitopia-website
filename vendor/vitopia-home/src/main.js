@@ -1,4 +1,5 @@
 import { gpu } from '../../../src/lib/gpu.ts';
+import { keepPictures } from '../../../src/lib/keep-pictures.ts';
 import '@fontsource-variable/roboto-condensed';
 import '@fontsource/lilita-one/latin-400.css';
 import './style.css';
@@ -20,7 +21,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, page = $('#page'), root = document.documentElement, lite = root.classList.contains('lite');   // lite: a phone or tablet
 if (!$('#foot').childElementCount) $('#foot').innerHTML = footer();   // inside the VITopia site its own footer stands here
 // Inside the VITopia website this script runs the home page only. Every other link opens the site's own page.
-root.dataset.vxBoot = '1';
+root.dataset.vxBoot = '1'; keepPictures(document);
 const OURS = { '/stage': '/culturals', '/vasudaikam': '/culturals', '/campus': '/campus-map', '/passes': '/registration', '/travel': '/transportation' };
 const ours = p => OURS[p] ?? p;
 // inside the website this page sits in a frame: other pages open in the page around it, so the song and menus stay put

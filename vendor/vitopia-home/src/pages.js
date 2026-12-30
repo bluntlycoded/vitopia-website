@@ -15,7 +15,7 @@ const crop = ([x, y, w], ratio = 4 / 3) => {
 };
 // the festival by its own numbers, counted from the lists on this site
 const nEv = g => g.reduce((a, x) => a + x.rows.length, 0);
-const FEST = () => [[D.DAYS, 'days', D.DATES, '/schedule'], [D.COUNTS.sports[0], 'sports events', 'team and solo', '/sports', D.COUNTS.sports[1]], [D.COUNTS.stage[0], 'stage events', 'dance, music and more', '/stage', D.COUNTS.stage[1]], [D.SHOWS.length, 'pro-show nights', 'artists revealing soon', '/pro-shows'], [3, 'zones', 'Sports Arena, Dance &amp; Stage, Vasudaikam', '#zones']].filter(f => f[0] > 0);
+const FEST = () => [[D.DAYS, 'days', D.DATES, '/schedule'], [D.COUNTS.sports[0], 'sports events', D.KEYDATES?.[0].long ?? 'team and solo', '/sports', D.COUNTS.sports[1]], [D.COUNTS.stage[0], 'stage events', 'dance, music and more', '/stage', D.COUNTS.stage[1]], [D.SHOWS.length, 'pro-show nights', 'artists revealing soon', '/pro-shows'], [3, 'zones', 'Sports Arena, Dance &amp; Stage, Vasudaikam', '#zones']].filter(f => f[0] > 0);
 const EVENTS = () => D.MARQUEE ?? [...new Set([...D.SPORTS, ...D.STAGE].flatMap(g => g.rows.map(r => r[0])).concat(['Vasudaikam', 'Pro-shows']))];
 const rupees = n => '₹' + n.toLocaleString('en-IN');
 // words joined by a hyphen or a dash (VIT-AP, MH-7, state-wise) stay on one line; tags, addresses and very long words are left alone
@@ -33,11 +33,15 @@ const zoneBig = () => [['sports', D.COUNTS.sports.join(''), 'sports events', 'Se
 
 const zoneHero = (key, extra = '') => `<section class="hero zhero"><div class="htext"><h1>${Z[key].name}</h1><p>${Z[key].lead}</p>${extra}</div></section>`;
 
+// when the sports are and when the festival is, straight under the opening picture
+const keydates = () => !D.KEYDATES ? '' : `<section class="wrap keydates" aria-label="Festival dates">${D.KEYDATES.map(k => `<a class="kd ${k.kind}" href="${k.go}" data-rise>${k.pose}<span class="kt">${k.title}</span><b>${k.days}<i>${k.month}</i></b><span class="ks">${k.says}</span></a>`).join('')}</section>`;
+
 const home = () => `
 <section class="hero home" id="hero">
   <h1 class="skytitle" aria-level="2">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
   <p class="skysay" id="countdown" data-count="short" role="timer">--D : --H : --M</p>
 </section>
+${keydates()}
 <section class="wrap about" id="about" aria-labelledby="abouth">${head('<span id="abouth">About VITopia</span>')}
   <div class="agrid"><div>${D.ABOUT.map(p => `<p>${p}</p>`).join('')}<div class="btns"><a class="btn" href="/events">See the events</a><a class="btn ghost" href="#legacy">The VITopia story</a></div></div>
   <ul class="tally" aria-label="VITopia in numbers">${FEST().map(([n, a, b, go, p = '']) => `<li><a href="${go}"><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span><i>${b}</i></a></li>`).join('')}</ul></div></section>
@@ -48,7 +52,7 @@ ${glance()}
 
 <section class="wrap days" aria-labelledby="daysh"><h2 id="daysh">${D.COUNT_TITLE}</h2>
   <div class="wrist"><p>VIT-AP campus, Amaravati</p><ul class="coins">${D.DAYLIST.map(([d, w]) => `<li><b>${d}</b><span>${w}</span></li>`).join('')}</ul><a class="clasp" href="/passes">Get passes</a></div>
-  <p class="dline">One registration, for VIT-AP students and guests from other colleges. Sports begin in the weeks before. <a href="/schedule">Open the schedule</a></p></section>
+  <p class="dline">One registration, for VIT-AP students and guests from other colleges. ${D.KEYDATES ? `Sports are from ${D.KEYDATES[0].long}.` : 'Sports begin in the weeks before.'} <a href="/schedule">Open the schedule</a></p></section>
 
 ${!D.SCHEDULE.length ? '' : `<section class="wrap" id="schedule">${head('Three days on campus')}
   <div class="tabs" role="tablist" aria-label="Festival day">${D.SCHEDULE.map((d, i) => `<button role="tab" id="t${i}" aria-controls="slots" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-day="${i}">${d.day}<i>${d.date}</i></button>`).join('')}</div>

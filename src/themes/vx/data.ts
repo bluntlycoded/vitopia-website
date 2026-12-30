@@ -1,3 +1,4 @@
+import { festivalDays } from "@/components/shared/FestivalDays";
 import { FIGURE_FOR, figureText } from "@/components/shared/Figures";
 import { splitTitle } from "@/themes/maya/cards";
 import { categoryOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
@@ -38,6 +39,13 @@ export function homeData(site: Site) {
   const events = programmeEvents(site).filter((e) => e.status === "published"), group = (g: string[]) => events.filter((e) => g.includes(categoryOf(site, e)?.grouping));
   const sports = group(["sports"]), stage = group(["cultural_prime", "cultural_non_prime"]);
   out.COUNTS = { sports: sports.length >= 90 || !sports.length ? [sports.length, ""] : [90, "+"] /* the organisers' own number for 2027; the list so far is shorter */, stage: [stage.length, ""] };
+  // the sports are played before the festival: both dates stand side by side near the top. Left out while either is not known.
+  const f = festivalDays(site), day = (iso: string, month = false) => part(iso, month ? { day: "numeric", month: "short" } : { day: "numeric" });
+  if (f?.sports && f.from && f.to && current?.starts_at) {
+    const both = (a: string, b: string) => istDay(a) === istDay(b) ? day(a) : istDay(a).slice(0, 7) === istDay(b).slice(0, 7) ? `${day(a)}–${day(b)}` : `${day(a, true)} – ${day(b)}`, end = current.ends_at ?? current.starts_at, mon = (iso: string) => part(iso, { month: "short" });
+    out.KEYDATES = [{ kind: "sport", go: "/sports", title: "Sports", days: both(f.from, f.to), month: mon(f.to), long: f.sports, says: `${(out.COUNTS as { sports: [number, string] }).sports.join("")} events on the VIT-AP grounds and courts`, pose: figureText("kicker") },
+      { kind: "fest", go: "/schedule", title: "Main festival", days: both(current.starts_at, end), month: mon(end), long: f.main, says: "Culturals, Vasudaikam and the pro shows", pose: figureText("dancer") }];
+  }
   const own = site.schedule.filter((s) => s.edition_id === current?.id);
   out.SHOWS = groupByDay(own.filter((s) => s.kind === "pro_show"));
   if (events.length) out.MARQUEE = [...new Set([...sports, ...stage].map((e) => esc(name(e.title))))];

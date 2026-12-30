@@ -725,3 +725,16 @@ html.light .touch.touch * { text-shadow: none !important; }
 .ptrial { position: fixed; z-index: 60; left: 50%; top: 84px; translate: -50% 0; display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: #11182c; } .ptrial a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff4df; font: 700 14px/1 sans-serif; text-decoration: none; } .ptrial a[aria-current] { background: #ffbf50; color: #11182c; }
 /* the way out of the walk while it is still loading: walk.css, with the look of its own button, comes only with the walk */
 .campus > .wquit { position: absolute; z-index: 70; top: clamp(10px, 2.4vmin, 22px); right: clamp(10px, 2.4vmin, 22px); min-height: 46px; padding: 0 16px; border: 2px solid #101720; border-radius: 23px; background: #ffb43c; color: #101720; font-weight: 700; } .campus > .wquit:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* the days of the sports and of the festival, side by side under the opening picture: open type on the night sky, a line of lights between them */
+.keydates { display: grid; grid-template-columns: 1fr 1fr; padding-block: clamp(40px, 6vw, 84px) clamp(10px, 2vw, 30px); }
+.kd { --kc: #68e6da; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: clamp(14px, 2vw, 32px); padding: 6px clamp(14px, 1.8vw, 30px); color: var(--cream); text-decoration: none; }
+.kd.fest { --kc: var(--amber); } .kd + .kd::before { content: ""; position: absolute; left: -5px; top: 0; bottom: 0; width: 10px; background: radial-gradient(circle, #ffe7a8 0 2.4px, #ffc24d55 3.2px, transparent 5px) 50% 0 / 10px 17px repeat-y; }
+.kd .pose { grid-row: 1 / span 3; align-self: center; height: clamp(120px, 14vw, 210px); width: auto; fill: var(--kc); stroke: var(--kc); color: var(--kc); transition: transform .35s var(--ease); } .kd:hover .pose { transform: translateY(-6px) rotate(-3deg); }
+.kd .kt { align-self: end; font: 400 clamp(1.3rem, 2vw, 2rem) / 1.1 'Lilita One', sans-serif; }
+.kd b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .18em; font: 400 clamp(2.9rem, 5.6vw, 5.4rem) / 1 'Lilita One', sans-serif; color: var(--kc); white-space: nowrap; } .kd b i { font-style: normal; font-size: .42em; }
+.kd .ks { font-size: 1.08rem; line-height: 1.4; }
+@media (max-width: 760px) { .keydates { grid-template-columns: 1fr; gap: 34px; padding-block: 40px 20px; } .kd { padding-inline: 6px; column-gap: 18px; } .kd .pose { height: 128px; width: 100px; } .kd .kt { font-size: 1.5rem; } .kd b { font-size: clamp(3.3rem, 18vw, 5rem); } .kd + .kd::before { left: 0; right: 0; top: -22px; bottom: auto; width: auto; height: 10px; background: radial-gradient(circle, #ffe7a8 0 2.4px, #ffc24d55 3.2px, transparent 5px) 0 50% / 17px 10px repeat-x; } }
+@media (prefers-reduced-motion: reduce) { .kd .pose { transition: none; } }
+/* a long press on a picture offers nothing to save (with src/lib/keep-pictures) */
+img, picture, video, canvas { -webkit-touch-callout: none; -webkit-user-drag: none; } :is(a, button, figure):has(img, picture) { -webkit-touch-callout: none; }

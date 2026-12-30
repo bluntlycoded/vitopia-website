@@ -89,3 +89,9 @@
   .site[data-theme="maya"] :is(.my-head p, .sheet > p:has(a)) { text-align: center; text-wrap: balance; }
   .site[data-theme="maya"] .page > .my-notice > div { justify-items: center; text-align: center; } .site[data-theme="maya"] .page > .my-notice p { text-align: center; text-wrap: balance; }
 }
+
+/* phones: the schedule in letters that are read at arm's length */
+@media (max-width: 760px) { .site[data-theme="maya"] {
+  & .sb { --wheel: 60px; --side: .8rem; } & .sb-day > header h2 { font-size: 1.6rem; } & .sb-day > header p { font-size: 1.12rem; } & .sb-place h3 { font-size: 1.15rem; min-height: 42px; } & .sb-place h4 { font-size: 1.4rem; } & .sb-place li p { font-size: 1.12rem; } & .sb-who a, & .sb-who > span > span:not(.sr-only) { font-size: 1.08rem; min-height: 44px; padding-inline: .8rem; }
+  & .filters-chips .chips button { font-size: 1.1rem; } & .chips[data-key="day"] button { min-width: 66px; min-height: 80px; } & .chips[data-key="day"] button small { font-size: 1rem; } & .chips[data-key="day"] button b { font-size: 1.7rem; } & .page > .days-note { font-size: 1.12rem; }
+} }
