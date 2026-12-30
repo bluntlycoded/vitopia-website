@@ -202,6 +202,13 @@ test("the team page has two buttons: patrons and convenors, and student coordina
   await page.goto("/team"); await expect(page.locator("main .crew h2").first()).toBeVisible(); await page.locator(".team-pick").getByRole("link", { name: "Student coordinators" }).click(); await expect(page.locator("main .crew h2")).toHaveText(["Student coordinators"]);
   await expect(page.getByText("Names will be listed here once they are confirmed.")).toHaveCount(1); // the sample data has no students
 });
+test("the convenor and the five co-convenors stand on the team page with their photographs", async ({ page }) => {
+  await page.goto("/team"); const crew = (title: string) => page.locator("main .crew").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  for (const [title, count] of [["Convenor", 1], ["Co-convenors", 5]] as const) {
+    const photos = crew(title).locator(".face img"); await expect(photos).toHaveCount(count);
+    for (const i of await photos.all()) { await i.scrollIntoViewIfNeeded(); await expect.poll(() => i.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(100); }
+  }
+});
 test("an event's page has its past photos, and so has the pro shows' page", async ({ page }) => {
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();
   await page.goto("/preview/maya/events/discus-throw-men-2026"); await expect(page.locator(".my-detail h1")).toBeVisible(); await expect(page.locator(".pp")).toHaveCount(0); // no past photographs: no empty section

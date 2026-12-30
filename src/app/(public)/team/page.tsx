@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { CO_PATRONS } from "@/content/patrons";
+import { CONVENORS, CO_PATRONS } from "@/content/patrons";
 import { getSite, mediaOf } from "@/lib/content/site";
 import { themeKit } from "@/themes/registry";
 import { KeepPhotos } from "@/components/shared/KeepPhotos";
@@ -22,7 +22,7 @@ function sectionOf(group: string, role: string): (typeof SECTIONS)[number] | nul
 }
 /** Shown until there is a photograph. */
 const initials = (name: string) => { const w = name.replace(/^(Dr|Mr|Mrs|Ms|Prof)\.?\s*/i, "").split(/[\s.]+/).filter(Boolean); return `${w[0]?.[0] ?? ""}${w.length > 1 ? w.at(-1)![0] : ""}`.toUpperCase(); };
-const plain = (name: string) => name.toLowerCase().replace(/[^a-z]/g, "");
+const plain = (name: string) => name.toLowerCase().replace(/^(dr|mr|mrs|ms|prof)\b\.?/, "").replace(/[^a-z]/g, "");
 const People = ({ list }: { list: Person[] }) => <ul className="people" data-few={list.length === 1 || undefined}>{list.map((m) => <li key={m.key}>
   <div className="face">{m.photo ? <Image src={m.photo} alt={m.name} width={512} height={512} sizes="(max-width: 640px) 45vw, 340px" /> : <span className="who" aria-hidden>{initials(m.name)}</span>}</div><b>{m.name}</b>{m.role && <span>{m.role}</span>}{m.bio && <p>{m.bio}</p>}</li>)}</ul>;
 
@@ -30,10 +30,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const site = await getSite(), students = (await searchParams).show === "students";
   const kit = themeKit(site.theme);
   const { edition, rows } = latestWith(site.team, site.editions);
-  const person = (r: (typeof rows)[number]): Person => ({ key: r.id, name: r.name, role: r.role, bio: r.bio, photo: mediaOf(site, r.image_id)?.url });
+  const person = (r: (typeof rows)[number]): Person => ({ key: r.id, name: r.name, role: r.role, bio: r.bio, photo: mediaOf(site, r.image_id)?.url ?? CONVENORS.find((c) => plain(c.name) === plain(r.name))?.photo });
+  const now = edition?.id === site.current?.id, noConvenors = now && !rows.some((r) => /convenor/i.test(r.role));
   const lists = SECTIONS.map((title) => {
     const list = rows.filter((r) => !/student/i.test(r.group_name) && sectionOf(r.group_name, r.role) === title).map(person);
-    return [title, title === "Co-patrons" && edition?.id === site.current?.id ? [...CO_PATRONS.filter((c) => !rows.some((r) => plain(r.name) === plain(c.name))).map((c) => ({ key: c.name, ...c })), ...list] : list] as const;
+    if (noConvenors) list.push(...CONVENORS.filter((c) => sectionOf("", c.role) === title).map((c) => ({ key: c.name, ...c })));
+    return [title, title === "Co-patrons" && now ? [...CO_PATRONS.filter((c) => !rows.some((r) => plain(r.name) === plain(c.name))).map((c) => ({ key: c.name, ...c })), ...list] : list] as const;
   }).filter(([, list]) => list.length);
   const team = rows.filter((r) => /student/i.test(r.group_name)).map(person);
   return <><kit.PageHead site={site} title="Organising team" rasa="hasya" /><KeepPhotos className="page team-page">
