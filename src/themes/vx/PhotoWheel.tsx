@@ -68,7 +68,6 @@ export function PhotoWheel({ nonce }: { nonce?: string }) {
       <ul>{past.slice(0, CABINS).map((p, i) => <li key={p.f} style={{ "--i": i } as CSSProperties}>
         <a href="/gallery"><img src={small(p.f)} alt={p.alt} width={520} height={347} loading="lazy" decoding="async" draggable={false} /><span>{words(p.cap)}</span></a></li>)}</ul>
     </div></div>
-    <div className="vw-more"><a href="/gallery">See all the photos</a></div>
   </section>;
 }
 /* eslint-enable @next/next/no-html-link-for-pages, @next/next/no-img-element */
@@ -84,7 +83,7 @@ const CSS = `
 .vw li a{position:absolute;left:calc(var(--w)/-2);top:calc(var(--R)*.045);width:var(--w);box-sizing:border-box;display:block;border:3px solid #ffc65c;border-radius:12px 12px 20px 20px;background:#1b1244;color:#fff4df;text-decoration:none;transform-origin:50% calc(var(--R)*-.045)}
 .vw li a::before{content:"";position:absolute;left:50%;bottom:100%;width:calc(var(--R)*.1);height:calc(var(--R)*.045);translate:-50% 0;background:#ffc65c;clip-path:polygon(44% 0,56% 0,100% 100%,90% 100%,50% 18%,10% 100%,0 100%)}
 .vw img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:9px 9px 0 0;pointer-events:none}.vw li a span{display:block;padding:5px 8px 7px;font:600 clamp(.74rem,calc(var(--R)*.029),.98rem)/1.15 "Roboto Condensed Variable",system-ui,sans-serif;text-align:center;text-wrap:balance}
-.vw a:focus-visible{outline:3px solid #fff;outline-offset:3px}.vw-more{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:14px}.vw-more a{color:var(--cream);text-decoration:underline;text-underline-offset:4px;padding:6px 0}
+.vw a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (max-width:760px){.vw{--R:92cqw;--w:calc(var(--R)*.43)}}
 @media (prefers-reduced-motion:no-preference){
 .vw:not([data-away]) :is(svg,li){will-change:transform}.vw li a{animation:vw-swing 4.4s ease-in-out calc(var(--i)*-1.3s) infinite alternate}.vw-bulbs{animation:vw-lit 1.1s steps(1) infinite}.vw-odd{animation-delay:-.55s}
