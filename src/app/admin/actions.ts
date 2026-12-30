@@ -22,6 +22,7 @@ import { istToUtc } from "@/lib/time";
 import { storeImage } from "@/lib/admin/storage";
 import { checkFolders, dropUpload, finishRemovals, moveOldPictures } from "@/lib/admin/pictures";
 import { googleSetupCode, googleUserId } from "@/lib/auth/google-session";
+import sports2027 from "@/content/sports2027.json";
 import { isKind, type Kind } from "@/lib/vote/kinds";
 import { resultsCsv, type Tally } from "@/lib/vote/csv";
 import { column, columns, join, place, places, SQL, table, type Query } from "@/lib/database/query";
@@ -180,6 +181,30 @@ export async function makeCurrent(editionId: string): Promise<Result> {
   return run(async () => { const user = await authorise("editions"), r = resource("editions")!; return save(user, plain("makeCurrent", [editionId], async (sql) => `Promote ${await nameOf(sql, r, id.parse(editionId))} on the whole site`, `${r.table}:${editionId}`), async (sql) => { await sql(SQL`select app.set_current_edition($1)`, [id.parse(editionId)]); return good("The site now promotes this edition."); }); });
 }
 
+/**
+ * Puts the organisers' final sports list for 2027 (src/content/sports2027.json) in place of what the events and the schedule say, in one go or not at all.
+ * An event keeps its web address, picture, registration and status; nothing is deleted. Doing it again does no harm.
+ */
+export async function loadSports2027(): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("events");
+    return save(user, null, async (sql) => { // null: for a Super Admin only
+      const list = [JSON.stringify(sports2027)], rows = SQL`jsonb_to_recordset($1::text::jsonb) as n(slug text, title text, category text, division text, participation text, team_size text, venue text, date_label text, fee_label text, prize_label text, summary text, description text, sort int, starts_at timestamptz, ends_at timestamptz)`;
+      const events = await sql(SQL`insert into public.events (edition_id, category_id, slug, title, summary, description, participation, division, team_size, venue, date_label, fee_label, prize_label, sort, status)
+        select d.id, c.id, n.slug, n.title, n.summary, n.description, n.participation, n.division, n.team_size, n.venue, n.date_label, n.fee_label, n.prize_label, n.sort, 'published'
+        from ${rows} join public.festival_editions d on d.year = 2027 join public.event_categories c on c.slug = n.category
+        on conflict (slug) do update set summary = excluded.summary, description = excluded.description, participation = excluded.participation, team_size = excluded.team_size, venue = excluded.venue,
+          date_label = excluded.date_label, fee_label = excluded.fee_label, prize_label = excluded.prize_label, sort = excluded.sort returning id`, list);
+      if (events.length !== sports2027.length) throw new Error(`Sports list: ${events.length} of ${sports2027.length} events`); // a category or the edition is missing: nothing is kept
+      await sql(SQL`update public.schedules s set starts_at = n.starts_at, ends_at = n.ends_at, time_tba = true, venue = n.venue from ${rows} join public.events e on e.slug = n.slug where s.event_id = e.id and s.kind = 'sports'`, list);
+      const added = await sql(SQL`insert into public.schedules (edition_id, title, kind, venue, starts_at, ends_at, time_tba, event_id, sort, status)
+        select e.edition_id, n.title, 'sports', n.venue, n.starts_at, n.ends_at, true, e.id, n.sort, 'published' from ${rows} join public.events e on e.slug = n.slug
+        where not exists (select 1 from public.schedules s where s.event_id = e.id) returning id`, list);
+      return good(`The final sports list is on the website: ${events.length} events, ${added.length} of them new on the schedule.`);
+    });
+  });
+}
+
 /* ---------- settings and registration ---------- */
 export async function saveSetting(key: "homepage" | "general", values: FormValues): Promise<Result> {
   return run(async () => {
@@ -192,6 +217,12 @@ export async function saveSetting(key: "homepage" | "general", values: FormValue
   });
 }
 async function homepageNow(sql: Sql) { const [row] = await sql<{ value: unknown }>(SQL`select value from public.site_settings where key = 'homepage'`); return (SETTINGS.homepage.safeParse(row?.value ?? {}).data ?? SETTINGS.homepage.parse({})) as FormValues; }
+/** The switch on the Sponsors page. It is one of the homepage's settings, so it takes the same role and, for everyone but Super Admins, the same approval. */
+export async function showSponsors(show: boolean): Promise<Result> {
+  let now: FormValues; try { now = await asUser((await authorise("homepage")).id, homepageNow); } catch (e) { return run(async () => { throw e; }); }
+  const r = await saveSetting("homepage", { ...now, sponsorsShown: show === true });
+  return r.ok && !r.waiting ? { ...r, message: show === true ? "Sponsors are on the website." : "Sponsors are hidden from the website." } : r;
+}
 async function registrationNow(sql: Sql, eventId: string | null) { const [row] = await sql<Row>(SQL`select * from public.registration_settings where event_id is not distinct from $1::uuid`, [eventId]); return row ? toForm(REGISTRATION_FIELDS, row) : emptyValues(REGISTRATION_FIELDS); }
 export async function saveRegistration(eventId: string | null, values: FormValues): Promise<Result> {
   return run(async () => {

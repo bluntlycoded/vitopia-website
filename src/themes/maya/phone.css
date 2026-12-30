@@ -6,7 +6,7 @@
 
 @media (max-width: 760px) {
   /* the top bar runs from edge to edge, like the bottom one, and is solid: no page shows above it or through it */
-  .my-top.my-top { top: 0; width: 100%; margin: 0; border-width: 0 0 1px; border-radius: 0; background: #18233a; } .site .my-top.my-top::before { content: none; } html[data-mode="light"] .my-top.my-top { background: #fff9f0; }
+  .my-top.my-top { top: 0; width: 100%; margin: 0; } .my-bar::before { inset: 0 0 1.5px; } .site .my-top.my-top::before { content: none; } html[data-mode="light"] .my-top.my-top { background: #fff9f0; }
 
   /* groups of links, in the menu and in the footer */
   .site .fold > h2 { margin: 0; } .site .fold > h2 > span { display: none; }

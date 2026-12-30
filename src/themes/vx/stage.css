@@ -23,8 +23,6 @@ html[data-vx-menu]:has(.vx-mark) .my-orbit { opacity: 0; pointer-events: none; }
 .my-orbit-r { transition: opacity .35s ease, transform .45s cubic-bezier(.3,.7,.2,1), visibility 0s; }
 html[data-vx-radio]:has(.vx-mark) .my-orbit-r { opacity: 0; transform: translateX(110%); visibility: hidden; transition-delay: 0s, 0s, .45s; }
 @media (prefers-reduced-motion: reduce) { .my-orbit-r { transition: none; } }
-/* on a low screen the radio reaches up to where the top bar is: the bar steps aside until it is closed */
-@media (max-height: 860px) and (min-width: 641px), (max-height: 838px) { html[data-vx-radio]:has(.vx-mark) :is(.my-top, .my-top *) { visibility: hidden; } }
 /* on phones it lies along the bottom, where the bottom bar and the song card are: they make room too (the song card unseen, not hidden, as above) */
 @media (max-width: 1179px) { html[data-vx-radio]:has(.vx-mark) .my-dock { visibility: hidden; } html[data-vx-radio]:has(.vx-mark) .vx-song { opacity: 0; pointer-events: none; } html[data-vx-radio]:has(.vx-mark) .vx-song button { visibility: hidden; } }
 html[data-vx-opening]:has(.vx-mark) .vx-song { opacity: 0; pointer-events: none; }

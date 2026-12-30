@@ -23,5 +23,5 @@ it("reads the visitor's address from the end of the list, never from the part a 
 });
 it("links to an older festival's website only while it has an address of its own", () => {
   vi.stubEnv("SITE_URL", "https://vitopia.vitap.ac.in"); expect([olderSite("https://vitopia.vitap.ac.in/"), olderSite("https://vitopia-2023.pages.dev/"), olderSite(""), olderSite("nonsense")]).toEqual(["", "https://vitopia-2023.pages.dev/", "", ""]);
-  vi.stubEnv("SITE_URL", "https://vitopia27webtest.protryx.com"); expect(olderSite("https://vitopia.vitap.ac.in/")).toBe("https://vitopia.vitap.ac.in/");
+  vi.stubEnv("SITE_URL", "https://vitopia27webtest.protryx.com"); expect([olderSite("https://vitopia.vitap.ac.in/"), olderSite("https://vitopia-2023.pages.dev/")]).toEqual(["", "https://vitopia-2023.pages.dev/"]);
 });

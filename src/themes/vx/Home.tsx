@@ -10,6 +10,7 @@ import { CampusWalk } from "../maya/CampusWalk";
 import { Foot } from "../maya/Foot";
 import { AboutScene } from "./AboutScene";
 import { Boot, Ours } from "./Boot";
+import { PhotoWheel } from "./PhotoWheel";
 import { homeData } from "./data";
 import M from "./markup.json";
 import { levelName, OPEN_LEVELS, SponsorOrbit } from "./SponsorOrbit";
@@ -55,7 +56,7 @@ export async function VxHome({ site }: { site: Site }) {
       {h.showMerch && <section className="my-line my-merch"><h2>Merchandise</h2>{merch.length ? <><MerchShelf site={site} items={merch.slice(0, 4)} /><SiteLink className="btn btn-quiet" href="/merchandise">All merchandise</SiteLink></> : <MerchTeaser edition={current?.name} link />}</section>}
     </Ours>,
     walk: <Ours key="walk" {...theme} className={`${theme.className} cw-only`}><CampusWalk /></Ours>,
-    cta: h.showSponsors ? <SponsorBelt key="belt" site={site} nonce={nonce} /> : null,
+    cta: h.sponsorsShown ? <SponsorBelt key="belt" site={site} nonce={nonce} /> : null,
   };
   return <>
     {MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
@@ -72,7 +73,7 @@ export async function VxHome({ site }: { site: Site }) {
       {parts.flatMap((s, i) => {
         if (hasClass(s, "guest")) return [ours.merch];   // the merchandise stands in the place of their guest teaser
         const el = createElement(s.tag, { key: i, ...s.props, suppressHydrationWarning: true, dangerouslySetInnerHTML: { __html: s.html } });
-        if (s.props.id === "about") return [el, ours.cta, ours.walk];   // the sponsors right below "About VITopia"; then, on phones, the way into the 3D campus
+        if (s.props.id === "about") return [el, <PhotoWheel key="wheel" nonce={nonce} />, ours.cta, ours.walk];   // last year's photographs right below "About VITopia", then the sponsors; then, on phones, the way into the 3D campus
         return [el];
       })}
     </main>

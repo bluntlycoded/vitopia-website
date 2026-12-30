@@ -244,7 +244,7 @@ function initPass() {
 }
 // light / dark switch; the choice is remembered on this device
 { const sw = $('.theme'), meta = $('meta[name=theme-color]'), set = on => { root.classList.toggle('light', on); root.dataset.mode = on ? 'light' : 'dark'; sw.setAttribute('aria-checked', on); meta.content = on ? '#fbf5e8' : '#243143'; };
-  const LIGHT_MODE = true;   // the same setting as in src/lib/theme/mode.ts
+  const LIGHT_MODE = false;   // the same setting as in src/lib/theme/mode.ts
   const kept = () => { if (!LIGHT_MODE) return false; try { return localStorage.getItem('vitopia-theme') === 'light'; } catch { return false; } }; set(kept());
   addEventListener('storage', e => { if (LIGHT_MODE && e.key === 'vitopia-theme') set(e.newValue === 'light'); });   // changed on another page of the site, or in another tab
   sw.addEventListener('click', () => { const on = !root.classList.contains('light'); root.classList.add('theming'); set(on); try { localStorage.setItem('vitopia-theme', on ? 'light' : 'dark'); } catch {} setTimeout(() => root.classList.remove('theming'), 450); }); }
