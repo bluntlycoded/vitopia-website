@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { type Fights, ranking, resume, score } from "@/lib/vote/fights";
 import { capital, forEachKind, isKind, KIND, KINDS, type Kind } from "@/lib/vote/kinds";
 import type { Board, Rack, Shirt as Design } from "@/lib/vote/server";
+import type { Turn as Slot } from "@/lib/vote/turns";
 import { Arena, Order, Rules, Secrets } from "./Duel";
 import { CLOSE, pictureUrl, RACK, SPOT } from "./pictures";
 import { Shirt, type Pose3D } from "./Shirt";
@@ -12,7 +13,7 @@ import { ease, home, moving, rest, type Turn } from "./turn";
 
 const PLACES = ["1st", "2nd", "3rd"] as const, WORDS = ["first", "second", "third"] as const;
 /** votes: what this person saved in each vote, and its designs. Nothing until they sign in. */
-interface Me { email: string | null; votes: Record<Kind, Rack & { vote: string[] | null }> | null; privacy?: string }
+interface Me { email: string | null; /** When their batch votes, if that is not now. */ turn?: Slot | null; votes: Record<Kind, Rack & { vote: string[] | null }> | null; privacy?: string }
 type Picks = [string | null, string | null, string | null];
 const NONE: Picks = [null, null, null];
 const when = (iso: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
@@ -20,7 +21,7 @@ const keep = { get: (k: string) => { try { return sessionStorage.getItem(k); } c
 const REFUSED: Record<string, string> = {
   domain: "That is not a campus Google account. Sign in with your @vitap.ac.in or @vitapstudent.ac.in address.",
   google: "Google sign-in did not finish. Try again.", setup: "Voting is not switched on yet.",
-  signin: "Your sign-in has run out. Sign in again; your picks are still here.", closed: "Voting is closed.", slow: "Too many tries. Wait a minute, then try again.",
+  signin: "Your sign-in has run out. Sign in again; your picks are still here.", closed: "Voting is closed.", batch: "The time for your batch is over.", slow: "Too many tries. Wait a minute, then try again.",
   human: "The robot check did not pass. Try again.", picks: "One of these designs is no longer in the vote. Pick another.", account: "This Google account cannot vote.",
   refused: "The vote was not sent from this page. Reload it and try again.", unsaved: "Your vote was not saved. Try again.", offline: "No connection. Your vote was not sent. Try again.",
 };
@@ -50,9 +51,11 @@ async function fetchAll(at: string): Promise<{ got: Board; who: Me } | null> {
 const asked = () => KINDS.find((k) => KIND[k].hash === location.hash);
 /** start: what the server already knows, for someone who has not signed in. */
 export function Vote({ start: known }: { start: { board: Board; base: string; privacy: string } | null }) {
-  const [base, setBase] = useState(known?.base ?? ""), [board, setBoard] = useState<Board | null>(known?.board ?? null), [me, setMe] = useState<Me | null>(known && { email: null, votes: null, privacy: known.privacy }), [down, setDown] = useState(false), [want, setKind] = useState<Kind>(() => KINDS.find((k) => known?.board.votes[k].open) ?? "tshirt"), [all, setAll] = useState(() => forEachKind(() => NONE));
+  const [base, setBase] = useState(known?.base ?? ""), [campus, setBoard] = useState<Board | null>(known?.board ?? null), [me, setMe] = useState<Me | null>(known && { email: null, votes: null, privacy: known.privacy }), [down, setDown] = useState(false), [want, setKind] = useState<Kind>(() => KINDS.find((k) => known?.board.votes[k].open) ?? "tshirt"), [all, setAll] = useState(() => forEachKind(() => NONE));
   const [held, setHeld] = useState<number | null>(null), [close, setClose] = useState<string | null>(null), [note, setNote] = useState(""), [bad, setBad] = useState(""), [ask, setAsk] = useState(false), [won, setWon] = useState(false), [again, setAgain] = useState<Kind[]>([]), [page, setPage] = useState(0);
   const [fights, setFights] = useState<Record<Kind, Fights | null>>(() => forEachKind(() => null)), [help, setHelp] = useState(false); // null: not started
+  // a vote that is open for the campus is closed for a batch whose time is not now
+  const turn = me?.turn ?? null, board = useMemo(() => campus && turn ? { ...campus, votes: forEachKind((k) => ({ ...campus.votes[k], open: false })) } : campus, [campus, turn]);
   const rack = useRef<HTMLDivElement>(null), head = useRef<HTMLHeadingElement>(null);
   const from = useRef(new Map<string, DOMRect>()), plain = useRef<Kind>("tshirt"); // plain: the vote shown at the address that names none
   const take = useCallback((r: Awaited<ReturnType<typeof fetchAll>>) => { setDown(!r); if (r) { setBoard(r.got); setMe(r.who); } }, []);
@@ -81,6 +84,11 @@ export function Vote({ start: known }: { start: { board: Board; base: string; pr
     let last = Date.now(); const renew = () => { if (document.hidden || Date.now() - last < 40 * 60_000) return; last = Date.now(); void fetchAll(base).then((r) => { if (r?.who.email) take(r); }); };
     const t = setInterval(renew, 60_000); document.addEventListener("visibilitychange", renew); return () => { clearInterval(t); document.removeEventListener("visibilitychange", renew); };
   }, [me?.email, base, take]);
+  // when the time of their batch comes, the page opens by itself, not for everyone in the same second
+  useEffect(() => {
+    if (!turn || !base || turnOver(turn)) return;
+    const t = setTimeout(() => void fetchAll(base).then(take), Math.min(2 ** 31 - 1, Math.max(0, Date.parse(turn.opens) - Date.now()) + 1000 + Math.random() * 20_000)); return () => clearTimeout(t);
+  }, [turn, base, take]);
   useEffect(() => { if (me?.email) keep.set("vote-picks", JSON.stringify(all)); }, [all, me]);
   useEffect(() => { if (me?.email) keep.set("vote-fights", JSON.stringify(fights)); }, [fights, me]);
   useEffect(() => { keep.set("vote-kind", kind); }, [kind]);
@@ -121,12 +129,13 @@ export function Vote({ start: known }: { start: { board: Board; base: string; pr
   const settled = (r: string) => {
     if (r === "counted") { setMe((m) => m && m.votes && { ...m, votes: { ...m.votes, [kind]: { ...m.votes[kind], vote: bout ? ranking(bout) : (picks as string[]) } } }); setKind(kind); save(NONE); setFights((f) => ({ ...f, [kind]: null })); setAsk(false); setWon(true); setNote("Your vote is in."); return; }
     setAsk(false); if (r === "already") { setKind(kind); save(NONE); setFights((f) => ({ ...f, [kind]: null })); setAgain((a) => [...a, kind]); setNote("You have already voted."); void load(base); return; }
-    setBad(REFUSED[r] ?? REFUSED.unsaved!); if (r === "signin") setMe((m) => m && { ...m, email: null, votes: null }); if (r === "closed" || r === "picks") void load(base);
+    setBad(REFUSED[r] ?? REFUSED.unsaved!); if (r === "signin") setMe((m) => m && { ...m, email: null, votes: null }); if (r === "closed" || r === "picks" || r === "batch") void load(base);
   };
   const leave = async () => { await fetch(`${base}/leave`, { method: "POST" }).catch(() => {}); setAll(forEachKind(() => NONE)); setFights(forEachKind(() => null)); keep.set("vote-picks", ""); keep.set("vote-fights", ""); setWon(false); setAgain([]); void load(base); };
   const until = round?.closes ? ` Voting closes ${when(round.closes)}.` : "", start = round?.soon && round.opens ? `Come back on ${when(round.opens)}.` : "";
-  const title = !round || !me ? "Your VITopia, your vote" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : results ? "The campus has chosen" : voted ? (late ? "You have already voted" : "Your vote is in") : round.open ? "Put your top three in the spotlight" : round.soon ? "Voting opens soon" : "Voting is closed";
-  const line = !round || !me ? "" : !inside ? (round.announced ? "The votes are counted." : round.open ? `Sign in, look at every ${one}, then choose your top three.${until}` : start || `Nobody can vote for the ${many} right now.`) : results ? `The ${top?.length === 3 ? `three most loved ${many}` : "results"}, picked by VIT-AP.` : voted ? (late ? "Your first vote stands and cannot be changed. These are the three you chose. Nothing you picked after that was counted." : `Thank you. These are the three ${many} you chose. A vote cannot be changed.`) : round.open ? `Pick three ${many}, put your favourite first, then lock them in. You vote once.${until}` : start || `Nobody can vote for the ${many} right now.`;
+  const batch = !!turn && !!campus?.votes[kind].open, turnSays = turn ? turnOver(turn) ? `Your batch could vote until ${when(turn.closes!)}.` : turn.closes ? `Your batch votes on ${span(turn, "long")}.` : `Your batch votes from ${when(turn.opens)}.` : "", shut = batch ? "Voting is closed for your batch" : "Voting is closed";
+  const title = !round || !me ? "Your VITopia, your vote" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : results ? "The campus has chosen" : voted ? (late ? "You have already voted" : "Your vote is in") : round.open ? "Put your top three in the spotlight" : round.soon ? "Voting opens soon" : shut;
+  const line = !round || !me ? "" : !inside ? (round.announced ? "The votes are counted." : round.open ? `Sign in, look at every ${one}, then choose your top three.${until}` : start || `Nobody can vote for the ${many} right now.`) : results ? `The ${top?.length === 3 ? `three most loved ${many}` : "results"}, picked by VIT-AP.` : voted ? (late ? "Your first vote stands and cannot be changed. These are the three you chose. Nothing you picked after that was counted." : `Thank you. These are the three ${many} you chose. A vote cannot be changed.`) : round.open ? `Pick three ${many}, put your favourite first, then lock them in. You vote once.${until}` : batch ? turnSays : start || `Nobody can vote for the ${many} right now.`;
 
   // the sign-in shows once voting has started, and again when the results are out
   const gate = board && me && round && (round.open || round.announced ? <Gate board={board} kind={kind} me={me} base={base} bad={bad} /> : bad && <p className="vt-bad" role="alert">{bad}</p>);
@@ -144,15 +153,15 @@ export function Vote({ start: known }: { start: { board: Board; base: string; pr
   if (!board && !down) return <main className="vt du"><div className="du-page">{head2}<div className="du-say"><h1 ref={head} tabIndex={-1}>One moment</h1></div></div></main>; // neither kind of round fetches the other's pictures
   if (duel && round) {
     const n = list.length, now2 = bout && score(bout), done = now2?.champion, of = (ids: string[]) => ids.map((id) => shirts.get(id)).filter((d): d is Design => !!d), mineOrder = of(voted ? my!.vote! : done ? ranking(bout!) : []);
-    const say = results ? "The campus has chosen" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : voted ? (late ? "You have already voted" : `Your ${one} vote is in`) : !round.open ? (round.soon ? "Voting opens soon" : "Voting is closed") : done ? "Your last one standing" : bout ? "Swipe out the one you like less" : `${n} ${many}, one winner`;
+    const say = results ? "The campus has chosen" : !inside ? (round.announced ? "The campus has chosen" : round.open ? `Your ${one}, your vote` : round.soon ? "Voting opens soon" : "Voting is closed") : voted ? (late ? "You have already voted" : `Your ${one} vote is in`) : !round.open ? (round.soon ? "Voting opens soon" : shut) : done ? "Your last one standing" : bout ? "Swipe out the one you like less" : `${n} ${many}, one winner`;
     const secret = `${start} The ${many} are backstage, keeping their secrets. Tap one and try your luck.`.trim();
-    const more = results ? "Every vote is counted. This is the order." : !inside ? (round.open ? `Sign in, then let the ${many} fight it out, one against one.${until}` : round.announced ? "Every vote is counted." : secret) : voted ? (late ? "Your first vote stands and cannot be changed. This is the order you gave." : "Thank you. A vote cannot be changed.") : !round.open ? secret : done ? "Happy with this? Send it. You can still undo your last swipe." : bout ? `Fight ${bout.outs.length + 1} of ${n - 1}` : until.trim();
+    const more = results ? "Every vote is counted. This is the order." : !inside ? (round.open ? `Sign in, then let the ${many} fight it out, one against one.${until}` : round.announced ? "Every vote is counted." : secret) : voted ? (late ? "Your first vote stands and cannot be changed. This is the order you gave." : "Thank you. A vote cannot be changed.") : !round.open ? (batch ? turnSays : secret) : done ? "Happy with this? Send it. You can still undo your last swipe." : bout ? `Fight ${bout.outs.length + 1} of ${n - 1}` : until.trim();
     const again2 = <button type="button" className="vt-b" onClick={() => void load(base || location.pathname.replace(/\/$/, ""))}><RotateCw size={18} aria-hidden />Try again</button>;
     return <main className="vt du" data-kind={kind} data-won={won || undefined}><div className="du-page" data-fight={(playing && bout && !done) || undefined}>
       {head2}
       <div className="du-say"><h1 ref={head} tabIndex={-1}>{say}</h1>{more && <p suppressHydrationWarning /* a date can be written a little differently by the browser */>{more}</p>}</div>
       {inside && bad && <p className="vt-bad" role="alert">{bad}</p>}{down && <p className="vt-bad" role="alert">The designs did not load. {again2}</p>}
-      {!inside && !round.open && !round.announced ? <>{gate}<Secrets kind={kind} /></> : !inside ? <div className="du-intro">{gate}{round.open && <div><h2>How it works</h2><Rules kind={kind} /></div>}</div>
+      {!inside && !round.open && !round.announced ? <>{gate}<Secrets kind={kind} /></> : !inside ? <div className="du-intro">{gate}{round.open && !!board?.turns?.length && <Times turns={board.turns} />}{round.open && <div><h2>How it works</h2><Rules kind={kind} /></div>}</div>
         : results ? <Order list={list} look={setClose} />
         : voted ? <><Order list={mineOrder} look={setClose} />{other && <a className="vt-b vt-lock du-send" href={KIND[other].hash} onClick={() => { if (location.hash === KIND[other].hash) dispatchEvent(new Event("hashchange")); /* the address may say so already */ head.current?.focus({ preventScroll: true }); }}>Now the {KIND[other].many}</a>}</>
         : !round.open ? <Secrets kind={kind} />
@@ -272,6 +281,14 @@ function Close({ d, list, place, play, full, go, pick }: { d: Design; list: Desi
 }
 
 /** What people see first. The designs are not on the page, or sent to it, until someone signs in. */
+const turnOver = (t: Slot) => !!t.closes && Date.parse(t.closes) <= Date.now();
+/** A batch's time, with the day said once when it starts and ends on the same one. */
+const span = (t: Slot, month: "long" | "short") => {
+  const say = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...o }).format(new Date(iso)), day = (iso: string) => say(iso, { day: "numeric", month, ...(month === "long" && { weekday: "long" }) }), hour = (iso: string) => say(iso, { hour: "numeric", minute: "2-digit" });
+  return t.closes ? `${day(t.opens)}, ${hour(t.opens)} to ${day(t.opens) === day(t.closes) ? "" : `${day(t.closes)}, `}${hour(t.closes)}` : `From ${day(t.opens)}, ${hour(t.opens)}`;
+};
+/** Before the sign-in: when each batch votes, so that nobody signs in too early. */
+const Times = ({ turns }: { turns: Slot[] }) => <div><h2>When your batch votes</h2><ul className="du-times">{turns.map((t) => <li key={t.batch ?? "rest"}><b>{t.batch === null ? "Other batches" : `${t.batch} batch`}</b><span suppressHydrationWarning>{span(t, "short")}</span></li>)}<li><b>Staff, @vitap.ac.in</b><span>Any time</span></li></ul></div>;
 function Gate({ board, kind, me, base, bad }: { board: Board; kind: Kind; me: Me; base: string; bad: string }) {
   return <section className="vt-gate"><h2>{board.votes[kind].announced ? "Sign in to see the results" : `Sign in to see the ${KIND[kind].many}`}</h2>
     {board.ready ? <><p>Use your @vitap.ac.in or @vitapstudent.ac.in Google account. You sign in once for both votes, and vote once in each.</p>

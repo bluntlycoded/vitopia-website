@@ -24,6 +24,7 @@ import { checkFolders, dropUpload, finishRemovals, moveOldPictures } from "@/lib
 import { googleSetupCode, googleUserId } from "@/lib/auth/google-session";
 import sports2027 from "@/content/sports2027.json";
 import { isKind, type Kind } from "@/lib/vote/kinds";
+import { turnsSchema } from "@/lib/vote/turns";
 import { resultsCsv, type Tally } from "@/lib/vote/csv";
 import { column, columns, join, place, places, SQL, table, type Query } from "@/lib/database/query";
 
@@ -379,6 +380,22 @@ export async function saveShirtVote(kind: Kind, v: { title: string; opens: strin
   if ((v.opens && !opens) || (v.closes && !closes)) return bad("That date does not exist.");
   if (opens && closes && closes <= opens) return bad("Voting has to close after it opens.");
   return sports("users", SQL`save_shirt_poll($1,$2,$3,$4,$5)`, [t.data, opens, closes, v.ranked === true, kind], "Saved.");
+}
+/** When each batch votes, for both votes: for a Super Admin only. Times come as typed, in IST. */
+export async function saveVoteTurns(v: { on: boolean; turns: { batch: number | null; opens: string; closes: string }[] }): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("settings"), list = z.array(z.object({ batch: z.number().nullable(), opens: z.string(), closes: z.string() })).max(12).safeParse(v.turns);
+    if (!list.success) return bad("Check the times.");
+    const filled = list.data.filter((t) => t.opens || t.closes);
+    if (filled.some((t) => !t.opens)) return bad("Every batch with an end needs a start too.");
+    if (filled.some((t) => !istToUtc(t.opens) || (t.closes && !istToUtc(t.closes)))) return bad("That date does not exist.");
+    const p = turnsSchema.safeParse({ on: v.on === true, turns: filled.map((t) => ({ batch: t.batch, opens: istToUtc(t.opens), closes: t.closes ? istToUtc(t.closes) : null })) });
+    if (!p.success) return bad(p.error.issues[0]?.message ?? "Check the times.");
+    return save(user, null, async (sql) => {
+      await sql(SQL`insert into public.site_settings(key, value) values ('vote_turns', $1::text::jsonb) on conflict (key) do update set value = excluded.value`, [JSON.stringify(p.data)]);
+      return good(p.data.on ? "Saved. Each batch votes at its own time." : "Saved. All batches vote together.");
+    });
+  });
 }
 /** The counts of one round as a spreadsheet. The database refuses anyone who may not see them. It never names a voter. */
 export async function downloadShirtResults(poll: string): Promise<{ name: string; csv: string } | null> {

@@ -7,7 +7,7 @@ type Kind = "tshirt" | "hoodie";
 const id = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, LOGO = "/brand/vitopia-logo-2027.webp";
 /** Hoodies get ids from 501 on. Every design but the first has a registration number. */
 const designs = (kind: Kind, n: number) => Array.from({ length: n }, (_, i) => ({ id: id((kind === "hoodie" ? 501 : 1) + i), kind, n: i + 1, reg: i ? `25MIS${7001 + i}` : null, front: LOGO, back: null as string | null, frontFit: "print", backFit: "print", shape: null, original: null as string | null }));
-const round = { title: "Test", open: true, soon: false, opens: null, closes: null, ranked: true, announced: false, duel: false }, board = { ready: true, siteKey: null, votes: { tshirt: round, hoodie: round } };
+const round = { title: "Test", open: true, soon: false, opens: null, closes: null, ranked: true, announced: false, duel: false }, board = { ready: true, siteKey: null, votes: { tshirt: round, hoodie: round }, turns: [] };
 const rack = (shirts: ReturnType<typeof designs>, vote: string[] | null = null) => ({ vote, shirts, results: null });
 type Me = { email: string | null; votes: { tshirt: ReturnType<typeof rack>; hoodie: ReturnType<typeof rack> } | null };
 const signedIn = (tshirt = rack(designs("tshirt", 9)), hoodie = rack(designs("hoodie", 5))): Me => ({ email: "a@vitap.ac.in", votes: { tshirt, hoodie } });
