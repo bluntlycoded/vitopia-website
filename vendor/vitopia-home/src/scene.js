@@ -156,7 +156,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
     st.h = h; st.cy = H - 8 - h / 2; st.cx = W / 2 + 80 * Math.min(1, Math.max(0, (1700 - w) / 350));
     home.x = wx(st.cx); home.y = wy(st.cy); home.d = h / 2 / TAN; cast.forEach(c => {
       const { p } = c.mesh.userData, row = !PLACES[look] && look !== 9 && c.line?.[tall ? 'tall' : 'wide']; if (!row) { p.x = c.x0 + (tall ? c.near : 0); return; }
-      const [x, top, size] = row; p.x = x; p.y = top + (c.box[3] - c.box[1]) * size / 2; p.s = size; }); layoutPlaced();
+      const [x, top, size] = row; p.x = x; p.y = top + (c.box[3] - c.box[1]) * size / 2; p.s = size; c.u.uBox.value.set((c.box[2] - c.box[0]) * size, (c.box[3] - c.box[1]) * size); }); layoutPlaced();
     // the sky left for the lasers: under the bar at the top, between the menus at the sides, over the roof
     const k = vh / h, bar = tall && vw <= 760 ? 20 : vh < 500 ? 88 : 118, side = vw >= 1180 ? 225 : tall ? 16 : 40, v0 = st.cx - w / 2, top = st.cy - h / 2 + bar / k, foot = tall ? 200 : 352;
     show(tall ? 'up' : 'wide', tall ? st.cx : W / 2); drones.forEach((g, i) => { const { p } = g.userData; g.visible = !tall || h > 1500; [p.x, p.y] = tall ? [[930, 150], [1806, 96]][i] : p.at; }); layoutPlaced();
@@ -183,7 +183,7 @@ export async function createScene(canvas, { onFrame, reduced, getAudio, env }) {
 
     cast.forEach((c, i) => { c.u.uBeat.value = beat + i * .33; });
     const c0 = cast[0]?.u;
-    if (c0) ball.position.set(830 - 908 + Math.sin(t + .9) * c0.uSway.value, 827.5 - 588 + (Math.sin(t * 1.7) * .35 + Math.abs(Math.sin(beat * Math.PI)) * .65) * c0.uBob.value, 0);
+    if (c0) ball.position.set(830 - 908 + Math.sin(t + .9) * c0.uSway.value, 836 - 588 + (Math.sin(t * 1.7) * .35 + Math.abs(Math.sin(beat * Math.PI)) * .65) * c0.uBob.value, 0);
     ballU.uT.value = t;
 
     drones.forEach((g, i) => {

@@ -55,6 +55,7 @@ void main(){
   float left = 1. - .5 * (A(u + o * vec2(-3., 2.)) + A(u + o * vec2(-8., 5.))), right = 1. - .5 * (A(u + o * vec2(3., 2.)) + A(u + o * vec2(8., 5.)));
   float foot = mix(.42, 1., smoothstep(0., .34, u.y)); vec3 k; float out_ = 0.; vec3 glow = vec3(0.);
 #if LOOK == 1 || LOOK == 9
+  float both = min(left, right); left -= both; right -= both;   // on a finger the two lights would meet and wash it white
   k = lit(c.rgb) * mix(.86, 1., smoothstep(0., .30, u.y)) + PINK * left * (.42 + .25 * beat) + TEAL * right * (.42 + .25 * beat);
 #elif LOOK == 2
   float e = 1. - ring(u, o, 3.2), ink = smoothstep(.10, .34, abs(L(u + o * vec2(2.2, 0.)) - L(u - o * vec2(2.2, 0.))) + abs(L(u + o * vec2(0., 2.2)) - L(u - o * vec2(0., 2.2))));
