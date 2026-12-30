@@ -5,6 +5,7 @@ import type { Edition, FestEvent, Media } from "@/types/content";
 import type { Registration } from "@/lib/registration";
 import { categoryOf, editionOf, registrationFor, type Site } from "@/lib/content/site";
 import { formatIst, formatRange } from "@/lib/time";
+import { ruleBook } from "@/lib/rule-book";
 import { Pic } from "./Pic";
 import { SiteLink } from "./SiteContext";
 
@@ -42,12 +43,16 @@ export function EventFacts({ site, event }: { site: Site; event: FestEvent }) {
 export function Paragraphs({ text }: { text: string }) {
   return <>{text.split(/\n{2,}/).filter(Boolean).map((p, i) => <p key={i}>{p.split("\n").map((l, j) => <span key={j}>{j > 0 && <br />}{l}</span>)}</p>)}</>;
 }
+/** A page of this site while the new rule book is awaited; the document itself, in its own tab, once there is one. */
+export function RuleBook({ url }: { url: string }) {
+  const to = ruleBook(url); return <p>{to.startsWith("/") ? <SiteLink href={to}>Open the official rule book</SiteLink> : <a href={to} target="_blank" rel="noopener noreferrer">Open the official rule book</a>}</p>;
+}
 export function EventBody({ site, event }: { site: Site; event: FestEvent }) {
   return <>
     {event.summary && <p className="lead">{event.summary}</p>}
     <Paragraphs text={event.description} />
     {event.rules && <><h2>Rules</h2><Paragraphs text={event.rules} /></>}
-    {site.general.rulebookUrl && <p><a href={site.general.rulebookUrl} target="_blank" rel="noopener noreferrer">Open the official rule book (PDF)</a></p>}
+    <RuleBook url={site.general.rulebookUrl} />
   </>;
 }
 export const related = (site: Site, event: FestEvent) => site.events.filter((e) => e.category_id === event.category_id && e.edition_id === event.edition_id && e.id !== event.id).slice(0, 3);

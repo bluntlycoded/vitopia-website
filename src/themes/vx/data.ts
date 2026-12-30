@@ -4,6 +4,7 @@ import { splitTitle } from "@/themes/maya/cards";
 import { categoryOf, mediaOf, programmeEvents, registrationFor, type Site } from "@/lib/content/site";
 import { groupByDay } from "@/lib/content/queries";
 import { olderSite } from "@/lib/env";
+import { ruleBook } from "@/lib/rule-book";
 import { formatIst, istDay } from "@/lib/time";
 
 /**
@@ -89,7 +90,7 @@ export function homeData(site: Site) {
   // links: social pages, the rule book, the map and the registration portal
   const reg = registrationFor(site), links: Record<string, string> = {};
   for (const k of ["instagram", "facebook", "linkedin", "youtube"] as const) if (general[k]) links[k] = general[k];
-  if (general.rulebookUrl) links.rules = general.rulebookUrl;
+  links.rules = ruleBook(general.rulebookUrl);
   if (general.mapUrl) links.map = general.mapUrl;
   if (reg.url) links.internal = links.external = reg.url;
   out.LINKS = links;

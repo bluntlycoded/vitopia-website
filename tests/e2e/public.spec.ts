@@ -208,6 +208,12 @@ test("the About page's first screen: the film asks YouTube for nothing until it 
   await expect(page.locator("main").getByRole("link", { name: "Register now" })).toHaveAttribute("href", /\/registration$/); expect(asked).toEqual([]);
   await page.getByRole("button", { name: /^Play the VITopia 2026 Official Aftermovie/ }).click(); await expect(page.locator(".abv-film iframe")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\//); await expect.poll(() => asked.length).toBeGreaterThan(0);
 });
+test("the rule book of last year is not opened: its links lead to a page that says the new one is coming", async ({ page }) => {
+  for (const from of ["/events/kabaddi-women-2026", "/registration"]) {
+    await page.goto(from); await expect(page.locator("main a[href$='.pdf']")).toHaveCount(0); await page.locator("main").getByRole("link", { name: /rule book/i }).first().click();
+    await page.waitForURL("**/rule-book"); await expect(page.getByRole("heading", { name: "Rule Book Will be Uploaded soon!!!" })).toBeVisible();
+  }
+});
 test("an event's page has its past photos, and so has the pro shows' page", async ({ page }) => {
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();
   await page.goto("/preview/maya/events/discus-throw-men-2026"); await expect(page.locator(".my-detail h1")).toBeVisible(); await expect(page.locator(".pp")).toHaveCount(0); // no past photographs: no empty section
