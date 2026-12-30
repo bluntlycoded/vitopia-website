@@ -38,7 +38,7 @@ const keydates = () => !D.KEYDATES ? '' : `<section class="wrap keydates" aria-l
 
 const home = () => `
 <section class="hero home" id="hero">
-  <h1 class="skytitle" aria-level="2">VITOPIA 27, the annual festival of VIT-AP University, Amaravati</h1>
+  <h1 class="skytitle" aria-level="2">VITopia 27, the annual festival of VIT-AP University, Amaravati</h1>
   <p class="skysay" id="countdown" data-count="short" role="timer">--D : --H : --M</p>
 </section>
 ${keydates()}

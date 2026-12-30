@@ -119,7 +119,7 @@ html:has(.site[data-theme="maya"]) { font-size: clamp(100%, calc(100% + (min(100
 /* ...and the pictures, circles and logos that were set in pixels grow with it */
 @media (min-width: 1921px) {
   .my-editions { grid-template-columns: repeat(4, minmax(0, 17rem)); justify-content: space-between; } .my-editions a { max-width: 17rem; }
-  [data-theme="maya"] .past-show { max-width: 62.5rem; } .about-people { height: 23.75rem; } .mbox { --s: 12.5rem; } .my-foot-brand .logo-vitopia { width: 13rem; height: auto; }
+  [data-theme="maya"] .past-show { max-width: 62.5rem; } .mbox { --s: 12.5rem; } .my-foot-brand .logo-vitopia { width: 13rem; height: auto; }
 }
 /* page titles all begin at one height: they used to stand on the bottom of a tall box, so a second line or a line below pushed them up */
 @media (min-width: 701px) { .my-head { min-height: 0; align-items: start; padding-top: clamp(3.5rem, 15vh, 9rem); } }

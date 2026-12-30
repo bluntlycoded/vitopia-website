@@ -43,7 +43,7 @@ function player(): HTMLAudioElement {
 /** Browsers refuse sound until the visitor has touched the page: autoStart below asks again then. */
 const begin = () => { const a = player(); a.muted = state.muted; void a.play().catch(() => undefined); };
 /** The opening is on: the song waits for its film to end (or Skip). */
-let waiting = false, stopped = false, at = 0;
+let waiting = false, stopped = false, rested = false, at = 0;
 /**
  * The song plays by default. With the opening, it starts as the film ends, already loaded. Without it (another
  * page opened first, or a return visit) it is asked to start as the site opens, and since browsers only let sound start
@@ -167,6 +167,8 @@ export const song = {
   get ready() { return true; },
   toggle() { waiting = false; if (!state.playing) { stopped = quiet(false); emit({ muted: false }); song.play(); } else { song.pause(); } },
   pause() { want = false; stopped = quiet(true); audio?.pause(); },
+  /** A film with its own sound is on (AboutFilm.tsx): the song rests, and carries on after it if it was playing before. */
+  film(v: boolean) { if (v) { rested = state.playing; if (rested) { want = false; audio?.pause(); } } else if (rested) { rested = false; song.play(); } },
   volume(v: number) { loud(v); if (audio) audio.volume = v; emit({ volume: v }); },
   isOn: () => state.playing && !state.muted,
 };

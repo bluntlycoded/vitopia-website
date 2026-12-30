@@ -2,7 +2,7 @@
  * Every address the public website answers. The proxy sends all others to one and the same "not found" page, whatever they are, so the answer
  * does not tell a private address from a made-up one. The page counter takes only what is listed here. tests/unit/pages.test.ts compares this with the folders.
  */
-export const PAGES = ["/", "/about", "/accommodation", "/artists", "/campus-map", "/contact", "/culturals", "/editions", "/events", "/faqs", "/gallery", "/itinerary", "/merchandise", "/non-prime", "/privacy", "/pro-shows", "/registration", "/schedule", "/sponsors", "/sports", "/team", "/transportation"] as const;
+export const PAGES = ["/", "/about", "/accommodation", "/artists", "/campus-map", "/contact", "/culturals", "/editions", "/events", "/faqs", "/gallery", "/itinerary", "/merchandise", "/non-prime", "/privacy", "/pro-shows", "/registration", "/rule-book", "/schedule", "/sponsors", "/sports", "/team", "/transportation"] as const;
 /** Pages with one entry each, named by its short name. */
 const ENTRY = /^\/(events|editions)\/([a-z0-9][a-z0-9-]{0,99})$/;
 /** Not pages of their own, but answered: the frames of the home page and the map, and what the pages call. */

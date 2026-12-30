@@ -202,6 +202,19 @@ test("the team page has two buttons: patrons and convenors, and student coordina
   await page.goto("/team"); await expect(page.locator("main .crew h2").first()).toBeVisible(); await page.locator(".team-pick").getByRole("link", { name: "Student coordinators" }).click(); await expect(page.locator("main .crew h2")).toHaveText(["Student coordinators"]);
   await expect(page.getByText("Names will be listed here once they are confirmed.")).toHaveCount(1); // the sample data has no students
 });
+test("the About page's first screen: the film asks YouTube for nothing until it is pressed", async ({ page }) => {
+  const asked: string[] = []; await page.route(/youtube|ytimg|googlevideo/, (r) => { asked.push(r.request().url()); return r.fulfill({ contentType: "text/html", body: "<title>film</title>" }); });
+  await page.goto("/about"); await expect(page.getByRole("heading", { level: 1, name: "About VITopia" })).toBeVisible(); await expect(page.getByRole("list", { name: "VITopia in numbers" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.locator("main").getByRole("link", { name: "Register now" })).toHaveAttribute("href", /\/registration$/); expect(asked).toEqual([]);
+  await page.getByRole("button", { name: /^Play the VITopia 2026 Official Aftermovie/ }).click(); await expect(page.locator(".abv-film iframe")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\//); await expect.poll(() => asked.length).toBeGreaterThan(0);
+});
+test("the rule book of last year is not opened: its links lead to a page that says the new one is coming", async ({ page }) => {
+  for (const from of ["/events/kabaddi-women-2026", "/registration"]) {
+    await page.goto(from); await expect(page.locator("main a[href$='.pdf']")).toHaveCount(0); await page.locator("main").getByRole("link", { name: /Sports Rule Book/ }).first().click();
+    await page.waitForURL("**/rule-book"); await expect(page.getByRole("heading", { name: "Sports Rule Book Will be Uploaded soon!!!" })).toBeVisible();
+  }
+  await page.goto("/culturals"); await page.locator("main a[href*='/events/']").first().click(); await page.waitForURL("**/events/*"); await expect(page.locator("main h1")).toBeVisible(); await expect(page.locator("main").getByText(/rule book/i)).toHaveCount(0); // it is the sports' own
+});
 test("an event's page has its past photos, and so has the pro shows' page", async ({ page }) => {
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();
   await page.goto("/preview/maya/events/discus-throw-men-2026"); await expect(page.locator(".my-detail h1")).toBeVisible(); await expect(page.locator(".pp")).toHaveCount(0); // no past photographs: no empty section
