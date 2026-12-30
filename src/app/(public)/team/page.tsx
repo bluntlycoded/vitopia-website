@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const site = await getSite(), students = (await searchParams).show === "students";
   const kit = themeKit(site.theme);
   const { edition, rows } = latestWith(site.team, site.editions);
-  const person = (r: (typeof rows)[number]): Person => ({ key: r.id, name: r.name, role: r.role, bio: r.bio, photo: mediaOf(site, r.image_id)?.url ?? convenorPhoto(r.name) });
+  const person = (r: (typeof rows)[number]): Person => ({ key: r.id, name: r.name, role: /^co-?\s*convenor\b/i.test(r.role) ? "Co-convenor" : r.role, bio: r.bio, photo: mediaOf(site, r.image_id)?.url ?? convenorPhoto(r.name) });
   const now = edition?.id === site.current?.id, noConvenors = now && !rows.some((r) => /convenor/i.test(r.role));
   const lists = SECTIONS.map((title) => {
     const list = rows.filter((r) => !/student/i.test(r.group_name) && sectionOf(r.group_name, r.role) === title).map(person);
