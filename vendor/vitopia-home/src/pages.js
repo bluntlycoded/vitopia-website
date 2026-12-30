@@ -27,7 +27,7 @@ const zoneCards = not => Object.entries(Z).filter(([k, z]) => z.path && k !== no
     <span><b>${z.card}</b><i>${z.sub}</i></span></a>`).join('');
 
 // on the home page each zone also says what happens there
-const zoneBig = () => [['sports', D.COUNTS.sports[0], 'sports events', 'See all sports'], ['stage', D.COUNTS.stage[0], 'stage events', 'See the culturals'], ['vasudaikam', 0, '', 'See the culturals']].map(([k, n, what, go]) => { const z = Z[k]; return `
+const zoneBig = () => [['sports', D.COUNTS.sports.join(''), 'sports events', 'See all sports'], ['stage', D.COUNTS.stage[0], 'stage events', 'See the culturals'], ['vasudaikam', 0, '', 'See the culturals']].map(([k, n, what, go]) => { const z = Z[k]; return `
   <a class="zbig" href="${z.path}" data-zone="${k}" style="--ac:${z.accent}"><img src="/art/card${['sports', 'stage', 'vasudaikam'].indexOf(k)}.webp" alt="" width="1040" height="455" loading="lazy">
     <span class="zt"><b>${z.card}</b><i>${z.sub}</i></span><span class="zd">${z.lead}</span><span class="zn">${n ? `<b>${n}</b> ${what}` : '<b>1</b> rally, state by state'}<em>${go}</em></span></a>`; }).join('');
 

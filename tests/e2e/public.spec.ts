@@ -187,9 +187,9 @@ test("a day's heading on the schedule never slides over its own event count", as
   await page.setViewportSize({ width: 1366, height: 768 }); await page.goto("/preview/maya/schedule");
   for (const y of [0, 500, 1100, 1700]) { await page.evaluate((top) => scrollTo(0, top), y); await page.waitForTimeout(150); expect(await page.locator(".sb-day > header > div").evaluateAll((all) => all.every((d) => { const h = d.querySelector("h2")!.getBoundingClientRect(), p = d.querySelector("p")?.getBoundingClientRect(); return !p || p.top >= h.bottom - 1; })), `scrolled ${y}`).toBe(true); }
 });
-test("the team page has its two sections, in order, without the faculty for now", async ({ page }) => {
-  await page.goto("/team"); await expect(page.locator("main .sheet h2")).toHaveText(["Team", "Student Coordinators"]);
-  await expect(page.locator("main")).not.toContainText("onvenor"); await expect(page.getByText("Names will be listed here once they are confirmed.")).toHaveCount(2); // the sample data has the convenors only
+test("the team page has two buttons: patrons and convenors, and student coordinators", async ({ page }) => {
+  await page.goto("/team"); await expect(page.locator("main .crew h2").first()).toBeVisible(); await page.locator(".team-pick").getByRole("link", { name: "Student coordinators" }).click(); await expect(page.locator("main .crew h2")).toHaveText(["Student coordinators"]);
+  await expect(page.getByText("Names will be listed here once they are confirmed.")).toHaveCount(1); // the sample data has no students
 });
 test("an event's page has its past photos, and so has the pro shows' page", async ({ page }) => {
   await page.goto("/preview/maya/pro-shows"); await expect(page.getByRole("heading", { name: "Pro shows in pictures" })).toBeVisible();

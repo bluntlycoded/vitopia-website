@@ -183,7 +183,7 @@ setInterval(tickCount, 1000);
 // numbers count up the first time they come into view
 function count() {
   const nums = $$('b[data-to]'), cio = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; cio.unobserve(en.target); const b = en.target, to = +b.dataset.to, p = b.dataset.plus ?? '', t0 = performance.now();
-    const f = t => { const k = Math.min(1, Math.max(0, t - t0) / 1400); b.textContent = Math.round(to * (1 - (1 - k) ** 3)).toLocaleString('en-IN') + (k === 1 ? p : ''); if (k < 1 && b.isConnected) requestAnimationFrame(f); }; if (!reduced) { b.textContent = '0'; requestAnimationFrame(f); } }), { threshold: .6 });
+    const f = t => { const k = Math.min(1, Math.max(0, t - t0) / 1400); b.textContent = Math.round(to * (1 - (1 - k) ** 3)).toLocaleString('en-IN', { useGrouping: to < 1900 || to > 2100 }) + (k === 1 ? p : ''); if (k < 1 && b.isConnected) requestAnimationFrame(f); }; if (!reduced) { b.textContent = '0'; requestAnimationFrame(f); } }), { threshold: .6 });
   nums.forEach(b => cio.observe(b)); cleanup.push(() => cio.disconnect());
 }
 

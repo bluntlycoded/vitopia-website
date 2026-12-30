@@ -804,7 +804,7 @@ var UNI = {
 			"m2 9 10-5 10 5-10 5ZM6 11.5V16c3 3 9 3 12 0v-4.500M22 9v6"
 		],
 		[
-			70,
+			90,
 			"+",
 			"clubs",
 			"technical, cultural, regional and social",
@@ -818,18 +818,18 @@ var UNI = {
 			"M3 8h18v12H3ZM9 8V5h6v3M3 13h18M12 12v2.500"
 		],
 		[
-			11,
-			"",
-			"storeys",
-			"in the Central Block, 4,61,303 sq ft",
-			"M3 21V6q9 4 18 0v15ZM3 11q9 4 18 0M3 16q9 4 18 0M12 21v-3"
+			21,
+			"K+",
+			"students",
+			"on one campus",
+			"M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500a6.500 6.500 0 0 1 3.500 5.500"
 		],
 		[
-			6,
+			2017,
 			"",
-			"badminton courts",
-			"among the indoor sports, with squash and rock climbing",
-			"M9 17a3 3 0 0 0 6 0l3-11-4 2-2-4-2 4-4-2ZM9 17h6M12 4v13"
+			"founding year",
+			"of VIT-AP",
+			"M6 21V4M6 5q4-2.500 7 0t6 0v8q-3 2.500-6 0t-7 0"
 		]
 	],
 	schools: [
@@ -1775,7 +1775,7 @@ var zoneCards = (not) => Object.entries(Z).filter(([k, z]) => z.path && k !== no
 var zoneBig = () => [
 	[
 		"sports",
-		COUNTS.sports[0],
+		COUNTS.sports.join(""),
 		"sports events",
 		"See all sports"
 	],

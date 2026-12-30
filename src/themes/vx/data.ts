@@ -37,7 +37,7 @@ export function homeData(site: Site) {
   // the numbers and the loop of event names come from the events on this site
   const events = programmeEvents(site).filter((e) => e.status === "published"), group = (g: string[]) => events.filter((e) => g.includes(categoryOf(site, e)?.grouping));
   const sports = group(["sports"]), stage = group(["cultural_prime", "cultural_non_prime"]);
-  out.COUNTS = { sports: [sports.length, ""], stage: [stage.length, ""] };
+  out.COUNTS = { sports: sports.length >= 90 || !sports.length ? [sports.length, ""] : [90, "+"] /* the organisers' own number for 2027; the list so far is shorter */, stage: [stage.length, ""] };
   const own = site.schedule.filter((s) => s.edition_id === current?.id);
   out.SHOWS = groupByDay(own.filter((s) => s.kind === "pro_show"));
   if (events.length) out.MARQUEE = [...new Set([...sports, ...stage].map((e) => esc(name(e.title))))];

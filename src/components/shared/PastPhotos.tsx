@@ -42,9 +42,9 @@ function Past26({ kind, count }: { kind: string; count: number }) {
 }
 /** The whole set, for the gallery page. */
 export function PastGallery() {
-  return <ul className="my-gallery two-up">{past.slice(0, 45).map((p) => <li key={p.f}><figure><a href={`/art/past26/${p.f}.webp`} target="_blank">
+  return <ul className="my-gallery two-up">{past.slice(0, 45).map((p) => <li key={p.f}><figure>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/art/past26/${p.f}_s.webp`} srcSet={`/art/past26/${p.f}_s.webp 520w, /art/past26/${p.f}.webp 1440w`} sizes="(max-width: 700px) 60vw, 30vw" alt={p.alt} loading="lazy" decoding="async" /></a><Caption text={p.cap} year={2026} /></figure></li>)}</ul>;
+    <img src={`/art/past26/${p.f}_s.webp`} srcSet={`/art/past26/${p.f}_s.webp 520w, /art/past26/${p.f}.webp 1440w`} sizes="(max-width: 700px) 60vw, 30vw" alt={p.alt} loading="lazy" decoding="async" draggable={false} /><Caption text={p.cap} year={2026} /></figure></li>)}</ul>;
 }
 /** Vasudaikam, the evening of every state, on the culturals page. */
 export const VasudaikamPhotos = () => <section className="pp"><h2>Vasudaikam in 2026</h2><Past26 kind="vasu" count={8} /></section>;
