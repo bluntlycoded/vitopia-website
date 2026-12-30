@@ -35,6 +35,8 @@ const vec3 NAVY = vec3(.045, .06, .17), PINK = vec3(1., .33, .66), TEAL = vec3(.
 float luma(vec3 c){ return dot(c, vec3(.3, .59, .11)); }
 vec3 party(float t){ t = fract(t) * 3.; return t < 1. ? mix(PINK, GOLD, smoothstep(.55, 1., t)) : t < 2. ? mix(GOLD, TEAL, smoothstep(1.55, 2., t)) : mix(TEAL, PINK, smoothstep(2.55, 3., t)); }
 vec3 night(vec3 c){ float g = luma(c); c = mix(vec3(g), c, .86); return c * mix(vec3(.44, .40, .78), vec3(.86, .74, .90), smoothstep(.12, .8, g)); }
+// the three stand in the light of the stage: their own colours, a little brighter than painted
+vec3 lit(vec3 c){ return min(pow(c, vec3(.84)) * vec3(1.10, 1.07, 1.06), vec3(1.)); }
 `;
 export const castFrag = /* glsl */`
 precision highp float; varying vec2 vUv; uniform sampler2D tex; uniform float uO, uT, uBeat; uniform vec2 uBox;
@@ -53,7 +55,7 @@ void main(){
   float left = 1. - .5 * (A(u + o * vec2(-3., 2.)) + A(u + o * vec2(-8., 5.))), right = 1. - .5 * (A(u + o * vec2(3., 2.)) + A(u + o * vec2(8., 5.)));
   float foot = mix(.42, 1., smoothstep(0., .34, u.y)); vec3 k; float out_ = 0.; vec3 glow = vec3(0.);
 #if LOOK == 1 || LOOK == 9
-  k = night(c.rgb) * foot + PINK * left * (.55 + .30 * beat) + TEAL * right * (.55 + .30 * beat); k += party(uT * .07) * .10 * smoothstep(.45, 1., g) * foot;
+  k = lit(c.rgb) * mix(.86, 1., smoothstep(0., .30, u.y)) + PINK * left * (.42 + .25 * beat) + TEAL * right * (.42 + .25 * beat);
 #elif LOOK == 2
   float e = 1. - ring(u, o, 3.2), ink = smoothstep(.10, .34, abs(L(u + o * vec2(2.2, 0.)) - L(u - o * vec2(2.2, 0.))) + abs(L(u + o * vec2(0., 2.2)) - L(u - o * vec2(0., 2.2))));
   k = night(c.rgb) * .72 * foot + TONE * (ink * .16 + .10 * g) + mix(TONE, IVORY, .35) * smoothstep(.12, .5, e) * 1.1; out_ = (ring(u, o, 7.) * .75 + ring(u, o, 15.) * .45) * (.70 + .30 * beat); glow = TONE;
@@ -93,7 +95,7 @@ void main(){
   c = mix(c, vec3(1., .68, .32), smoothstep(.82, .96, li));
   float g = luma(c); vec3 side = mix(TEAL, PINK, step(q.x, 0.));
 #if LOOK == 1 || LOOK == 5 || LOOK == 9
-  c = mix(night(c) * 1.1, vec3(.10, .04, .12), max(seam, rim * .6)) + side * smoothstep(.80, .98, r) * .55;
+  c = mix(LOOK == 5 ? night(c) * 1.1 : lit(c), vec3(.10, .04, .12), max(seam, rim * .6)) + side * smoothstep(.80, .98, r) * .55;
 #elif LOOK == 2
   c = mix(NAVY, TONE, max(seam * .85, smoothstep(.86, .92, r)));
 #elif LOOK == 3
