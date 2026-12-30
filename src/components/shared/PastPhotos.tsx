@@ -1,4 +1,4 @@
-import { categoryOf, mediaOf, type Site } from "@/lib/content/site";
+import { mediaOf, type Site } from "@/lib/content/site";
 import type { FestEvent } from "@/types/content";
 import { splitTitle } from "@/themes/maya/cards";
 import past from "@/content/past2026.json";
@@ -6,7 +6,6 @@ import site26 from "@/content/site2026.json";
 import { Caption } from "./Caption";
 import { Lightbox } from "./Lightbox";
 import { Photo } from "./bits";
-import { Figure, figureFor } from "./Figures";
 import { SiteLink } from "./SiteContext";
 
 /** Moments of the same sport in VIT-AP's own videos of past years, shown by YouTube and never copied here: [video, picture 1 to 3, year]. Only real play; they give way to the dashboard's photographs. */
@@ -31,11 +30,12 @@ function Site26({ list }: { list: typeof site26 }) {
 }
 
 /** Photographs of one event from every year. They are linked to it in the dashboard's Gallery; one linked to "Cricket (Men)" of any year
-    stands on every Cricket page. Until there are some, the prints hold the event's own figure and say so: no picture of something else. */
+    stands on every Cricket page. An event without any has no such section at all. */
 export function EventPhotos({ site, event }: { site: Site; event: FestEvent }) {
   const same = (t: string) => splitTitle(t).name.toLowerCase(), name = splitTitle(event.title).name, ids = new Set(site.events.filter((e) => same(e.title) === name.toLowerCase()).map((e) => e.id));
   const list = site.gallery.filter((g) => g.event_id && ids.has(g.event_id)), stills = STILLS[name.toLowerCase().split(" ")[0]!], old = from26(name);
-  return <Prints site={site} title={`${name} in past years`} items={list} empty={stills || old.length ? <>{!!old.length && <Site26 list={old} />}{stills && <Stills list={stills} alt={(year) => `${name} at VITopia ${year}`} />}</> : <><ul className="pp-row" aria-hidden>{[0, 1, 2].map((i) => <li key={i}><span className="pp-soon"><Figure name={figureFor(event.title, categoryOf(site, event).slug)} /></span></li>)}</ul><p>Photos will be added here.</p></>} />;
+  if (!list.some((g) => mediaOf(site, g.media_id)) && !stills && !old.length) return null;
+  return <Prints site={site} title={`${name} in past years`} items={list} empty={<>{!!old.length && <Site26 list={old} />}{stills && <Stills list={stills} alt={(year) => `${name} at VITopia ${year}`} />}</>} />;
 }
 /** The university photographer's pictures of VITopia 2026, until the dashboard's Gallery has its own. */
 function Past26({ kind, count }: { kind: string; count: number }) {
