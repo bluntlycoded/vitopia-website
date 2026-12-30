@@ -155,8 +155,8 @@ test("everything in the top bar fits at every width, with the logo in the middle
     expect(await page.locator(".my-top > .my-brand").evaluate((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - document.documentElement.clientWidth / 2); }), `logo in the middle at ${width}`).toBeLessThan(1.5);
   }
 });
-test("the top bar has its six links in order, the guest page is gone, and the footer has the YouTube link", async ({ page }) => {
-  await quietIntro(page); await page.setViewportSize({ width: 1440, height: 900 }); await page.goto("/preview/maya/sports"); await expect(page.locator(".my-links a")).toHaveText(["About", "Sponsors", "Team", "Accommodation", "Transportation", "Contact"]); await expect(page.locator(".my-links")).toHaveCount(2); for (const side of await page.locator(".my-links").all()) await expect(side).toBeVisible();
+test("the top bar has its seven links in order, the guest page is gone, and the footer has the YouTube link", async ({ page }) => {
+  await quietIntro(page); await page.setViewportSize({ width: 1440, height: 900 }); await page.goto("/preview/maya/sports"); await expect(page.locator(".my-links a")).toHaveText(["About", "Team", "Sponsors", "Merch", "Accommodation", "Transportation", "Contact"]); await expect(page.locator(".my-links")).toHaveCount(2); for (const side of await page.locator(".my-links").all()) await expect(side).toBeVisible();
   await expect(page.locator("a[href$='/guest']")).toHaveCount(0); await page.locator(".my-links").getByRole("link", { name: "Sponsors" }).click(); await expect(page.locator("#main")).toContainText("Will be announced soon"); await page.goto("/guest"); await expect(page).toHaveURL(/\/pro-shows$/); await page.goto("/preview/maya/sports"); await expect(page.locator("footer").getByRole("link", { name: "YouTube" })).toHaveCount(1);
 });
 test("every page starts its title at one height, and the footer keeps the page's edges", async ({ page }) => {

@@ -43,8 +43,8 @@ const Star = () => <svg viewBox="0 0 20 20" className="my-star" aria-hidden focu
 /** The social pages down the right side of every page: the same dial as the main menu, mirrored (placed by src/themes/vx/stage.css). */
 const follow = (g: { instagram: string; facebook: string; linkedin: string; youtube: string }) => ([["Instagram", g.instagram], ["Facebook", g.facebook], ["LinkedIn", g.linkedin], ["YouTube", g.youtube || "https://www.youtube.com/@VITAP"]] as const).filter(([, u]) => u);
 
-/** The pages named in the top bar itself where there is room, three on either side of the logo; the side menu and the Menu button have the rest. */
-const BAR = [[["/about", "About"], ["/sponsors", "Sponsors"], ["/team", "Team"]], [["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/contact", "Contact"]]].map((side) => side.map(([href, label]) => ({ href: href!, label: label! })));
+/** The pages named in the top bar itself where there is room, on either side of the logo; the side menu and the Menu button have the rest. */
+const BAR = [[["/about", "About"], ["/team", "Team"], ["/sponsors", "Sponsors"], ["/merchandise", "Merch"]], [["/accommodation", "Accommodation"], ["/transportation", "Transportation"], ["/contact", "Contact"]]].map((side) => side.map(([href, label]) => ({ href: href!, label: label! })));
 const Shell: ThemeKit["Shell"] = ({ site, children }) => { const c = resolveColors("maya", site.config); return (
   <><Haptics /><Press /><LettersRoll /><SportLoader /><Veil /><div className="my-sky"><Sky framed={isVxHome(site)} colors={[c.bg, c.primary, c.secondary, c.accent, c.highlight]} /></div>
     <header className="my-top"><i className="my-bar" aria-hidden />
