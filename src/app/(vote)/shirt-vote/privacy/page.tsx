@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { backend, env } from "@/lib/env";
+import { InShort, Kept, Names } from "@/components/shared/Policy";
 import { voteUrl } from "@/lib/vote/address";
 import "../vote.css";
 export const metadata: Metadata = { title: { absolute: "Privacy: the VITopia merchandise vote" }, description: "What the T-shirt and hoodie vote keeps about you, and why.", robots: { index: false, follow: false } };
@@ -9,13 +10,28 @@ export default function Page() {
   return <main className="vt du"><div className="du-page du-policy">
     <header>{/* eslint-disable @next/next/no-img-element -- tiny, already WebP */}<span className="vt-plate"><img src="/vote/logo-vitopia.webp" alt="VITopia" width={90} height={36} /><img src="/vote/logo-vitap.webp" alt="VIT-AP University" width={90} height={28} /></span>{/* eslint-enable @next/next/no-img-element */}<a href={voteUrl() ?? "/"}>Back to the vote</a></header>
     <article><h1>Privacy for the merchandise vote</h1><p>This policy covers the T-shirt and hoodie vote only. The festival website has its own.</p>
-      <h2>What we receive when you sign in</h2><p>You sign in with your campus Google account. Google tells us your email address and the number it uses for your account. The year in a student address tells us when your batch votes. We never see your password, and we cannot read your mail, files or contacts.</p>
-      <h2>Why we use it</h2><p>To check that you belong to VIT-AP, and to make sure each person votes once for a T-shirt and once for a hoodie. We do not use it for advertisements, and we do not sell it.</p>
-      <h2>What we keep</h2><p>Your email address, that account number and the time you voted, for as long as the result may need checking. Your choices, with who won each fight, are stored apart from your email address. A private link joins the two, so that one vote can be deleted if there is a problem with it.</p>
-      <h2>Who can see it</h2><p>The team’s dashboard shows the totals and who has voted. It does not show what each person picked. You see your own choices when you sign in. Someone who works directly in the database could find them.</p><p>If your vote is deleted, we record that, and you can vote again while voting is open.</p>
-      <h2>In your browser</h2><p>One cookie keeps you signed in for up to two hours, and signing out removes it. Fights you have not finished stay in your own browser, so you can go on after a reload.</p>
-      <h2>The designs</h2><p>Only people who have signed in see them. The name and registration number of the student who sent a design in are seen by the festival team alone.</p>
-      <h2>Companies that help us</h2><p>Google confirms who you are. Cloudflare checks that a person, not a program, is voting. {backend() === "aws" ? "Amazon Web Services runs these pages and holds the database." : "Vercel runs these pages and Supabase holds the database."} They and we handle technical details such as your internet address to do this and to stop misuse.</p>
-      <h2>Questions and requests</h2><p>To ask what we hold about your vote, or to have it corrected or deleted, <a href={`${env.siteUrl()}/contact`}>write to the festival team</a>. This page was last changed on 30 December 2026.</p></article>
+      <h2>In short</h2><InShort points={[
+        { icon: "tick", title: "One vote each", text: "We use your email address to check that you belong to VIT-AP, when your batch votes, and that you vote once for a T-shirt and once for a hoodie." },
+        { icon: "shut", title: "Your password stays yours", text: "Google signs you in. We never see your password, mail, files or contacts." },
+        { icon: "eye", title: "Your picks are not shown", text: "The team’s dashboard shows who has voted, not what they picked." },
+        { icon: "noAds", title: "No advertisements", text: "We never sell your information." }]} />
+      <h2>What we keep about you</h2><Kept items={[
+        { icon: "person", what: "Your email address", more: "With the number Google uses for your account.", why: "To check that you belong to VIT-AP and vote once for a T-shirt and once for a hoodie. The year in a student address tells us when your batch votes.", who: "The festival team, in the list of who has voted.", long: "As long as the result may need checking." },
+        { icon: "clock", what: "The time you voted", why: "To check the result.", who: "The festival team.", long: "As long as the result may need checking." },
+        { icon: "shirt", what: "Your choices", more: "Which design won each fight. They are stored apart from your email address, and a private link joins the two.", why: "To count the points. The link is there so that one vote can be deleted if there is a problem with it.", who: "You, when you sign in. The dashboard does not show them, but someone who works directly in the database could find them.", long: "As long as the result may need checking." }]} />
+      <h2>What stays in your browser</h2><Kept items={[
+        { icon: "cookie", what: "One cookie", more: "A small note in your browser.", why: "To keep you signed in.", who: "Only the voting pages read it.", long: "Up to 2 hours. Signing out removes it." },
+        { icon: "list", what: "Fights you have not finished", why: "So you can go on after a reload.", who: "Only you.", long: "Until you close the tab." }]} />
+      <h2>Good to know</h2><Names rows={[
+        ["If your vote is deleted", "We record that it was deleted. You can vote again while voting is open."],
+        ["Who sees the designs", "Only people who have signed in."],
+        ["Who made each design", "Only the festival team sees the student’s name and registration number."]]} />
+      <h2>Companies that help us</h2><p>To do their part and to stop misuse, they and we handle technical details such as your internet address.</p><Names rows={[
+        ["Google", "Confirms who you are."], ["Cloudflare", "Checks that a person is voting, not a program."],
+        ...(backend() === "aws" ? [["Amazon Web Services", "Runs these pages and holds the database."] as [string, string]] : [["Vercel", "Runs these pages."], ["Supabase", "Holds the database."]] as [string, string][])]} />
+      <h2>Questions and requests</h2><Names rows={[
+        ["What you can ask", "What we hold about your vote, and to have it corrected or deleted."],
+        ["Who to write to", <a key="to" href={`${env.siteUrl()}/contact`}>The festival team</a>],
+        ["Last changed", "30 December 2026"]]} /></article>
   </div></main>;
 }

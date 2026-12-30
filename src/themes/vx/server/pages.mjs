@@ -642,7 +642,7 @@ var HISTORY = [
 			]],
 			["Day 3", [
 				["Pineapple Express", "Band"],
-				["Mohan Sisters", "Live performers"],
+				["Mohan Sisters", "Live performances"],
 				["DJ Prithvi Sai", "DJ"]
 			]]
 		]

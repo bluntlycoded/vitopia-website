@@ -106,7 +106,7 @@ export let HISTORY = [
   { year: '2026', top: 'Darshan Raval, Mohana Bhogaraju', text: 'Darshan Raval, Mohana Bhogaraju, Hesham Abdul Wahab and Pineapple Express: ten acts over three nights, 22–24 Feb 2026.', href: 'https://vitopia.vitap.ac.in/',
     nights: [['Day 1', [['Mohana Bhogaraju', 'Playback singer'], ['Hesham Abdul Wahab', 'Music director'], ['DJ Notorious', 'DJ']]],
       ['Day 2', [['Darshan Raval', 'Singer'], ['Band Circles', 'Band'], ['Band Macca', 'Band'], ['DJ Teri Miko', 'DJ']]],
-      ['Day 3', [['Pineapple Express', 'Band'], ['Mohan Sisters', 'Live performers'], ['DJ Prithvi Sai', 'DJ']]]] },
+      ['Day 3', [['Pineapple Express', 'Band'], ['Mohan Sisters', 'Live performances'], ['DJ Prithvi Sai', 'DJ']]]] },
   { year: '2025', top: 'Armaan Malik, Karthik', text: 'Armaan Malik, Karthik and Shalmali Kholgade, with Masala Coffee, Swaraag and Abishek Kumar.', href: 'https://vitopia2025-vitap.vercel.app/',
     nights: [['Day 1', [['DJ Paroma', 'DJ'], ['Band Swaraag', 'Band'], ['Band Sehari', 'Band']]],
       ['Day 2', [['Karthik', 'Singer'], ['Shalmali Kholgade', 'Playback singer'], ['Esha Singh', 'Professional shooter'], ['DJ Yesh', 'DJ']]],
