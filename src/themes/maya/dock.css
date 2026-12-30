@@ -8,13 +8,13 @@
 @media (max-width: 374px) { .site:has(.my-dock [aria-current]) .vx-song { bottom: calc(var(--bar-h, calc(52px + .4rem)) + env(safe-area-inset-bottom) + 1.55rem); } }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .my-dock.my-dock a .dk { transition: none; } }
 
-/* The song pill, the same on phones and on wide screens: a small record (song_label.webp is cut from song_disc.webp), its name, and a gold Play or Pause behind a slanted gold line. How it opens, tucks and follows a finger on phones is in vx/stage.css; on wide screens it stands open (below). */
+/* The song pill, the same on phones and on wide screens: a small record (song_label2.webp is cut from song_disc2.webp), its name, and a gold Play or Pause behind a slanted gold line. How it opens, tucks and follows a finger on phones is in vx/stage.css; on wide screens it stands open (below). */
 [data-theme="maya"] .vx-song.vx-song { background: #11182c; border: 1.5px solid #ffbf50; box-shadow: 0 6px 16px #0009; color: #fff4df; }
 /* the record: black, two fine grooves, the picture as its label, a hole in the middle */
 [data-theme="maya"] .vx-song.vx-song .vx-open { position: relative; justify-content: flex-start; border-radius: 99px; transition: width .28s ease; }
 html[data-vx-wide] [data-theme="maya"] .vx-song.vx-song .vx-open, [data-theme="maya"] .vx-song.vx-song:has(> button:last-child:focus-visible) .vx-open { width: 93px; }
 [data-theme="maya"] .vx-song .vx-open::before { content: ""; position: absolute; left: 0; top: 0; width: 45px; height: 45px; border-radius: 50%;
-  background: radial-gradient(circle, #11182c 0 2px, #fff4df 2.4px 3.2px, #0000 3.7px), url("/art/song_label.webp") center / 33px 33px no-repeat, radial-gradient(circle, #05070f 0 17.4px, #5b648a 17.9px 18.4px, #05070f 18.9px 19.7px, #5b648a 20.2px 20.6px, #05070f 21.1px); -webkit-mask: radial-gradient(circle, #000 22px, #0000 22.5px); mask: radial-gradient(circle, #000 22px, #0000 22.5px); }
+  background: radial-gradient(circle, #11182c 0 2px, #fff4df 2.4px 3.2px, #0000 3.7px), url("/art/song_label2.webp") center / 33px 33px no-repeat, radial-gradient(circle, #05070f 0 17.4px, #5b648a 17.9px 18.4px, #05070f 18.9px 19.7px, #5b648a 20.2px 20.6px, #05070f 21.1px); -webkit-mask: radial-gradient(circle, #000 22px, #0000 22.5px); mask: radial-gradient(circle, #000 22px, #0000 22.5px); }
 [data-theme="maya"] .vx-song[data-on] .vx-open::before { animation: vx-turn 5s linear infinite; }
 @keyframes vx-turn { to { transform: rotate(1turn); } }
 /* playing: a thicker gold ring round the record while the pill is a circle, so it can be told apart when nothing moves */

@@ -121,7 +121,7 @@ html.vx-walking { overflow: hidden; } html.vx-walking body > :not(:has(.vx-campu
 .vd-glow { position: absolute; inset: -24%; border-radius: 50%; background: radial-gradient(circle closest-side, #ff5fa2 62%, #9b6bffb3 72%, #9b6bff00 100%); opacity: .5; will-change: opacity; }
 .vd-plate > * { position: absolute; inset: 0; border-radius: 50%; }
 /* the painting, with a black rim and fine grooves over it */
-.vd-disc { background: radial-gradient(circle closest-side, transparent 95%, #0a0a12 95.6% 99.4%, transparent 100%), repeating-radial-gradient(circle closest-side, #0000 0 5.2%, #05061247 5.5% 5.8%, #0000 6.1%), url("/art/song_disc.webp") center / 100% 100%; will-change: transform; }
+.vd-disc { background: radial-gradient(circle closest-side, transparent 95%, #0a0a12 95.6% 99.4%, transparent 100%), repeating-radial-gradient(circle closest-side, #0000 0 5.2%, #05061247 5.5% 5.8%, #0000 6.1%), url("/art/song_disc2.webp") center / 100% 100%; will-change: transform; }
 .vd-sheen { background: conic-gradient(from 20deg, #fff0 0 6%, #ffffff52 12%, #fff0 19% 49%, #ffc24d3d 55%, #6fe0d43d 60%, #fff0 67% 100%); }
 .vd-hub { inset: 43.5% !important; background: radial-gradient(circle closest-side, #0a0a12 21%, #fff3cf 24%, #ffc24d 34% 80%, #a8741c 100%); box-shadow: 0 0 0 3px #0a0a12; }
 /* the arm, rendered in Blender: the base stands still; the rod and its shadow turn by the same angle, and the shadow always falls the same way */
