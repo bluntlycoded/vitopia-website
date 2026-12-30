@@ -66,8 +66,8 @@ function empty(x: number, y: number, w: number, h: number) {
   }
   return true;
 }
-/** Whether the home page's About section is standing still while its numbers come up (AboutScene.tsx). Every stop between two numbers would open the pill, so there the song waits at the edge. */
-const inAbout = () => { try { return !!document.querySelector<HTMLIFrameElement>(".vx-frame:not([data-away])")?.contentDocument?.querySelector("#about[data-hold]"); } catch { return false; } };
+/** Whether the home page's About section lies behind the song (AboutScene.tsx): there it waits at the edge, also while the page moves, so it covers none of the section's buttons. */
+const inAbout = () => { try { return !!document.querySelector<HTMLIFrameElement>(".vx-frame:not([data-away])")?.contentDocument?.querySelector("#about[data-under]"); } catch { return false; } };
 /** Phones: the song is a circle while the page moves. Once the page stands still it opens into its pill if that would cover nothing, and if even the circle would cover something it slides to the edge of the screen (stage.css). */
 let still = 0, pulled = false, pushed = false;
 function room(moving: boolean) {
