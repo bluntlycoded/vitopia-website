@@ -29,7 +29,7 @@ export const ZONES = {
   sports: { path: '/sports', name: 'Sports Arena', card: 'The Arena', sub: 'Sports & Athletics Tournaments', accent: '#f7b13c',
     lead: 'Pitch, court, track and platform. Bring a squad or turn up on your own.' },
   stage: { path: '/stage', name: 'Dance & Stage', card: 'Main Stage', sub: 'Dance & Performing Arts', accent: '#83ebe0',
-    lead: 'Solo battles and group sets by day, pro-shows after dark.' },
+    lead: 'Solo performances and group sets by day, pro-shows after dark.' },
   vasudaikam: { path: '/vasudaikam', name: 'Vasudaikam', card: 'Vasudaikam', sub: 'Grand Cultural Parade', accent: '#ffc24d',
     lead: 'One nation, a million stories. The state-wise rally through campus.' },
   };
@@ -218,7 +218,7 @@ export const OPEN_SLOTS = ['Title partner', 'Associate partner', 'Sports Arena',
    vitap.ac.in/celebrations. Convenor for 2027: Dr. Sambhudutta Nanda (given by the organisers, Dec 2026). */
 export let ABOUT = [
   'VITopia is VIT-AP University’s annual international sports and cultural festival. Every February, colleges from across the country come to Amaravati to compete, perform and celebrate on one campus.',
-  'Three days bring tournaments on the grounds and courts, dance and music battles on the main stage, Vasudaikam with its state contingents, and pro-shows after dark.',
+  'Three days bring tournaments on the grounds and courts, dance and music performances on the main stage, Vasudaikam with its state contingents, and pro-shows after dark.',
 ];
 export let CONVENOR = { name: 'Dr. Sambhudutta Nanda', role: 'Convenor, VITopia 2027', mail: CONVENOR_MAIL, tagline: 'See you on the VIT-AP campus in February.' };
 

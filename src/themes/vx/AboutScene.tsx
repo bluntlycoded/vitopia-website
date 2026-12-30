@@ -54,7 +54,7 @@ export function AboutScene() {
     // the frame may get its size, and the fonts their letters, after this has started
     const seen = new ResizeObserver(() => { if (scene.isConnected && size0() !== measured) fit(); }); seen.observe(sec); document.fonts.addEventListener("loadingdone", fit, on);
     // while the section lies behind the floating buttons, at the bottom of the screen, they step aside (Home.tsx, Stage.tsx)
-    const under = new IntersectionObserver(([e]) => sec.toggleAttribute("data-under", !!e?.isIntersecting), { root: document, rootMargin: "-75% 0px 0px 0px" }); under.observe(sec);
+    const under = new IntersectionObserver(([e]) => sec.toggleAttribute("data-under", !!e?.isIntersecting), { root: document, rootMargin: "-75% 0px -64px 0px" /* only the menu bar over it: not behind the song yet */ }); under.observe(sec);
     set(); void document.fonts.ready.then(() => { if (!off.signal.aborted) fit(); });
     return () => { off.abort(); seen.disconnect(); under.disconnect(); sec.removeAttribute("data-under"); close(); };
   }, []);

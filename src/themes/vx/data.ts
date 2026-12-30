@@ -84,7 +84,7 @@ export function homeData(site: Site) {
   // the About text, when the dashboard has one
   const about = h.aboutBody.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   // a short text from the dashboard is followed by what the three days hold
-  if (about.length) out.ABOUT = [...about.map(esc), ...(about.length === 1 ? ["Tournaments run on the grounds and courts, dance and music battles take the main stage, Vasudaikam brings the states together in one rally, and the pro shows follow after dark."] : [])];
+  if (about.length) out.ABOUT = [...about.map(esc), ...(about.length === 1 ? ["Tournaments run on the grounds and courts, dance and music performances take the main stage, Vasudaikam brings the states together in one rally, and the pro shows follow after dark."] : [])];
 
   // links: social pages, the rule book, the map and the registration portal
   const reg = registrationFor(site), links: Record<string, string> = {};

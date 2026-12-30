@@ -33,7 +33,7 @@ var ZONES = {
 		card: "Main Stage",
 		sub: "Dance & Performing Arts",
 		accent: "#83ebe0",
-		lead: "Solo battles and group sets by day, pro-shows after dark."
+		lead: "Solo performances and group sets by day, pro-shows after dark."
 	},
 	vasudaikam: {
 		path: "/vasudaikam",
@@ -927,7 +927,7 @@ var OPEN_SLOTS = [
 	"Food partner",
 	"Media partner"
 ];
-var ABOUT = ["VITopia is VIT-AP University’s annual international sports and cultural festival. Every February, colleges from across the country come to Amaravati to compete, perform and celebrate on one campus.", "Three days bring tournaments on the grounds and courts, dance and music battles on the main stage, Vasudaikam with its state contingents, and pro-shows after dark."];
+var ABOUT = ["VITopia is VIT-AP University’s annual international sports and cultural festival. Every February, colleges from across the country come to Amaravati to compete, perform and celebrate on one campus.", "Three days bring tournaments on the grounds and courts, dance and music performances on the main stage, Vasudaikam with its state contingents, and pro-shows after dark."];
 var CONVENOR = {
 	name: "Dr. Sambhudutta Nanda",
 	role: "Convenor, VITopia 2027",
@@ -1687,7 +1687,7 @@ var faqs = () => hero$1("FAQs", "Answers to what people ask before they come.", 
 	["Stay and travel", [4, 7]]
 ].map(([g, ix]) => `<h2>${g}</h2><div>${ix.filter((i) => FAQ[i]).map((i) => `<details><summary><i>${String(i + 1).padStart(2, "0")}</i>${FAQ[i][0]}</summary><p>${FAQ[i][1]}</p></details>`).join("")}</div>`).join("")}
   <p class="note">Still stuck? <a href="/contact">Write to the right desk</a> or mail <a href="mailto:${CONVENOR_MAIL}">${CONVENOR_MAIL}</a>.</p></section>`;
-var about = () => hero$1("About VITopia", "The annual festival of VIT-AP University, with sports, cultural battles and pro-shows on one campus.", "<a class=\"btn\" href=\"/events\">See the events</a><a class=\"btn ghost\" href=\"/editions\">Previous editions</a>") + `<section class="wrap abt"><div>${head$1("What is VITopia?")}${ABOUT.map((p) => `<p>${p}</p>`).join("")}
+var about = () => hero$1("About VITopia", "The annual festival of VIT-AP University, with sports, cultural performances and pro-shows on one campus.", "<a class=\"btn\" href=\"/events\">See the events</a><a class=\"btn ghost\" href=\"/editions\">Previous editions</a>") + `<section class="wrap abt"><div>${head$1("What is VITopia?")}${ABOUT.map((p) => `<p>${p}</p>`).join("")}
     <div class="pn"><div><b>Prime events</b><span>The headline competitions: ${COUNTS.sports[0]}${COUNTS.sports[1]} sports events and ${COUNTS.stage[0]} stage events.</span></div><div><b>VITopia Carnival</b><span>The informal ones around them, listed once confirmed.</span></div></div></div></section>
   <section class="wrap">${head$1("VIT-AP University")}<div class="abt2"><p>${UNI.about}</p><p>VIT-AP was established in 2017 in Amaravati, near Vijayawada in Andhra Pradesh. Its students run VITopia with faculty coordinators from across the schools.</p><div class="btns">${out$1(UNI.site, "Visit the university website")}<a class="btn ghost" href="/campus">Walk the campus in 3D</a></div></div></section>
   <section class="wrap">${head$1("Previous editions")}${editions("aed")}</section>`;
