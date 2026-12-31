@@ -139,7 +139,7 @@ main#page .agrid p{text-align:start;hyphens:manual}main#page .about .agrid{align
 .intro .skipb{color:#fff8ea}
 .marquee.loop{background:rgb(23 40 61 / .38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .marquee.loop span{opacity:.78}
-@media (max-width:1179px){.totop{right:12px!important;bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 70px)!important}}
+@media (max-width:1179px){.totop{right:12px!important;bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 66px)!important}}
 /* phones: the map and the countdown end above the song card, which used to lie over "Open in 3D" */
 @media (max-width:760px) and (orientation:portrait){:root,html.nb{--dock:calc(132px + env(safe-area-inset-bottom))}html[data-view=home]{--hero:max(400px,calc(100svh - var(--sy) - 56px - env(safe-area-inset-bottom)))}}
 /* phones: the open menu ends above the song card and the bottom bar, so its last line can be read and pressed */
@@ -210,7 +210,7 @@ main#page .legacy .nights{display:grid;grid-template-columns:repeat(auto-fit,min
 .vx-ours .my-merch{padding-block:30px}
 html{overscroll-behavior-x:none}
 /* back to the top: the desktop's circle, level with the song button on the other side */
-.totop{bottom:calc(52px + 1rem + env(safe-area-inset-bottom))!important}
+/* level with the song pill, which stands higher on narrow phones (maya/dock.css) */.totop{bottom:calc(52px + 1rem + env(safe-area-inset-bottom))!important}@media (max-width:374px){.totop{bottom:calc(52px + 1.95rem + env(safe-area-inset-bottom))!important}}
 /* the bar at the top is flush with the edges there (maya/phone.css), and the progress line is its lower edge */
 .framed .nav{top:0;width:100%;border-radius:0}.framed .nav .pline{left:0;right:0;top:100%;height:3px;border-radius:0}
 /* the painting begins under the bar */
