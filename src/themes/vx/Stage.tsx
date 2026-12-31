@@ -207,7 +207,7 @@ declare global { interface Window { __vx?: { go(href: string, zone?: string): vo
 const FADE = 700;
 export function VxStage({ start: first }: { start: boolean }) {
   const path = useSitePath(), router = useRouter(), home = path === "/";
-  const [shown, setShown] = useState(first), [fading, setOut] = useState(false), [gone, setAway] = useState(!first), [zoom, setZoom] = useState(false), [radio, setRadio] = useState(false), [wait, setWait] = useState(true), frame = useRef<HTMLIFrameElement>(null);
+  const [shown, setShown] = useState(first), [fading, setOut] = useState(false), [gone, setAway] = useState(!first), [zoom, setZoom] = useState(false), [radio, setRadio] = useState(false), [wait, setWait] = useState(true), [turn, setTurn] = useState(0), frame = useRef<HTMLIFrameElement>(null);
   // on the home page the frame is always there: the timer below can end just as the visitor comes back, and its "put away" would then arrive last and leave an empty page
   const out = fading && !home, away = gone && !home;
   useEffect(() => {
@@ -254,6 +254,17 @@ export function VxStage({ start: first }: { start: boolean }) {
     const top = window as Window & { __vxScroll?: number }; if (away || !shown) delete top.__vxScroll; else { top.__vxScroll = 0; heroMark(true); }
   }, [away, shown]);
   useEffect(() => { if (!home) heroMark(false); return () => heroMark(false); }, [home]);
+  // the frame was taken to another page or shows the browser's own error: arriving home, or pressing Home or the logo there, puts a new frame in its place (browsers refuse to load a page into a frame that shows an error)
+  useEffect(() => {
+    if (!home || !shown) return;
+    const mend = () => {
+      const f = frame.current; if (!f) return;
+      try { const d = f.contentDocument; if (d && (d.URL === "about:blank" || new URL(d.URL).pathname === "/vx-home")) return; } catch { /* not this site's page */ }
+      setWait(true); setTurn((n) => n + 1);
+    };
+    const press = (e: Event) => { const a = (e.target as Element | null)?.closest?.("a"); if (a?.origin === location.origin && a.pathname === "/") mend(); };
+    const first = requestAnimationFrame(mend); document.addEventListener("click", press); return () => { cancelAnimationFrame(first); document.removeEventListener("click", press); };
+  }, [home, shown]);
   // the home page's keyboard focus starts inside the frame
   useEffect(() => { if (home && shown) frame.current?.focus({ preventScroll: true }); }, [home, shown]);
   // a home page that arrived before this script did has already said so: without this its still painting would stay behind it for good
@@ -282,6 +293,6 @@ export function VxStage({ start: first }: { start: boolean }) {
     }, 120); return () => clearInterval(t);
   }, [radio, home]);
   if (!shown) return null;
-  return <iframe ref={frame} className="vx-frame" data-out={out || undefined} data-away={away || undefined} data-zoom={zoom || undefined} data-wait={wait || undefined} style={{ "--wide": `url(${file(stills("/art/night-wide.avif"))})`, "--tall": `url(${file(stills("/art/night-tall.avif"))})` } as CSSProperties} src="/vx-home" title="VITopia 2027 home page"
+  return <iframe key={turn} ref={frame} className="vx-frame" data-out={out || undefined} data-away={away || undefined} data-zoom={zoom || undefined} data-wait={wait || undefined} style={{ "--wide": `url(${file(stills("/art/night-wide.avif"))})`, "--tall": `url(${file(stills("/art/night-tall.avif"))})` } as CSSProperties} src="/vx-home" title="VITopia 2027 home page"
     aria-hidden={away || undefined} tabIndex={away ? -1 : undefined} onLoad={() => { setWait(false); try { const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null; hook(w); w?.__vxAway?.(away); } catch { /* ignore */ } }} />;
 }
