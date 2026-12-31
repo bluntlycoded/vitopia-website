@@ -37,12 +37,12 @@ const Part = ({ id, title, note, children }: { id: string; title: string; note?:
 const Rows = ({ rows, of }: { rows: { k: string; n: number }[]; of: string }) => { const most = Math.max(1, ...rows.map((r) => r.n)); return <ol className="lv-rows" aria-label={of}>{rows.map((r) => <li key={r.k}><span>{r.k}</span><b>{n(r.n)}</b><i style={{ width: `${(r.n / most) * 100}%` }} aria-hidden /></li>)}</ol>; };
 
 function Race({ v, was }: { v: LiveVote; was?: LiveVote }) {
-  const c = v.counts, most = Math.max(1, ...(c?.rows.map((r) => r.points) ?? []));
+  const c = v.counts, unit = c?.duel ? "votes" : "points", of = (r: { top: number; points: number }) => (c?.duel ? r.top : r.points), most = Math.max(1, ...(c?.rows.map(of) ?? []));
   return <div className="lv-race"><h3>{v.name}</h3><p className="lv-when" data-on={v.open}>{v.when}{v.turn && <><br />{v.turn}</>}</p>
     {c && <><dl className="lv-nums"><Big label="Voted" v={c.voters} from={was?.counts?.voters} /><Big label="Students" v={c.students} /><Big label="Staff" v={c.staff} /></dl>
-      {c.voters > 0 ? <ol className="lv-designs" aria-label={`${v.name}, most points first`}>{c.rows.map((r, i) => <motion.li key={r.id} layout transition={{ duration: 0.5 }} data-first={i === 0 && r.points > 0}>
+      {c.voters > 0 ? <ol className="lv-designs" aria-label={`${v.name}, most ${unit} first`}>{c.rows.map((r, i) => <motion.li key={r.id} layout transition={{ duration: 0.5 }} data-first={i === 0 && of(r) > 0}>
         {/* eslint-disable-next-line @next/next/no-img-element -- small, resized by the site itself */}
-        <em>{i + 1}</em>{r.url ? <img src={pictureUrl(r.url, 96)} alt="" width={45} height={60} loading="lazy" draggable={false} /> : <u />}<span><b>{r.title}</b><small>No. {r.number}</small></span><strong>{n(r.points)}<span className="sr-only"> points</span></strong><i style={{ width: `${(r.points / most) * 100}%` }} aria-hidden /></motion.li>)}</ol> : <p className="lv-none">No votes yet.</p>}
+        <em>{i + 1}</em>{r.url ? <img src={pictureUrl(r.url, 96)} alt="" width={45} height={60} loading="lazy" draggable={false} /> : <u />}<span><b>{r.title}</b><small>No. {r.number}</small></span><strong>{n(of(r))}<small> {of(r) === 1 ? unit.slice(0, -1) : unit}</small></strong><i style={{ width: `${(of(r) / most) * 100}%` }} aria-hidden /></motion.li>)}</ol> : <p className="lv-none">No votes yet.</p>}
       {c.last && <p className="lv-note">Last vote {formatIst(c.last, "time")}, {formatIst(c.last, "dayMonth")}</p>}</>}</div>;
 }
 const Week = ({ days }: { days: { day: string; label: string; n: number }[] }) => { const most = Math.max(1, ...days.map((d) => d.n)), top = days.findIndex((d) => d.n === most); return <ol className="lv-week" aria-label="Page views, last 7 days">{days.map((d, i) => <li key={d.day} title={`${d.label}: ${n(d.n)}`}><span className={i === top || i === days.length - 1 ? "" : "sr-only"}>{short.format(d.n)}</span><i style={{ height: `${Math.max(2, (d.n / most) * 100)}%` }} aria-hidden /><small>{d.label.split(",")[0]}</small></li>)}</ol>; };

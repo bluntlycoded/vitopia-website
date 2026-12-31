@@ -37,7 +37,7 @@ describe("the live tracker", () => {
     expect(await parts("viewer")).toEqual(["site", "votes", "visits", "clicks", "entries", "radio"]); expect(await parts("coordinator")).toEqual(["entries"]); expect(await parts("radio_coordinator")).toEqual(["requests", "radio"]); // the vote is not open to them, on the dashboard either
   });
   it("shows the vote's results only to Super Admins, Viewers and the roles they were shared with, from that moment", async () => {
-    for (const r of ["super_admin", "viewer"] as const) { const c = (await hoodie(r))!.counts!; expect(c).toMatchObject({ voters: 3, students: 2, staff: 1 }); expect(c.rows.map((x) => [x.title, x.points])).toEqual([["Hoodie 0", 4], ["Hoodie 2", 2], ["Hoodie 1", 1]]); }
+    for (const r of ["super_admin", "viewer"] as const) { const c = (await hoodie(r))!.counts!; expect(c).toMatchObject({ voters: 3, students: 2, staff: 1 }); expect(c.duel).toBe(true); expect(c.rows.map((x) => [x.title, x.top])).toEqual([["Hoodie 0", 2], ["Hoodie 2", 1], ["Hoodie 1", 0]]); }
     for (const r of ["admin", "event_admin", "media_admin", "content_admin"] as const) expect((await hoodie(r))!.counts, r).toBeNull();
     await boss("select app.share_shirt_counts('{media_admin}', 'hoodie')"); expect((await hoodie("media_admin"))!.counts!.voters).toBe(3); expect((await hoodie("event_admin"))!.counts).toBeNull(); expect((await live("media_admin")).votes.find((v) => v.kind === "tshirt")!.counts).toBeNull(); // each vote is shared on its own
     await boss("select app.share_shirt_counts('{}', 'hoodie')"); expect((await hoodie("media_admin"))!.counts).toBeNull();
