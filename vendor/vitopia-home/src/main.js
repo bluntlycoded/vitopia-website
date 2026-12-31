@@ -40,11 +40,12 @@ const scrollTo = (y, now) => (lenis ? lenis.scrollTo(y, { immediate: now, force:
 const toHash = h => { const el = h.length > 1 && document.getElementById(h.slice(1)); if (el) scrollTo(Math.max(0, el.getBoundingClientRect().top + scrollY - Math.max(0, $('.nav').getBoundingClientRect().bottom + 22 - parseFloat(getComputedStyle(el).paddingTop)))); return !!el; };   // the heading lands under the bar, not behind it
 
 // ---------- how much of the page has been seen: the line under the bar and the ring round the arrow
-const line = $('.pline i'), up = $('#totop'), ring = $('.ring', up); let shown = -1, run = 0;
+const line = $('.pline i'), up = $('#totop'), ring = $('.ring', up); let shown = -1, run = 0, was = 0, rising = false;
+const small = matchMedia('(max-width: 760px)');   // phones: it comes when the page is moved up, so it does not lie on the words while they are read
 const measure = () => { run = root.scrollHeight - innerHeight; progress(); };
 function progress() {
   const p = run > 4 ? Math.min(1, Math.max(0, scrollY / run)) : 0, n = Math.round(p * 100);
-  line.style.transform = `scaleX(${p})`; up.classList.toggle('on', scrollY > 240); root.classList.toggle('past', scrollY > innerHeight * .6);
+  line.style.transform = `scaleX(${p})`; if (Math.abs(scrollY - was) > 6) { rising = scrollY < was; was = scrollY; } up.classList.toggle('on', scrollY > 240 && (!small.matches || rising || p > .985)); root.classList.toggle('past', scrollY > innerHeight * .6);
   if (n !== shown) { shown = n; ring.style.strokeDasharray = `${n} 100`; up.setAttribute('aria-label', `Back to top. ${n}% of the page seen`); }
 }
 addEventListener('scroll', progress, { passive: true }); addEventListener('resize', measure); new ResizeObserver(measure).observe(page);

@@ -41,7 +41,7 @@ const keydates = () => !D.KEYDATES ? '' : `<section class="wrap keydates" aria-l
 const PAST = [['Darshan Raval', 0, 17.75, 10], ['Hesham Abdul Wahab', 17.75, 26.9, 22], ['Armaan Malik', 26.9, 41.1, 35], ['Karthik', 41.1, 58.25, 50.1], ['Thaman SS', 58.25, 73.75, 64.8], ['Jonita Gandhi', 73.75, 84, 77.4], ['Devi Sri Prasad', 84, 100, 89.4]];
 const sheet = (n, more = '') => `<picture><source type="image/avif" media="(max-width: 760px)" srcset="${n}_m.avif"><source type="image/avif" srcset="${n}.avif"><img src="${n}.webp" alt="" width="1400" height="540" decoding="async"${more}></picture>`;
 const title = () => `<section class="wordmark" aria-label="Artists who have performed at VITOPIA"><div class="wm">
-  <div class="wword">${sheet('/art/word1')}</div>${PAST.map(([, a, b], i) => `<div class="wman" style="--a:${a}%;--b:${(100 - b).toFixed(2)}%;--m:${((a + b) / 2).toFixed(1)}%;--i:${i}">${sheet('/art/cast1')}</div>`).join('')}
+  <div class="wword">${sheet('/art/word1')}</div>${PAST.map(([, a, b], i) => `<div class="wman" style="--a:${a}%;--b:${(100 - b).toFixed(2)}%;--m:${((a + b) / 2).toFixed(1)}%;--i:${i}">${sheet('/art/cast2')}</div>`).join('')}
   <ul>${PAST.map(([n, , , m]) => `<li style="--m:${m}%">${n.split(' ').join('<br>').replace('Thaman<br>', 'Thaman ').replace('Devi<br>', 'Devi ')}</li>`).join('')}</ul></div>
   <p>Artists who have performed at VITOPIA</p></section>`;
 

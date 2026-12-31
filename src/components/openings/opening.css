@@ -22,7 +22,7 @@
 .op-fan li { position: absolute; left: calc(var(--r) * -.208); bottom: calc(var(--r) * .293); width: calc(var(--r) * .416); height: calc(var(--r) * .707); transform-origin: 50% calc(100% + var(--r) * .293); rotate: calc(var(--n) * 24deg); }
 .op-fan li::before { content: ""; position: absolute; inset: calc(var(--r) * -.012) calc(var(--r) * -.002) 0; clip-path: polygon(0 3.1%, 25% .8%, 50% 0, 75% .8%, 100% 3.1%, 65% 100%, 35% 100%); background: linear-gradient(#ffe48a, #f0a000 60%, #8d4a10); }
 .op-fan li::after { content: ""; position: absolute; left: 42%; width: 16%; top: 99%; height: calc(var(--r) * .303); clip-path: polygon(0 0, 100% 0, 54% 100%, 46% 100%); background: linear-gradient(90deg, #8d4a10, #ffd24a 45%, #a85a12); }
-.op-fan figure { position: relative; margin: 0; height: 100%; clip-path: polygon(1.8% 3.3%, 26% .9%, 50% 0, 74% .9%, 98.2% 3.3%, 64% 99%, 36% 99%); } .op-fan img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.op-fan figure { position: relative; margin: 0; height: 100%; background: #2a0730; clip-path: polygon(1.8% 3.3%, 26% .9%, 50% 0, 74% .9%, 98.2% 3.3%, 64% 99%, 36% 99%); } .op-fan img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .op-fan figcaption { position: absolute; inset: auto 0 0; height: 42%; padding-top: 12%; display: grid; place-content: start center; text-align: center; padding-inline: 22%; font: 400 clamp(.82rem, calc(var(--r) * .04), 1.45rem) / 1.05 "Lilita One", sans-serif; color: #fff8ea; background: linear-gradient(transparent, #2a0730d9 34%, #2a0730); } .op-fan li:nth-child(odd) figcaption { color: #ffc24d; }
 .op-fan:hover ul { animation-play-state: paused; }
 /* the main stage: it stands right in front of Central Block and hides it; everything in it is placed in hundredths of the rig */
@@ -44,7 +44,7 @@ main .op-when { width: fit-content; max-width: 100%; margin: 0 auto; text-align:
 @media (max-width: 760px) {
   .op-beams { top: -70px; height: 480px; } .op-beams i { width: 46vw; }
   .op-title { width: 92vw; margin-top: 14px; } .op-title p { font-size: 1.7rem; }
-  .op-stage { margin-top: -26px; padding-top: 27vw; } .op-campus { overflow: hidden; } .op-campus img { width: 190vw; max-width: none; margin-left: -45vw; } .op-floor { top: 43vw; height: calc(100% - 43vw + 60px); }
+  .op-stage { margin-top: -10px; padding-top: 25vw; } .op-campus { overflow: hidden; } .op-campus img { width: 190vw; max-width: none; margin-left: -45vw; } .op-floor { top: 43vw; height: calc(100% - 43vw + 60px); }
   .op-ring { --w: 158px; }
   .op-culturals .op-title, .op-shows .op-title { width: 98vw; } .op-fan { --r: min(64vw, 420px); } .op-shows .op-title { width: 84vw; }
   .op-shows .op-stage { padding-top: 2vw; } .op-rig { width: 104vw; aspect-ratio: 1.5; margin-left: -2vw; }

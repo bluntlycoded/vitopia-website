@@ -738,6 +738,7 @@ main .wordmark > p { max-width: none; text-align: center; hyphens: none; margin:
 @media (hover: hover) { .wman { pointer-events: auto; } .wman:hover { transform: scale(1.045); filter: brightness(1.08); } }
 @media (prefers-reduced-motion: no-preference) { .wword { animation: wword .8s var(--ease) both; } .wman { animation: wman .7s var(--ease) both; animation-delay: calc(.35s + var(--i) * .09s); } @keyframes wword { from { opacity: 0; translate: 0 26px; } } @keyframes wman { from { opacity: 0; translate: 0 22px; } } }
 @media (prefers-reduced-motion: reduce) { .wman { transition: none; } }
+@media (max-width: 760px) { .wman { clip-path: none; } .wman ~ .wman { display: none; } }   /* phones: nobody points at one of them, so they are one picture and not seven layers */
 
 /* the days of the sports and of the festival, side by side under the opening picture: open type on the night sky, a line of lights between them */
 .keydates { display: grid; grid-template-columns: 1fr 1fr; padding-block: clamp(40px, 6vw, 84px) clamp(10px, 2vw, 30px); }

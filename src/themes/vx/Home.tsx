@@ -41,7 +41,7 @@ const coded = (html: string, nonce: string | undefined) => (nonce ? html.replace
 
 /** That page's own markup, built from the dashboard's data, each top-level element straight inside <main> as its styles expect. */
 /** The logo that flies in with the opening is asked for early, but only by a page that will show the opening: once per visit, and never for people who ask for less movement. */
-const FLAG = `try{if(!sessionStorage.getItem("vx:intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.type="image/avif";l.crossOrigin="anonymous";l.href="${file("/art/flaglogo-2027.avif")}";document.head.append(l)}}catch{}`;
+const FLAG = `document.documentElement.dataset.view="home";if(parent!==window)document.documentElement.classList.add("framed");try{if(!sessionStorage.getItem("vx:intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.type="image/avif";l.crossOrigin="anonymous";l.href="${file("/art/flaglogo-2027.avif")}";document.head.append(l)}}catch{}`;
 export async function VxHome({ site }: { site: Site }) {
   const nonce = await scriptCode();
   const { homepage: h, current } = site, data = homeData(site);

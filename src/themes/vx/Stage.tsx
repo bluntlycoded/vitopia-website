@@ -60,6 +60,7 @@ function empty(x: number, y: number, w: number, h: number) {
   const seen = new Set<Element>(), over = (r: DOMRect) => r.width > 0 && r.left < x + w && r.right > x && r.top < y + h && r.bottom > y;
   for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) for (const e of doc.elementsFromPoint(x + (w * i) / 6, y + (h * j) / 4)) {
     if (seen.has(e)) continue; seen.add(e);
+    const mark = e.closest("svg")?.getBoundingClientRect(); if (mark && mark.width < 90 && !e.closest(".vx-song, .my-dock, .my-sky")) return false; // a small sign or symbol that belongs to the words beside it
     if (e === doc.documentElement || e === doc.body || e.closest(".vx-song, .my-dock, .my-sky, [aria-hidden='true']")) continue;
     if (e.matches("a, button, input, select, textarea, label, summary, img, video, iframe, canvas")) return false;
     const back = win.getComputedStyle(e).backgroundColor; if (back !== "rgba(0, 0, 0, 0)" && e.getBoundingClientRect().width < win.innerWidth * .97) return false; // a card; a band across the whole page is only a background

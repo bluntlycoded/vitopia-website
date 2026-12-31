@@ -1,6 +1,6 @@
 // The VITOPIA title that lies across the foot of the opening picture: one curved word, every letter a deep paper cut with an artist standing in it.
 //   node scripts/sign-pictures.mjs <the organisers' picture>
-// Writes public/art/word1 (the letters) and public/art/cast1 (the seven artists, on the same sheet, so that both lie exactly over each other), .webp and .avif,
+// Writes public/art/word1 (the letters) and public/art/cast2 (the seven artists, on the same sheet, so that both lie exactly over each other), .webp and .avif,
 // each also at a phone's size (_m). Nothing in the faces is drawn or changed: only the outline, the crop and the shade at the foot are added.
 import fs from "node:fs";
 import { chromium } from "@playwright/test";
@@ -20,11 +20,11 @@ const OUTLINES = [
 const HOLES = { 0: "50,117 55,114 59,118 60,126 52,129 45,133 39,141 36,138 41,131 47,124", 3: "477,126 492,121 497,129 505,132 482,150 477,160" };
 
 const bend = (x, y, rx, ry, from, to, n = 60) => Array.from({ length: n + 1 }, (_, i) => { const a = (from + (to - from) * i / n) * Math.PI / 180; return [x + Math.cos(a) * rx, y + Math.sin(a) * ry]; });
-// each letter in a box 300 high; man: the artist's middle in the picture, and where that comes in the letter; up: so much higher; behind: this piece of the letter stands in front of them (the picture ends in the middle of Armaan Malik's hand, so the arm goes up behind the T)
+// each letter in a box 300 high; man: the artist's middle in the picture, and where that comes in the letter; up: so much higher; k: so much larger; behind: these pieces of the letter stand in front of them (the picture ends in the middle of Armaan Malik's hand, so the arm goes up behind the T; where it cuts a shoulder off straight, the letter's frame hides that)
 const WORD = [
   { w: 218, out: [[0, 0], [84, 0], [109, 104], [134, 0], [218, 0], [166, 300], [52, 300]], man: [104, 110] },
-  { w: 134, out: [[0, 0], [134, 0], [134, 300], [0, 300]], man: [236, 66] },
-  { w: 208, out: [[0, 0], [208, 0], [208, 84], [168, 84], [168, 300], [40, 300], [40, 84], [0, 84]], man: [366, 103], up: 38, behind: [[-40, -60], [64, -60], [64, 83], [-40, 83]] },
+  { w: 134, out: [[0, 0], [134, 0], [134, 300], [0, 300]], man: [236, 66], k: 1.5, behind: [[[122, -60], [240, -60], [240, 340], [122, 340]], [[-90, -60], [12, -60], [12, 340], [-90, 340]]] },
+  { w: 208, out: [[0, 0], [208, 0], [208, 84], [168, 84], [168, 300], [40, 300], [40, 84], [0, 84]], man: [366, 103], up: 38, behind: [[[-40, -60], [64, -60], [64, 95], [-40, 95]], [[157, 60], [280, 60], [280, 340], [157, 340]]] },
   { w: 214, out: bend(107, 150, 107, 153, 0, 357), man: [530, 108] },
   { w: 200, out: [[0, 0], ...bend(98, 110, 102, 110, -90, 90), [126, 220], [126, 300], [0, 300]], man: [676, 82]},
   { w: 134, out: [[0, 0], [134, 0], [134, 300], [0, 300]], man: [824, 67] },
@@ -42,7 +42,7 @@ function inside(r, far) {
   return line.map((b, i) => { const a = line[(i + n - 1) % n], c = a.v[0] * b.v[1] - a.v[1] * b.v[0]; if (Math.abs(c) < .05) return b.p; const t = ((b.p[0] - a.p[0]) * b.v[1] - (b.p[1] - a.p[1]) * b.v[0]) / c; return [a.p[0] + a.v[0] * t, a.p[1] + a.v[1] * t]; });
 }
 const beads = (r) => { const n = r.reduce((t, a, i) => { const b = r[(i + 1) % r.length]; return t + Math.hypot(b[0] - a[0], b[1] - a[1]); }, 0); return (n / Math.round(n / 12)).toFixed(4); };
-let x = X0; const L = WORD.map((l, i) => { const left = x; x += l.w + (GAPS[i] ?? 0); const r = cutUp(l.out).map(([a, b]) => curve([a + left, b])), foot = curve([left + l.man[1], 300])[1]; return { ...l, left, r, d: d(r), foot, tx: left + l.man[1] - l.man[0] * MAN, ty: foot - 6 - 236 * MAN - (l.up ?? 0) }; });
+let x = X0; const L = WORD.map((l, i) => { const left = x; x += l.w + (GAPS[i] ?? 0); const r = cutUp(l.out).map(([a, b]) => curve([a + left, b])), foot = curve([left + l.man[1], 300])[1]; return { ...l, left, r, d: d(r), foot, tx: left + l.man[1] - l.man[0] * (l.k ?? MAN), ty: foot - 6 - 236 * (l.k ?? MAN) - (l.up ?? 0) }; });
 
 // the paper: from the rim inwards, [how far in it reaches, its colour above, its colour below]
 const SHEETS = [[41, "#2b1468", "#1a0f4a"], [33, "#5a1c86", "#3d1670"], [25.5, "#a81f80", "#74197a"], [18.5, "#e8385f", "#b3246f"], [11.5, "#ff7a3d", "#e2475a"], [4.5, "#ffe2a4", "#ffb765"]];
@@ -83,13 +83,13 @@ async function cut(k) {
   const alpha = await sharp(out, { raw: { width: BW, height: BH, channels: 4 } }).extractChannel(3).blur(.8).raw().toBuffer(); for (let i = 0; i < a.length; i++) out[i * 4 + 3] = alpha[i];
   return (await sharp(out, { raw: { width: BW, height: BH, channels: 4 } }).png().toBuffer()).toString("base64");
 }
-const people = (await Promise.all(L.map(async (l, i) => `<linearGradient id="h${i}" x1="0" x2="0" y1="${l.foot - 74 - (l.up ?? 0) * .7}" y2="${l.foot - 27 - (l.up ?? 0) * .7}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".72"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#h${i})"/>${l.behind ? `<path d="${d(cutUp(l.behind).map(([a, b]) => curve([a + l.left, b])))}" fill="#000"/>` : ""}</mask>
-<g mask="url(#m${i})"><image filter="url(#stand)" href="data:image/png;base64,${await cut(i)}" width="${PW}" height="${PH}" transform="translate(${l.tx} ${l.ty}) scale(${MAN})"/></g>`))).join("");
+const people = (await Promise.all(L.map(async (l, i) => `<linearGradient id="h${i}" x1="0" x2="0" y1="${l.foot - 74 - (l.up ?? 0) * .7}" y2="${l.foot - 27 - (l.up ?? 0) * .7}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".72"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#h${i})"/>${(l.behind ?? []).map((r, n) => `<path filter="url(#${i === 2 && !n ? "melt" : "soft"})" d="${d(cutUp(r).map(([a, b]) => curve([a + l.left, b])))}" fill="#000"/>`).join("")}</mask>
+<g mask="url(#m${i})"><image filter="url(#stand)" href="data:image/png;base64,${await cut(i)}" width="${PW}" height="${PH}" transform="translate(${l.tx} ${l.ty}) scale(${l.k ?? MAN})"/></g>`))).join("");
 const svg = (inner) => `<style>html,body{margin:0;background:transparent}svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${inner}</svg>`;
 const b = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : undefined }), p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: K });
 const draw = async (inner) => { await p.setContent(svg(inner)); await p.waitForTimeout(500); return p.screenshot({ omitBackground: true }); };
-const word = await draw(`<defs>${defs}</defs>${block}${letters}`), cast = await draw(`<defs><filter id="stand" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="1.6" stdDeviation="2.6" flood-color="#0a0420" flood-opacity=".7"/></filter></defs>${people}`); await b.close();
-for (const [name, shot] of [["word1", word], ["cast1", cast]]) for (const [n, w] of [[name, 2400], [`${name}_m`, 1200]]) {
+const word = await draw(`<defs>${defs}</defs>${block}${letters}`), cast = await draw(`<defs><filter id="melt" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10"/></filter><filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter><filter id="stand" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="1.6" stdDeviation="2.6" flood-color="#0a0420" flood-opacity=".7"/></filter></defs>${people}`); await b.close();
+for (const [name, shot] of [["word1", word], ["cast2", cast]]) for (const [n, w] of [[name, 2400], [`${name}_m`, 1200]]) {
   await sharp(shot).resize(w).webp({ quality: 84, alphaQuality: 92 }).toFile(`public/art/${n}.webp`); await sharp(shot).resize(w).avif({ quality: 60 }).toFile(`public/art/${n}.avif`);
   console.log(n, fs.statSync(`public/art/${n}.webp`).size, fs.statSync(`public/art/${n}.avif`).size);
 }
