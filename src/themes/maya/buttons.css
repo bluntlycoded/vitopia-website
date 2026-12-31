@@ -68,8 +68,10 @@
   /* registration and passes: the heart's lub-dub, twice, at the very moments of the vibration (lib/haptics.ts) */
   [data-go="register"]:not(.my-dock a), .my-dock [data-go="register"] .dk { animation: go-beat .64s linear; } .menu [data-go="register"] { transform-origin: left; }
   [data-go="main"] { animation: go-spring .42s ease-out; }
+  /* "Write to us": three keys go down, then the letter is off, at the moments of the vibration */
+  [data-go="letter"] { animation: go-letter .5s linear; }
   /* the arrow draws back and shoots off to where the button leads */
-  :is([data-theme="maya"], html[data-view]) :is(.btn, .clasp)[data-go]:is([data-go="main"], [data-go="register"])::after { animation: go-arrow .5s cubic-bezier(.5, 0, .75, 0) both; }
+  :is([data-theme="maya"], html[data-view]) :is(.btn, .clasp)[data-go]:is([data-go="main"], [data-go="register"], [data-go="letter"])::after { animation: go-arrow .5s cubic-bezier(.5, 0, .75, 0) both; }
   /* the second choice lights up in turquoise; its words stay ivory, so they can be read all along */
   :is([data-theme="maya"], html[data-view]) .btn[data-go="link"] { animation: go-spring .42s ease-out; } :is([data-theme="maya"], html[data-view]) .btn[data-go="link"]::after { animation: go-fill .5s; }
   /* a card gives way under the finger and springs back, the whole of it */
@@ -80,6 +82,7 @@
 }
 @keyframes go-beat { 0%, 100% { scale: 1; } 5% { scale: 1.13; } 14% { scale: .98; } 23% { scale: 1.07; } 36%, 74% { scale: 1; } 80% { scale: 1.13; } 89% { scale: .98; } 97% { scale: 1.07; } }
 @keyframes go-spring { 0% { scale: .95; } 45% { scale: 1.05; } 75% { scale: .99; } 100% { scale: 1; } }
+@keyframes go-letter { 0%, 6%, 13%, 20%, 100% { translate: 0 0; scale: 1; } 1%, 8%, 15% { translate: 0 2px; scale: .975; } 27% { translate: -3px 0; scale: .98; } 50% { translate: 9px -5px; scale: 1.05; } 78% { translate: -1px 0; scale: .995; } }
 @keyframes go-card { 0% { scale: 1; } 30% { scale: .95; } 65% { scale: 1.02; } 100% { scale: 1; } }
 @keyframes go-hop { 0%, 100% { translate: 0 0; scale: 1; } 15% { translate: 0 1px; scale: 1.1 .84; } 50% { translate: 0 -9px; scale: .95 1.08; } 82% { translate: 0 0; scale: 1.08 .92; } }
 @keyframes go-on { 0%, 100% { translate: 0 0; } 45% { translate: 10px 0; } }

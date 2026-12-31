@@ -3,6 +3,7 @@ export const TAPS = {
   register: [4, 20, 7, 20, 4, 110, 4, 22, 5, 420, 4, 22, 6, 22, 4, 120, 4],   // a slow, calm heartbeat, twice, the second one fainter
   main: [4, 22, 6, 20, 8, 22, 6, 26, 4],   // fingertips brushing past
   card: [4, 24, 6, 26, 4],                 // a shorter brush
+  letter: [4, 30, 4, 30, 4, 60, 10, 14, 7, 18, 5, 24, 4],   // three keys typed, then the letter slides off. Short, since a pulse ends once the mail app is in front
   link: 5,                                 // barely there
 };
 
