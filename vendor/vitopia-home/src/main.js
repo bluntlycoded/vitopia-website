@@ -145,6 +145,18 @@ async function go(href, push = true) {
   root.classList.remove('leaving'); page.focus({ preventScroll: true }); if (u.hash) toHash(u.hash);
 }
 addEventListener('popstate', () => go(location.href, false));
+// "Write to us": the address is always copied, since a page cannot tell whether a mail app opened. Phones open their own mail app (the link itself), computers open Gmail in a new tab, or the mail app if the tab is blocked
+const copyNow = text => { const a = document.createElement('textarea'), had = document.activeElement; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); had?.focus?.({ preventScroll: true }); return ok; };
+// mail and phone links open from the page around this frame: the site's frame-src rule blocks them in here, and the browser then puts an error page in place of this one
+const outside = link => { window.top.location.href = link.href; };
+function writeTo(link, e) {
+  const mail = decodeURIComponent(link.pathname), say = ok => toast(ok ? `Email address copied: ${mail}` : `Write to ${mail}`);
+  if (copyNow(mail)) say(true); else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(mail).then(() => say(true), () => say(false)); else say(false);   // at once, before the new tab takes the keyboard
+  e.preventDefault();
+  if (matchMedia('(pointer: coarse)').matches) return outside(link);
+  const tab = window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(mail)}`, '_blank');
+  if (tab) tab.opener = null; else outside(link);
+}
 document.addEventListener('click', e => {
   const t = e.target.closest('a, button'); if (!t) return;
   if (t.matches('[data-film]')) return openFilm(t.dataset.film);
@@ -156,6 +168,8 @@ document.addEventListener('click', e => {
   if (t.matches('[data-close]')) { openRadio(false); $('[data-radio]').focus(); return; }
   if (t.dataset.st) { web.stopLive(); radio.tune(+t.dataset.st); radio.play(); return; }
   if (t.matches('.burger')) { t.setAttribute('aria-expanded', t.getAttribute('aria-expanded') !== 'true'); return; }
+  if (t.matches('[data-write]')) return writeTo(t, e);
+  if (/^(mailto|tel):$/.test(t.protocol)) { e.preventDefault(); return outside(t); }
   if (t.tagName !== 'A' || t.target || e.metaKey || e.ctrlKey || e.shiftKey || t.origin !== location.origin) return;
   if (t.matches('.skip')) return;
   const to = new URL(t.href), dest = ours(clean(to.pathname));
