@@ -1,3 +1,4 @@
+import { FALLBACK, file } from "@/lib/files";
 import { headers } from "next/headers";
 import { PEOPLE, stills } from "./people";
 import { createElement, type CSSProperties, type ReactNode } from "react";
@@ -40,7 +41,7 @@ const coded = (html: string, nonce: string | undefined) => (nonce ? html.replace
 
 /** That page's own markup, built from the dashboard's data, each top-level element straight inside <main> as its styles expect. */
 /** The logo that flies in with the opening is asked for early, but only by a page that will show the opening: once per visit, and never for people who ask for less movement. */
-const FLAG = `try{if(!sessionStorage.getItem("vx:intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.type="image/avif";l.crossOrigin="anonymous";l.href="/art/flaglogo-2027.avif";document.head.append(l)}}catch{}`;
+const FLAG = `try{if(!sessionStorage.getItem("vx:intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.type="image/avif";l.crossOrigin="anonymous";l.href="${file("/art/flaglogo-2027.avif")}";document.head.append(l)}}catch{}`;
 export async function VxHome({ site }: { site: Site }) {
   const nonce = await scriptCode();
   const { homepage: h, current } = site, data = homeData(site);
@@ -61,13 +62,14 @@ export async function VxHome({ site }: { site: Site }) {
     cta: h.sponsorsShown ? <SponsorBelt key="belt" site={site} nonce={nonce} /> : null,
   };
   return <>
+    {FALLBACK && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FALLBACK }} suppressHydrationWarning />}
     {MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <link rel="modulepreload" href={M.js} />
     <link rel="modulepreload" href={M.intro} />
     <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FLAG }} suppressHydrationWarning />
-    <link rel="preload" as="image" type="image/avif" href={stills("/art/night-wide.avif")} media="(min-aspect-ratio: 23/20)" />
-    <link rel="preload" as="image" type="image/avif" href={stills("/art/night-tall.avif")} media="(max-aspect-ratio: 23/20)" />
+    <link rel="preload" as="image" type="image/avif" href={file(stills("/art/night-wide.avif"))} media="(min-aspect-ratio: 23/20)" />
+    <link rel="preload" as="image" type="image/avif" href={file(stills("/art/night-tall.avif"))} media="(max-aspect-ratio: 23/20)" />
     <style nonce={nonce} suppressHydrationWarning>{CSS + CSS_NO_SVH}</style>
     <div className="vx-chrome" dangerouslySetInnerHTML={{ __html: coded(stills(M.before), nonce) }} suppressHydrationWarning />
     <script nonce={nonce} dangerouslySetInnerHTML={{ __html: OPENING }} suppressHydrationWarning />
@@ -222,6 +224,7 @@ export async function VxCampus({ site }: { site: Site }) {
   const nonce = await scriptCode();
   const data = homeData(site);
   return <>
+    {FALLBACK && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FALLBACK }} suppressHydrationWarning />}
     <link rel="stylesheet" href={M.css} precedence="vx" />
     <style nonce={nonce} suppressHydrationWarning>{`#nav,.nav,footer,#foot,.marquee,#song,.siderail,.socials,.radio,.totop,.mode,#intro,.intro,.skip,.note.camp,.note.cfact{display:none!important}
 html,body{background:#0b1622!important}#page{padding:0!important;margin:0!important}#page>section.campus{padding:0!important}html,body{overflow:hidden!important}.campus{height:100svh!important;min-height:0!important}

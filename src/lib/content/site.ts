@@ -1,3 +1,4 @@
+import { file } from "@/lib/files";
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
@@ -53,6 +54,7 @@ async function loadBundle(sql: Sql, preview: boolean): Promise<ContentBundle> {
     await sql(SQL`select event_id, status, opens_at, closes_at, url, note from public.registration_settings`),
     await sql(SQL`select key, value from public.site_settings`),
   ];
+  for (const m of media as unknown as { url: string }[]) m.url = file(m.url); // the pictures that came with the website
   return { media, editions, categories, events, artists, schedule, sponsors, merch, gallery, team, contacts, announcements, faqs, stays, transport, registration, settings } as unknown as ContentBundle;
 }
 

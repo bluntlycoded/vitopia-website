@@ -1,3 +1,4 @@
+import { FALLBACK } from "@/lib/files";
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { EffectsRuntime } from "@/components/effects/EffectsRuntime";
@@ -52,7 +53,9 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const image = config.backgroundMode === "image" && config.backgroundImage ? `url("${encodeURI(config.backgroundImage)}")` : "none";
   return (
     <SiteProvider value={info}>
+      {/* first here and on the coming soon screen, so that it stays the same one when an open page goes from one to the other */}
       <PageColour colour={resolveColors(theme, config).bg} nonce={nonce} />
+      {FALLBACK && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FALLBACK }} suppressHydrationWarning />}
       {theme === "maya" && MODE_BOOT && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MODE_BOOT }} suppressHydrationWarning />}
       {vx && atHome && <><script nonce={nonce} dangerouslySetInnerHTML={{ __html: COVER }} suppressHydrationWarning /><div className="vx-cover" aria-hidden /></>}
       <div data-theme={theme} data-texture={config.effects.texture || undefined} data-background={config.backgroundMode} className="site" style={{ ...themeTokens(theme, config), "--bg-image": image } as CSSProperties}>

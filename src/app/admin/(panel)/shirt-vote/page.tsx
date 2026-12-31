@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { findShirtVoters, openShirtVote, publishShirtResults } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/Chrome";
 import { BatchTimes, DownloadResults, Live, NewRound, Voters, VoteSettings, WhoSees } from "@/components/admin/ShirtVote";

@@ -1,5 +1,5 @@
 import { at } from "@/lib/portal";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { notFound } from "next/navigation";
 import { reissueTicket } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/Chrome";

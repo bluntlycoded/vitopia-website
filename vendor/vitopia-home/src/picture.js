@@ -3,7 +3,7 @@
 let avif = null;
 const TINY = 'AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAABwAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAABAAAAAQAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAkbWRhdBIACgg4DP/aQENBpDIOHEJi5OAAFgAAdX1Zu6A=';
 const reads = () => avif ??= createImageBitmap(new Blob([Uint8Array.from(atob(TINY), c => c.charCodeAt(0))], { type: 'image/avif' })).then(() => true, () => false);
-const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); };
+const get = async url => { const at = new URL(url, location.href), r = await fetch(url).catch(e => { if (at.origin === location.origin) throw e; return fetch(at.pathname); }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); };
 
 const early = new Map();
 /** Asks for pictures ahead of time; bitmap() then finds them on their way. */

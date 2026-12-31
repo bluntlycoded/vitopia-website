@@ -1078,7 +1078,7 @@ var rallyPage = () => `
   <div class="steps"><div class="mode" role="group" aria-label="Festival side"><span aria-current="page">Cultural</span><a href="/sports">Sports</a></div><h2>Walk the rally</h2>
     <ol>${PARADE.map(([, t, d], i) => `<li class="${i ? "" : "on"}"><h3>${t}</h3><p>${d}</p></li>`).join("")}</ol></div>
   <div class="window" role="img" aria-label="Vasudaikam: people in the dress of their states, a dhol player, a painted jeep and a rangoli under a marigold gate">
-    <img src="/art/rally.webp" srcset="/art/rally_m.webp 1000w, /art/rally.webp 1615w" sizes="(max-width: 1000px) 340px, 1615px" alt="" decoding="async" draggable="false">${petals}</div>
+    <img src="https://vitopia-files.pages.dev/art/rally.webp" srcset="https://vitopia-files.pages.dev/art/rally_m.webp 1000w, https://vitopia-files.pages.dev/art/rally.webp 1615w" sizes="(max-width: 1000px) 340px, 1615px" alt="" decoding="async" draggable="false">${petals}</div>
 </div></section>
 
 <section class="yantra" id="yantra"><div class="wrap">
@@ -1462,8 +1462,8 @@ var WALLS = { 2026: {
 		]
 	],
 	stills: past2026_default.map((p) => ({
-		src: `/art/past26/${p.f}_s.webp`,
-		big: `/art/past26/${p.f}.webp`,
+		src: `https://vitopia-files.pages.dev/art/past26/${p.f}_s.webp`,
+		big: `https://vitopia-files.pages.dev/art/past26/${p.f}.webp`,
 		alt: `${p.alt}. ${p.cap} 2026`,
 		cap: p.cap,
 		says: p.alt,
@@ -1769,7 +1769,7 @@ var rupees = (n) => "₹" + n.toLocaleString("en-IN");
 var keep = (s) => String(s).replace(/(<[^>]*>)|([^\s<>\u2013-]+(?:[\u2013-][^\s<>\u2013-]+)+)/g, (m, tag, w) => tag || w.length > 23 || /@|\/\//.test(w) ? m : `<span class="nw">${w}</span>`);
 var head = (t) => `<div class="rule"><h2>${t}</h2></div>`;
 var zoneCards = (not) => Object.entries(Z).filter(([k, z]) => z.path && k !== not).map(([k, z]) => `
-  <a class="zcard" href="${z.path}" data-zone="${k}" style="--ac:${z.accent}"><img src="/art/card${[
+  <a class="zcard" href="${z.path}" data-zone="${k}" style="--ac:${z.accent}"><img src="https://vitopia-files.pages.dev/art/card${[
 	"sports",
 	"stage",
 	"vasudaikam"
@@ -1797,7 +1797,7 @@ var zoneBig = () => [
 ].map(([k, n, what, go]) => {
 	const z = Z[k];
 	return `
-  <a class="zbig" href="${z.path}" data-zone="${k}" style="--ac:${z.accent}"><img src="/art/card${[
+  <a class="zbig" href="${z.path}" data-zone="${k}" style="--ac:${z.accent}"><img src="https://vitopia-files.pages.dev/art/card${[
 		"sports",
 		"stage",
 		"vasudaikam"
@@ -1828,12 +1828,12 @@ ${!SCHEDULE.length ? "" : `<section class="wrap" id="schedule">${head("Three day
   <div class="tabs" role="tablist" aria-label="Festival day">${SCHEDULE.map((d, i) => `<button role="tab" id="t${i}" aria-controls="slots" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-day="${i}">${d.day}<i>${d.date}</i></button>`).join("")}</div>
   <div id="slots" role="tabpanel" aria-labelledby="t0"></div>${SCHEDULE_NOTE ? `<p class="note">${SCHEDULE_NOTE}</p>` : ""}</section>`}
 
-<section class="legacy" id="legacy"><div class="wrap story"><header><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><img src="/art/gold_0.webp" alt="" width="660" height="660" loading="lazy" decoding="async"><canvas id="emblem"></canvas></i><img src="/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
+<section class="legacy" id="legacy"><div class="wrap story"><header><div class="emblem" role="img" aria-label="2027, with a golden armillary sphere turning in place of the zero"><div class="y27" aria-hidden="true"><img src="https://vitopia-files.pages.dev/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><i><img src="https://vitopia-files.pages.dev/art/gold_0.webp" alt="" width="660" height="660" loading="lazy" decoding="async"><canvas id="emblem"></canvas></i><img src="https://vitopia-files.pages.dev/art/gold_2.webp" alt="" width="400" height="660" loading="lazy" decoding="async"><img src="https://vitopia-files.pages.dev/art/gold_7.webp" alt="" width="400" height="660" loading="lazy" decoding="async"></div></div>
   <div><h2>The VITopia story</h2><p>VIT-AP sits on 200 acres in Amaravati, with more than 21,000 students. For three days in February the whole campus turns into this.</p>${HISTORY.length ? "<p class=\"pick\">Pick a year to see who came and what happened.</p>" : ""}</div></header>
   ${HISTORY.length ? editions("hed") : ""}</div></section>
 
 <section class="host"><div class="wrap">${head("Hosted at <span class=\"nw\">VIT-AP</span>, Amaravati")}
-  <div class="post"><a class="pcard" href="/campus"><img src="/art/campus-card.webp" alt="The Central Block of VIT-AP, drawn in 3D" width="1200" height="675" loading="lazy" decoding="async"><b>${UNI.motto}</b><span>Walk the campus in 3D</span></a>
+  <div class="post"><a class="pcard" href="/campus"><img src="https://vitopia-files.pages.dev/art/campus-card.webp" alt="The Central Block of VIT-AP, drawn in 3D" width="1200" height="675" loading="lazy" decoding="async"><b>${UNI.motto}</b><span>Walk the campus in 3D</span></a>
   <ul class="stamps">${UNI.stats.map(([n, p, a, , d]) => `<li><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><b data-to="${n}" data-plus="${p}">${n}${p}</b><span>${a}</span></div></li>`).join("")}</ul></div>
   <div class="pmore"><details><summary>More about VIT-AP</summary><div><p>${UNI.about}</p><p><b>Vision</b> ${UNI.vision}</p><p><b>Eight schools</b> ${UNI.schools.join(", ")}</p><p><b>In numbers</b> ${UNI.stats.map(([n, p, a, b]) => `${n}${p} ${a} ${b}`).join("; ")}</p></div></details>${out(UNI.site, "Visit vitap.ac.in")}</div></div></section>
 ` + touch();
@@ -1853,7 +1853,7 @@ var passes = () => `<section class="hero zhero"><div class="htext"><h1>Passes</h
   <form id="pass"><label for="pn">Name</label><input id="pn" name="name" maxlength="26" autocomplete="name" placeholder="Ananya Reddy">
   <fieldset><legend>Pass</legend>${Object.keys(TRACKS).map((t, i) => `<label class="chip"><input type="radio" name="track" value="${t}" ${i ? "" : "checked"}><span>${t}</span></label>`).join("")}</fieldset>
   <button class="btn">Download pass</button></form></div><div class="tilt"><canvas id="passcv" width="800" height="1180" role="img" aria-label="Preview of your pass"></canvas></div></section>`;
-var tee = (c, i) => `<svg viewBox="0 0 400 400" aria-hidden="true"><path d="M128 48 60 84 24 168l58 24 14-26v196h208V166l14 26 58-24-36-84-68-36c-14 24-40 36-72 36s-58-12-72-36Z" fill="${c}" stroke="#070d15" stroke-width="6" stroke-linejoin="round"/><path d="M128 48c14 24 40 36 72 36s58-12 72-36" fill="none" stroke="#070d15" stroke-opacity=".5" stroke-width="10"/><image href="/art/${i ? "logo" : "mark"}.webp" x="${i ? 112 : 122}" y="138" width="${i ? 176 : 156}" height="90"/></svg>`;
+var tee = (c, i) => `<svg viewBox="0 0 400 400" aria-hidden="true"><path d="M128 48 60 84 24 168l58 24 14-26v196h208V166l14 26 58-24-36-84-68-36c-14 24-40 36-72 36s-58-12-72-36Z" fill="${c}" stroke="#070d15" stroke-width="6" stroke-linejoin="round"/><path d="M128 48c14 24 40 36 72 36s58-12 72-36" fill="none" stroke="#070d15" stroke-opacity=".5" stroke-width="10"/><image href="https://vitopia-files.pages.dev/art/${i ? "logo" : "mark"}.webp" x="${i ? 112 : 122}" y="138" width="${i ? 176 : 156}" height="90"/></svg>`;
 var merch = () => `<section class="hero zhero"><div class="htext"><h1>Merchandise</h1><p>Festival T-shirts, sold through the VIT-AP events portal.</p></div></section>
 <section class="wrap tees">${TEES.map((t, i) => `<article>${tee(t.base, i)}<div><h2>${t.title}</h2><p>${t.text}</p><p><b>${t.price}</b> in sizes S to XXL</p>${out(LINKS.shop, "Buy on the portal")}</div></article>`).join("")}</section>
 <p class="wrap note">Prices are from the 2026 collection. The shirts shown are illustrations, not final designs.</p>`;

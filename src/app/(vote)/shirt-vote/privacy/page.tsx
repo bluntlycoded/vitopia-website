@@ -1,3 +1,4 @@
+import { file } from "@/lib/files";
 import type { Metadata } from "next";
 import { backend, env } from "@/lib/env";
 import { InShort, Kept, Names } from "@/components/shared/Policy";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic"; // like the voting page: its scripts car
 /** The voting pages' own policy, apart from the website's. It describes what the code really does: change it together with shirt_voters, shirt_ballots, shirt_fights and lib/vote. */
 export default function Page() {
   return <main className="vt du"><div className="du-page du-policy">
-    <header>{/* eslint-disable @next/next/no-img-element -- tiny, already WebP */}<span className="vt-plate"><img src="/vote/logo-vitopia.webp" alt="VITopia" width={90} height={36} /><img src="/vote/logo-vitap.webp" alt="VIT-AP University" width={90} height={28} /></span>{/* eslint-enable @next/next/no-img-element */}<a href={voteUrl() ?? "/"}>Back to the vote</a></header>
+    <header>{/* eslint-disable @next/next/no-img-element -- tiny, already WebP */}<span className="vt-plate"><img src={file("/vote/logo-vitopia.webp")} alt="VITopia" width={90} height={36} /><img src={file("/vote/logo-vitap.webp")} alt="VIT-AP University" width={90} height={28} /></span>{/* eslint-enable @next/next/no-img-element */}<a href={voteUrl() ?? "/"}>Back to the vote</a></header>
     <article><h1>Privacy for the merchandise vote</h1><p>This policy covers the T-shirt and hoodie vote only. The festival website has its own.</p>
       <h2>In short</h2><InShort points={[
         { icon: "tick", title: "One vote each", text: "We use your email address to check that you belong to VIT-AP, when your batch votes, and that you vote once for a T-shirt and once for a hoodie." },
@@ -28,7 +29,7 @@ export default function Page() {
         ["Who made each design", "Only the festival team sees the student’s name and registration number."]]} />
       <h2>Companies that help us</h2><p>To do their part and to stop misuse, they and we handle technical details such as your internet address.</p><Names rows={[
         ["Google", "Confirms who you are."], ["Cloudflare", "Checks that a person is voting, not a program."],
-        ...(backend() === "aws" ? [["Amazon Web Services", "Runs these pages and holds the database."] as [string, string]] : [["Vercel", "Runs these pages."], ["Supabase", "Holds the database."]] as [string, string][])]} />
+        ...(backend() === "aws" && env.ownServer() ? [["Hostinger", "Runs these pages."], ["Amazon Web Services", "Holds the database."]] as [string, string][] : backend() === "aws" ? [["Amazon Web Services", "Runs these pages and holds the database."] as [string, string]] : [["Vercel", "Runs these pages."], ["Supabase", "Holds the database."]] as [string, string][])]} />
       <h2>Questions and requests</h2><Names rows={[
         ["What you can ask", "What we hold about your vote, and to have it corrected or deleted."],
         ["Who to write to", <a key="to" href={`${env.siteUrl()}/contact`}>The festival team</a>],

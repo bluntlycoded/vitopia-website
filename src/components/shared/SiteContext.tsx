@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import type { ThemeConfig } from "@/lib/theme/config";

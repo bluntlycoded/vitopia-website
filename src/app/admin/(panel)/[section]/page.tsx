@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { notFound } from "next/navigation";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { RecordTable, type Cell } from "@/components/admin/Table";

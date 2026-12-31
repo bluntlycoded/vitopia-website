@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { ExternalLink, Menu, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useRef, useState, useTransition, type ReactNode } from "react";
 import { enterCode, type Result } from "@/app/admin/actions";

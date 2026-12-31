@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { notFound } from "next/navigation";
 import { Pending } from "@/components/admin/Approvals";
 import { RecordForm } from "@/components/admin/RecordForm";

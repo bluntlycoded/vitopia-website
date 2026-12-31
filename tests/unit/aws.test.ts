@@ -131,12 +131,14 @@ describe("a visitor's address", () => {
   it("comes from CloudFront, never from what the visitor or a proxy wrote", () => {
     const of = (h: Record<string, string>) => clientIp(new Headers({ "x-forwarded-for": "6.6.6.6, 64.252.1.1", ...h }));
     expect(of({ "cloudfront-viewer-address": "203.0.113.7:53211" })).toBe("203.0.113.7"); expect(of({ "cloudfront-viewer-address": "2001:db8::7:53211" })).toBe("2001:db8::7"); expect(of({})).toBe("unknown");
+    process.env.SERVER = "own"; expect(of({ "cloudfront-viewer-address": "1.1.1.1:1" })).toBe("64.252.1.1"); delete process.env.SERVER; // no CloudFront in front: its header is the visitor's own invention
     process.env.VITOPIA_BACKEND = "supabase"; expect(of({ "cloudfront-viewer-address": "1.1.1.1:1" })).toBe("64.252.1.1"); process.env.VITOPIA_BACKEND = "aws";
   });
 });
 describe("the site's own address", () => {
   it("is read from Amplify's header on AWS, and nowhere else", () => {
     const h = new Headers({ host: "abc.internal.test", "x-forwarded-host": "fest.test" }); expect(askedHost(h)).toBe("fest.test"); expect(askedHost(new Headers({ host: "fest.test" }))).toBe("fest.test");
+    process.env.SERVER = "own"; expect(askedHost(h)).toBe("abc.internal.test"); delete process.env.SERVER;
     process.env.VITOPIA_BACKEND = "supabase"; expect(askedHost(h)).toBe("abc.internal.test"); process.env.VITOPIA_BACKEND = "aws";
   });
 });

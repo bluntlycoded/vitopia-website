@@ -1,5 +1,5 @@
 import { at } from "@/lib/portal";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { ENTRY_STATUS, EntryBadge } from "@/components/admin/entry";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { asUser } from "@/lib/database/client";

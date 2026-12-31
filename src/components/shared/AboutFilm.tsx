@@ -1,4 +1,5 @@
 "use client";
+import { file } from "@/lib/files";
 import { useEffect, useRef, useState } from "react";
 import { song } from "@/themes/vx/Stage";
 
@@ -23,6 +24,6 @@ export function AboutFilm({ id, title, length, spoken }: { id: string; title: st
         onLoad={() => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), HOST)} />
     : <button ref={button} type="button" onClick={() => setOn(true)} aria-label={`Play the ${title}, ${spoken}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/art/past26/7060.webp" srcSet="/art/past26/7060_s.webp 520w, /art/past26/7060.webp 1440w" sizes="(max-width: 900px) 92vw, 560px" alt="" width={1440} height={960} fetchPriority="high" />
+        <img src={file("/art/past26/7060.webp")} srcSet={`${file("/art/past26/7060_s.webp")} 520w, ${file("/art/past26/7060.webp")} 1440w`} sizes="(max-width: 900px) 92vw, 560px" alt="" width={1440} height={960} fetchPriority="high" />
         <i aria-hidden><svg viewBox="0 0 24 24"><path d="M8 5.200v13.600L19 12Z" /></svg></i><span aria-hidden>{title} ({length})</span></button>}</div>;
 }

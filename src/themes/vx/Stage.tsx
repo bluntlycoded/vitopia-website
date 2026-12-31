@@ -1,4 +1,5 @@
 "use client";
+import { file } from "@/lib/files";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { going } from "@/components/shared/Offline";
@@ -13,7 +14,7 @@ import { SongDisc } from "./SongDisc";
  */
 
 // ---------- the song: the sound of VIT-AP's VITopia film, a file of this site, looping. Its name carries a code of its contents: a new file needs a new name
-const SONG = "/song/vitopia-9c09adf2.mp3";
+const OWN_SONG = "/song/vitopia-9c09adf2.mp3"; let SONG = file(OWN_SONG);
 type State = { playing: boolean; muted: boolean; held: boolean; volume: number };
 /** How loud the visitor likes it, kept for the next visit. */
 const LOUD = "vx:volume", loud = (v?: number) => { try { if (v !== undefined) localStorage.setItem(LOUD, String(v)); const n = parseFloat(localStorage.getItem(LOUD) ?? ""); return n >= 0 && n <= 1 ? n : .8; } catch { return v ?? .8; } };
@@ -35,7 +36,7 @@ function player(): HTMLAudioElement {
   // a pause that the site did not ask for is the visitor's own: headphones pulled out, or the phone's own controls
   a.onpause = () => { if (!held && !resting) want = false; emit({ playing: false }); };
   // the connection broke: the next Play, or the next touch, asks for the song again, from where it was
-  a.onerror = () => { at = a.currentTime || at; audio = null; emit({ playing: false }); };
+  a.onerror = () => { SONG = OWN_SONG; at = a.currentTime || at; audio = null; emit({ playing: false }); };
   if (at) a.currentTime = at;
   document.removeEventListener("visibilitychange", rests); document.addEventListener("visibilitychange", rests);
   return a;
@@ -281,6 +282,6 @@ export function VxStage({ start: first }: { start: boolean }) {
     }, 120); return () => clearInterval(t);
   }, [radio, home]);
   if (!shown) return null;
-  return <iframe ref={frame} className="vx-frame" data-out={out || undefined} data-away={away || undefined} data-zoom={zoom || undefined} data-wait={wait || undefined} style={{ "--wide": `url(${stills("/art/night-wide.avif")})`, "--tall": `url(${stills("/art/night-tall.avif")})` } as CSSProperties} src="/vx-home" title="VITopia 2027 home page"
+  return <iframe ref={frame} className="vx-frame" data-out={out || undefined} data-away={away || undefined} data-zoom={zoom || undefined} data-wait={wait || undefined} style={{ "--wide": `url(${file(stills("/art/night-wide.avif"))})`, "--tall": `url(${file(stills("/art/night-tall.avif"))})` } as CSSProperties} src="/vx-home" title="VITopia 2027 home page"
     aria-hidden={away || undefined} tabIndex={away ? -1 : undefined} onLoad={() => { setWait(false); try { const w = frame.current?.contentWindow as (Window & { __vxAway?: (on: boolean) => void }) | null; hook(w); w?.__vxAway?.(away); } catch { /* ignore */ } }} />;
 }

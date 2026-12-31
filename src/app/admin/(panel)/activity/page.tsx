@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import type { ReactNode } from "react";
 import { clearLog } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/Chrome";

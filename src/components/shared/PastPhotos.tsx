@@ -1,3 +1,4 @@
+import { file } from "@/lib/files";
 import { mediaOf, type Site } from "@/lib/content/site";
 import type { FestEvent } from "@/types/content";
 import { splitTitle } from "@/themes/maya/cards";
@@ -24,9 +25,9 @@ function Stills({ list, alt }: { list: [string, number, number][]; alt: (year: n
 /** The pictures the VITopia '26 website showed for this event. */
 export const from26 = (name: string) => site26.filter((p) => p.of.includes(name.toLowerCase()));
 function Site26({ list }: { list: typeof site26 }) {
-  return <><Lightbox><ul className="pp-row">{list.map((p) => <li key={p.f}><figure><a className="pp-pic" href={`/art/site26/${p.f}.webp`} data-shot>
+  return <><Lightbox><ul className="pp-row">{list.map((p) => <li key={p.f}><figure><a className="pp-pic" href={file(`/art/site26/${p.f}.webp`)} data-shot>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/art/site26/${p.f}.webp`} alt={p.alt} width={600} height={900} loading="lazy" decoding="async" style={{ objectPosition: "50% 25%" }} /></a><Caption text={p.cap} year={2026} /></figure></li>)}</ul></Lightbox><p>From the VITopia &apos;26 website.</p></>;
+    <img src={file(`/art/site26/${p.f}.webp`)} alt={p.alt} width={600} height={900} loading="lazy" decoding="async" style={{ objectPosition: "50% 25%" }} /></a><Caption text={p.cap} year={2026} /></figure></li>)}</ul></Lightbox><p>From the VITopia &apos;26 website.</p></>;
 }
 
 /** Photographs of one event from every year. They are linked to it in the dashboard's Gallery; one linked to "Cricket (Men)" of any year
@@ -39,15 +40,15 @@ export function EventPhotos({ site, event }: { site: Site; event: FestEvent }) {
 }
 /** The university photographer's pictures of VITopia 2026, until the dashboard's Gallery has its own. */
 function Past26({ kind, count }: { kind: string; count: number }) {
-  return <Lightbox><ul className="pp-row">{past.filter((p) => p.kind === kind).slice(0, count).map((p) => <li key={p.f}><figure><a className="pp-pic" href={`/art/past26/${p.f}.webp`} data-shot>
+  return <Lightbox><ul className="pp-row">{past.filter((p) => p.kind === kind).slice(0, count).map((p) => <li key={p.f}><figure><a className="pp-pic" href={file(`/art/past26/${p.f}.webp`)} data-shot>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/art/past26/${p.f}_s.webp`} alt={p.alt} loading="lazy" decoding="async" /></a><Caption text={p.cap} year={2026} /></figure></li>)}</ul></Lightbox>;
+    <img src={file(`/art/past26/${p.f}_s.webp`)} alt={p.alt} loading="lazy" decoding="async" /></a><Caption text={p.cap} year={2026} /></figure></li>)}</ul></Lightbox>;
 }
 /** The whole set, for the gallery page. */
 export function PastGallery() {
   return <ul className="my-gallery two-up">{past.slice(0, 45).map((p) => <li key={p.f}><figure>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/art/past26/${p.f}_s.webp`} srcSet={`/art/past26/${p.f}_s.webp 520w, /art/past26/${p.f}.webp 1440w`} sizes="(max-width: 700px) 60vw, 30vw" alt={p.alt} loading="lazy" decoding="async" draggable={false} /><Caption text={p.cap} year={2026} /></figure></li>)}</ul>;
+    <img src={file(`/art/past26/${p.f}_s.webp`)} srcSet={`${file(`/art/past26/${p.f}_s.webp`)} 520w, ${file(`/art/past26/${p.f}.webp`)} 1440w`} sizes="(max-width: 700px) 60vw, 30vw" alt={p.alt} loading="lazy" decoding="async" draggable={false} /><Caption text={p.cap} year={2026} /></figure></li>)}</ul>;
 }
 /** Vasudaikam, the evening of every state, on the culturals page. */
 export const VasudaikamPhotos = () => <section className="pp"><h2>Vasudaikam in 2026</h2><Past26 kind="vasu" count={8} /></section>;

@@ -1,5 +1,5 @@
 import { at } from "@/lib/portal";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { sportsRegistration, squad } from "@/lib/sports/data";
 export default async function Page() {
   const { open, sports } = await sportsRegistration();

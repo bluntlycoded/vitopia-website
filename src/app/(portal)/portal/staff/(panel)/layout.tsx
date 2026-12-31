@@ -1,6 +1,6 @@
 import { at } from "@/lib/portal";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";

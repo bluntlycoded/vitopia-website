@@ -1,11 +1,12 @@
 "use client";
+import { file } from "@/lib/files";
 import { useEffect, useRef, type CSSProperties } from "react";
 import past from "@/content/past2026.json";
 
 const CABINS = 12, PACE = 360 / 84_000; // photos riding at once, and degrees in a millisecond: one full turn takes 84 seconds
 /** The caption without its date: the wheel says the year. */
 const words = (cap: string) => cap.split(",")[0]!;
-const small = (f: string) => `/art/past26/${f}_s.webp`;
+const small = (f: string) => file(`/art/past26/${f}_s.webp`);
 
 /**
  * The photographs of VITopia 2026 on a giant wheel. It rolls by itself, faster while the page is scrolled, and can be pushed round by hand. The script turns it, all parts from

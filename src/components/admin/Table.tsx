@@ -1,6 +1,6 @@
 "use client";
 import { Pic } from "@/components/shared/Pic";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { useMemo, useState } from "react";
 import { setStatus } from "@/app/admin/actions";
 import { ActionButton, useViewOnly } from "./Chrome";

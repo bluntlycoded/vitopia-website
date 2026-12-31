@@ -1,3 +1,4 @@
+import { FILES_HOST } from "./files";
 /**
  * What a page may load. Each answer gets a fresh code (nonce), and only scripts that carry it run, so a script that someone manages to slip into
  * a page does nothing. The same goes for style sheets written into a page. Styles on single elements
@@ -16,13 +17,15 @@ export function csp(zone: Zone, o: { nonce: string; dev: boolean; supabase: stri
     "frame-ancestors": "'self'", // the Theme Manager shows previews of this same site
     "base-uri": "'self'",
   };
+  if (FILES_HOST) for (const k of ["img-src", "connect-src"]) rules[k] = `${rules[k] ?? "'self' blob:"} ${FILES_HOST}`; // the website's own pictures and 3D parts (src/lib/files.ts)
   if (zone === "public") { // the home page's two films play through YouTube's player; the dashboard and the portal do not have them. Only its two script folders: other addresses there hand back whatever they are asked to, as a script
     rules["script-src"] += " https://www.youtube.com/iframe_api https://www.youtube.com/s/player/"; rules["frame-src"] += " https://www.youtube-nocookie.com https://www.youtube.com"; rules["img-src"] += " https://i.ytimg.com";
   }
   return Object.entries({ ...rules, "script-src-attr": "'none'", "style-src": "'self' 'unsafe-inline'", "style-src-elem": `'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`, "worker-src": "'self' blob:", "form-action": "'self'", "object-src": "'none'" }).map(([k, v]) => `${k} ${v}`).join("; ");
 }
 /** For files, which run nothing themselves. 3D workers still have to start from here. */
-export const FILE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
+const more = FILES_HOST && ` ${FILES_HOST}`;
+export const FILE_CSP = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:${more}; connect-src 'self' blob: data:${more}; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`;
 /** The final address, which search engines should leave out until the festival team says the site may be found. Empty this list then, and publish. */
 const NOT_YET = ["vitopia.vitap.ac.in"];
 /** True for preview, staging and test addresses, which search engines should leave out, and for the final one until it may be found. */

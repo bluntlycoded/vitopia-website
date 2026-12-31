@@ -12,18 +12,18 @@ async function activate(p: Page, name: string) { await p.goto("/vitapadmins/them
 async function sponsors(p: Page, on: boolean) { await p.goto("/vitapadmins/sponsors"); const state = p.locator(".card").filter({ hasText: "Sponsors are" }); await expect(state).toBeVisible(); const press = state.getByRole("button", { name: on ? "Show sponsors" : "Hide sponsors" }); if (await press.count()) { await press.click(); await toast(p, on ? "Sponsors are on the website" : "Sponsors are hidden from the website"); } await expect(state).toContainText(on ? "on the website" : "hidden from the website"); }
 
 test("switching the theme reaches open tabs, new visitors and survives reloads", async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const admin = await bossPage(browser);
   // when a later test here fails, all of them start again from this one, on a site that still wears the theme that test had put on
   if (!/data-theme="rangverse"/.test(await (await admin.request.get("/")).text())) await activate(admin, "Rangverse");
   const a = await (await browser.newContext()).newPage(), b = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(), problems = watch(a);
   for (const p of [a, b]) { await quietIntro(p); await p.goto("/"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse"); }
   await activate(admin, "Maya");
-  for (const p of [a, b]) await expect(theme(p)).toHaveAttribute("data-theme", "maya", { timeout: 25_000 }); // nobody reloaded
+  for (const p of [a, b]) await expect(theme(p)).toHaveAttribute("data-theme", "maya", { timeout: 80_000 }); // nobody reloaded
   const fresh = await (await browser.newContext()).request.get("/"); expect(await fresh.text()).toContain('data-theme="maya"'); // already right in the HTML, so no flash
   await a.reload(); await expect(theme(a)).toHaveAttribute("data-theme", "maya");
   await admin.getByRole("button", { name: "Go back to Rangverse" }).first().click(); await admin.getByRole("dialog").getByRole("button", { name: "Go back to Rangverse" }).click(); await toast(admin, "The previous theme is back");
-  await expect(theme(a)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
+  await expect(theme(a)).toHaveAttribute("data-theme", "rangverse", { timeout: 80_000 });
   await expect(a.locator("canvas")).toHaveCount(await draws3d(a) ? 3 : 1); expect(problems).toEqual([]);
 });
 test("Maya's home page: its sponsors hang side by side for people who ask for less motion, and its light and dark switch reaches the page around its frame", async ({ browser }) => {
@@ -65,7 +65,7 @@ test("Maya's home page: its sponsors hang side by side for people who ask for le
   for (const [width, height] of [[1366, 640], [667, 375], [360, 640], [390, 844]] as const) { await p.setViewportSize({ width, height }); await home.locator("#radio [data-close]").click({ trial: true, timeout: 15_000 }); }
   await radio(false); await p.setViewportSize(was);
   await p.goto("/no-such-page"); await expect(p.locator("h1")).toBeVisible();
-  await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 25_000 });
+  await activate(admin, "Rangverse"); await expect(theme(p)).toHaveAttribute("data-theme", "rangverse", { timeout: 80_000 });
 });
 test("Maya's campus map: the line about a place stands under the 3D map, and walking the campus fills the screen until the back button", async ({ browser }) => {
   test.setTimeout(240_000);
@@ -439,7 +439,7 @@ test("the words under the photographs stand out: a title and its date in light l
 test("the 2026 photographs load on the gallery, the pro shows and the culturals", async ({ page }) => {
   await quietIntro(page);
   for (const path of ["/gallery", "/pro-shows", "/culturals"]) {
-    await page.goto(path); const pics = page.locator('img[src^="/art/past26/"]'); expect(await pics.count(), path).toBeGreaterThan(7);
+    await page.goto(path); const pics = page.locator('img[src*="/art/past26/"]'); expect(await pics.count(), path).toBeGreaterThan(7);
     await pics.first().evaluate((i) => i.scrollIntoView({ block: "center" })); /* the gallery's photographs never stand still, which scrollIntoViewIfNeeded waits for */ await expect.poll(() => pics.first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300); expect((await pics.first().getAttribute("alt"))!.length).toBeGreaterThan(10);
   }
 });

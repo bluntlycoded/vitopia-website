@@ -1,5 +1,5 @@
 import { Check, Circle } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { redirect } from "next/navigation";
 import { closeWebsite } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/Chrome";

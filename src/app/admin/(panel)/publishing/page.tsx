@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { ActionButton } from "@/components/admin/Chrome";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { RESOURCES, resourceByTable } from "@/lib/admin/resources";

@@ -1,3 +1,4 @@
+import { file } from "@/lib/files";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getSite } from "@/lib/content/site";
@@ -37,7 +38,7 @@ export default async function Page() {
       <div className="abv-go"><p>Prime events are the headline competitions. <b>Registration is for both internal and external participants.</b></p><p>The VITopia Carnival holds the informal events around them.</p><div className="actions"><SiteLink className="btn" href="/events">See the events</SiteLink><SiteLink className="btn btn-quiet" href="/registration">Register now</SiteLink></div></div></div>
     <div className="abv-show"><AboutFilm {...FILM} /><ul className="abv-nums" aria-label="VITopia in numbers">{NUMBERS.map(([n, what, href]) => <li key={what}><SiteLink className="abv-box" href={href}><b>{n}</b><span>{what}</span></SiteLink></li>)}</ul>
       {/* eslint-disable @next/next/no-img-element */}
-      <div className="abv-pair"><img src="/art/past26/4796_s.webp" alt="Dancers in red and gold on the VITopia 2026 stage" loading="lazy" decoding="async" /><img src="/art/site26/football-men.webp" alt="A football player taking a kick at VITopia 2026" loading="lazy" decoding="async" /></div>
+      <div className="abv-pair"><img src={file("/art/past26/4796_s.webp")} alt="Dancers in red and gold on the VITopia 2026 stage" loading="lazy" decoding="async" /><img src={file("/art/site26/football-men.webp")} alt="A football player taking a kick at VITopia 2026" loading="lazy" decoding="async" /></div>
       {/* eslint-enable @next/next/no-img-element */}
     </div>
     <div className="abv-folk" aria-hidden><Party /><Person name="kanchipuram" /><Person name="pancha" /><Person name="halfsaree" /></div>

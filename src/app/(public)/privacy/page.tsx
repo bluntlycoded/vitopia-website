@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getSite } from "@/lib/content/site";
 import { CONVENOR_MAIL } from "@/components/shared/People";
-import { backend } from "@/lib/env";
+import { backend, env } from "@/lib/env";
+import { FILES_HOST } from "@/lib/files";
 import { portalUrl } from "@/lib/portal";
 import { themeKit } from "@/themes/registry";
 import { InShort, Kept, Names } from "@/components/shared/Policy";
@@ -28,7 +29,8 @@ export default async function Page() {
       { icon: "tick", what: "The changes they make", why: "To see who changed what, and to put mistakes right.", who: "The main administrators.", long: "Until a main administrator clears them." },
       { icon: "cookie", what: "One cookie", more: "A small note in the browser.", why: "To keep them signed in.", who: "Only this website reads it.", long: `Up to 8 hours with Google${backend() === "aws" ? ", or 7 days with a password" : ""}. Signing out removes it.` }]} /></section>
     <section className="sheet"><h2>Companies that help us</h2><p>To do their part, they handle technical details such as your internet address.</p><Names rows={[
-      ...(backend() === "aws" ? [["Amazon Web Services", "Runs this website and holds its database."] as [string, string]] : [["Vercel", "Runs this website."], ["Supabase", "Holds its database."]] as [string, string][]),
+      ...(backend() === "aws" && env.ownServer() ? [["Hostinger", "Runs this website."], ["Amazon Web Services", "Holds its database."]] as [string, string][] : backend() === "aws" ? [["Amazon Web Services", "Runs this website and holds its database."] as [string, string]] : [["Vercel", "Runs this website."], ["Supabase", "Holds its database."]] as [string, string][]),
+      ...(FILES_HOST ? [["Cloudflare", "Sends most of the pictures on this website."] as [string, string]] : []),
       ["Google", "Confirms who a person is, when they choose to sign in with it."], ["YouTube", "Plays the videos and the song on this website."]]} /></section>
     <section className="sheet"><h2>Questions and requests</h2><Names rows={[
       ["What you can ask", "What we hold about you, and to have it corrected or deleted."],

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { CampusRow, EmailAdd, MasterSwitch, NewCampus, SportRow } from "@/components/admin/Sports";
 import { can } from "@/lib/auth/permissions";

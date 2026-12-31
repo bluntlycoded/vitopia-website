@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { notFound } from "next/navigation";
 import { ThemeEditor } from "@/components/admin/ThemeEditor";
 import { Denied, Head, pageUser } from "@/components/admin/server";

@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { pictureUrl } from "@/components/vote/pictures";
 import type { Live, LiveVote } from "@/lib/admin/live";

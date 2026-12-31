@@ -41,6 +41,8 @@ export const env = {
   supabaseSecret: () => key("SUPABASE_SECRET_KEY"),
   /** AWS only. Lambda sets AWS_REGION itself; everything of ours is in Mumbai. */
   awsRegion: () => read("AWS_REGION") ?? "ap-south-1",
+  /** True where the website is one server that keeps running, such as on Hostinger, while its database and pictures are on AWS (SERVER=own). On Amplify it is many short-lived copies behind CloudFront. */
+  ownServer: () => read("SERVER") === "own",
   mediaBucket: () => required("MEDIA_BUCKET"),
   mailFrom: () => read("MAIL_FROM"),
   /** Null until DigiLocker has approved the university and issued credentials. */

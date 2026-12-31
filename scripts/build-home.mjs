@@ -7,11 +7,15 @@ import os from "node:os";
 import path from "node:path";
 import { build } from "vite";
 import olderPhones from "./older-phones.cjs";
+import filesHost from "./files-host.cjs";
 
 const ROOT = path.resolve("vendor/vitopia-home"), OUT = fs.mkdtempSync(path.join(os.tmpdir(), "vx-")), PUB = path.resolve("public/vx");
 
+// pictures come from the address in src/lib/files.json, when there is one
+const files = () => ({ name: "files-host", enforce: "pre", transform: (code, id) => (id.replaceAll("\\", "/").includes("/vitopia-home/src/") && /\.(js|css)$/.test(id.split("?")[0]) ? { code: filesHost.withHost(code), map: null } : null), transformIndexHtml: { order: "pre", handler: (html) => filesHost.withHost(html) } });
+
 // 1. the script and styles
-await build({ root: ROOT, base: "/vx/", worker: { format: "es" }, logLevel: "warn", configFile: false, css: { postcss: { plugins: [olderPhones()] } }, build: { target: ["chrome99", "edge99", "firefox104", "safari15.4"], outDir: OUT, emptyOutDir: true, chunkSizeWarningLimit: 900 } });
+await build({ root: ROOT, base: "/vx/", worker: { format: "es", plugins: () => [files()] }, plugins: [files()], logLevel: "warn", configFile: false, css: { postcss: { plugins: [olderPhones()] } }, build: { target: ["chrome99", "edge99", "firefox104", "safari15.4"], outDir: OUT, emptyOutDir: true, chunkSizeWarningLimit: 900 } });
 fs.rmSync(PUB, { recursive: true, force: true });
 fs.mkdirSync(PUB, { recursive: true });
 fs.cpSync(path.join(OUT, "assets"), path.join(PUB, "assets"), { recursive: true });
@@ -27,7 +31,7 @@ const relink = (s) => s.replace(/href="(\/[a-z-]*)([?#][^"]*)?"/g, (all, p, rest
 const [before, after] = body.split(MAIN).map((s) => relink(s.trim()));
 
 // 2. the page builder for the server (its pages are built per request, from the dashboard's data)
-await build({ root: ROOT, configFile: false, logLevel: "warn", build: { ssr: "src/server.js", outDir: OUT + "-ssr", emptyOutDir: true, rollupOptions: { output: { entryFileNames: "pages.mjs", codeSplitting: false } } } });
+await build({ root: ROOT, configFile: false, plugins: [files()], logLevel: "warn", build: { ssr: "src/server.js", outDir: OUT + "-ssr", emptyOutDir: true, rollupOptions: { output: { entryFileNames: "pages.mjs", codeSplitting: false } } } });
 fs.mkdirSync("src/themes/vx/server", { recursive: true });
 fs.copyFileSync(path.join(OUT + "-ssr", "pages.mjs"), "src/themes/vx/server/pages.mjs");
 // it must run without a browser

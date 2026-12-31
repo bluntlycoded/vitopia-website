@@ -1,6 +1,6 @@
 import { at } from "@/lib/portal";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import type { ReactNode } from "react";
 import { currentName } from "@/lib/sports/data";
 import "@/components/sports/sports.css";

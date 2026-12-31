@@ -1,10 +1,11 @@
 "use client";
+import { file } from "@/lib/files";
 import { useRef, useState } from "react";
 import { BROCHURE, BROCHURE_SIZE, PAGES } from "@/lib/partnership";
 import { CONVENOR_MAIL } from "./People";
 import "./partnership.css";
 
-const at = (i: number, w: number) => `/art/brochure/page-${i + 1}-${w}.webp`;
+const at = (i: number, w: number) => file(`/art/brochure/page-${i + 1}-${w}.webp`);
 
 /** The sponsorship brochure as it was made: eight A4 sheets, one under the other. A sheet opens larger, to read the small print on a phone. */
 export function Partnership() {

@@ -1,3 +1,4 @@
+import { file } from "@/lib/files";
 import * as THREE from "three";
 import type { Kind } from "@/lib/vote/kinds";
 import { bend, FAR, FIELD, type Fit, GRID, type Shape } from "./fit";
@@ -71,7 +72,7 @@ export class Studio {
   readonly canvas: HTMLCanvasElement;
   private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(21, 1, 1, 20); private shirt = new THREE.Group();
   private garments: Partial<Record<Kind, Garment>> = {}; private coming: Partial<Record<Kind, Promise<Garment>>> = {}; private woven: Partial<Record<Kind, Promise<void>>> = {}; private plain?: THREE.Material;
-  private art = new Map<string, Art | Promise<Art>>(); private none = blank(); private sent = 0; // sent: pictures handed to the graphics chip so far
+  private art = new Map<string, Art | Promise<Art>>(); private none = blank(); private wait = new Map<string, { tries: number; until: number }>(); private sent = 0; // sent: pictures handed to the graphics chip so far
   private u = { uFront: { value: this.none as THREE.Texture }, uBack: { value: this.none as THREE.Texture }, uFrontAt: { value: new THREE.Vector4() }, uBackAt: { value: new THREE.Vector4() }, uHas: { value: new THREE.Vector2() }, uCloth: { value: new THREE.Color("#101014") }, uClothBack: { value: new THREE.Color("#101014") }, uTime: { value: 0 }, uFine: { value: 1 }, uHoodie: { value: 0 } };
   private own = { uFront: this.u.uFront, uBack: this.u.uBack, uFrontAt: this.u.uFrontAt, uBackAt: this.u.uBackAt, uTime: this.u.uTime, uBent: { value: null as THREE.Texture | null }, uTurn: { value: 0 }, uSway: { value: 1 }, uLining: { value: new THREE.Color() }, uLiningBack: { value: new THREE.Color() } };
 
@@ -85,7 +86,7 @@ export class Studio {
   /** Fetches the model of a T-shirt or a hoodie when the first one is to be drawn. */
   private garment(kind: Kind): Promise<Garment> {
     return (this.coming[kind] ??= (async () => {
-      const r = await fetch(`/vote/${kind === "hoodie" ? "hoodie" : "shirt"}.bin`); if (!r.ok) throw new Error("model");
+      const r = await fetch(file(`/vote/${kind === "hoodie" ? "hoodie" : "shirt"}.bin`)); if (!r.ok) throw new Error("model");
       const model = await new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), [points, corners] = new Uint32Array(model, 0, 2) as unknown as [number, number], g = new THREE.BufferGeometry(); let at = 8;
       g.setAttribute("position", new THREE.BufferAttribute(new Int16Array(model, at, points * 4), 4, true)); at += points * 8;
       g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(model, at, points * 4), 4, true)); at += points * 4;
@@ -183,13 +184,15 @@ export class Studio {
       const cloth = s ? raw(s.f.c) : (f.c ?? b?.c ?? new THREE.Color("#15151a")), a: Art = { front: f.t, back: b?.t ?? null, cloth, backCloth: s ? raw(s.b.c) : (b?.c ?? cloth), bent: null, last: performance.now() };
       if (s) { a.bent = new THREE.DataTexture(bend(s, look.kind), GRID, GRID, THREE.RGBAFormat, THREE.FloatType); a.bent.needsUpdate = true; }
       this.art.set(key, a); this.trim(); return a; });
-    p.catch(() => this.art.delete(key)); this.art.set(key, p); return p;
+    // a picture that did not come is asked for again after 2 seconds, then 4, 8 and so on up to a minute: the drawing asks 60 times a second
+    p.then(() => this.wait.delete(key), () => { this.art.delete(key); const tries = (this.wait.get(key)?.tries ?? 0) + 1; this.wait.set(key, { tries, until: performance.now() + Math.min(60_000, 1000 * 2 ** tries) * (0.75 + Math.random() / 2) }); });
+    this.art.set(key, p); return p;
   }
   private trim() { const ready = [...this.art].filter((e): e is [string, Art] => !(e[1] instanceof Promise)).sort((a, b) => a[1].last - b[1].last); for (const [k, a] of ready.slice(0, Math.max(0, ready.length - 26))) { a.front?.dispose(); a.back?.dispose(); a.bent?.dispose(); this.art.delete(k); } }
   /** Draws one shirt and copies it to the canvas, which is given its new size (px) only now, since that empties it. False while its pictures are still coming. */
   draw(to: CanvasRenderingContext2D, look: Look, w: number, pose: Pose, px = to.canvas.width): boolean {
     let a = this.art.get(named(look, w));
-    if (!a) void this.load(look, w).catch(() => {});
+    if (!a && performance.now() >= (this.wait.get(named(look, w))?.until ?? 0)) void this.load(look, w).catch(() => {});
     if (!a || a instanceof Promise) a = this.art.get(named(look, RACK)); // the smaller picture stands in until the sharp one arrives
     if (!a || a instanceof Promise) return false;
     a.last = performance.now(); const width = px, height = px, u = this.u;

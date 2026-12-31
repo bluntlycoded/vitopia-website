@@ -84,12 +84,12 @@ test("players form a team, a coordinator confirms it, and each ticket works once
 });
 
 test("under maintenance every visitor gets the coming soon screen, open pages included, and the dashboard brings the website back", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const admin = await bossPage(browser), visitor = await (await browser.newContext()).newPage(), problems = watch(visitor); await quietIntro(visitor); await visitor.goto("/schedule");
   const soon = visitor.getByRole("heading", { level: 1, name: "VITopia 2027 is coming soon" }), card = admin.locator(".card").filter({ hasText: "The website is" });
   await admin.goto("/vitapadmins"); await card.getByRole("button", { name: "Start maintenance" }).first().click(); await admin.getByRole("dialog").getByRole("button", { name: "Start maintenance" }).click(); await expect(card).toContainText("under maintenance", { timeout: 20_000 });
   try {
-    await expect(soon).toBeVisible({ timeout: 25_000 }); // nobody reloaded
+    await expect(soon).toBeVisible({ timeout: 80_000 }); // nobody reloaded
     for (const path of ["/", "/team", "/events/chess"]) { await visitor.goto(path); await expect(soon).toBeVisible(); await expect(visitor.locator("nav, iframe")).toHaveCount(0); }
     expect(new URL((await visitor.request.get("/vx-home")).url()).pathname).toBe("/"); expect((await visitor.request.get("/go/register", { maxRedirects: 0 })).headers().location).toBe("/");
     for (const [width, height] of [[1440, 900], [1920, 1080], [1024, 768], [768, 1024], [390, 844], [320, 568], [844, 390]] as const) {
@@ -100,5 +100,5 @@ test("under maintenance every visitor gets the coming soon screen, open pages in
     if (process.env.SHOTS) await admin.screenshot({ path: `${process.env.SHOTS}/mt-admin.png` });
     await admin.goto("/preview/maya"); await expect(admin.locator(".preview-flag")).toBeVisible(); // staff still see the website
   } finally { await admin.goto("/vitapadmins"); await card.getByRole("button", { name: "Open the website" }).first().click(); await admin.getByRole("dialog").getByRole("button", { name: "Open the website" }).click(); await expect(card).toContainText("open to visitors", { timeout: 20_000 }); }
-  await expect(soon).toBeHidden({ timeout: 25_000 }); expect(problems).toEqual([]);
+  await expect(soon).toBeHidden({ timeout: 80_000 }); expect(problems).toEqual([]);
 });

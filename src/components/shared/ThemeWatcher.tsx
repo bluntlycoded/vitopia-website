@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { pageAt } from "@/lib/public-pages";
 import { useSite, useSitePath } from "./SiteContext";
 
-const EVERY = 15_000;
+/** An open page asks once a minute, and at once when someone comes back to it after half that long. */
+const EVERY = 60_000;
 /**
  * Keeps open tabs in step with the live theme. Supabase Realtime gives the instant signal when configured, on a private
  * channel that visitors can listen to and nobody can send on (supabase/migrations/20261229120000_realtime_private.sql);
@@ -18,10 +19,10 @@ export function ThemeWatcher() {
 
   useEffect(() => {
     if (preview) return;
-    let stop = false, busy = false, timer = 0, refusals = 0;
+    let stop = false, busy = false, timer = 0, refusals = 0, last = Date.now();
     const check = async () => {
       if (stop || busy || document.hidden) return;
-      busy = true;
+      busy = true; last = Date.now();
       try {
         const r = await fetch("/api/theme-state", { cache: "no-store" });
         if (!r.ok) return;
@@ -30,9 +31,10 @@ export function ThemeWatcher() {
         if (s.version !== seen.current.version || s.closed !== seen.current.closed || (live && s.content !== seen.current.content)) router.refresh();
       } catch { /* offline: the "online" listener retries */ } finally { busy = false; }
     };
-    const loop = () => { timer = window.setTimeout(async () => { await check(); if (!stop) loop(); }, EVERY + Math.random() * 3000); };
+    const loop = () => { timer = window.setTimeout(async () => { await check(); if (!stop) loop(); }, EVERY + Math.random() * 10_000); };
+    const back = () => { if (Date.now() - last > EVERY / 2) void check(); };
     loop();
-    document.addEventListener("visibilitychange", check);
+    document.addEventListener("visibilitychange", back);
     window.addEventListener("online", check);
     let close: (() => void) | undefined;
     if (realtime) void import("@supabase/supabase-js").then(({ createClient }) => {
@@ -40,11 +42,11 @@ export function ThemeWatcher() {
       const client = createClient(realtime.url, realtime.key, { auth: { persistSession: false } });
       const channel = client.channel("site_state", { config: { private: true } }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "site_state" }, () => void check()).subscribe((state) => {
         if (state === "SUBSCRIBED") refusals = 0;
-        else if (state === "CHANNEL_ERROR" && ++refusals >= 3) { close?.(); close = undefined; } // not let in: asking every 15 seconds does the work, without knocking for ever
+        else if (state === "CHANNEL_ERROR" && ++refusals >= 3) { close?.(); close = undefined; } // not let in: asking every minute does the work, without knocking for ever
       });
       close = () => { void client.removeChannel(channel); client.realtime.disconnect(); };
     });
-    return () => { stop = true; clearTimeout(timer); document.removeEventListener("visibilitychange", check); window.removeEventListener("online", check); close?.(); };
+    return () => { stop = true; clearTimeout(timer); document.removeEventListener("visibilitychange", back); window.removeEventListener("online", check); close?.(); };
   }, [router, live, preview, realtime]);
   return null;
 }

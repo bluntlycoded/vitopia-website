@@ -1,4 +1,5 @@
 "use client";
+import { file } from "@/lib/files";
 import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, ImageIcon, Lock, LogOut, Plus, RotateCw, Shirt as ShirtIcon, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as Drag } from "react";
 import { type Fights, ranking, resume, score } from "@/lib/vote/fights";
@@ -143,8 +144,8 @@ export function Vote({ start: known }: { start: { board: Board; base: string; pr
   const head2 = <>
       <header>
         {/* eslint-disable @next/next/no-img-element -- tiny, already WebP */}
-        <span className="vt-plate"><img src="/vote/logo-vitopia.webp" alt="VITopia" width={90} height={36} /><img src="/vote/logo-vitap.webp" alt="VIT-AP University" width={90} height={28} /></span>
-        {board && !duel && <img className="vt-ring" src="/vote/ring.svg" alt="" width={600} height={600} />}
+        <span className="vt-plate"><img src={file("/vote/logo-vitopia.webp")} alt="VITopia" width={90} height={36} /><img src={file("/vote/logo-vitap.webp")} alt="VIT-AP University" width={90} height={28} /></span>
+        {board && !duel && <img className="vt-ring" src={file("/vote/ring.svg")} alt="" width={600} height={600} />}
         {/* eslint-enable @next/next/no-img-element */}
         {me?.email && <span className="vt-who"><span>{me.email}</span><button type="button" onClick={() => void leave()}><LogOut size={16} aria-hidden />Sign out</button></span>}
       </header>

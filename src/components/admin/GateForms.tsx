@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { Result } from "@/app/admin/actions";
 import { beginSetup, enterCode, setPassword, signIn } from "@/app/admin/actions";

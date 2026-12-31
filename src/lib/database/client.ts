@@ -21,10 +21,10 @@ const SESSION_SQL = SQL`select set_config('statement_timeout', '10000', true), s
 /** Supabase or AWS: a Postgres server either way. */
 async function postgresDriver(): Promise<Driver> {
   const { default: postgres } = await import("postgres");
-  const url = databaseAddress(env.databaseUrl()), aws = backend() === "aws", pg = postgres(url, {
+  const url = databaseAddress(env.databaseUrl()), aws = backend() === "aws", copies = aws && !env.ownServer(), pg = postgres(url, {
     ssl: tlsFor(url), // encrypted, and only with a server that proves it is the right one
     prepare: false, // required by the transaction pooler
-    max: aws ? 1 : 5, // on AWS there is no pooler in between, and every copy of the server counts towards the database's own limit
+    max: copies ? 1 : aws ? 10 : 5, // on AWS there is no pooler in between, and every copy of the server counts towards the database's own limit. A server of our own is the only copy, and serves everybody
     idle_timeout: aws ? 10 : 20,
     connect_timeout: aws ? 5 : 10,
     // Amazon freezes a copy of the server between two visitors, and a frozen copy cannot hang up by itself. The database does it, or lines nobody uses fill it up

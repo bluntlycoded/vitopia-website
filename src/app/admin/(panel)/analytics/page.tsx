@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { DailyBars } from "@/components/admin/Bars";
 import { Denied, Head, pageUser } from "@/components/admin/server";
 import { asUser } from "@/lib/database/client";

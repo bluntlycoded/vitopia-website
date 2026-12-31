@@ -10,4 +10,4 @@ export function fromOwnPage(req: Request): boolean {
  * The address the visitor asked for, for deciding which part of the site answers. On Amplify the request reaches us under an address of Amazon's own, and the
  * visitor's is in the other header, which Amplify writes. Elsewhere nobody vouches for that header, so it is not read.
  */
-export const askedHost = (h: Headers): string | null => (process.env.VITOPIA_BACKEND?.trim() === "aws" && h.get("x-forwarded-host")?.split(",")[0]!.trim()) || h.get("host");
+export const askedHost = (h: Headers): string | null => (process.env.VITOPIA_BACKEND?.trim() === "aws" && !env.ownServer() && h.get("x-forwarded-host")?.split(",")[0]!.trim()) || h.get("host");

@@ -10,8 +10,8 @@ import { ActionButton, useToast, useViewOnly } from "./Chrome";
 /** Fetches the counts again every ten seconds while the page is on screen. */
 export function Live() {
   const router = useRouter();
-  useEffect(() => { const t = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) router.refresh(); }, 10_000); return () => clearInterval(t); }, [router]);
-  return <span className="quiet">Updates every 10 seconds</span>;
+  useEffect(() => { const t = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) router.refresh(); }, 30_000); return () => clearInterval(t); }, [router]);
+  return <span className="quiet">Updates every 30 seconds</span>;
 }
 /** Saves the counts of one round as a file that Excel and Google Sheets open. */
 export function DownloadResults({ poll }: { poll: string }) {

@@ -1,6 +1,6 @@
 import { at } from "@/lib/portal";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/shared/Link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/GateForms";
 import { GoogleLink, refused } from "@/components/shared/GoogleLink";
