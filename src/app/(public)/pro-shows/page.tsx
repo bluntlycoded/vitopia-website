@@ -6,7 +6,7 @@ import { RegisterLink } from "@/components/shared/bits";
 import { ShowsOpening } from "@/components/openings/ShowsOpening";
 import { festivalDays } from "@/components/shared/FestivalDays";
 import { ShowPhotos } from "@/components/shared/PastPhotos";
-export const metadata: Metadata = { title: "Pro shows", description: "Headline nights on the VITopia main stage." };
+export const metadata: Metadata = { title: "Pro shows", description: "Pro shows at VITopia 2027, the festival of VIT-AP University, Amaravati: the main stage nights, and the artists who have played here." };
 export default async function Page() {
   const site = await getSite();
   const { Lineup, Notice } = themeKit(site.theme);

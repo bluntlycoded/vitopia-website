@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getSite } from "@/lib/content/site";
 import type { Artist, Edition } from "@/types/content";
 import { themeKit } from "@/themes/registry";
-export const metadata: Metadata = { title: "Artists", description: "Everyone who has played VITopia, year by year." };
+export const metadata: Metadata = { title: "Artists", description: "Everyone who has played VITopia, year by year, on the main stage of VIT-AP University, Amaravati." };
 export default async function Page() {
   const site = await getSite();
   const { PageHead, Lineup, Notice } = themeKit(site.theme);

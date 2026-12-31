@@ -4,7 +4,7 @@ import { themeKit } from "@/themes/registry";
 import { AskConvenor, ContactCard } from "@/components/shared/People";
 import { Photo } from "@/components/shared/bits";
 import { contactOf, editionOf, mediaOf } from "@/lib/content/site";
-export const metadata: Metadata = { title: "Accommodation", description: "Where to stay during VITopia." };
+export const metadata: Metadata = { title: "Accommodation", description: "Where to stay during VITopia 2027 at VIT-AP University, Amaravati." };
 export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);

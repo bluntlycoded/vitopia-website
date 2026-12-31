@@ -5,7 +5,7 @@ import { SiteLink } from "@/components/shared/SiteContext";
 import { RegisterLink } from "@/components/shared/bits";
 import { registrationFor } from "@/lib/content/site";
 import { ruleBook } from "@/lib/rule-book";
-export const metadata: Metadata = { title: "Registration", description: "How to register for VITopia on the official VIT-AP Events Portal." };
+export const metadata: Metadata = { title: "Registration", description: "How to register for VITopia 2027 on the official VIT-AP Events Portal." };
 export default async function Page() {
   const site = await getSite(), rules = ruleBook(site.general.rulebookUrl);
   const kit = themeKit(site.theme);

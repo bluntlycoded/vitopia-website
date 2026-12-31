@@ -7,7 +7,7 @@ import { themeKit } from "@/themes/registry";
 import { KeepPhotos } from "@/components/shared/KeepPhotos";
 import { latestWith } from "@/components/shared/People";
 import { SiteLink } from "@/components/shared/SiteContext";
-export const metadata: Metadata = { title: "Organising team", description: "The people behind VITopia." };
+export const metadata: Metadata = { title: "Organising team", description: "The people behind VITopia 2027 at VIT-AP University, Amaravati." };
 interface Person { key: string; name: string; role: string; bio?: string; photo?: string }
 /**
  * Who stands where follows from the role in the dashboard, in this order. The other faculty coordinators are hidden for now, as the organisers asked: they stay in the dashboard.

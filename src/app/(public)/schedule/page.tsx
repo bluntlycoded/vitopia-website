@@ -5,7 +5,7 @@ import { groupByDay } from "@/lib/content/queries";
 import { getSite } from "@/lib/content/site";
 import { formatIst } from "@/lib/time";
 import { themeKit } from "@/themes/registry";
-export const metadata: Metadata = { title: "Schedule", description: "The VITopia programme, day by day and venue by venue." };
+export const metadata: Metadata = { title: "Schedule", description: "The VITopia 2027 schedule, day by day: sports, cultural stage events and pro shows at VIT-AP University, Amaravati." };
 const KINDS = { sports: "Sports", cultural: "Culturals", pro_show: "Pro shows", ceremony: "Ceremonies", other: "Other" };
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [site, sp] = [await getSite(), await searchParams];

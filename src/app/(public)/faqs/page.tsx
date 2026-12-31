@@ -5,7 +5,7 @@ import { SiteLink } from "@/components/shared/SiteContext";
 import { FestivalDays } from "@/components/shared/FestivalDays";
 import { Paragraphs } from "@/components/shared/bits";
 import { groupBy } from "@/components/shared/People";
-export const metadata: Metadata = { title: "FAQs", description: "Answers to common questions about VITopia." };
+export const metadata: Metadata = { title: "FAQs", description: "Answers to common questions about VITopia 2027 at VIT-AP University, Amaravati." };
 export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);

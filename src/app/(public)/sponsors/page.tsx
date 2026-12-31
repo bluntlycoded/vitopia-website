@@ -3,7 +3,7 @@ import { getSite } from "@/lib/content/site";
 import { themeKit } from "@/themes/registry";
 import { Partnership } from "@/components/shared/Partnership";
 
-export const metadata: Metadata = { title: "Sponsors", description: "The partners behind VITopia, and how your brand can join them." };
+export const metadata: Metadata = { title: "Sponsors", description: "Partner with VITopia 2027, the sports and cultural festival of VIT-AP University, Amaravati." };
 export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);

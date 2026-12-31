@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getSite } from "@/lib/content/site";
 import { themeKit } from "@/themes/registry";
 import { CONVENOR_MAIL, ContactCard, groupBy, latestWith } from "@/components/shared/People";
-export const metadata: Metadata = { title: "Contact", description: "Who to write to about VITopia." };
+export const metadata: Metadata = { title: "Contact", description: "Who to write to about VITopia 2027 at VIT-AP University, Amaravati." };
 export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);

@@ -6,7 +6,7 @@ import { Photo } from "@/components/shared/bits";
 import { CampusPlace } from "@/themes/vx/CampusPlace";
 import { PLACES } from "@/themes/vx/server/pages.mjs";
 import { isVxHome } from "@/themes/vx/when";
-export const metadata: Metadata = { title: "Campus map", description: "Find your way around the VIT-AP campus." };
+export const metadata: Metadata = { title: "Campus map", description: "Find your way around the VIT-AP University campus in Amaravati during VITopia 2027." };
 export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);

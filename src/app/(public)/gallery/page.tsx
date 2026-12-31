@@ -3,7 +3,7 @@ import { getSite } from "@/lib/content/site";
 import { themeKit } from "@/themes/registry";
 import { KeepPhotos } from "@/components/shared/KeepPhotos";
 import { PastGallery } from "@/components/shared/PastPhotos";
-export const metadata: Metadata = { title: "Gallery", description: "Photographs from VITopia." };
+export const metadata: Metadata = { title: "Gallery", description: "Photographs from past editions of VITopia: sports, culturals and pro shows at VIT-AP University, Amaravati." };
 export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Itinerary } from "@/components/shared/Itinerary";
 import { whenLabel } from "@/components/shared/bits";
 import { categoryOf, editionOf } from "@/lib/content/site";
-export const metadata: Metadata = { title: "My itinerary", description: "The VITopia events you have saved." };
+export const metadata: Metadata = { title: "My itinerary", description: "The VITopia events you have saved.", robots: { index: false, follow: true } };
 export default async function Page() {
   const site = await getSite();
   const kit = themeKit(site.theme);

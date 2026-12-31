@@ -5,7 +5,7 @@ import { AskConvenor, ContactCard } from "@/components/shared/People";
 import { contactOf } from "@/lib/content/site";
 import { Bus, Car, MapPin, Plane, TrainFront } from "lucide-react";
 import "@/themes/maya/travel.css";
-export const metadata: Metadata = { title: "Transportation", description: "How to reach VIT-AP University, Amaravati." };
+export const metadata: Metadata = { title: "Transportation", description: "How to reach VIT-AP University, Amaravati, for VITopia 2027." };
 /** Maya shows each way in as a ticket (travel.css): the campus gate where there is a map to open, a dashed stub while there is nothing to announce. The big letters are the station or airport code written in the text, "(VGA)". */
 const kindOf = (t: { map_url: string; description: string }) => (t.map_url ? "gate" : /not (yet )?(been )?announced/i.test(t.description) ? "wait" : "ticket");
 export default async function Page() {

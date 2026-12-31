@@ -8,7 +8,7 @@ import { formatRange } from "@/lib/time";
 import { themeKit } from "@/themes/registry";
 type Props = { params: Promise<{ slug: string }> };
 const find = async (p: Props["params"]) => { const [{ slug }, site] = await Promise.all([p, getSite()]); return { site, e: site.editions.find((x) => x.slug === slug) }; };
-export async function generateMetadata({ params }: Props): Promise<Metadata> { const { e } = await find(params); return { title: e?.name ?? "Edition not found", description: e?.summary }; }
+export async function generateMetadata({ params }: Props): Promise<Metadata> { const { e } = await find(params); return { title: e ? { absolute: `${e.name} | VIT-AP University, Amaravati` } : "Edition not found", description: e?.summary }; }
 export default async function Page({ params }: Props) {
   const { site, e } = await find(params);
   if (!e) notFound();

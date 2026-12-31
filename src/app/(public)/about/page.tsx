@@ -10,7 +10,7 @@ import { Person } from "@/components/shared/Attire";
 import { FestivalDays, festivalDays } from "@/components/shared/FestivalDays";
 import { Paragraphs, UniversityLogo } from "@/components/shared/bits";
 import "@/components/shared/about.css";
-export const metadata: Metadata = { title: "About VITopia", description: "What VITopia is and where it happens." };
+export const metadata: Metadata = { title: "About VITopia", description: "What VITopia is and where it happens: the annual sports and cultural festival of VIT-AP University, Amaravati." };
 /** The numbers and the film of the first screen, as the organisers gave them on 30 December 2026. The film is VIT-AP's own, on its YouTube channel. */
 const NUMBERS = [["10,000+", "Footfall", "/gallery"], ["50+", "Events", "/events"], ["3", "Pro-show nights", "/pro-shows"], ["₹15L+", "Prize pool", "/sports"]] as const;
 const FILM = { id: "tbxojmIu_8g", title: "VITopia 2026 Official Aftermovie", length: "1:32", spoken: "1 minute 32 seconds" };
