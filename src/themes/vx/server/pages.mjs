@@ -864,7 +864,7 @@ var FAQ = [
 	["Is the pass I make on this site my ticket?", "No. It is a keepsake to share. Entry is by your registration on the events portal."],
 	["Where do outstation participants stay?", "In the campus hostels: ₹400 a day for a non-AC room or ₹500 a day for an AC room. See the Accommodation page."],
 	["Can I pay on this website?", "No. Registration and payment happen only on the official VIT-AP events portal. This site never takes payments and never asks for your university login."],
-	["What is the difference between prime events and the VITopia Carnival?", "Prime events are the headline competitions listed on the Sports Arena and Dance &amp; Stage pages. The VITopia Carnival holds the informal ones around them; they are listed once confirmed."],
+	["What is the difference between stage events and the VITopia Carnival?", "Stage events are the headline cultural competitions. The VITopia Carnival holds the informal ones around them; they are listed once confirmed."],
 	["How do I reach the campus?", "Fly to Vijayawada (VGA) or take the train to Vijayawada Junction (BZA), then continue by road to Amaravati. See “Getting here” on the Accommodation page."]
 ];
 var DESKS = [
@@ -1514,7 +1514,7 @@ var TRACK = `<svg class="ground" viewBox="0 0 1000 130" preserveAspectRatio="non
 var BOARDS = `<svg class="ground" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true"><path class="gfill" d="M0 0Q500 80 1000 0V90Q500 170 0 90Z"/><path class="grim" d="M0 90Q500 170 1000 90V104Q500 184 0 104Z"/></svg>`;
 var scene = (kind, title, list, root, buttons) => `<div class="scn ${kind}" data-rise><h2>${title}</h2><ul style="--n:${list.length}">${kind === "on-track" ? TRACK : BOARDS}${list.map((g, i) => `<li${g.cat ? ` data-cat="${g.cat}"` : ""} style="--k:${((i + .5) / list.length * 2 - 1).toFixed(3)};--i:${i}"><a href="${g.href ?? root}"><span class="gfig">${g.pose ?? fig(g.fig ?? "natak")}</span><b>${g.title}</b><i>${g.n ?? g.rows.length} ${(g.n ?? g.rows.length) === 1 ? "event" : "events"}</i><small>${g.names ?? g.rows.slice(0, 3).map((r) => r[0]).join(", ")}</small></a></li>`).join("")}</ul><p>${buttons}</p></div>`;
 var glance = () => `<section class="glance" id="glance">${ring("gl1")}
-  <div class="wrap scenes">${scene("on-track", "Sports", SPORTS, "/sports", "<a class=\"btn\" href=\"/sports\">All sports</a>")}${scene("on-stage", "Culturals", STAGE, "/stage", "<a class=\"btn\" href=\"/stage\">Prime</a><a class=\"btn ghost\" href=\"/non-prime\">VITopia Carnival</a>")}</div></section>`;
+  <div class="wrap scenes">${scene("on-track", "Sports", SPORTS, "/sports", "<a class=\"btn\" href=\"/sports\">All sports</a>")}${scene("on-stage", "Culturals", STAGE, "/stage", "<a class=\"btn\" href=\"/stage\">Stage events</a><a class=\"btn ghost\" href=\"/non-prime\">VITopia Carnival</a>")}</div></section>`;
 // vendor/vitopia-home/src/zones.js
 var Z$1 = ZONES;
 var ART = [2576, 1061];
@@ -1644,7 +1644,7 @@ var vasuMore = () => `<section class="wrap vjoin">${head$1("Bring your state")}
 	["Main avenue", "From the gate to the Central Block"],
 	["Every state", "One contingent each, all welcome"]
 ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("")}</div></section>`;
-var events = () => hero$1("All events", `${ALL.length} prime events across sports and culturals. Search, filter and save the ones you want to play.`, "<a class=\"btn\" href=\"#explore\">Browse events</a><a class=\"btn ghost\" href=\"/itinerary\">My itinerary</a>") + explorer("all") + `<section class="wrap nonprime">${head$1("VITopia Carnival")}<div class="soonbox"><b>Not announced yet</b><p>Prime events are the headline competitions above. The VITopia Carnival holds the informal ones around them; they will be listed here once confirmed.</p></div></section>`;
+var events = () => hero$1("All events", `${ALL.length} events across sports and culturals. Search, filter and save the ones you want to play.`, "<a class=\"btn\" href=\"#explore\">Browse events</a><a class=\"btn ghost\" href=\"/itinerary\">My itinerary</a>") + explorer("all") + `<section class="wrap nonprime">${head$1("VITopia Carnival")}<div class="soonbox"><b>Not announced yet</b><p>Stage events are the headline cultural competitions. The VITopia Carnival holds the informal ones around them; they will be listed here once confirmed.</p></div></section>`;
 var itinerary = () => hero$1("My itinerary", "The events you saved on this device. Register for each one on the VIT-AP events portal.", "<a class=\"btn\" href=\"/events\">Add events</a>") + `<section class="wrap itin" id="itin"><ul class="xgrid" id="itlist"></ul>
     <div class="soonbox" id="itempty" hidden><b>Nothing saved yet</b><p>Tap the star on any event to keep it here.</p><a class="btn" href="/events">Browse events</a></div>
     <div class="btns" id="itact" hidden><button type="button" class="btn" data-itmail>Email this list to me</button><button type="button" class="btn ghost" data-itclear>Clear all</button></div></section>`;
@@ -1688,7 +1688,7 @@ var faqs = () => hero$1("FAQs", "Answers to what people ask before they come.", 
 ].map(([g, ix]) => `<h2>${g}</h2><div>${ix.filter((i) => FAQ[i]).map((i) => `<details><summary><i>${String(i + 1).padStart(2, "0")}</i>${FAQ[i][0]}</summary><p>${FAQ[i][1]}</p></details>`).join("")}</div>`).join("")}
   <p class="note">Still stuck? <a href="/contact">Write to the right desk</a> or mail <a href="mailto:${CONVENOR_MAIL}">${CONVENOR_MAIL}</a>.</p></section>`;
 var about = () => hero$1("About VITopia", "The annual festival of VIT-AP University, with sports, cultural performances and pro-shows on one campus.", "<a class=\"btn\" href=\"/events\">See the events</a><a class=\"btn ghost\" href=\"/editions\">Previous editions</a>") + `<section class="wrap abt"><div>${head$1("What is VITopia?")}${ABOUT.map((p) => `<p>${p}</p>`).join("")}
-    <div class="pn"><div><b>Prime events</b><span>The headline competitions: ${COUNTS.sports[0]}${COUNTS.sports[1]} sports events and ${COUNTS.stage[0]} stage events.</span></div><div><b>VITopia Carnival</b><span>The informal ones around them, listed once confirmed.</span></div></div></div></section>
+    <div class="pn"><div><b>Sports and stage events</b><span>The headline competitions: ${COUNTS.sports[0]}${COUNTS.sports[1]} sports events and ${COUNTS.stage[0]} stage events.</span></div><div><b>VITopia Carnival</b><span>The informal ones around them, listed once confirmed.</span></div></div></div></section>
   <section class="wrap">${head$1("VIT-AP University")}<div class="abt2"><p>${UNI.about}</p><p>VIT-AP was established in 2017 in Amaravati, near Vijayawada in Andhra Pradesh. Its students run VITopia with faculty coordinators from across the schools.</p><div class="btns">${out$1(UNI.site, "Visit the university website")}<a class="btn ghost" href="/campus">Walk the campus in 3D</a></div></div></section>
   <section class="wrap">${head$1("Previous editions")}${editions("aed")}</section>`;
 var travel = () => hero$1("Getting here", "VIT-AP University is in Amaravati, near Vijayawada in Andhra Pradesh.", `${out$1(LINKS.map, "Open in Google Maps")}<a class="btn ghost" href="/accommodation">Where to stay</a>`) + `<section class="wrap">${head$1("Ways in")}<ul class="ways">${TRAVEL.map(([t, x], i) => `<li data-rise style="--i:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${[
@@ -1806,11 +1806,61 @@ var zoneBig = () => [
 }).join("");
 var zoneHero = (key, extra = "") => `<section class="hero zhero"><div class="htext"><h1>${Z[key].name}</h1><p>${Z[key].lead}</p>${extra}</div></section>`;
 var keydates = () => !KEYDATES ? "" : `<section class="wrap keydates" aria-label="Festival dates">${KEYDATES.map((k) => `<a class="kd ${k.kind}" href="${k.go}" data-rise>${k.pose}<span class="kt">${k.title}</span><b>${k.days}<i>${k.month}</i></b><span class="ks">${k.says}</span></a>`).join("")}</section>`;
+var PAST = [
+	[
+		"Darshan Raval",
+		0,
+		17.75,
+		10
+	],
+	[
+		"Hesham Abdul Wahab",
+		17.75,
+		26.9,
+		22
+	],
+	[
+		"Armaan Malik",
+		26.9,
+		41.1,
+		35
+	],
+	[
+		"Karthik",
+		41.1,
+		58.25,
+		50.1
+	],
+	[
+		"Thaman SS",
+		58.25,
+		73.75,
+		64.8
+	],
+	[
+		"Jonita Gandhi",
+		73.75,
+		84,
+		77.4
+	],
+	[
+		"Devi Sri Prasad",
+		84,
+		100,
+		89.4
+	]
+];
+var sheet = (n, more = "") => `<picture><source type="image/avif" media="(max-width: 760px)" srcset="${n}_m.avif"><source type="image/avif" srcset="${n}.avif"><img src="${n}.webp" alt="" width="1400" height="540" decoding="async"${more}></picture>`;
+var title = () => `<section class="wordmark" aria-label="Artists who have performed at VITOPIA"><div class="wm">
+  <div class="wword">${sheet("/art/word1")}</div>${PAST.map(([, a, b], i) => `<div class="wman" style="--a:${a}%;--b:${(100 - b).toFixed(2)}%;--m:${((a + b) / 2).toFixed(1)}%;--i:${i}">${sheet("/art/cast1")}</div>`).join("")}
+  <ul>${PAST.map(([n, , , m]) => `<li style="--m:${m}%">${n.split(" ").join("<br>").replace("Thaman<br>", "Thaman ").replace("Devi<br>", "Devi ")}</li>`).join("")}</ul></div>
+  <p>Artists who have performed at VITOPIA</p></section>`;
 var home = () => `
 <section class="hero home" id="hero">
   <h1 class="skytitle" aria-level="2">VITopia 27, the annual festival of VIT-AP University, Amaravati</h1>
   <p class="skysay" id="countdown" data-count="short" role="timer">--D : --H : --M</p>
 </section>
+${title()}
 ${keydates()}
 <section class="wrap about" id="about" aria-labelledby="abouth">${head("<span id=\"abouth\">About VITopia</span>")}
   <div class="agrid"><div>${ABOUT.map((p) => `<p>${p}</p>`).join("")}<div class="btns"><a class="btn" href="/events">See the events</a><a class="btn ghost" href="#legacy">The VITopia story</a></div></div>
