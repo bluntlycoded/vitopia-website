@@ -162,12 +162,12 @@ test("the top bar has its seven links in order, the guest page is gone, and the 
 test("every page starts its title at one height, and the footer keeps the page's edges", async ({ page }) => {
   await quietIntro(page); await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [width, height] of [[1366, 768], [820, 1180], [2560, 1440]] as const) {
-    await page.setViewportSize({ width, height }); const tops = new Set<number>();
-    for (const p of ["/sports", "/registration", "/pro-shows", "/artists", "/editions/2025", "/team"]) {
+    await page.setViewportSize({ width, height }); const tops = new Set<number>(), openings = new Set<number>(); // the pages that open with a scene of their own (Opening.tsx) carry a title picture, a little higher, all at one height too
+    for (const p of ["/sports", "/registration", "/pro-shows", "/culturals", "/artists", "/editions/2025", "/team"]) {
       await page.goto(`/preview/maya${p}`); const at = await page.evaluate(() => { const inner = (s: string) => { const e = document.querySelector(s)!, c = getComputedStyle(e); return Math.round(e.getBoundingClientRect().left + parseFloat(c.paddingLeft)); }; return { top: Math.round(document.querySelector("main h1")!.getBoundingClientRect().top), page: inner("main .page"), foot: inner(".my-foot-in") }; });
-      tops.add(at.top); expect(at.foot, `${p} at ${width}`).toBe(at.page);
+      (["/sports", "/pro-shows", "/culturals"].includes(p) ? openings : tops).add(at.top); expect(at.foot, `${p} at ${width}`).toBe(at.page);
     }
-    expect([...tops], `titles at ${width}`).toHaveLength(1);
+    expect([...tops], `titles at ${width}`).toHaveLength(1); expect([...openings], `openings at ${width}`).toHaveLength(1);
   }
 });
 test("a number stays on the same line as its unit", async ({ page }) => {

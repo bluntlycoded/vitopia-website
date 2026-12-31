@@ -115,7 +115,7 @@ test("the song is a circle while the page moves, and a pill only where it covers
   for (const y of [330, 500, 700, 1000, 1300, 1700, 2100, 2500, 3000, 3500, 4000, 1e6, 0]) {
     const moved = await page.evaluate((to) => { const was = scrollY; scrollTo({ top: to, behavior: "instant" }); return scrollY !== was; }, y); if (moved) await expect.poll(async () => (await song.boundingBox())!.width).toBeLessThan(60); // already at the end of a short page nothing moves, and the pill, clear of the last line there, stays
     await page.waitForTimeout(process.env.CI ? 2500 : 900); const box = (await song.boundingBox())!, wide = box.width > 60; seen.add(wide ? "pill" : "circle"); if (!wide) { expect(Math.round(box.width)).toBe(Math.round(box.height)); continue; }
-    expect(await page.evaluate((b) => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), hit: string[] = []; while (w.nextNode()) { if (!w.currentNode.nodeValue!.trim() || w.currentNode.parentElement!.closest(".sr-only, .vx-song, .my-dock")) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); if ([...r.getClientRects()].some((c) => c.left < b.x + b.width && c.right > b.x && c.top < b.y + b.height && c.bottom > b.y)) hit.push(w.currentNode.nodeValue!); } return hit; }, box), `at ${y}`).toEqual([]);
+    expect(await page.evaluate((b) => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), hit: string[] = []; while (w.nextNode()) { if (!w.currentNode.nodeValue!.trim() || w.currentNode.parentElement!.closest(".sr-only, .vx-song, .my-dock") || getComputedStyle(w.currentNode.parentElement!).visibility === "hidden" /* the sports photographs behind the visitor */) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); if ([...r.getClientRects()].some((c) => c.left < b.x + b.width && c.right > b.x && c.top < b.y + b.height && c.bottom > b.y)) hit.push(w.currentNode.nodeValue!); } return hit; }, box), `at ${y}`).toEqual([]);
   }
   expect(seen).toContain("circle");
   // the lists fill a phone from edge to edge, so the pill has its room on the home page's first screen
@@ -439,7 +439,7 @@ test("the words under the photographs stand out: a title and its date in light l
 test("the 2026 photographs load on the gallery, the pro shows and the culturals", async ({ page }) => {
   await quietIntro(page);
   for (const path of ["/gallery", "/pro-shows", "/culturals"]) {
-    await page.goto(path); const pics = page.locator('img[src*="/art/past26/"]'); expect(await pics.count(), path).toBeGreaterThan(7);
+    await page.goto(path); const pics = page.locator('img[src*="/art/past26/"]:not(.opening img)'); /* the opening's own pictures are described together, by the scene */ expect(await pics.count(), path).toBeGreaterThan(7);
     await pics.first().evaluate((i) => i.scrollIntoView({ block: "center" })); /* the gallery's photographs never stand still, which scrollIntoViewIfNeeded waits for */ await expect.poll(() => pics.first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300); expect((await pics.first().getAttribute("alt"))!.length).toBeGreaterThan(10);
   }
 });
