@@ -146,3 +146,20 @@ html.vx-walking { overflow: hidden; } html.vx-walking body > :not(:has(.vx-campu
 @media (max-height: 520px) and (orientation: landscape) { .vd[open] { flex-direction: row; } }
 /* phones: the map is taller by what the rows of places need (VxCampus in Home.tsx) */
 @media (max-width: 680px) { html:not(.vx-walking) .vx-campus iframe { height: calc(clamp(250px, 100svh - 415px, 760px) + 150px); } }
+/* ---------- the side menus away from the top of a page: the dial flattens into a straight line and its dots grow into icons; pointed at, or reached with the keyboard, the dial and its words are back.
+   The curve is an ellipse whose width goes to nothing while the dots go to the same line, so they stay on it all the way. A screen without a pointer keeps the dial. */
+.my-orbit i { display: grid; place-items: center; } .my-orbit i svg { width: 25px; height: 25px; flex: none; opacity: 0; scale: .3; color: var(--primary); }
+.my-orbit i .f { fill: var(--primary); opacity: .22; } .my-orbit i .l { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .my-orbit i .f.l { fill: color-mix(in srgb, var(--primary) 22%, transparent); opacity: 1; } .my-orbit i .g { fill: var(--accent, #68e6da); } .my-orbit i .k { fill: none; stroke: var(--bg); stroke-width: 1.2; }
+@media (min-width: 1180px) and (hover: hover) {
+  .my-orbit { --go: .5s cubic-bezier(.3, .8, .25, 1); } .my-orbit::after { content: ""; position: absolute; z-index: -1; left: 8px; top: 3%; width: 52px; height: 94%; background: linear-gradient(transparent, var(--primary) 8% 92%, transparent) 50% 0 / 2px 100% no-repeat; opacity: 0; transition: opacity .25s; } .my-orbit-r::after { left: auto; right: 8px; top: 20%; height: 60%; }
+  .my-orbit::before { transition: width var(--go), left var(--go), right var(--go), opacity .3s; } .my-orbit a { transition: left var(--go), right var(--go), color .2s; } .my-orbit i { transition: width var(--go), height var(--go), margin var(--go), background .2s, scale .2s, outline-color .2s; } .my-orbit i svg { transition: opacity .25s, scale var(--go); } .my-orbit span { transition: opacity .25s, translate .3s; }
+  html[data-vx-line] .my-orbit:not(:hover, :has(:focus-visible)) {
+    &::before { width: 4px; right: calc(100% - 36px); opacity: 0; transition-delay: 0s, 0s, 0s, .3s; } &::after { opacity: .85; pointer-events: auto; transition-delay: .25s; }
+    & a { left: 34px !important; pointer-events: none; } & i { width: 42px; height: 42px; margin: -12px; pointer-events: auto; background: var(--bg); } & i svg { opacity: 1; scale: 1; } & span { opacity: 0; translate: -14px 0; pointer-events: none; }
+    & a[aria-current] i { background: var(--primary); outline-color: transparent; } & a[aria-current] i svg { color: var(--bg); } & a[aria-current] i .g { fill: var(--bg); } & a[aria-current] i .f.l { fill: color-mix(in srgb, var(--bg) 25%, transparent); } & a[aria-current] i .f { fill: var(--bg); } & a[aria-current] i .k { stroke: var(--primary); }
+  }
+  html[data-vx-line] .my-orbit-r:not(:hover, :has(:focus-visible)) { &::before { right: auto; left: calc(100% - 36px); } & a { left: auto !important; right: 34px; } & span { translate: 14px 0; } }
+  /* once open it stays open while the pointer is anywhere over it, also between two words */
+  html[data-vx-line] .my-orbit:hover { pointer-events: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .my-orbit, .my-orbit::before, .my-orbit::after, .my-orbit :is(a, i, svg, span) { transition: none !important; } }

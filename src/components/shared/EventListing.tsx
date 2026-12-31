@@ -8,11 +8,11 @@ import { SiteLink } from "./SiteContext";
 
 /** The two halves of the culturals, each on its own address, with a way across at the top of both. */
 const HALVES: { grouping: Grouping; href: string; label: string; about: string }[] = [
-  { grouping: "cultural_prime", href: "/culturals", label: "Prime", about: "The headline competitions" },
+  { grouping: "cultural_prime", href: "/culturals", label: "Stage events", about: "The headline competitions" },
   { grouping: "cultural_non_prime", href: "/non-prime", label: "VITopia Carnival", about: "The informal events around them" },
 ];
 
-export async function EventListing({ params, grouping, title, lead, rasa, note, extra, after }: { params: Record<string, string | string[] | undefined>; grouping: Grouping | null; title: string; lead?: ReactNode; rasa: Rasa; /** A line everyone should read, straight above the events. */ note?: ReactNode; extra?: ReactNode; after?: ReactNode }) {
+export async function EventListing({ params, grouping, title, lead, rasa, note, extra, after, head }: { params: Record<string, string | string[] | undefined>; grouping: Grouping | null; title: string; lead?: ReactNode; rasa: Rasa; /** A line everyone should read, straight above the events. */ note?: ReactNode; extra?: ReactNode; after?: ReactNode; /** An opening of the page's own, with its h1, in place of the usual heading. */ head?: ReactNode }) {
   const site = await getSite();
   const { PageHead, EventGrid, Notice } = themeKit(site.theme);
   const all = programmeEvents(site);
@@ -24,11 +24,11 @@ export async function EventListing({ params, grouping, title, lead, rasa, note, 
   const old = inGroup.filter((e) => e.edition_id !== site.current?.id), from = [...new Set(old.map((e) => editionOf(site, e.edition_id)?.name))].join(" and ");
   const kinds = [...new Set(old.map((e) => (categoryOf(site, e).grouping === "sports" ? "sports" : "cultural")))].join(" and ");
   const events = filterEvents(all, site.categories, grouping, { q: asked.q, category: known(asked.category, cats.map((c) => c.value)), division: known(asked.division, ["men", "women"]), type: known(asked.type, ["solo", "team"]) });
-  const halves = HALVES.some((h) => h.grouping === grouping), name = halves ? `${HALVES.find((h) => h.grouping === grouping)!.label} events` : title;
+  const halves = HALVES.some((h) => h.grouping === grouping), name = halves ? HALVES.find((h) => h.grouping === grouping)!.label.replace(/( events)?$/, " events") : title;
   return <>
-    <PageHead site={site} title={title} lead={lead} rasa={rasa} />
+    {head ?? <PageHead site={site} title={title} lead={lead} rasa={rasa} />}
     <div className="page">{extra}
-      {halves && <nav className="halves" aria-label="Prime events and the VITopia Carnival">{HALVES.map((h) => { const n = filterEvents(all, site.categories, h.grouping, {}).length;
+      {halves && <nav className="halves" aria-label="Stage events and the VITopia Carnival">{HALVES.map((h) => { const n = filterEvents(all, site.categories, h.grouping, {}).length;
         return <SiteLink key={h.href} href={h.href} aria-current={h.grouping === grouping ? "page" : undefined}><b>{h.label}</b><span>{h.about}</span><small>{n ? `${n} ${n === 1 ? "event" : "events"}` : "Will be announced soon"}</small></SiteLink>; })}</nav>}
       {note && <div className="listing-note">{note}</div>}
       {old.length > 0 && <p className="archive-note">{old.length === inGroup.length ? `These are the ${from} events.` : `The ${kinds} events here are from ${from}.`} The {site.current?.name} events will be listed here once they are confirmed.</p>}

@@ -78,8 +78,8 @@ export const vasuMore = () => `<section class="wrap vjoin">${head('Bring your st
   <div class="vfacts">${[['Day 2', 'Sat 20 Feb, 09:00 (provisional)'], ['Main avenue', 'From the gate to the Central Block'], ['Every state', 'One contingent each, all welcome']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div></section>`;
 
 // ---------- new pages
-const events = () => hero('All events', `${ALL.length} prime events across sports and culturals. Search, filter and save the ones you want to play.`, '<a class="btn" href="#explore">Browse events</a><a class="btn ghost" href="/itinerary">My itinerary</a>')
-  + explorer('all') + `<section class="wrap nonprime">${head('VITopia Carnival')}<div class="soonbox"><b>Not announced yet</b><p>Prime events are the headline competitions above. The VITopia Carnival holds the informal ones around them; they will be listed here once confirmed.</p></div></section>`;
+const events = () => hero('All events', `${ALL.length} events across sports and culturals. Search, filter and save the ones you want to play.`, '<a class="btn" href="#explore">Browse events</a><a class="btn ghost" href="/itinerary">My itinerary</a>')
+  + explorer('all') + `<section class="wrap nonprime">${head('VITopia Carnival')}<div class="soonbox"><b>Not announced yet</b><p>Stage events are the headline cultural competitions. The VITopia Carnival holds the informal ones around them; they will be listed here once confirmed.</p></div></section>`;
 
 const itinerary = () => hero('My itinerary', 'The events you saved on this device. Register for each one on the VIT-AP events portal.', '<a class="btn" href="/events">Add events</a>')
   + `<section class="wrap itin" id="itin"><ul class="xgrid" id="itlist"></ul>
@@ -110,7 +110,7 @@ const faqs = () => hero('FAQs', 'Answers to what people ask before they come.', 
 
 const about = () => hero('About VITopia', 'The annual festival of VIT-AP University, with sports, cultural performances and pro-shows on one campus.', '<a class="btn" href="/events">See the events</a><a class="btn ghost" href="/editions">Previous editions</a>')
   + `<section class="wrap abt"><div>${head('What is VITopia?')}${D.ABOUT.map(p => `<p>${p}</p>`).join('')}
-    <div class="pn"><div><b>Prime events</b><span>The headline competitions: ${D.COUNTS.sports[0]}${D.COUNTS.sports[1]} sports events and ${D.COUNTS.stage[0]} stage events.</span></div><div><b>VITopia Carnival</b><span>The informal ones around them, listed once confirmed.</span></div></div></div></section>
+    <div class="pn"><div><b>Sports and stage events</b><span>The headline competitions: ${D.COUNTS.sports[0]}${D.COUNTS.sports[1]} sports events and ${D.COUNTS.stage[0]} stage events.</span></div><div><b>VITopia Carnival</b><span>The informal ones around them, listed once confirmed.</span></div></div></div></section>
   <section class="wrap">${head('VIT-AP University')}<div class="abt2"><p>${D.UNI.about}</p><p>VIT-AP was established in 2017 in Amaravati, near Vijayawada in Andhra Pradesh. Its students run VITopia with faculty coordinators from across the schools.</p><div class="btns">${out(D.UNI.site, 'Visit the university website')}<a class="btn ghost" href="/campus">Walk the campus in 3D</a></div></div></section>
   <section class="wrap">${head('Previous editions')}${editions('aed')}</section>`;
 

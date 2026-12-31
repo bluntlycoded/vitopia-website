@@ -10,6 +10,10 @@ export const ShowsIcon = () => <S><path className="f" d="M2 3l8 20H2ZM26 3l-8 20
 export const ScheduleIcon = () => <S><path className="f l" d="M4 7.500h20v14a2.5 2.5 0 0 1-2.5 2.500h-15A2.5 2.5 0 0 1 4 21.500Z" /><path className="l" d="M9 4v5M19 4v5" /><path className="g" d="m14 10.8 1.2 2.3 2.5-.8-.8 2.5 2.3 1.2-2.3 1.2.8 2.5-2.5-.8-1.2 2.3-1.2-2.3-2.5.8.8-2.500L8.8 16l2.3-1.2-.8-2.5 2.5.8Z" /></S>;
 /** The pass: a ticket with a star. */
 export const RegisterIcon = () => <S><path className="f l" d="m3.2 11.5 16-6.2 1.3 3.300a2.6 2.6 0 0 0 1.9 4.900l1.3 3.3-16 6.2-1.3-3.300a2.6 2.6 0 0 0-1.9-4.900Z" /><path className="g" d="m13.5 9.9 1.4 2.5 2.9.4-2 2.1.5 2.9-2.7-1.3-2.6 1.4.4-2.9-2.1-2 2.9-.5Z" /></S>;
+/** A photograph in its frame: a hill and the sun. */
+export const GalleryIcon = () => <S><path className="f l" d="M3.500 5.500h21v17h-21Z" /><path className="l" d="m4 20 6-7 4.500 5 3-3 6.500 6" /><circle className="g" cx="18.500" cy="10.500" r="2.600" /></S>;
+/** An open book with a star over it: the story of the festival. */
+export const AboutIcon = () => <S><path className="f l" d="M14 11.500C11 9 7 8.500 3 9v13.500c4-.5 8 0 11 2.500 3-2.500 7-3 11-2.500V9c-4-.5-8 0-11 2.500Z" /><path className="l" d="M14 11.500V25" /><path className="g" d="m14 1.800 1.200 2.400 2.600.4-1.900 1.900.5 2.600-2.400-1.200-2.400 1.200.5-2.600-1.900-1.900 2.600-.4Z" /></S>;
 /** The menu: two lines and the site's gem between them. */
 export const MenuIcon = () => <svg className="di" viewBox="0 0 28 28" width="28" height="28" aria-hidden><path className="l" d="M4 7h20M4 21h20" /><path className="g" d="M8 11h12l3 3-3 3H8l-3-3Z" /></svg>;
 /** Home: the campus gate under its banner. */

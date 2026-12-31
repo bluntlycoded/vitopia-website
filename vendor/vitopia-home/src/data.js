@@ -183,7 +183,7 @@ export let FAQ = [
   ['Is the pass I make on this site my ticket?', 'No. It is a keepsake to share. Entry is by your registration on the events portal.'],
   ['Where do outstation participants stay?', 'In the campus hostels: ₹400 a day for a non-AC room or ₹500 a day for an AC room. See the Accommodation page.'],
   ['Can I pay on this website?', 'No. Registration and payment happen only on the official VIT-AP events portal. This site never takes payments and never asks for your university login.'],
-  ['What is the difference between prime events and the VITopia Carnival?', 'Prime events are the headline competitions listed on the Sports Arena and Dance &amp; Stage pages. The VITopia Carnival holds the informal ones around them; they are listed once confirmed.'],
+  ['What is the difference between stage events and the VITopia Carnival?', 'Stage events are the headline cultural competitions. The VITopia Carnival holds the informal ones around them; they are listed once confirmed.'],
   ['How do I reach the campus?', 'Fly to Vijayawada (VGA) or take the train to Vijayawada Junction (BZA), then continue by road to Amaravati. See “Getting here” on the Accommodation page.'],
 ];
 

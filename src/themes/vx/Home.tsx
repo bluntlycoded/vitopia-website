@@ -132,7 +132,7 @@ main#page .agrid p{text-align:start;hyphens:manual}main#page .about .agrid{align
 @media (min-width:861px) and (min-aspect-ratio:1.15){:root{--hero:100svh}}
 @media (min-width:861px) and (max-width:1179px) and (min-aspect-ratio:1.15){:root{--hero:calc(100svh - 96px)}}
 /* upright tablets: the first screen ends above the bar at the bottom */
-@media (min-width:761px) and (max-aspect-ratio:1.15){:root{--hero:calc(100svh - 96px)}}
+@media (min-width:761px) and (max-aspect-ratio:1.15){:root{--hero:calc(100svh - 96px)}html[data-view=home]{--cut:30vw;--hero:calc(100svh - 96px)}html[data-view=home] .scene{height:calc(var(--hero) + var(--cut));clip-path:inset(0 0 var(--cut))}html[data-view=home] .scene::after{bottom:var(--cut)}}
 /* the hero painting melts into the sky below it instead of ending on a hard edge */
 .hero.home{-webkit-mask-image:linear-gradient(#000 96%,transparent);mask-image:linear-gradient(#000 96%,transparent)}
 #song,.siderail,.socials,.mcta{display:none!important}
@@ -141,7 +141,7 @@ main#page .agrid p{text-align:start;hyphens:manual}main#page .about .agrid{align
 .marquee.loop span{opacity:.78}
 @media (max-width:1179px){.totop{right:12px!important;bottom:calc(max(.75rem,env(safe-area-inset-bottom)) + 70px)!important}}
 /* phones: the map and the countdown end above the song card, which used to lie over "Open in 3D" */
-@media (max-width:760px) and (orientation:portrait){:root,html.nb{--dock:calc(132px + env(safe-area-inset-bottom))}html[data-view=home]{--hero:max(400px,calc(100svh - var(--sy) - 56px - env(safe-area-inset-bottom)))}}
+@media (max-width:760px) and (orientation:portrait){:root,html.nb{--dock:calc(132px + env(safe-area-inset-bottom))}html[data-view=home]{--cut:42vw;--hero:max(330px,calc(100svh - var(--sy) - 56px - env(safe-area-inset-bottom)))}html[data-view=home] .scene{height:calc(var(--hero) + var(--cut));clip-path:inset(0 0 var(--cut))}html[data-view=home] .scene::after{bottom:var(--cut)}}
 /* phones: the open menu ends above the song card and the bottom bar, so its last line can be read and pressed */
 @media (max-width:1179px){.nav nav{max-height:calc(100svh - 90px - 138px)!important;overflow-y:auto!important;padding-block:6px!important;justify-content:flex-start!important}.nav nav>*{flex:none!important}.nav nav>*{min-height:44px!important;padding-block:0!important;display:flex!important;align-items:center}}
 /* phones: plain left-set text (justified lines leave holes between the words), a fuller countdown card, buttons big enough for a thumb */

@@ -728,6 +728,18 @@ html.light .touch.touch * { text-shadow: none !important; }
 /* the way out of the walk while it is still loading: walk.css, with the look of its own button, comes only with the walk */
 .campus > .wquit { position: absolute; z-index: 70; top: clamp(10px, 2.4vmin, 22px); right: clamp(10px, 2.4vmin, 22px); min-height: 46px; padding: 0 16px; border: 2px solid #101720; border-radius: 23px; background: #ffb43c; color: #101720; font-weight: 700; } .campus > .wquit:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
+/* VITOPIA with the artists of past years, laid across the foot of the opening picture: the faces on the picture, the names on the page */
+main > section.wordmark { position: relative; z-index: 3; padding: 0 !important; max-width: none; pointer-events: none; container-type: inline-size; text-align: center; color: #f8e7c4; }
+.wm { position: relative; width: min(78cqw, 1240px); aspect-ratio: 1400 / 540; margin: 0 auto; margin-top: clamp(48px, 6cqw, 100px); container-type: inline-size; } .wm > div, .wm picture, .wm img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wman { clip-path: inset(-8% var(--b) 0 var(--a)); transform-origin: var(--m) 82%; transition: transform .5s var(--ease), filter .5s var(--ease); }
+.wm ul { list-style: none; margin: 0; padding: 0; } .wm li { position: absolute; left: var(--m); top: 97%; translate: -50% 0; font-weight: 800; font-size: max(10.5px, 1.95cqw); line-height: 1.1; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+main .wordmark > p { max-width: none; text-align: center; hyphens: none; margin: clamp(58px, 7cqw, 104px) 0 0; font-size: clamp(1rem, 1.5cqw, 1.3rem); }
+@media (max-width: 760px) { .wm { width: 99cqw; margin-top: 30px; } .wm li { font-size: clamp(8.6px, 2.62cqw, 14px); letter-spacing: 0; } main .wordmark > p { margin-top: 56px; } }
+@media (min-width: 1180px) { .wm { width: min(68cqw, 1240px); } }
+@media (hover: hover) { .wman { pointer-events: auto; } .wman:hover { transform: scale(1.045); filter: brightness(1.08); } }
+@media (prefers-reduced-motion: no-preference) { .wword { animation: wword .8s var(--ease) both; } .wman { animation: wman .7s var(--ease) both; animation-delay: calc(.35s + var(--i) * .09s); } @keyframes wword { from { opacity: 0; translate: 0 26px; } } @keyframes wman { from { opacity: 0; translate: 0 22px; } } }
+@media (prefers-reduced-motion: reduce) { .wman { transition: none; } }
+
 /* the days of the sports and of the festival, side by side under the opening picture: open type on the night sky, a line of lights between them */
 .keydates { display: grid; grid-template-columns: 1fr 1fr; padding-block: clamp(40px, 6vw, 84px) clamp(10px, 2vw, 30px); }
 .kd { --kc: #68e6da; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: clamp(14px, 2vw, 32px); padding: 6px clamp(14px, 1.8vw, 30px); color: var(--cream); text-decoration: none; }

@@ -36,11 +36,21 @@ const zoneHero = (key, extra = '') => `<section class="hero zhero"><div class="h
 // when the sports are and when the festival is, straight under the opening picture
 const keydates = () => !D.KEYDATES ? '' : `<section class="wrap keydates" aria-label="Festival dates">${D.KEYDATES.map(k => `<a class="kd ${k.kind}" href="${k.go}" data-rise>${k.pose}<span class="kt">${k.title}</span><b>${k.days}<i>${k.month}</i></b><span class="ks">${k.says}</span></a>`).join('')}</section>`;
 
+// VITOPIA with the artists of past years: a title laid across the foot of the opening picture, half on it and half on the page below.
+// The letters and the artists are two sheets that lie exactly over each other (scripts/sign-pictures.mjs); each artist is a slice of theirs, so that they can come forward alone.
+const PAST = [['Darshan Raval', 0, 17.7, 10], ['Hesham Abdul Wahab', 17.7, 27.1, 22], ['Armaan Malik', 27.1, 41, 35], ['Karthik', 41, 57.75, 50.1], ['Thaman SS', 57.75, 74, 64.8], ['Jonita Gandhi', 74, 82.4, 77.4], ['Devi Sri Prasad', 82.4, 100, 89.4]];
+const sheet = (n, more = '') => `<picture><source type="image/avif" media="(max-width: 760px)" srcset="/art/${n}_m.avif"><source type="image/avif" srcset="/art/${n}.avif"><img src="/art/${n}.webp" alt="" width="1400" height="540" decoding="async"${more}></picture>`;
+const title = () => `<section class="wordmark" aria-label="Artists who have performed at VITOPIA"><div class="wm">
+  <div class="wword">${sheet('word1')}</div>${PAST.map(([, a, b], i) => `<div class="wman" style="--a:${a}%;--b:${(100 - b).toFixed(2)}%;--m:${((a + b) / 2).toFixed(1)}%;--i:${i}">${sheet('cast1')}</div>`).join('')}
+  <ul>${PAST.map(([n, , , m]) => `<li style="--m:${m}%">${n.split(' ').join('<br>').replace('Thaman<br>', 'Thaman ').replace('Devi<br>', 'Devi ')}</li>`).join('')}</ul></div>
+  <p>Artists who have performed at VITOPIA</p></section>`;
+
 const home = () => `
 <section class="hero home" id="hero">
   <h1 class="skytitle" aria-level="2">VITopia 27, the annual festival of VIT-AP University, Amaravati</h1>
   <p class="skysay" id="countdown" data-count="short" role="timer">--D : --H : --M</p>
 </section>
+${title()}
 ${keydates()}
 <section class="wrap about" id="about" aria-labelledby="abouth">${head('<span id="abouth">About VITopia</span>')}
   <div class="agrid"><div>${D.ABOUT.map(p => `<p>${p}</p>`).join('')}<div class="btns"><a class="btn" href="/events">See the events</a><a class="btn ghost" href="#legacy">The VITopia story</a></div></div>

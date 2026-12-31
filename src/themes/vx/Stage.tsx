@@ -124,9 +124,9 @@ function pullable(w: Window) {
   w.addEventListener("touchstart", start, { passive: true }); w.addEventListener("touchmove", move, { passive: true }); w.addEventListener("touchend", end); w.addEventListener("touchcancel", end);
   return () => { end(); w.removeEventListener("touchstart", start); w.removeEventListener("touchmove", move); w.removeEventListener("touchend", end); w.removeEventListener("touchcancel", end); };
 }
-/** Going down a page the song card folds to its moving bars; going up, or at the top, its button is there again (wider screens; phones: room). */
+/** Away from the top of a page the side menus are flat lines of icons (data-vx-line, stage.css). Going down a page the song card folds to its moving bars; going up, or at the top, its button is there again (wider screens; phones: room). */
 let lastY = 0;
-const fold = (y: number) => { room(true); if (Math.abs(y - lastY) < 14 && y > 160) return; document.documentElement.toggleAttribute("data-vx-small", y > 160 && y > lastY); lastY = y; };
+const fold = (y: number) => { room(true); document.documentElement.toggleAttribute("data-vx-line", y > 160); if (Math.abs(y - lastY) < 14 && y > 160) return; document.documentElement.toggleAttribute("data-vx-small", y > 160 && y > lastY); lastY = y; };
 /** Marks <html> while the home page's painting fills the whole screen, so the sky hidden behind it can rest (themes/maya/Scene.tsx). The query is the one that makes the painting that tall in Home.tsx. */
 const heroMark = (on: boolean) => { document.documentElement.toggleAttribute("data-vx-hero", on && matchMedia("(min-width: 861px) and (min-aspect-ratio: 1.15)").matches); };
 /** The home page scrolls in its own frame: Maya's sky behind it follows that scroll, and the pointer, as on every other page. */

@@ -34,7 +34,7 @@ export const RESOURCES: Resource[] = [
   { key: "categories", table: "event_categories", area: "categories", title: "Event categories", one: "category", labelField: "name", order: "sort, name", blurb: "Groups such as Team sports or V-Step Up.",
     columns: [{ field: "name", label: "Category" }, { field: "grouping", label: "Section" }, vis],
     fields: [ { name: "name", label: "Name", type: "text", required: true, max: 80 }, slug("name"),
-      { name: "grouping", label: "Section", type: "select", initial: "cultural_prime", options: opts({ sports: "Sports", cultural_prime: "Cultural prime", cultural_non_prime: "VITopia Carnival", pro_show: "Pro shows" }) },
+      { name: "grouping", label: "Section", type: "select", initial: "cultural_prime", options: opts({ sports: "Sports", cultural_prime: "Stage events", cultural_non_prime: "VITopia Carnival", pro_show: "Pro shows" }) },
       { name: "rasa", label: "Emotion in the Navarasa theme", type: "select", initial: "shanta", options: opts({ shringara: "Shringara, love", hasya: "Hasya, joy", karuna: "Karuna, compassion", raudra: "Raudra, anger", veera: "Veera, courage", bhayanaka: "Bhayanaka, fear", bibhatsa: "Bibhatsa, disgust", adbhuta: "Adbhuta, wonder", shanta: "Shanta, peace" }) },
       { name: "description", label: "Description", type: "textarea", max: 300, wide: true }, status, sort ] },
   { key: "artists", table: "artists", area: "artists", title: "Artists", one: "artist", labelField: "name", order: "day_number nulls last, sort", view: "/artists#:slug",
@@ -101,7 +101,7 @@ export const resourceByTable = (t: string) => RESOURCES.find((r) => r.table === 
 /** Sports and Cultural are the same records as Events, shown one section at a time. */
 export const EVENT_VIEWS: Record<string, { title: string; groupings: string[]; blurb: string }> = {
   sports: { title: "Sports", groupings: ["sports"], blurb: "Team sports, racquet sports, track and field, power lifting, martial arts and yoga." },
-  cultural: { title: "Cultural", groupings: ["cultural_prime", "cultural_non_prime"], blurb: "Prime events and the VITopia Carnival." },
+  cultural: { title: "Cultural", groupings: ["cultural_prime", "cultural_non_prime"], blurb: "Stage events and the VITopia Carnival." },
 };
 export const REGISTRATION_FIELDS: Field[] = [
   { name: "status", label: "Status", type: "select", initial: "coming_soon", options: opts({ coming_soon: "Coming soon", scheduled: "Open between the dates below", open: "Open now", closed: "Closed", sold_out: "Sold out" }) },
