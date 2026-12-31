@@ -7,13 +7,13 @@ import { AppStart } from "@/components/admin/LiveBoard";
 import { Asks, Sidebar, ToastProvider, ViewOnly } from "@/components/admin/Chrome";
 import { waitingCount } from "@/lib/admin/approvals";
 import { requireStaff } from "@/lib/auth/session";
-import { asksFirst, canView, ROLE_LABELS, usesDashboard } from "@/lib/auth/permissions";
+import { asksFirst, canView, homeOf, ROLE_LABELS, usesDashboard } from "@/lib/auth/permissions";
 import { portalUrl } from "@/lib/portal";
 import { backend } from "@/lib/env";
 import { signOut } from "../actions";
 export default async function Panel({ children }: { children: ReactNode }) {
   const user = await requireStaff();
-  if (!usesDashboard(user.role)) redirect("/vitapadmins/no-access"); // coordinators work in the sports portal
+  if (!usesDashboard(user.role)) redirect(homeOf(user.role)); // coordinators work in the sports portal, a viewer has the live tracker
   const asks = asksFirst(user.role), waiting = canView(user.role, "approvals") ? await waitingCount(user.id) : 0;
   return <ToastProvider><AppStart /><a className="skip-adm" href="#content">Skip to content</a>
     <div className="shell"><aside><Link href="/vitapadmins" className="adm-logo"><Image src="/brand/vitopia-logo-2027.webp" alt="VITopia admin" width={194} height={76} preload /></Link><Sidebar role={user.role} portal={portalUrl()} waiting={waiting} /></aside>

@@ -22,8 +22,8 @@ describe("one against one", () => {
     for (let i = 0; i < 4000; i++) { const o = orderFor("s", `v${i}`, "tshirt", order); expect(new Set(o).size).toBe(4); first[o[0]!] = (first[o[0]!] ?? 0) + 1; }
     for (const n of Object.values(first)) expect(Math.abs(n - 1000)).toBeLessThan(150);
   });
-  it("puts how often a design was last one standing in the download", () => {
+  it("puts how many voters kept a design to the end in the download, before its points", () => {
     const row = { design_id: "a", number: 7, firsts: 2, seconds: 0, thirds: 0, points: 9, title: "T", reg_no: null }, csv = resultsCsv("R", [row], { voters: 2, staff: 0 }, new Date(0), true);
-    expect(csv).toContain("Points,Last one standing\r\n1,7,T,,9,2\r\n"); expect(csv).not.toContain("2nd choice");
+    expect(csv).toContain("Votes,Points\r\n1,7,T,,2,9\r\n"); expect(csv).not.toContain("2nd choice");
   });
 });

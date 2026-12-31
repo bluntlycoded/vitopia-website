@@ -1,7 +1,7 @@
 import "server-only";
 import { asUser, type Sql } from "@/lib/database/client";
 import { SQL } from "@/lib/database/query";
-import { can, canView, ROLE_LABELS, type Role } from "@/lib/auth/permissions";
+import { can, ROLE_LABELS, seesLive, type Role } from "@/lib/auth/permissions";
 import { siteStateNow } from "@/lib/content/site";
 import { formatIst } from "@/lib/time";
 import { capital, KIND, type Kind } from "@/lib/vote/kinds";
@@ -9,7 +9,7 @@ import { turnsSchema, type Turns } from "@/lib/vote/turns";
 
 /**
  * The live tracker (/vitapadmins/live, and the phone app that opens on it). Each part is there only for the roles that may open its page on the
- * dashboard, and every number is asked for in that person's own name, so the database refuses what is not theirs as well. Totals only: nothing in here says who voted, entered or visited.
+ * dashboard, and for a viewer (seesLive), and every number is asked for in that person's own name, so the database refuses what is not theirs as well. Totals only: nothing in here says who voted, entered or visited.
  */
 export interface LiveVote { kind: Kind; name: string; round: string; open: boolean; when: string; turn: string | null; /** Null when a Super Admin has not shared the results with this role. */ counts: { voters: number; students: number; staff: number; last: string | null; rows: { id: string; number: number; title: string; url: string | null; points: number; top: number }[] } | null }
 export interface Live {
@@ -55,7 +55,7 @@ async function votes(sql: Sql, now: number): Promise<LiveVote[]> {
 const TODAY = SQL`(now() at time zone 'Asia/Kolkata')::date`, sum = (r: { n: number }[]) => r.reduce((a, b) => a + b.n, 0);
 
 export async function liveFor(user: { id: string; role: Role }): Promise<Live> {
-  const now = Date.now(), { id, role } = user, boss = role === "super_admin", sees = (a: Parameters<typeof canView>[1]) => canView(role, a);
+  const now = Date.now(), { id, role } = user, boss = role === "super_admin", sees = (a: Parameters<typeof seesLive>[1]) => seesLive(role, a);
   const [state, all] = await Promise.all([sees("overview") ? siteStateNow() : null, asUser(id, async (sql) => {
     const week = sees("analytics") ? await sql<{ day: string; n: number }>(SQL`select to_char(g.d, 'YYYY-MM-DD') as day, coalesce((select sum(views) from public.page_views where day = g.d::date), 0)::int as n from generate_series(${TODAY} - 6, ${TODAY}, interval '1 day') g(d) order by 1`) : null;
     const entries = can(role, "entries") ? await sql<{ k: string; confirmed: number; waiting: number }>(SQL`select e.title as k, count(*) filter (where s.status = 'confirmed')::int as confirmed, count(*) filter (where s.status = 'submitted')::int as waiting from public.sport_entries s join public.events e on e.id = s.event_id where s.status in ('submitted','confirmed') group by 1`) : null;

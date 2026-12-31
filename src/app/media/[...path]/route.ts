@@ -26,8 +26,9 @@ async function find(name: string, pass: string | null): Promise<{ bucket: Bucket
   const mine = SQL`select bucket from public.media where path = $1`, [shown] = await asPublic((sql) => sql<{ bucket: Bucket }>(mine, [name]));
   if (shown) return { bucket: shown.bucket, cache: "public, max-age=3600, s-maxage=600" }; // short on the network, so that unpublishing takes hold
   const user = await getUser();
-  if (!canView(user?.role, "overview")) return null;
-  const [row] = await asUser(user!.id, (sql) => sql<{ bucket: Bucket }>(mine, [name]));
+  const look = user?.role === "viewer"; // they have the live tracker alone, which shows the designs in the vote
+  if (!look && !canView(user?.role, "overview")) return null;
+  const [row] = await asUser(user!.id, (sql) => sql<{ bucket: Bucket }>(look ? SQL`select bucket from public.media where path = $1 and id in (select front_id from public.shirt_designs)` : mine, [name]));
   return row ? { bucket: row.bucket, cache: "private, max-age=600" } : null;
 }
 export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {

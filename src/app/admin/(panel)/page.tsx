@@ -15,7 +15,7 @@ import { formatRange } from "@/lib/time";
 import { column, join, SQL, table } from "@/lib/database/query";
 export default async function Overview() {
   const user = await requireStaff();
-  if (!canView(user.role, "overview")) redirect("/vitapadmins/radio"); // a radio coordinator has that page and their requests
+  if (!canView(user.role, "overview")) redirect(user.role === "viewer" ? "/vitapadmins/live" : "/vitapadmins/radio"); // a radio coordinator has that page and their requests
   const waiting = user.role === "super_admin" ? await waitingCount(user.id) : 0;
   const state = await siteStateNow(), ed = await currentEdition(user.id);
   const n = (await asUser(user.id, (sql) => sql<Record<string, number>>(SQL`select ${join(["events", "artists", "schedules", "teams", "contacts", "sponsors", "merchandise"].map((t) => SQL`(select count(*)::int from ${table(t)} where edition_id = $1 and status = 'published') as ${column(t)}, (select count(*)::int from ${table(t)} where edition_id = $1 and status = 'draft') as ${column(`${t}_draft`)}`))},
@@ -33,7 +33,7 @@ export default async function Overview() {
     { area: "contacts", done: n.contacts! > 0, title: "Update the contacts", note: line("contacts", "contacts"), href: "/vitapadmins/contacts" },
     { area: "sponsors", done: n.sponsors! > 0, title: "Add the sponsors", note: line("sponsors", "sponsors"), href: "/vitapadmins/sponsors" },
     { area: "merchandise", done: n.merchandise! > 0, title: "Release the merchandise", note: line("merchandise", "items"), href: "/vitapadmins/merchandise" } ] : [];
-  return <><Head title={`Hello, ${user.name.split(" ")[0]}`}>{user.role === "viewer" && <p>You can look at every page here, but not change anything.</p>}</Head>
+  return <><Head title={`Hello, ${user.name.split(" ")[0]}`} />
     {waiting > 0 && <p className="note">{waiting === 1 ? "1 change is" : `${waiting} changes are`} waiting for your approval. <Link href="/vitapadmins/approvals">Go through {waiting === 1 ? "it" : "them"}</Link></p>}
     {user.role === "super_admin" ? <section className="card row between"><p>{state.closed ? <>The website is <b>under maintenance</b>. Visitors see only “{ed?.name ?? "VITopia"} is coming soon”.</> : <>The website is <b>open to visitors</b>.</>}</p>
       <ActionButton className={state.closed ? "main" : ""} run={closeWebsite.bind(null, !state.closed)} confirm={state.closed ? { title: "Open the website again?", body: "Visitors see the whole website again.", yes: "Open the website" } : { title: "Put the website under maintenance?", body: "Every page is replaced by the coming soon screen for all visitors, until you open the website again here. This dashboard, the merch voting page and the sports portal stay as they are.", yes: "Start maintenance" }}>{state.closed ? "Open the website" : "Start maintenance"}</ActionButton></section>

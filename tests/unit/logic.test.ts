@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { slugify, schemaFor, registrationSchema, emptyValues } from "@/lib/admin/schema";
 import { RESOURCES, REGISTRATION_FIELDS, resource } from "@/lib/admin/resources";
 import { resultsCsv } from "@/lib/vote/csv";
-import { AREAS, asksFirst, can, canView, ROLES, usesDashboard } from "@/lib/auth/permissions";
+import { AREAS, asksFirst, can, canView, homeOf, ROLES, seesLive, usesDashboard } from "@/lib/auth/permissions";
 import { eventsOnShow, filterEvents, groupByDay, nowAndNext, readFilters, slotTime } from "@/lib/content/queries";
 import { resolveRegistration, type RegistrationRow } from "@/lib/registration";
 import { contrast, defaultThemeConfig, readThemeConfig, resolveColors, themeTokens } from "@/lib/theme/config";
@@ -96,9 +96,9 @@ describe("roles", () => {
     for (const [a, who] of Object.entries(AREAS)) expect(can("admin", a as keyof typeof AREAS), a).toBe(who.length > 0);
     expect(ROLES.filter(asksFirst)).toEqual(["admin", "event_admin", "media_admin", "content_admin", "coordinator", "radio_coordinator"]);
   });
-  it("lets a viewer open every page but the players' entries, and change none", () => {
-    for (const a of Object.keys(AREAS) as (keyof typeof AREAS)[]) { expect(can("viewer", a), a).toBe(false); expect(canView("viewer", a), a).toBe(a !== "entries" && a !== "approvals"); for (const r of ROLES) if (r !== "viewer") expect(canView(r, a), `${r} ${a}`).toBe(can(r, a)); }
-    expect(ROLES.filter(usesDashboard)).toEqual(["super_admin", "admin", "event_admin", "media_admin", "content_admin", "viewer", "radio_coordinator"]);
+  it("gives a viewer the live tracker alone, without the players' entries", () => {
+    for (const a of Object.keys(AREAS) as (keyof typeof AREAS)[]) { expect(can("viewer", a), a).toBe(false); expect(canView("viewer", a), a).toBe(false); expect(seesLive("viewer", a), a).toBe(a !== "entries" && a !== "approvals"); for (const r of ROLES) { expect(canView(r, a), `${r} ${a}`).toBe(can(r, a)); if (r !== "viewer") expect(seesLive(r, a), `${r} ${a}`).toBe(can(r, a)); } }
+    expect(ROLES.filter(usesDashboard)).toEqual(["super_admin", "admin", "event_admin", "media_admin", "content_admin", "radio_coordinator"]); expect(homeOf("viewer")).toBe("/vitapadmins/live"); expect(homeOf("coordinator")).toBe("/vitapadmins/no-access");
   });
 });
 describe("sport loaders", () => {
