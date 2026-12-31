@@ -33,7 +33,7 @@ export const seesLive = (role: Role | null | undefined, area: Area) => (role ===
 export const usesDashboard = (role: Role | null | undefined) => canView(role, "overview") || role === "radio_coordinator";
 /** Where someone goes who has no dashboard. */
 export const homeOf = (role: Role | null | undefined) => (role === "viewer" ? "/vitapadmins/live" : "/vitapadmins/no-access");
-/** Who signs in with an authenticator app as well. The database has the same list and enforces it (app.needs_second_step). */
+/** Who signs in with an authenticator app as well. The database has the same list and enforces it (app.needs_second_step). A Super Admin can let single people in without it, on the Users page (app.step_needed). */
 export const SECOND_STEP: readonly Role[] = ["super_admin", "admin", "event_admin", "media_admin", "content_admin", "viewer"];
 /** Whose changes wait until a Super Admin approves them. */
 export const asksFirst = (role: Role | null | undefined) => !!role && role !== "super_admin" && role !== "viewer";

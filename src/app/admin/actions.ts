@@ -515,6 +515,15 @@ export async function deleteUser(userId: string): Promise<Result> {
     return good("Account deleted.");
   });
 }
+/** Whether someone needs a code from an authenticator app. The database refuses it for a Super Admin's own role, and to anyone who did not prove lately that it is them. */
+export async function setStepNeeded(userId: string, needed: boolean): Promise<Result> {
+  return run(async () => {
+    const user = await authorise("users");
+    const [who] = await asUser(user.id, async (sql) => { await sql(SQL`select app.set_step_needed($1, $2)`, [id.parse(userId), needed === true]); return sql<{ email: string }>(SQL`select email from public.profiles where id = $1`, [userId]); });
+    securityEvent("second_step_choice", { actor: user.email, who: who?.email, detail: needed === true ? "needed" : "not needed" });
+    return good(needed === true ? "Saved. They need the authenticator app from their next click." : "Saved. They can sign in without the authenticator app.");
+  });
+}
 const PASS_ON = "Give them this setup code yourself, face to face or by phone, and not in the same message as a password. It is shown only now, works for three days, and lets them set up an authenticator app when they sign in.";
 /** For someone who has no authenticator app yet: without this code, a stolen password could register a stranger's phone. */
 export async function giveSetupCode(userId: string): Promise<Result> {

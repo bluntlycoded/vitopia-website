@@ -53,3 +53,6 @@ fieldset.grid, fieldset.panels { border: 0; padding: 0; margin: 0; min-width: 0;
 .gate .stack > .b { justify-content: center; text-align: center; } .gate .steps { display: grid; gap: .8rem; list-style: decimal; padding-left: 1.4rem; margin: 0 0 1.2rem; } .gate .qr { width: min(100%, 220px); margin: .7rem 0; padding: .4rem; background: #fff; border: 1px solid #d9dce3; border-radius: 8px; } .gate .qr svg { display: block; width: 100%; height: auto; } .gate .key { display: inline-block; font-size: 1.05rem; letter-spacing: .04em; overflow-wrap: anywhere; } .gate .hint form { display: inline; }
 .recovery { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .4rem .9rem; list-style: none; padding: .9rem; margin: 0; background: #f4f5f8; border-radius: 8px; } .recovery code { font-size: 1.05rem; user-select: all; }
 .batch { border: 0; border-top: 1px solid var(--line); margin: 0; padding: .7rem 0 0; } .batch legend { font-weight: 600; float: left; width: 100%; padding: 0; } .batch label, .batch label:first-child { flex: 0 1 230px; }
+
+td .check { flex-wrap: nowrap; white-space: nowrap; }
+td > select { min-width: 9.5rem; }

@@ -8,7 +8,7 @@ Write to the convenor, convenor.vitopia@vitap.ac.in, with "Security" in the subj
 
 | Part | Rule | Where |
 |---|---|---|
-| Sign-in | Password or university Google account. Everyone in the dashboard, viewers too, also needs a code from an authenticator app, for 12 hours at a time. To set the app up they need a setup code that a Super Admin gives them | `src/lib/auth` |
+| Sign-in | Password or university Google account. Everyone in the dashboard, viewers too, also needs a code from an authenticator app, for 12 hours at a time, unless a Super Admin has let that person in without one on the Users page (never another Super Admin; each change is logged). To set the app up they need a setup code that a Super Admin gives them | `src/lib/auth` |
 | Dangerous actions | Need a code entered in the last 15 minutes | `app.require_fresh` in the database |
 | Who may do what | Decided by the database for every row, not by the page. A role counts only for someone who came through the website and passed the second step | `supabase/migrations` |
 | Limits on tries | Counted in the database, so all servers count together. If the database does not answer, sign-in, codes and votes stop, and ordinary pages carry on | `src/lib/auth/rate-limit.ts` |

@@ -167,10 +167,23 @@ describe("the database", () => {
     expect(await ask(hash(2))).toBeNull(); // an app that is set up is never replaced this way
     await root("delete from public.google_sessions where token_hash like 'eee%'");
   });
+  it("lets single people in without the app when a Super Admin says so, never a Super Admin, and only until it is taken back", async () => {
+    const role = async (w: string) => (await half(w, "select app.current_role_slug() as r"))[0]!.r, set = (by: string, who: string, needed: boolean, q = as) => q(by, "select app.set_step_needed($1, $2)", [id[who], needed]), free = async () => (await as("super_admin", "select x from app.steps_not_needed() x")).map((r) => r.x);
+    for (const who of ["admin", "viewer", "coordinator"]) await expect(set(who, "event_admin", false), who).rejects.toThrow(/Super Admin/); await expect(set("super_admin", "event_admin", false, half)).rejects.toThrow(/Super Admin/); await expect(set("super_admin", "event_admin", false, around)).rejects.toThrow(/Super Admin/);
+    await root("update app.mfa_passes set verified_at = now() - interval '16 minutes'"); await expect(set("super_admin", "event_admin", false)).rejects.toThrow(/Confirm that it is you/); await passAll(pg);
+    for (const who of ["super_admin", "other_super", "player", "coordinator"]) await expect(set("super_admin", who, false), who).rejects.toThrow(/always needs/); expect(await free()).toEqual([]); expect(await role("event_admin")).toBeNull();
+    await set("super_admin", "event_admin", false); await set("super_admin", "event_admin", false); expect(await free()).toEqual([id.event_admin]); expect(await role("event_admin")).toBe("event_admin"); expect((await half("event_admin", "select step from app.my_access()"))[0]!.step).toBeNull();
+    expect(await role("media_admin")).toBeNull(); expect((await around("event_admin", "select app.current_role_slug() as r"))[0]!.r).toBeNull(); // nobody else, and not around the website
+    await expect(half("event_admin", "select x from app.steps_not_needed() x")).rejects.toThrow(/Super Admin/);
+    expect((await root("select count(*)::int as n from public.activity_logs where action = 'app_not_needed'"))[0]!.n).toBe(1);
+    await set("super_admin", "event_admin", true); expect(await role("event_admin")).toBeNull(); expect(await free()).toEqual([]);
+    // made a Super Admin: the app is needed at once, and stays needed after going back
+    await set("super_admin", "event_admin", false); await as("super_admin", "select app.set_user_access($1, 'super_admin', true)", [id.event_admin]); expect(await role("event_admin")).toBeNull(); await passAll(pg); await as("super_admin", "select app.set_user_access($1, 'event_admin', true)", [id.event_admin]); expect(await role("event_admin")).toBeNull(); expect(await free()).toEqual([]);
+  });
   it("shows secrets and sign-in tools to nobody but the server's own role", async () => {
     for (const q of [(s: string) => anon(s), (s: string) => as("super_admin", s), (s: string) => around("super_admin", s)]) {
-      for (const t of ["mfa_factors", "mfa_codes", "mfa_passes", "mfa_invites", "media_removals", "audit_trail", "rate_hits"]) await expect(q(`select * from app.${t}`), t).rejects.toThrow(/permission denied/);
-      for (const f of [`mfa_secret('${id.admin}')`, `mfa_begin('${id.admin}','x')`, `mfa_pass('${id.admin}',1,'x','{}')`, `mfa_recover('${id.admin}','x','x')`, "take('x',1,1)", "sign_in_email('x')", `make_setup_code('${id.admin}')`, "google_setup_code('x')", `setup_code_fits('${id.admin}','x')`, `mfa_open('${id.admin}','x','x')`, `mfa_enrol('${id.admin}','x',1,'x','{}')`, `must_choose_password('${id.admin}')`, `second_step_done('${id.admin}')`, `written_role('${id.admin}')`]) await expect(q(`select app.${f}`), f).rejects.toThrow(/permission denied/);
+      for (const t of ["mfa_factors", "mfa_codes", "mfa_passes", "mfa_invites", "mfa_exempt", "media_removals", "audit_trail", "rate_hits"]) await expect(q(`select * from app.${t}`), t).rejects.toThrow(/permission denied/);
+      for (const f of [`mfa_secret('${id.admin}')`, `mfa_begin('${id.admin}','x')`, `mfa_pass('${id.admin}',1,'x','{}')`, `mfa_recover('${id.admin}','x','x')`, "take('x',1,1)", "sign_in_email('x')", `make_setup_code('${id.admin}')`, "google_setup_code('x')", `step_needed('${id.admin}','admin')`, `setup_code_fits('${id.admin}','x')`, `mfa_open('${id.admin}','x','x')`, `mfa_enrol('${id.admin}','x',1,'x','{}')`, `must_choose_password('${id.admin}')`, `second_step_done('${id.admin}')`, `written_role('${id.admin}')`]) await expect(q(`select app.${f}`), f).rejects.toThrow(/permission denied/);
     }
     for (const t of ["mfa_factors", "mfa_codes", "mfa_passes", "audit_trail", "rate_hits", "profiles", "shirt_ballots"].map((t) => (t.startsWith("mfa") || ["audit_trail", "rate_hits"].includes(t) ? `app.${t}` : `public.${t}`))) await expect(desk(`select * from ${t}`), t).rejects.toThrow(/permission denied/);
   });

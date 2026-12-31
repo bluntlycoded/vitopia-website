@@ -6,6 +6,8 @@ There are two ways to sign in: your email and password, or **Sign in with Google
 
 **Then a code from your phone.** Everyone who can change the website also needs an authenticator app, such as Google Authenticator or Microsoft Authenticator. The first time, the dashboard shows a picture to scan and then ten recovery codes: save them, because each lets you in once if you lose your phone. A sign-in lasts 12 hours. For things that cannot be undone, or that give someone power, the dashboard asks for a new code if the last one is more than 15 minutes old. Viewers and coordinators need only their password or Google.
 
+A Super Admin can let someone in without the app: open **Users**, untick **Authenticator app** beside their name and press **Save**. They then sign in with only Google or their password, so do this for few people, with small roles. Tick it again and they need the app from their next click. A Super Admin always needs it.
+
 Lost your phone and your codes? Another Super Admin opens **Users** and resets your authenticator app. If there is no other Super Admin, see INCIDENT_RESPONSE_PLAN.md.
 
 A password that someone gave you works for three days and opens only one thing: the page to choose your own. Changing your password signs you out everywhere else.

@@ -4,9 +4,9 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import { env } from "@/lib/env";
 
-export type SecurityEvent = "sign_in" | "sign_in_failed" | "sign_in_blocked" | "sign_in_attack" | "second_step_failed" | "second_step_set_up" | "recovery_code_used" | "refused" | "rate_limited" | "password_changed" | "access_changed" | "account_created" | "account_deleted" | "second_step_reset" | "setup_code_given" | "setup_code_wrong" | "picture_still_public" | "vote_blocked" | "vote_deleted" | "log_cleared" | "permanent_record_broken";
+export type SecurityEvent = "sign_in" | "sign_in_failed" | "sign_in_blocked" | "sign_in_attack" | "second_step_failed" | "second_step_set_up" | "recovery_code_used" | "refused" | "rate_limited" | "password_changed" | "access_changed" | "account_created" | "account_deleted" | "second_step_reset" | "second_step_choice" | "setup_code_given" | "setup_code_wrong" | "picture_still_public" | "vote_blocked" | "vote_deleted" | "log_cleared" | "permanent_record_broken";
 /** Someone should look at these soon. They are what the webhook is for. */
-const LOUD: readonly SecurityEvent[] = ["sign_in_blocked", "sign_in_attack", "refused", "second_step_set_up", "setup_code_wrong", "picture_still_public", "vote_blocked", "recovery_code_used", "access_changed", "account_created", "account_deleted", "second_step_reset", "vote_deleted", "log_cleared", "permanent_record_broken"];
+const LOUD: readonly SecurityEvent[] = ["sign_in_blocked", "sign_in_attack", "refused", "second_step_set_up", "setup_code_wrong", "picture_still_public", "vote_blocked", "recovery_code_used", "access_changed", "account_created", "account_deleted", "second_step_reset", "second_step_choice", "vote_deleted", "log_cleared", "permanent_record_broken"];
 /** An internet address or an email, as a short code that is the same every time and cannot be turned back without AUTH_SECRET. */
 export const hidden = (v: string) => createHmac("sha256", env.authSecret() ?? "unset").update(v.toLowerCase()).digest("hex").slice(0, 16);
 /** r***@example.org: enough to recognise a colleague, not enough to write to. */
