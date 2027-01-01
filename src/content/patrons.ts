@@ -1,9 +1,3 @@
-/** Co-patrons of the VIT group who are not in the dashboard's team list, as Riviera's team page names them. Someone added to the dashboard under the same name takes the place of the entry here. */
-export const CO_PATRONS = [
-  { name: "Dr. Sandhya Pentareddy", role: "Executive Director", photo: "/art/team/sandhya-pentareddy.webp" },
-  { name: "Ms. Kadhambari S. Viswanathan", role: "Assistant Vice-President", photo: "/art/team/kadhambari-viswanathan.webp" },
-  { name: "Ms. Ramani Balasundaram", role: "Trustee, VIT", photo: "/art/team/ramani-balasundaram.webp" },
-];
 /** The convenor and co-convenors of 2027 with their photographs (from the organisers, 30 December 2026). The dashboard's team list says who they are, and a photograph added there comes first; the names here stand only while the dashboard has no convenors. */
 export const CONVENORS = [
   { name: "Dr. Sambhudutta Nanda", role: "Convenor", photo: "/art/team/sambhudutta-nanda.webp" },

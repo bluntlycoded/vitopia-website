@@ -1,7 +1,7 @@
 import { file } from "@/lib/files";
 import type { Metadata } from "next";
 import Image from "next/image";
-import { CONVENORS, convenorPhoto, CO_PATRONS, plain } from "@/content/patrons";
+import { CONVENORS, convenorPhoto } from "@/content/patrons";
 import { getSite, mediaOf } from "@/lib/content/site";
 import { themeKit } from "@/themes/registry";
 import { KeepPhotos } from "@/components/shared/KeepPhotos";
@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const lists = SECTIONS.map((title) => {
     const list = rows.filter((r) => !/student/i.test(r.group_name) && sectionOf(r.group_name, r.role) === title).map(person);
     if (noConvenors) list.push(...CONVENORS.filter((c) => sectionOf("", c.role) === title).map((c) => ({ key: c.name, ...c })));
-    return [title, title === "Co-patrons" && now ? [...CO_PATRONS.filter((c) => !rows.some((r) => plain(r.name) === plain(c.name))).map((c) => ({ key: c.name, ...c })), ...list] : list] as const;
+    return [title, list] as const;
   }).filter(([, list]) => list.length);
   const team = rows.filter((r) => /student/i.test(r.group_name)).map(person);
   return <><kit.PageHead site={site} title="Organising team" rasa="hasya" /><KeepPhotos className="page team-page">
