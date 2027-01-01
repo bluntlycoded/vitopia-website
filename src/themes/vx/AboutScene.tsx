@@ -22,13 +22,12 @@ export function AboutScene() {
     scene.className = "ascene"; stage.className = "astage"; scene.append(stage);
     let measured = "";
 
-    /** Each line as wide as the screen, measured with its last number, since the numbers count up. */
-    const widths = () => rows.map((row) => {
+    /** Each line as wide as the screen, measured with its last number, since the numbers count up. All are put in, measured together and taken out: one at a time, the browser works the whole page out anew for each, over a second on a slow phone. */
+    const widths = () => { const probes = rows.map((row) => {
       const probe = row.firstElementChild!.cloneNode(true) as HTMLElement, n = probe.querySelector("b")!;
       if (n.dataset.to) n.textContent = Number(n.dataset.to).toLocaleString("en-IN") + (n.dataset.plus ?? "");
-      probe.style.cssText = "position:absolute;visibility:hidden;width:max-content;--fit:100px"; probe.querySelector("i")?.remove(); row.append(probe);
-      const w = probe.getBoundingClientRect().width; probe.remove(); return w ? (list.clientWidth / w) * 99 : 32;
-    });
+      probe.style.cssText = "position:absolute;visibility:hidden;width:max-content;--fit:100px"; probe.querySelector("i")?.remove(); row.append(probe); return probe;
+    }), wide = list.clientWidth, full = probes.map((p) => { const w = p.getBoundingClientRect().width; return w ? (wide / w) * 99 : 32; }); probes.forEach((p) => p.remove()); return full; };
     /** All that its measures depend on; empty while the frame has no size yet. */
     const size0 = () => list.clientWidth && innerHeight ? [innerWidth, innerHeight, list.clientWidth, say.offsetHeight, rule.offsetHeight].join() : "";
     const fit = () => {
@@ -40,7 +39,6 @@ export function AboutScene() {
     const open = () => {
       if (scene.isConnected) return;
       stage.append(rule, say, list); sec.prepend(scene); if (dates) count!.replaceWith(dates);
-      fit();
     };
     const close = () => {
       if (!scene.isConnected) return;

@@ -16,7 +16,7 @@ export function Opening({ page, title, ratio, phone = ratio, dates, lines, child
       {dates && <p>{dates}</p>}
     </div>
     <div className="op-stage">
-      <picture className="op-campus"><source type="image/avif" srcSet={file("/art/night_2k.avif")} suppressHydrationWarning /><img {...same} src={file("/art/night_2k.webp")} alt="" width={2000} height={560} fetchPriority="high" /></picture>
+      <picture className="op-campus"><source type="image/avif" media="(max-width: 760px)" srcSet={file("/art/night_m.avif")} width={1053} height={560} suppressHydrationWarning /><source type="image/webp" media="(max-width: 760px)" srcSet={file("/art/night_m.webp")} width={1053} height={560} suppressHydrationWarning /><source type="image/avif" srcSet={file("/art/night_2k.avif")} suppressHydrationWarning /><img {...same} src={file("/art/night_2k.webp")} alt="" width={2000} height={560} fetchPriority="high" /></picture>
       <svg className="op-floor" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path className="op-ground" d="M0 0H1440V400H0Z" />{STRIPES.map((d) => <path key={d} d={d} fill="#fff" opacity=".07" />)}{lines && <g fill="none" stroke="#eafff4" strokeOpacity=".62" strokeWidth="3">{lines}</g>}</svg>
       {children}
     </div>

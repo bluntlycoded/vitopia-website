@@ -58,6 +58,7 @@ test.describe("T-shirt vote and hoodie vote", () => {
   });
   test("show two mystery ones while voting is closed, apart from each other and from the \"vs\"", async ({ page }) => {
     const shut = { ...round, open: false, duel: true }, asks: string[] = []; page.on("request", (r) => asks.push(r.url()));
+    await page.addInitScript(() => { (window as Window & { __gpu?: string }).__gpu = "fine"; }); // machines without a graphics chip show the flat pictures; here the 3D is what is tested
     await page.route("**/board.json", (r) => r.fulfill({ json: { ...board, votes: { tshirt: shut, hoodie: shut } } })); await page.route("**/merchvoting/me", (r) => r.fulfill({ json: signedIn(rack([]), rack([])) }));
     for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [844, 390], [900, 700], [1092, 1006], [1366, 768], [1920, 1080]] as const) {
       await page.setViewportSize({ width, height }); await page.goto(V); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Voting is closed"); await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveCount(0);

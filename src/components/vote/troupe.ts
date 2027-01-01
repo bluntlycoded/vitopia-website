@@ -1,3 +1,4 @@
+import { gpu } from "@/lib/gpu";
 import { median } from "@/lib/pace";
 import type { Kind } from "@/lib/vote/kinds";
 import type { Look, Pose, Studio } from "./studio";
@@ -62,7 +63,9 @@ export class Troupe {
   };
 }
 let one: Promise<Troupe | null> | undefined;
+/** With no graphics chip in use the processor draws every shirt, and the page stands still for seconds: there the designers' flat pictures stay, and the browser floats them (vote.css). */
+const able = () => { if (gpu() !== "none") return true; document.documentElement.dataset.shirts = "flat"; return false; };
 /** Loads the 3D parts after the page itself. Null means this device cannot show 3D, and the flat pictures stay. */
-export const troupe = () => (one ??= import("./studio").then(({ Studio }) => new Troupe(new Studio())).catch(() => null));
+export const troupe = () => (one ??= !able() ? Promise.resolve(null) : import("./studio").then(({ Studio }) => new Troupe(new Studio())).catch(() => null));
 /** Fetches the 3D parts and one model before they are needed. */
 export const warm = (kind: Kind) => void troupe().then((t) => t?.warm(kind));

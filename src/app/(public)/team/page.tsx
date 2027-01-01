@@ -23,8 +23,8 @@ function sectionOf(group: string, role: string): (typeof SECTIONS)[number] | nul
 }
 /** Shown until there is a photograph. */
 const initials = (name: string) => { const w = name.replace(/^(Dr|Mr|Mrs|Ms|Prof)\.?\s*/i, "").split(/[\s.]+/).filter(Boolean); return `${w[0]?.[0] ?? ""}${w.length > 1 ? w.at(-1)![0] : ""}`.toUpperCase(); };
-const People = ({ list }: { list: Person[] }) => <ul className="people" data-few={list.length === 1 || undefined}>{list.map((m) => <li key={m.key}>
-  <div className="face">{m.photo ? <Image src={m.photo} alt={m.name} width={512} height={512} sizes="(max-width: 640px) 45vw, 340px" /> : <span className="who" aria-hidden>{initials(m.name)}</span>}</div><b>{m.name}</b>{m.role && <span>{m.role}</span>}{m.bio && <p>{m.bio}</p>}</li>)}</ul>;
+const People = ({ list, first = false }: { list: Person[]; /** The first ones on the page: their photographs are its main picture. */ first?: boolean }) => <ul className="people" data-few={list.length === 1 || undefined}>{list.map((m) => <li key={m.key}>
+  <div className="face">{m.photo ? <Image src={m.photo} alt={m.name} width={512} height={512} sizes="(max-width: 640px) 45vw, 340px" preload={first} /> : <span className="who" aria-hidden>{initials(m.name)}</span>}</div><b>{m.name}</b>{m.role && <span>{m.role}</span>}{m.bio && <p>{m.bio}</p>}</li>)}</ul>;
 
 /** The convenors, as the organisers asked: their names, without photographs. */
 const Names = ({ list }: { list: Person[] }) => <ul className="people people-names">{list.map((m) => <li key={m.key}><b>{m.name}</b></li>)}</ul>;
@@ -45,6 +45,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
     <nav className="team-pick" aria-label="Which team">{([["/team", "Patrons and convenors", !students], ["/team?show=students", "Student coordinators", students]] as const).map(([href, label, on]) => <SiteLink key={href} href={href} className={`btn${on ? "" : " btn-quiet"}`} aria-current={on ? "page" : undefined} scroll={false}>{label}</SiteLink>)}</nav>
     {edition && edition.id !== site.current?.id && <p className="archive-note">This is the {edition.name} team. The {site.current?.name} team has not been announced yet.</p>}
     {students ? <section className="crew"><h2>Student coordinators</h2>{team.length ? <People list={team} /> : <p>Names will be listed here once they are confirmed.</p>}</section>
-      : lists.map(([title, list]) => <section key={title} className="crew"><h2>{title}</h2>{/convenor/i.test(title) ? <Names list={list} /> : <People list={list} />}</section>)}
+      : lists.map(([title, list], i) => <section key={title} className="crew"><h2>{title}</h2>{/convenor/i.test(title) ? <Names list={list} /> : <People list={list} first={i === 0} />}</section>)}
   </KeepPhotos></>;
 }

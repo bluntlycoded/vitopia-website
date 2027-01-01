@@ -13,7 +13,7 @@ const RING: [string, string, number][] = [
 /** A night match in front of Central Block, with last year's games on a ring of screens round the pitch. */
 export function SportsOpening({ dates }: { dates: string | null }) {
   return <Opening page="sports" title="Sports" ratio={[1298, 540]} dates={dates} foot={<Tally of={NUMBERS} />} lines={<><path d="M0 26H1440M610 26 420 400M830 26 1020 400" /><ellipse cx="720" cy="200" rx="250" ry="66" /></>}>
-    <ul className="op-ring" aria-label="Photographs from the sports of VITopia 2026">{RING.map(([f, name, y], i) => <li key={f} style={{ "--i": i } as CSSProperties}><figure><img src={file(`/art/site26/${f}.webp`)} alt="" width={600} height={900} decoding="async" draggable={false} style={{ objectPosition: `50% ${y}%` }} suppressHydrationWarning /><figcaption>{name}</figcaption></figure></li>)}</ul>
+    <ul className="op-ring" aria-label="Photographs from the sports of VITopia 2026">{RING.map(([f, name, y], i) => <li key={f} style={{ "--i": i } as CSSProperties}><figure><img src={file(`/art/site26/${f}.webp`)} alt="" width={600} height={900} fetchPriority="low" decoding="async" draggable={false} style={{ objectPosition: `50% ${y}%` }} suppressHydrationWarning /><figcaption>{name}</figcaption></figure></li>)}</ul>
     <p className="op-when">On the ground at VITOPIA 2026</p>
   </Opening>;
 }

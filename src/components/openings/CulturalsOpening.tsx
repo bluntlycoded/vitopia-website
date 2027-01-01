@@ -11,7 +11,7 @@ const BLADES: [string, string, string][] = [
 /** A dancer's fan, open to a half circle in front of Central Block. It is a whole wheel of photographs that rolls on; the lower half is never seen, and at both ends a blade melts into the night. */
 export function CulturalsOpening({ dates, numbers }: { dates: string | null; numbers: [string, string][] }) {
   return <Opening page="culturals" title="Culturals" ratio={[1849, 540]} dates={dates} foot={<Tally of={numbers} />}>
-    <div className="op-fan"><ul aria-label="Photographs from the culturals of VITopia 2026">{BLADES.map(([f, name, at], i) => <li key={f} style={{ "--n": i } as CSSProperties}><figure><img src={file(`/art/site26/${f}.webp`)} alt="" width={600} height={900} decoding="async" draggable={false} style={{ objectPosition: at }} suppressHydrationWarning /><figcaption>{name}</figcaption></figure></li>)}</ul></div>
+    <div className="op-fan"><ul aria-label="Photographs from the culturals of VITopia 2026">{BLADES.map(([f, name, at], i) => <li key={f} style={{ "--n": i } as CSSProperties}><figure><img src={file(`/art/site26/${f}.webp`)} alt="" width={600} height={900} fetchPriority="low" decoding="async" draggable={false} style={{ objectPosition: at }} suppressHydrationWarning /><figcaption>{name}</figcaption></figure></li>)}</ul></div>
     <p className="op-when">On stage at VITOPIA 2026</p>
   </Opening>;
 }

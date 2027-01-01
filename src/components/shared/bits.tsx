@@ -63,10 +63,10 @@ export function CategoryLink({ site, event }: { site: Site; event: FestEvent }) 
 }
 /** Official marks. The university crest is dark maroon, so it always sits on a light plate. */
 export function VitopiaLogo({ className = "", priority = false }: { className?: string; priority?: boolean }) {
-  return <Image src="/brand/vitopia-logo-2027.webp" alt="VITopia" width={970} height={382} sizes="(max-width: 768px) 150px, 220px" preload={priority} className={`logo-vitopia ${className}`} />;
+  return <Image src="/brand/vitopia-logo-2027-s.webp" alt="VITopia" width={970} height={382} sizes="(max-width: 768px) 150px, 220px" preload={priority} className={`logo-vitopia ${className}`} />;
 }
 /** The year follows the current edition, so it moves on by itself when the next one is set. */
 export const Copyright = ({ site }: { site: Site }) => <div className="copyright"><p>© {site.current?.year ?? site.programme?.year} VITopia, VIT-AP University. All rights reserved. <SiteLink href="/privacy">Privacy</SiteLink></p><p>Developed by VITopia Website Team</p></div>;
 export function UniversityLogo({ site, className = "" }: { site: Site; className?: string }) {
-  return <a href={site.general.universityUrl} target="_blank" rel="noopener noreferrer" className={`logo-plate ${className}`}><Image src="/brand/vitap-university.webp" alt="VIT-AP University" width={1000} height={267} sizes="200px" /></a>;
+  return <a href={site.general.universityUrl} target="_blank" rel="noopener noreferrer" className={`logo-plate ${className}`}><Image src="/brand/vitap-university-s.webp" alt="VIT-AP University" width={1000} height={267} sizes="200px" /></a>;
 }

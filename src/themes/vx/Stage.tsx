@@ -53,6 +53,8 @@ let waiting = false, stopped = false, rested = false, at = 0;
  */
 const QUIET = "vx:song-off";
 const quiet = (v?: boolean) => { try { if (v === undefined) return !!sessionStorage.getItem(QUIET); if (v) sessionStorage.setItem(QUIET, "1"); else sessionStorage.removeItem(QUIET); } catch { /* storage blocked: this page only */ } return !!v; };
+/** A phone plays nothing before the first tap. Asking earlier only fetches 2 MB of the song while the page itself still needs the line. */
+const dumb = () => matchMedia("(pointer: coarse)").matches && navigator.userActivation?.hasBeenActive === false;
 const GESTURES = ["pointerdown", "keydown", "touchstart", "click"] as const;   // on a touch screen only the click, at the end of a tap, may start sound
 /** Whether nothing would be covered in this part of the screen: no words, nothing to press, no picture and no card. The home page is looked at inside its frame. */
 function empty(x: number, y: number, w: number, h: number) {
@@ -164,7 +166,7 @@ export const song = {
   enter() { waiting = false; song.play(); },
   /** There is no opening this time. */
   open() { if (waiting) { waiting = false; song.play(); } },
-  play() { if (stopped || waiting) return; want = true; if (!held) begin(); },
+  play() { if (stopped || waiting) return; want = true; if (!held && !dumb()) begin(); },
   hold(v: boolean) { held = v; emit({ held: v }); if (v) audio?.pause(); else if (want) begin(); },
   get ready() { return true; },
   toggle() { waiting = false; if (!state.playing) { stopped = quiet(false); emit({ muted: false }); song.play(); } else { song.pause(); } },
