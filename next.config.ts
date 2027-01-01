@@ -26,7 +26,7 @@ const config: NextConfig = {
   },
   // addresses the home page's own menus and older posters use
   async redirects() {
-    return [["/stage", "/culturals"], ["/vasudaikam", "/culturals"], ["/campus", "/campus-map"], ["/passes", "/registration"], ["/travel", "/transportation"], ["/guest", "/pro-shows"], ["/home", "/"], ["/index.html", "/"], ["/favicon.ico", "/brand/favicon.png"]].map(([source, destination]) => ({ source: source!, destination: destination!, permanent: false }));
+    return [["/stage", "/culturals"], ["/vasudaikam", "/culturals"], ["/campus", "/campus-map"], ["/passes", "/registration"], ["/travel", "/transportation"], ["/guest", "/pro-shows"], ["/home", "/"], ["/index.html", "/"], ["/favicon.ico", "/brand/icon-2027.png"]].map(([source, destination]) => ({ source: source!, destination: destination!, permanent: false }));
   },
   async headers() {
     const shared = [
