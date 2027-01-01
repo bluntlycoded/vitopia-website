@@ -41,6 +41,7 @@
 .crew > h2::before, .crew > h2::after { content: ""; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #0000, #4ac9bc); } .crew > h2::after { scale: -1 1; }
 .people { --card: 280px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem 1.6rem; width: 100%; max-width: 1000px; margin: 0; padding: 0; list-style: none; } .people[data-few] { --card: 340px; }
 .people li { --hue: #ff5c93; --cut: 58% 42% 47% 53% / 52% 56% 44% 48%; --turn: 0deg; flex: 0 1 var(--card); display: flex; flex-direction: column; align-items: center; min-width: 0; overflow-wrap: anywhere; } .people li:nth-child(3n+2) { --hue: #ffb52e; --cut: 44% 56% 54% 46% / 55% 46% 54% 45%; --turn: 70deg; } .people li:nth-child(3n) { --hue: #2fd0c0; --cut: 53% 47% 42% 58% / 46% 52% 48% 54%; --turn: 150deg; }
+.people-names { gap: 1.1rem 2.6rem; max-width: 900px; } .people.people-names li { flex: 0 1 auto; }
 .people .face { position: relative; width: 100%; aspect-ratio: 1; margin-bottom: .7rem; } .people .face::before { content: ""; position: absolute; inset: 1%; rotate: var(--turn); background: var(--hue); border-radius: 64% 36% 58% 42% / 42% 60% 40% 58%; }
 .people .face > :is(img, .who) { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: cover; object-position: 50% 20%; border-radius: var(--cut); }
 .people .who { display: grid; place-items: center; font: 400 clamp(3.4rem, 9vw, 6.4rem)/1 var(--font-yatra), var(--font-heading); color: #160a33; text-shadow: none; }
