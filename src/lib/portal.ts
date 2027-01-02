@@ -3,5 +3,5 @@ import { ownAddress } from "./address";
 const portal = ownAddress("PORTAL_URL", "/sportsportal");
 export const portalUrl = portal.url, at = portal.at, insidePortal = portal.inside;
 /** Where a portal page lives inside the app. */
-export const portalPath = (path: string) => (/^\/api\/digilocker(\/|$)/.test(path) ? path : `/portal${path === "/" ? "" : path}`);
-export const isPortalOnly = (path: string) => /^\/(portal|api\/digilocker)(\/|$)/.test(path);
+export const portalPath = (path: string) => `/portal${path === "/" ? "" : path}`;
+export const isPortalOnly = (path: string) => /^\/portal(\/|$)/.test(path);

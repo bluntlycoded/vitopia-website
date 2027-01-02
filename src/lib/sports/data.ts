@@ -7,7 +7,7 @@ export type IdStatus = "not_checked" | "checked" | "rejected";
 export type EntryStatus = "forming" | "submitted" | "confirmed" | "rejected" | "cancelled" | "withdrawn";
 export interface OpenSport { id: string; slug: string; title: string; division: "men" | "women"; min: number; max: number; fee: string; dates: string }
 export interface Campus { id: string; name: string }
-export interface Member { full_name: string; phone: string; date_of_birth: string; gender: "male" | "female" | "other"; side: "men" | "women"; campus_id: string; campus: string; college_number: string; guardian_name: string; guardian_phone: string; id_status: IdStatus; id_note: string; digilocker_at: string | null }
+export interface Member { full_name: string; phone: string; date_of_birth: string; gender: "male" | "female" | "other"; side: "men" | "women"; campus_id: string; campus: string; college_number: string; guardian_name: string; guardian_phone: string; id_status: IdStatus; id_note: string }
 export interface MyEntry { id: string; event_id: string; sport: string; name: string; campus: string; status: EntryStatus; note: string; state: "invited" | "joined"; captain: boolean; code: string | null; payment_ref: string; min: number | null; max: number | null; players: { id: string; name: string; captain: boolean; state: "invited" | "joined"; id_status: IdStatus }[]; ticket: { code: string; status: "valid" | "used"; used_at: string | null } | null }
 
 /** The sports taking entries now. Closed also covers a database that does not have the sports tables yet. */

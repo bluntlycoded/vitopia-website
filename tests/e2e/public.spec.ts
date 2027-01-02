@@ -115,7 +115,7 @@ test.describe("visitors", () => {
     await page.goto("/no-such-page"); await page.waitForLoadState("load"); await page.waitForTimeout(800); await expect(page).toHaveTitle(/^Page not found/); await page.goto("/"); await expect(page).toHaveTitle(/^VITopia 20\d\d \| VIT-AP University, Amaravati$/);
     // this year's pages may be found; last year's events and a visitor's own list may not
     const robots = async (path: string) => (await (await page.request.get(path)).text()).match(/<meta name="robots" content="([^"]*)"/)?.[1] ?? ""; expect(await robots("/sports")).toBe("noimageindex"); expect(await robots("/events/kabaddi-women-2026")).toContain("noindex"); expect(await robots("/itinerary")).toContain("noindex");
-    const map = await (await page.request.get("/sitemap.xml")).text(); expect(map).toContain("/schedule<"); expect(map).not.toMatch(/\/itinerary<|\/events\/[\w-]+-2026</);
+    const map = await (await page.request.get("/sitemap.xml")).text(); expect(map).toContain("/schedule<"); expect(map).toContain("/privacy<"); expect(map).not.toMatch(/\/itinerary<|\/events\/[\w-]+-2026</);
   });
   test("saved events build an itinerary", async ({ page }) => { await quietIntro(page); await page.goto("/events/kabaddi-women-2026"); await page.getByRole("button", { name: /save to itinerary/i }).click(); await page.goto("/itinerary"); await expect(page.getByRole("link", { name: /Kabaddi \(Women\)/ })).toBeVisible(); });
   test("unknown pages say so", async ({ page }) => { const r = await page.goto("/no-such-page"); expect(r!.status()).toBe(404); await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page left early"); });
@@ -214,7 +214,7 @@ test("the About page's first screen: the film asks YouTube for nothing until it 
 test("the rule book of last year is not opened: its links lead to a page that says the new one is coming", async ({ page }) => {
   for (const from of ["/events/kabaddi-women-2026", "/registration"]) {
     await page.goto(from); await expect(page.locator("main a[href$='.pdf']")).toHaveCount(0); await page.locator("main").getByRole("link", { name: /Sports Rule Book/ }).first().click();
-    await page.waitForURL("**/rule-book"); await expect(page.getByRole("heading", { name: "Sports Rule Book Will be Uploaded soon!!!" })).toBeVisible();
+    await page.waitForURL("**/rule-book"); await expect(page.getByRole("heading", { name: "The rule book will be uploaded soon" })).toBeVisible();
   }
   await page.goto("/culturals"); await page.locator("main a[href*='/events/']").first().click(); await page.waitForURL("**/events/*"); await expect(page.locator("main h1")).toBeVisible(); await expect(page.locator("main").getByText(/rule book/i)).toHaveCount(0); // it is the sports' own
 });

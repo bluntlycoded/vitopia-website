@@ -40,7 +40,7 @@ export function SignIn() {
 export function DetailsForm({ member, campuses, side }: { member: Member | null; campuses: Campus[]; side?: "men" | "women" }) {
   const { busy, reply, send } = useSend();
   const [gender, setGender] = useState<string>(member?.gender ?? (side === "men" ? "male" : side === "women" ? "female" : "")), [dob, setDob] = useState(member?.date_of_birth?.slice(0, 10) ?? "");
-  const [adult] = useState(() => { const d = new Date(); d.setFullYear(d.getFullYear() - 18); return d.toISOString().slice(0, 10); });
+  const [adult] = useState(() => { const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); return `${Number(today.slice(0, 4)) - 18}${today.slice(4)}`; });
   const [campus, setCampus] = useState(member?.campus_id ?? "");
   const minor = /^\d{4}-/.test(dob) && dob > adult, err = reply?.fields ?? {};
   const list = member && !campuses.some((c) => c.id === member.campus_id) ? [...campuses, { id: member.campus_id, name: member.campus }] : campuses;
@@ -56,7 +56,7 @@ export function DetailsForm({ member, campuses, side }: { member: Member | null;
     {field("number", "College ID number", (p) => <input {...p} defaultValue={member?.college_number} maxLength={40} autoCapitalize="characters" />, "The number on your college ID card. We never ask for your college password")}
     {minor && <fieldset className="sf-wide"><legend>You are under 18, so a parent or guardian must agree</legend>{field("guardianName", "Parent or guardian’s name", (p) => <input {...p} defaultValue={member?.guardian_name} maxLength={80} />)}{field("guardianPhone", "Their phone number", (p) => <input {...p} type="tel" defaultValue={member?.guardian_phone} />)}<label className="sf-check"><input type="checkbox" name="guardian" /> My parent or guardian has agreed to this registration and may be called to confirm it</label></fieldset>}
     <div className="sf-wide sf-notice"><h3>How we use your details</h3><p>We use them to check who you are, place you in the right events and contact you about your matches. Your teammates see your name and whether your ID is checked. Only the coordinators of the sports you enter, and the event admins, see the rest. We never store Aadhaar numbers or ID documents. You can delete your details here at any time when you have no entry.</p>
-      <label className="sf-check"><input type="checkbox" name="agree" defaultChecked={!!member} /> I agree to my details being used this way</label>{err.agree && <small className="sf-err">{err.agree}</small>}</div>
+      <label className="sf-check"><input type="checkbox" name="agree" /> I agree to my details being used this way</label>{err.agree && <small className="sf-err">{err.agree}</small>}</div>
     <div className="sf-wide actions"><button className="btn" disabled={busy}>{busy ? "Saving" : member ? "Save changes" : "Save and continue"}</button><Say reply={reply} /></div>
   </form>;
 }

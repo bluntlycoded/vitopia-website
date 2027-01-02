@@ -23,9 +23,8 @@ export function csp(zone: Zone, o: { nonce: string; dev: boolean; supabase: stri
   }
   return Object.entries({ ...rules, "script-src-attr": "'none'", "style-src": "'self' 'unsafe-inline'", "style-src-elem": `'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`, "worker-src": "'self' blob:", "form-action": "'self'", "object-src": "'none'" }).map(([k, v]) => `${k} ${v}`).join("; ");
 }
-/** For files, which run nothing themselves. 3D workers still have to start from here. */
-const more = FILES_HOST && ` ${FILES_HOST}`;
-export const FILE_CSP = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:${more}; connect-src 'self' blob: data:${more}; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`;
+/** For files, which run nothing themselves. 3D workers still have to start from here. next.config.ts reads the address itself: what files.ts imports is not there yet when Next.js loads its settings. */
+export const fileCsp = (host: string) => { const more = host ? ` ${host}` : ""; return `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:${more}; connect-src 'self' blob: data:${more}; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`; };
 /** True for preview, staging and test addresses, which search engines should leave out. The real one, vitopia.vitap.ac.in, may be found since 31 December 2026. */
 export const testAddress = (host: string | null) => { const h = (host ?? "").toLowerCase().split(":")[0]!; return /\.(vercel\.app|amplifyapp\.com)$/.test(h) || /(test|staging|preview|sandbox)/.test(h.split(".").slice(0, -2).join(".")); };
 /** The largest request each part takes. Pictures go only to the dashboard; everything else here is a short form. */

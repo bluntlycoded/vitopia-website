@@ -45,8 +45,6 @@ export const env = {
   ownServer: () => read("SERVER") === "own",
   mediaBucket: () => required("MEDIA_BUCKET"),
   mailFrom: () => read("MAIL_FROM"),
-  /** Null until DigiLocker has approved the university and issued credentials. */
-  digilocker: () => { const id = read("DIGILOCKER_CLIENT_ID"), secret = read("DIGILOCKER_CLIENT_SECRET"); return id && secret ? { id, secret, base: read("DIGILOCKER_BASE_URL") ?? "https://api.digitallocker.gov.in/public" } : null; },
   /** T-shirt vote. The secret signs voters' cookies; the client ID is public. */
   voteSecret: () => { const v = read("VOTE_SECRET"); return v && v.length >= 32 ? v : undefined; }, // a secret of its own: it never borrows another key
   /** Encrypts the authenticator secrets, signs picture links and hides the addresses in the rate limiter. */

@@ -43,7 +43,7 @@ export default async function Page() {
     </div>
     <div className="abv-folk" aria-hidden><Party /><Person name="kanchipuram" /><Person name="pancha" /><Person name="halfsaree" /></div>
   </section><div className="page about">
-    <section className="sheet about-uni"><UniversityLogo site={site} /><h2>VIT-AP University</h2><p>VIT-AP University was established in 2017 in Amaravati, near Vijayawada in Andhra Pradesh. Its students run VITopia with faculty coordinators from across the schools.</p><p><a href={g.universityUrl} target="_blank" rel="noopener noreferrer">Visit the university website</a></p></section>
+    <section className="sheet about-uni"><UniversityLogo site={site} /><h2>VIT-AP University</h2><p>VIT-AP University was established in 2017 in Amaravati, near Vijayawada in Andhra Pradesh. Its students run VITopia with faculty coordinators from across the schools.</p><p><a className="alone" href={g.universityUrl} target="_blank" rel="noopener noreferrer">Visit the university website</a></p></section>
     <section className="year-block"><h2>Previous editions</h2><kit.Editions site={site} editions={site.editions.filter((e) => e.id !== site.current?.id)} /></section>
     {site.faqs.length > 0 && <section className="sheet qa" id="questions"><h2>Questions, answered</h2>{site.faqs.map((f) => <details key={f.id}><summary>{f.question}</summary><div><Paragraphs text={f.answer} />{/next edition/i.test(f.question) && <FestivalDays site={site} />}</div></details>)}<div className="actions"><SiteLink className="btn btn-quiet" href="/contact">Ask us something else</SiteLink></div></section>}
   </div></>;

@@ -76,8 +76,6 @@ A player whose university is not in the list types its name. It then appears und
 
 Coordinators sign in at the portal address followed by `/staff`, not at `/vitapadmins`. They can use their password or Google in the same way. Players sign in with Google (Gmail or a university account) or with a code sent by email. In **Entries** they look at each player's college ID, check any payment on the Events Portal, then confirm. Confirming gives every player a QR ticket. **Scan tickets** checks players in; each ticket works once. A lost or shared ticket can be replaced, which stops the old one. Scanning needs an internet connection.
 
-DigiLocker confirms a player's name, date of birth and gender once the university has its own credentials. It does not show which campus someone attends, so coordinators still check the college ID.
-
 ## Undoing mistakes
 
 Deleting asks first. **Preview and publishing** keeps earlier versions of every record, and can bring back deleted ones. Deleted pictures cannot be brought back.

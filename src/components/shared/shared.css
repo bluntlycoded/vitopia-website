@@ -215,3 +215,5 @@ li:nth-child(4n+2) .pcap { --lit: #ffbf50; } li:nth-child(4n+3) .pcap { --lit: #
 .site .listing-note { display: grid; gap: .8rem; & p { margin: 0; font-size: clamp(1.15rem, 1.6vw, 1.4rem); line-height: 1.35; font-weight: 700; }
   & dl { display: flex; flex-wrap: wrap; gap: 1rem clamp(2rem, 5vw, 4.5rem); margin: 0; } & dt { font-size: 1.05rem; line-height: 1.4; } & dd { margin: .1rem 0 0; font-size: clamp(1.3rem, 2vw, 1.65rem); line-height: 1.25; font-weight: 700; color: var(--note-ink, inherit); } }
 @media (max-width: 760px) { .site .listing-note { text-align: center; & dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } & dt { font-size: 1rem; } & dd { font-size: 1.2rem; text-wrap: balance; } } }
+/* a link on a line of its own is tall enough for a thumb */
+.alone { display: inline-block; padding-block: .25rem; }

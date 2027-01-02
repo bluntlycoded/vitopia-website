@@ -55,9 +55,9 @@ export const VasudaikamPhotos = () => <section className="pp"><h2>Vasudaikam in 
 /** Photographs of the pro shows. */
 export function ShowPhotos({ site }: { site: Site }) {
   const list = site.gallery.filter((g) => g.artist_id);
-  return <Prints site={site} title="Pro shows in pictures" items={list} empty={<><Past26 kind="show" count={12} /><p><SiteLink href="/gallery">See the whole gallery</SiteLink></p></>} />;
+  return <Prints site={site} title="Pro shows in pictures" items={list} empty={<><Past26 kind="show" count={12} /><p><SiteLink className="alone" href="/gallery">See the whole gallery</SiteLink></p></>} />;
 }
 function Prints({ site, title, items, empty }: { site: Site; title: string; items: Site["gallery"]; empty: React.ReactNode }) {
   const year = (id: string) => site.editions.find((e) => e.id === id)?.year, shown = items.filter((g) => mediaOf(site, g.media_id)).sort((a, b) => (year(b.edition_id) ?? 0) - (year(a.edition_id) ?? 0)).slice(0, 12);
-  return <section className="pp"><h2>{title}</h2>{shown.length ? <><ul className="pp-row">{shown.map((g) => { const m = mediaOf(site, g.media_id)!; return <li key={g.id}><figure><span className="pp-pic"><Photo media={m} sizes="280px" /></span><Caption text={g.caption} year={year(g.edition_id)} credit={m.credit} /></figure></li>; })}</ul><p><SiteLink href="/gallery">See the whole gallery</SiteLink></p></> : empty}</section>;
+  return <section className="pp"><h2>{title}</h2>{shown.length ? <><ul className="pp-row">{shown.map((g) => { const m = mediaOf(site, g.media_id)!; return <li key={g.id}><figure><span className="pp-pic"><Photo media={m} sizes="280px" /></span><Caption text={g.caption} year={year(g.edition_id)} credit={m.credit} /></figure></li>; })}</ul><p><SiteLink className="alone" href="/gallery">See the whole gallery</SiteLink></p></> : empty}</section>;
 }

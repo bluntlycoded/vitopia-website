@@ -1,12 +1,13 @@
 import type { NextConfig } from "next";
-import { FILE_CSP } from "./src/lib/csp";
+import { fileCsp } from "./src/lib/csp";
 import fs from "node:fs";
 
 const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : null;
 const dev = process.env.NODE_ENV !== "production";
 const SENSORS = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=()";
+const filesHost = (JSON.parse(fs.readFileSync("src/lib/files.json", "utf8")) as { host: string }).host;
 /** Pictures are then sent as they are, and the resizer answers "not found". */
-const noResizer = process.env.VITOPIA_BACKEND?.trim() === "aws" || Boolean((JSON.parse(fs.readFileSync("src/lib/files.json", "utf8")) as { host: string }).host);
+const noResizer = process.env.VITOPIA_BACKEND?.trim() === "aws" || Boolean(filesHost);
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
@@ -45,7 +46,7 @@ const config: NextConfig = {
     ];
     // Pages get their own content policy from src/proxy.ts, with a fresh script code each time. What stands here is for files.
     return [
-      { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: FILE_CSP }, ...shared] },
+      { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: fileCsp(filesHost) }, ...shared] },
       { source: "/:dir(brand|art)/:path*", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] }, // pictures that link previews elsewhere may show
       // these files carry a code of their contents in their names: a browser that has one never asks again. The pictures and films keep their names, so they
       // are looked at again after a week, those in /brand after a day, while the copy at hand is shown

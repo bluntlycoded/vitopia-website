@@ -48,8 +48,6 @@ The portal is part of the same project. Its address can be a page on the main we
 3. Set `PORTAL_URL` to that address in `.env.production` and deploy again. A value set in the hosting dashboard replaces it.
 4. In Supabase, open Authentication and set up your own SMTP server. The built-in email service is only for testing.
 5. In the Magic Link and Confirm signup email templates, include `{{ .Token }}`. Players type that code.
-6. For DigiLocker, the university applies through its partner portal. Register `PORTAL_URL/api/digilocker/callback` as the redirect address, then set `DIGILOCKER_CLIENT_ID` and `DIGILOCKER_CLIENT_SECRET` on the server and test with a real account.
-7. DigiLocker's terms do not allow its data to be stored outside India without authorisation. Check the regions of the database and the host first.
 
 ## 2. Host
 
