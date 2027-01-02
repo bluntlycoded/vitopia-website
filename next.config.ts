@@ -5,6 +5,8 @@ import fs from "node:fs";
 const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : null;
 const dev = process.env.NODE_ENV !== "production";
 const SENSORS = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), display-capture=()";
+/** Pictures are then sent as they are, and the resizer answers "not found". */
+const noResizer = process.env.VITOPIA_BACKEND?.trim() === "aws" || Boolean((JSON.parse(fs.readFileSync("src/lib/files.json", "utf8")) as { host: string }).host);
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
@@ -13,7 +15,9 @@ const config: NextConfig = {
   outputFileTracingIncludes: { "/*": ["./supabase/**/*.sql"] },
   outputFileTracingExcludes: { "/*": ["./public/brand/*.pdf"] }, // the share picture reads its logos from that folder, which would pack the 35 MB brochure into the server too
   images: {
-    unoptimized: process.env.VITOPIA_BACKEND?.trim() === "aws" || Boolean((JSON.parse(fs.readFileSync("src/lib/files.json", "utf8")) as { host: string }).host), // Amplify's resizer now and then fails on a size nobody has asked for yet. Only the two logos go through it, and they are small
+    unoptimized: noResizer, // Amplify's resizer now and then fails on a size nobody has asked for yet. Only the two logos go through it, and they are small
+    // No copies on disk. Switched off or not, the resizer makes a folder for them at its first request; on Amplify it may not, and that error stops the whole server
+    ...(noResizer ? { maximumDiskCacheSize: 0 } : {}),
     formats: ["image/avif", "image/webp"],
     qualities: [75, 85],
     localPatterns: ["/brand/**", "/art/**", "/_next/static/**"].map((pathname) => ({ pathname })), // never /media: the resizer keeps copies that anyone can open
